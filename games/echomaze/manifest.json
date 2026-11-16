@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#7ef9ff",
@@ -250,14 +251,92 @@
           }
         ],
         "outro": "Press <b>Run game</b>, turn the sound up and aim into the dark."
+      },
+      "fr": {
+        "hook": "Mémorise le labyrinthe. Puis la lumière s'éteint.",
+        "pitch": [
+          "Un labyrinthe électrique s'illumine le temps d'un battement de cœur. Puis tout s'éteint. Envoie des impulsions dans le noir et lis les murs dans les échos.",
+          "Une seule porte mène à la sortie. Toutes les autres sont des impasses."
+        ],
+        "sections": [
+          {
+            "key": "echo",
+            "title": "L'écho dans le noir",
+            "text": [
+              "Dans le noir, un mur n'apparaît qu'à l'endroit où une impulsion le frappe. Puis il s'efface. Fais glisser pour viser, relève le doigt pour tirer et lis le labyrinthe dans les <b>échos</b>.",
+              "Chaque porte est une valve à sens unique qui se referme derrière ton impulsion."
+            ]
+          },
+          {
+            "key": "mazes",
+            "title": "Labyrinthes sournois",
+            "text": [
+              "Cinq types de labyrinthes. Chacun ajoute une nouvelle façon de se perdre."
+            ],
+            "list": [
+              [
+                "Noir total",
+                "juste le labyrinthe, ses portes et une sortie."
+              ],
+              [
+                "Fausses sorties",
+                "ressemblent à la vraie mais avalent ton impulsion."
+              ],
+              [
+                "Verrou de cristal",
+                "une barre bloque chaque sortie jusqu'à ce que tu brises le cristal."
+              ],
+              [
+                "Barrière active",
+                "une brèche passe de porte en porte dans un ordre fixe."
+              ],
+              [
+                "Surcharge",
+                "repère la vraie sortie puis brise le cristal avant de foncer."
+              ]
+            ]
+          },
+          {
+            "key": "read",
+            "title": "Lecture parfaite",
+            "text": [
+              "Moins d'impulsions, plus de points. Sors du premier tir et le labyrinthe te paie au maximum.",
+              "À court d'impulsions et toujours dans le labyrinthe ? Il s'éclaire une dernière fois pour te montrer la solution."
+            ],
+            "list": [
+              [
+                "30 stages",
+                "du noir total à la surcharge."
+              ],
+              [
+                "20 stickers",
+                "gagnés sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "à récupérer chaque jour."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.echomaze",
+    "versionName": "1.10.16",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Two seconds to memorise the maze. Then find the exit by echo alone."
+      },
+      "fr": {
+        "short": "Deux secondes pour mémoriser le labyrinthe. Trouve ensuite la sortie à l'écho."
+      }
     }
   },
   "web": {

@@ -1,13 +1,14 @@
 {
   "slug": "bridgessa",
   "title": "Bridgessa",
-  "version": "0.7.26",
+  "version": "0.7.27",
   "tagline": "Play both hands and win the tricks your contract asks for",
   "order": 170,
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#ff7a59",
@@ -290,6 +291,77 @@
           }
         ],
         "outro": "Press <b>Run game</b>, take both hands and make that contract."
+      },
+      "fr": {
+        "hook": "Le bridge sans les enchères.",
+        "pitch": [
+          "Du bridge sous le soleil de la Riviera. Passe directement au jeu de la carte et déjoue une défense qui ne concède jamais une levée.",
+          "Chaque stage est un casse-tête avec une issue, si tu repères l'<b>impasse</b>, la coupe ou la remise en main. Et quand ça se corse, triche un peu."
+        ],
+        "sections": [
+          {
+            "key": "hands",
+            "title": "Joue les deux mains",
+            "text": [
+              "Tu es toujours le déclarant. Ta main est en bas. Le mort de ton partenaire est visible en haut. Tu joues les deux.",
+              "Chaque stage est une courte fin de partie de quelques cartes, comme un problème posé dans une chronique de bridge."
+            ]
+          },
+          {
+            "key": "favours",
+            "title": "Quarante Faveurs",
+            "text": [
+              "Choisis une Faveur parmi trois au début d'une tournée et après chaque contrat réussi. Elle reste avec toi jusqu'à la fin."
+            ],
+            "list": [
+              [
+                "Vision",
+                "montre ce qui est caché."
+              ],
+              [
+                "Main",
+                "change les cartes que tu tiens."
+              ],
+              [
+                "Règle",
+                "plie une règle, une fois."
+              ],
+              [
+                "Points",
+                "multiplie le score."
+              ],
+              [
+                "Survie",
+                "sauve une vie."
+              ],
+              [
+                "Défense",
+                "secoue les défenseurs."
+              ]
+            ]
+          },
+          {
+            "key": "riviera",
+            "title": "La Riviera",
+            "text": [
+              "30 stages te mènent de la plage et du lagon à la terrasse, à l'oliveraie et à la place aux lanternes. Une carte de plus à chaque pas."
+            ],
+            "list": [
+              [
+                "Une tournée",
+                "compte quelques donnes et trois vies. Un contrat chuté en coûte une."
+              ],
+              [
+                "20 stickers",
+                "gagnés sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "qui t'attend chaque jour."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
@@ -754,6 +826,23 @@
           "amount": 0.35,
           "seconds": 150
         }
+      }
+    }
+  },
+  "android": {
+    "appId": "com.newrare.bridgessa",
+    "versionName": "0.7.27",
+    "versionCode": 2,
+    "ads": {
+      "rewarded": false,
+      "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Bridge without the bidding: play both hands against a ruthless defence."
+      },
+      "fr": {
+        "short": "Le bridge sans enchères : joue les deux mains face à une défense impitoyable."
       }
     }
   }

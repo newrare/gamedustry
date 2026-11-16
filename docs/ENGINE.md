@@ -9,7 +9,7 @@ A playable always needs the same things, so the motor owns them:
 
 | Layer          | What it is                                                                                                                                                                                                                                                                 |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Frame**      | A portrait 720×1280 design space, letterbox-scaled to any screen. Canvas *and* DOM overlays share those coordinates.                                                                                                                                                       |
+| **Frame**      | A portrait 720×1280 design space, letterbox-scaled to any screen — or, for a game that sets `CONFIG.designHeightMax`, grown taller to fill a tall phone (see `view`). Canvas *and* DOM overlays share those coordinates.                                                   |
 | **Intro**      | Logo, title, one-line pitch, an **animated how-to-play demo**, start button.                                                                                                                                                                                               |
 | **HUD**        | Top band: big animated score, timer, two free slots. Kept clear of notches and camera cut-outs.                                                                                                                                                                            |
 | **Overlay**    | The dramatic edge glow over the game view, and the host of the Pop layer.                                                                                                                                                                                                  |
@@ -50,10 +50,34 @@ A playable always needs the same things, so the motor owns them:
 
 | Field                           | Meaning                                                                                                                                                                                                                  |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `view.w`, `view.h`              | Design size (720 × 1280).                                                                                                                                                                                                |
+| `view.w`, `view.h`              | Design size: 720 × 1280, or 720 × up to `CONFIG.designHeightMax` on a screen taller than 9:16 (below).                                                                                                                   |
 | `view.scale`                    | design px → screen px factor.                                                                                                                                                                                            |
 | `view.dpr`                      | design px → **device** px: what a canvas backing store must be sized in, `scale × devicePixelRatio` clamped to [1, 2]. Use it for a cached canvas instead of reading `devicePixelRatio`, which over-renders (see below). |
 | `view.insetTop` / `insetBottom` | Design pixels eaten by the notch / home indicator, **after** the letterbox bars are taken into account.                                                                                                                  |
+
+#### The tall frame — `CONFIG.designHeightMax`
+
+A phone is 9:19.5 to 9:21, and a 720×1280 frame fitted to its width leaves an
+empty band above and below — which a store app in full screen shows as two
+strips. A game that sets `designHeightMax` (chainring: 1680, i.e. 9:21) lets
+the frame GROW instead: the width stays 720, the scale is the same in both
+axes — nothing is ever stretched — and `view.h` becomes what the screen's
+ratio asks for, between 1280 and the cap. `Layout` follows, so everything
+anchored on it (the HUD at the top, the foot bar at the bottom, a world
+centred on `Layout.cy`) spreads into the new room; a screen wider than 9:16
+(a desk, a tablet, the site's 9:16 modal) still gets exactly 1280.
+
+What it asks of a game: nothing typed as 1280 — `view.h`, `Layout` and
+`--frame-h` instead — and caches rebuilt in `onResize`. The stylesheet reads
+the height as `--frame-h`; `--frame-dy` (half the added height) is for a layer
+composed in the 1280 space that must stay centred, and `--frame-k` (the ratio
+of the two heights, unitless) for one that is stretched instead. The village
+is that one: its hub is painted for 720×1280 with every house on an island of
+it, so the picture, the feet, the halos and the houses are stretched together
+by `--frame-k`, and the words on them (names, badges) are placed but never
+stretched (`packages/webshell/village.{js,css}`). The android target hides the
+system bars so the WebView has the whole screen to grow into
+(`patchMainActivity`, `tools/publish/gen-native.mjs`).
 
 ### `Layout`
 

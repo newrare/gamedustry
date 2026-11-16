@@ -21,6 +21,7 @@
     /store/           tools/lab/serve-store.mjs
     /village/         tools/lab/serve-village.mjs
     /stickers/        tools/lab/serve-stickers.mjs
+    /play/            tools/lab/serve-play.mjs
     /lab/  /assets/  /games/  /packages/  /prototype/   read-only files,
                       which is what a file:// lab page reaches with `../`
 
@@ -68,7 +69,8 @@ const TOOLS = [
   { mount: '/text/', script: 'serve-text.mjs', pages: { 'game-text.html': '' } },
   { mount: '/store/', script: 'serve-store.mjs', pages: { 'store-card.html': '' } },
   { mount: '/village/', script: 'serve-village.mjs', pages: { 'village.html': '' } },
-  { mount: '/stickers/', script: 'serve-stickers.mjs', pages: { 'sticker-review.html': '' } }
+  { mount: '/stickers/', script: 'serve-stickers.mjs', pages: { 'sticker-review.html': '' } },
+  { mount: '/play/', script: 'serve-play.mjs', pages: { 'play-listings.html': '' } }
 ];
 
 const READ_ONLY = ['lab', 'assets', 'games', 'packages', 'prototype'].map((d) => path.join(ROOT, d));

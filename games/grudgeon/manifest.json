@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#e2364b",
@@ -390,6 +391,74 @@
           }
         ],
         "outro": "Press <b>Run game</b>, light your lantern and open the first door."
+      },
+      "fr": {
+        "hook": "Chaque porte entrouverte cache un cauchemar.",
+        "pitch": [
+          "Parcours un donjon hanté, une salle éclairée après l'autre. Derrière chaque porte t'attend un <b>Yokai</b>, un marchand, un autel ou une surprise.",
+          "30 stages, de l'école de nuit jusqu'à la porte de Yomi. Lis chaque action des Yokai et exorcise-les un par un."
+        ],
+        "sections": [
+          {
+            "key": "dungeon",
+            "title": "Ouvre chaque porte",
+            "text": [
+              "Le chemin vers le bas est une carte qui s'éclaire une salle à la fois. Derrière chaque porte t'attend un Yokai, un marchand errant, un autel de bénédictions, une rencontre étrange ou un bonus caché.",
+              "Chaque pas brûle une bougie. Quand l'obscurité te rattrape, les salles gardent leurs secrets et les Yokai deviennent plus forts."
+            ]
+          },
+          {
+            "key": "fights",
+            "title": "Lis le combat",
+            "text": [
+              "Les combats suivent une frise lisible. Le Yokai annonce ses prochains tours avec sa cible et ses dégâts. Rien ne te frappe par surprise.",
+              "Chacun des vingt Yokai change le combat par une règle tirée de sa légende."
+            ],
+            "list": [
+              [
+                "Hanako-san",
+                "toque trois fois."
+              ],
+              [
+                "Jinmenken",
+                "laisse le chien errant tranquille."
+              ],
+              [
+                "Kappa",
+                "vide sa soucoupe."
+              ],
+              [
+                "Oni",
+                "ne le frappe jamais deux fois de la même façon."
+              ]
+            ]
+          },
+          {
+            "key": "heroes",
+            "title": "Quatre héros",
+            "text": [
+              "Chaque lieu hanté envoie un seul héros en bas. Les autres attendent dans ses salles et peuvent te rejoindre. Combat après combat, ils apprennent de nouveaux parchemins."
+            ],
+            "list": [
+              [
+                "Akane",
+                "la prêtresse."
+              ],
+              [
+                "Kenji",
+                "le capitaine de kendo."
+              ],
+              [
+                "Yuki",
+                "l'onmyoji."
+              ],
+              [
+                "Haru",
+                "le photographe du paranormal."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
@@ -1284,6 +1353,23 @@
           "amount": 0.3,
           "seconds": 150
         }
+      }
+    }
+  },
+  "android": {
+    "appId": "com.newrare.grudgeon",
+    "versionName": "0.16.54",
+    "versionCode": 1,
+    "ads": {
+      "rewarded": false,
+      "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "A Japanese horror dungeon crawler. Beat the Yokai in turn-based fights."
+      },
+      "fr": {
+        "short": "Un Dungeon Crawler horrifique japonais. Terrasse les Yokai au tour par tour."
       }
     }
   }

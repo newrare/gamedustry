@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#9fe03a",
@@ -591,6 +592,74 @@
           }
         ],
         "outro": "Press <b>Run game</b> and send the first ball down the fairway."
+      },
+      "fr": {
+        "hook": "Fore ! La horde arrive sur le green.",
+        "pitch": [
+          "Une horde de zombies descend le fairway et tu n'as qu'un sac de cinq balles de golf. Fais-les rouler ou lance-les en lob et regarde les morts se renverser les uns les autres.",
+          "Rentre une balle dans le trou et une onde de choc toxique nettoie le terrain."
+        ],
+        "sections": [
+          {
+            "key": "shots",
+            "title": "Roule ou lob",
+            "text": [
+              "Fais rouler une balle sur l'herbe : elle ricoche sur les barrières et envoie les zombies les uns sur les autres comme des boules de billard.",
+              "Balance un lob au-dessus de la horde et la balle retombe pile sur leurs têtes."
+            ]
+          },
+          {
+            "key": "hole",
+            "title": "Balaie la horde",
+            "text": [
+              "Le trou se cache parmi les zombies. Rentres-y une balle assez doucement et une <b>onde de choc toxique</b> balaie la plus grande partie du terrain.",
+              "Ou vise un drapeau de couleur : il te rend un drapeau perdu et te donne des balles spéciales."
+            ],
+            "list": [
+              [
+                "Balles spéciales",
+                "explosive, multiballe, perforante, chercheuse, de feu, de glace et d'autres encore."
+              ],
+              [
+                "Supers",
+                "chaque KO les charge, de la pluie de balles à la voiturette qui fonce dans le couloir le plus chargé."
+              ],
+              [
+                "Combos",
+                "enchaîne les KO et les points grimpent."
+              ]
+            ]
+          },
+          {
+            "key": "bosses",
+            "title": "Cinq boss",
+            "text": [
+              "30 stages sur cinq parcours, avec un boss qui t'attend au bout de chacun."
+            ],
+            "list": [
+              [
+                "Jardinier",
+                "arrive sur sa tondeuse."
+              ],
+              [
+                "Caddie colosse",
+                "bloque tes tirs et lance des sacs de golf."
+              ],
+              [
+                "Géant du marais",
+                "envoie-le dans un étang."
+              ],
+              [
+                "Yéti",
+                "le feu lui fait deux fois plus mal."
+              ],
+              [
+                "Roi zombie",
+                "renvoie des balles-crânes vers ton tee."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
@@ -1089,6 +1158,23 @@
           "Gold rain: KOs pay ×3 for 8 seconds.": "Pluie d'or : les KO rapportent ×3 pendant 8 secondes.",
           "Mowers cross the field, just above the line.": "Des tondeuses traversent le terrain, juste au-dessus de la ligne."
         }
+      }
+    }
+  },
+  "android": {
+    "appId": "com.newrare.holepocalypse",
+    "versionName": "0.7.16",
+    "versionCode": 1,
+    "ads": {
+      "rewarded": false,
+      "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Golf vs Zombies: aim your swing and blast the horde off the green."
+      },
+      "fr": {
+        "short": "Golf vs Zombies : ajuste ton swing et balaie la horde du green."
       }
     }
   }

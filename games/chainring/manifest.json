@@ -1,13 +1,14 @@
 {
   "slug": "chainring",
   "title": "Chainring",
-  "version": "1.10.17",
+  "version": "1.10.23",
   "tagline": "Tap to the beat, at the exact instant a ball hits a ring",
   "order": 20,
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#4bf5ff",
@@ -248,14 +249,92 @@
           }
         ],
         "outro": "Press <b>Run game</b>, turn the sound up and tap."
+      },
+      "fr": {
+        "hook": "Cinq mondes, cinq morceaux, un seul Tap.",
+        "pitch": [
+          "Une bille lumineuse rebondit dans des anneaux qui se resserrent au rythme de la musique. Tape à l'instant précis où elle atterrit : l'écran entier te répond.",
+          "Rate une fois et le Combo bâti pendant une minute s'envole."
+        ],
+        "sections": [
+          {
+            "key": "beat",
+            "title": "Le sens du rythme",
+            "text": [
+              "Chaque anneau arrive sur un temps du morceau. Joue à l'oreille et ton pouce suit.",
+              "Un <b>Parfait</b> rapporte le triple. Toutes les cinq frappes réussies d'affilée font tomber un <b>méga bonus</b> que ton Combo multiplie."
+            ]
+          },
+          {
+            "key": "worlds",
+            "title": "Cinq mondes",
+            "text": [
+              "Chaque monde a son propre morceau et son anneau piège."
+            ],
+            "list": [
+              [
+                "Néon",
+                "les anneaux inverses repoussent les autres."
+              ],
+              [
+                "Ambre",
+                "les anneaux collants retiennent la bille sur leur bordure."
+              ],
+              [
+                "Éclipse",
+                "laisse passer les anneaux sombres. Les fantômes cachent leur couleur."
+              ],
+              [
+                "Glacier",
+                "anneaux mixtes et anneaux fragiles qui peuvent se briser."
+              ],
+              [
+                "Nova",
+                "tout en même temps."
+              ]
+            ]
+          },
+          {
+            "key": "collect",
+            "title": "De quoi revenir",
+            "list": [
+              [
+                "30 stages",
+                "trois étoiles chacun, la troisième pour un sans-faute."
+              ],
+              [
+                "20 stickers",
+                "gagnés sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "qui t'attend chaque jour."
+              ],
+              [
+                "Le mode sans fin",
+                "s'ouvre quand tu as les 90 étoiles."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.chainring",
+    "versionName": "1.10.23",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Tap to the beat as a glowing ball bounces through endless rings."
+      },
+      "fr": {
+        "short": "Tape au rythme quand la bille lumineuse rebondit dans des anneaux sans fin."
+      }
     }
   },
   "web": {

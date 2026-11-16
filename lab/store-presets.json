@@ -4,10 +4,10 @@
     "radiam/multi": {
       "ground": {
         "kind": "art",
+        "ref": 3,
         "bright": 66,
         "scrim": "both",
         "scrimK": 110,
-        "ref": 3,
         "role": "background-desk"
       },
       "items": [
@@ -21,23 +21,8 @@
           "cy": 1231
         },
         {
-          "kind": "text",
-          "style": "hero",
-          "src": "copy",
-          "ref": 1,
-          "line": "",
-          "kicker": "",
-          "size": 58,
-          "w": 624,
-          "align": "center",
-          "op": 1,
-          "rot": 0,
-          "cx": 1080,
-          "cy": 178.35
-        },
-        {
           "kind": "screen",
-          "ref": 2,
+          "ref": 1,
           "w": 550,
           "op": 1,
           "rot": 15,
@@ -46,54 +31,42 @@
         },
         {
           "kind": "text",
-          "style": "hero",
+          "style": "plate",
           "src": "copy",
-          "ref": 2,
-          "line": "",
-          "kicker": "",
+          "ref": 0,
           "size": 58,
           "w": 624,
           "align": "center",
           "op": 1,
           "rot": 0,
           "cx": 1800,
-          "cy": 178.35
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
         },
         {
           "op": 1,
           "rot": -15,
           "kind": "screen",
-          "ref": 4,
+          "ref": 10,
           "cx": 350,
           "cy": 650,
           "w": 650
         },
         {
-          "kind": "face",
-          "ref": 0,
-          "w": 373,
-          "op": 1,
-          "rot": 0,
-          "cx": 650,
-          "cy": 500,
-          "flip": true
-        },
-        {
           "op": 1,
           "rot": 0,
           "kind": "cut",
-          "sheet": "gear",
-          "ref": 1,
-          "cx": 650,
-          "cy": 1300,
-          "w": 456
-        },
-        {
-          "op": 1,
-          "rot": 0,
-          "kind": "cut",
-          "sheet": "gear",
-          "ref": 0,
+          "sheet": "bank-jungle",
+          "ref": 4,
           "cx": 750,
           "cy": 1150,
           "w": 200
@@ -102,58 +75,10 @@
           "op": 1,
           "rot": 0,
           "kind": "screen",
-          "ref": 3,
-          "cx": 1080,
-          "cy": 640,
-          "w": 300
-        },
-        {
-          "op": 1,
-          "rot": 0,
-          "kind": "screen",
-          "ref": 4,
-          "cx": 1250,
-          "cy": 750,
-          "w": 300
-        },
-        {
-          "op": 1,
-          "rot": 0,
-          "kind": "cut",
-          "sheet": "ball",
-          "ref": 6,
-          "cx": 1350,
-          "cy": 550,
-          "w": 200
-        },
-        {
-          "op": 1,
-          "rot": 0,
-          "kind": "cut",
-          "sheet": "ball",
-          "ref": 5,
-          "cx": 1200,
-          "cy": 700,
-          "w": 200
-        },
-        {
-          "op": 1,
-          "rot": 0,
-          "kind": "cut",
-          "sheet": "ball",
-          "ref": 6,
-          "cx": 1050,
-          "cy": 850,
-          "w": 200
-        },
-        {
-          "op": 1,
-          "rot": 0,
-          "kind": "face",
-          "ref": 1,
-          "cx": 1950,
-          "cy": 1150,
-          "w": 340
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
         },
         {
           "op": 1,
@@ -166,6 +91,19 @@
           "w": 200
         },
         {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
           "op": 1,
           "rot": 0,
           "kind": "cut",
@@ -174,13 +112,41 @@
           "cx": 1600,
           "cy": 100,
           "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1150,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
         }
       ]
     },
     "blight/multi": {
       "ground": {
         "kind": "art",
-        "ref": 5,
+        "ref": 3,
         "bright": 66,
         "scrim": "both",
         "scrimK": 110,
@@ -188,67 +154,28 @@
       },
       "items": [
         {
-          "kind": "screen",
-          "ref": 2,
-          "w": 460,
-          "op": 1,
-          "rot": 0,
-          "cx": 1000,
-          "cy": 700
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
         },
         {
-          "op": 1,
-          "rot": -10,
           "kind": "screen",
-          "ref": 5,
-          "cx": 400,
-          "cy": 700,
-          "w": 720
-        },
-        {
+          "ref": 1,
+          "w": 550,
           "op": 1,
           "rot": 15,
-          "kind": "screen",
-          "ref": 10,
           "cx": 1750,
-          "cy": 650,
-          "w": 720
-        },
-        {
-          "op": 1,
-          "rot": 0,
-          "kind": "screen",
-          "ref": 3,
-          "cx": 1150,
-          "cy": 800,
-          "w": 450
-        },
-        {
-          "kind": "logo",
-          "w": 318.7548638132296,
-          "op": 1,
-          "rot": 0,
-          "cx": 250,
-          "cy": 1100
+          "cy": 650
         },
         {
           "kind": "text",
-          "style": "banner",
+          "style": "plate",
           "src": "copy",
           "ref": 0,
-          "size": 58,
-          "w": 624,
-          "align": "center",
-          "op": 1,
-          "rot": 0,
-          "cx": 350,
-          "cy": 800
-        },
-        {
-          "kind": "text",
-          "style": "banner",
-          "src": "copy",
-          "ref": 3,
           "size": 58,
           "w": 624,
           "align": "center",
@@ -258,64 +185,111 @@
           "cy": 350
         },
         {
-          "kind": "text",
-          "style": "banner",
-          "src": "copy",
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 650,
+          "cy": 300,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
           "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
           "size": 58,
           "w": 624,
           "align": "center",
           "op": 1,
           "rot": 0,
-          "cx": 1050,
-          "cy": 150
-        },
-        {
-          "kind": "face",
-          "ref": 0,
-          "w": 373,
-          "op": 1,
-          "rot": 0,
-          "cx": 650,
-          "cy": 550,
-          "flip": true
+          "cx": 1100,
+          "cy": 900
         },
         {
           "op": 1,
           "rot": 0,
           "kind": "cut",
-          "sheet": "bubble",
-          "ref": 15,
-          "cx": 1550,
-          "cy": 1200,
-          "w": 200
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
         },
         {
-          "kind": "decor",
-          "ref": 1,
-          "w": 250,
-          "rot": 12,
-          "op": 0.9,
-          "cx": 1455,
-          "cy": 1233.411575562701
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 350,
+          "cy": 750,
+          "w": 640
         },
         {
           "op": 1,
           "rot": 0,
           "kind": "cut",
-          "sheet": "bubble",
-          "ref": 13,
-          "cx": 700,
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
           "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
           "w": 200
         },
         {
           "op": 1,
           "rot": 0,
           "kind": "cut",
-          "sheet": "bubble",
-          "ref": 12,
-          "cx": 1450,
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
           "cy": 50,
           "w": 200
         },
@@ -324,10 +298,10 @@
           "rot": 0,
           "kind": "cut",
           "sheet": "bubble",
-          "ref": 14,
-          "cx": 900,
-          "cy": 1250,
-          "w": 236
+          "ref": 6,
+          "cx": 1200,
+          "cy": 1150,
+          "w": 200
         }
       ]
     },
@@ -2178,6 +2152,3205 @@
           "cx": 3.5447263017356647,
           "cy": 14.2456608811749,
           "w": 124
+        }
+      ]
+    },
+    "orbinity/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 0,
+          "cx": 650,
+          "cy": 1300,
+          "w": 456
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1000,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1150,
+          "cy": 1250,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "asteroid",
+          "ref": 13,
+          "cx": 1250,
+          "cy": 400,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "asteroid",
+          "ref": 1,
+          "cx": 1600,
+          "cy": 700,
+          "w": 200
+        }
+      ]
+    },
+    "__template/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 0,
+          "cx": 650,
+          "cy": 1300,
+          "w": 456
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1150,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1150,
+          "cy": 1250,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
+        }
+      ]
+    },
+    "gearball/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 0,
+          "cx": 650,
+          "cy": 1200,
+          "w": 456
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 850,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1150,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "card-one",
+          "ref": 29,
+          "cx": 850,
+          "cy": 1200,
+          "w": 200
+        }
+      ]
+    },
+    "arcider/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 350,
+          "cy": 450,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "race",
+          "ref": 1,
+          "cx": 650,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "race",
+          "ref": 12,
+          "cx": 1100,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "ship",
+          "ref": 12,
+          "cx": 1050,
+          "cy": 450,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "cut",
+          "sheet": "ship",
+          "ref": 17,
+          "cx": 400,
+          "cy": 800,
+          "w": 150
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "race",
+          "ref": 24,
+          "cx": 1950,
+          "cy": 100,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "race",
+          "ref": 14,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        }
+      ]
+    },
+    "bouncetry/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 650,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1000,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "decor",
+          "ref": 2,
+          "cx": 1250,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "decor",
+          "ref": 2,
+          "cx": 1050,
+          "cy": 1150,
+          "w": 200
+        }
+      ]
+    },
+    "bridgessa/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 650,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1050,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1250,
+          "cy": 1150,
+          "w": 372
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 50,
+          "w": 200
+        }
+      ]
+    },
+    "chainring/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 650,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1150,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1150,
+          "cy": 1250,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "ring",
+          "ref": 9,
+          "cx": 1600,
+          "cy": 150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "decor",
+          "ref": 2,
+          "cx": 900,
+          "cy": 1050,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 100,
+          "cy": 950,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 2050,
+          "cy": 150,
+          "w": 200
+        }
+      ]
+    },
+    "echomaze/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 2,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1000,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "electrical",
+          "ref": 6,
+          "cx": 150,
+          "cy": 1050,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "electrical",
+          "ref": 4,
+          "cx": 1350,
+          "cy": 1200,
+          "w": 200
+        }
+      ]
+    },
+    "foldiers/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 0,
+          "cx": 650,
+          "cy": 1300,
+          "w": 456
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 900,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "decor",
+          "ref": 4,
+          "cx": 950,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "army-blue",
+          "ref": 14,
+          "cx": 1400,
+          "cy": 350,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "army-green",
+          "ref": 1,
+          "cx": 1300,
+          "cy": 1150,
+          "w": 277
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "army-red",
+          "ref": 8,
+          "cx": 1650,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "army-red",
+          "ref": 7,
+          "cx": 2050,
+          "cy": 100,
+          "w": 200,
+          "flip": true
+        }
+      ]
+    },
+    "gelatile/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1100,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1250,
+          "cy": 1100,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 10,
+          "cx": 1050,
+          "cy": 1100,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 16,
+          "cx": 2000,
+          "cy": 1150,
+          "w": 200
+        }
+      ]
+    },
+    "grudgeon/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 650,
+          "cy": 300,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1100,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "foe-gashadokuro",
+          "ref": 0,
+          "cx": 1150,
+          "cy": 1150,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "foe-kasaobake",
+          "ref": 0,
+          "cx": 1950,
+          "cy": 1000,
+          "w": 493
+        }
+      ]
+    },
+    "marshmelt/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 0,
+          "cx": 650,
+          "cy": 1300,
+          "w": 456
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1000,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1150,
+          "cy": 1250,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "rock",
+          "ref": 11,
+          "cx": 1250,
+          "cy": 450,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": -10,
+          "kind": "cut",
+          "sheet": "mallow",
+          "ref": 13,
+          "cx": 1750,
+          "cy": 650,
+          "w": 150
+        }
+      ]
+    },
+    "parrynormal/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 350,
+          "cy": 800,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "knight",
+          "ref": 12,
+          "cx": 100,
+          "cy": 400,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "priest",
+          "ref": 5,
+          "cx": 1250,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "skeleton",
+          "ref": 15,
+          "cx": 850,
+          "cy": 600,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "spider",
+          "ref": 1,
+          "cx": 1500,
+          "cy": 850,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "pickup",
+          "ref": 3,
+          "cx": 1000,
+          "cy": 1200,
+          "w": 200
+        }
+      ]
+    },
+    "pawko/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1400,
+          "cy": 1200
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 350,
+          "cy": 700,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 950,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "decor",
+          "ref": 2,
+          "cx": 2050,
+          "cy": 100,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "other",
+          "ref": 17,
+          "cx": 1200,
+          "cy": 300,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "other",
+          "ref": 14,
+          "cx": 550,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "other",
+          "ref": 36,
+          "cx": 1550,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "other",
+          "ref": 35,
+          "cx": 150,
+          "cy": 400,
+          "w": 202
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "other",
+          "ref": 34,
+          "cx": 1800,
+          "cy": 550,
+          "w": 200,
+          "flip": true
+        }
+      ]
+    },
+    "spinshock/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1400,
+          "cy": 1200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "home",
+          "ref": 5,
+          "cx": 1550,
+          "cy": 200,
+          "w": 400
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 600,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1100,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1050,
+          "cy": 1200,
+          "w": 200
+        }
+      ]
+    },
+    "stratideck/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 6,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "cast-blue-15",
+          "ref": 3,
+          "cx": 1600,
+          "cy": 1100,
+          "w": 568
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1100,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "other",
+          "ref": 24,
+          "cx": 1200,
+          "cy": 1100,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "other",
+          "ref": 23,
+          "cx": 1000,
+          "cy": 1100,
+          "w": 200
+        }
+      ]
+    },
+    "triverse/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 0,
+          "cx": 650,
+          "cy": 1300,
+          "w": 456
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1150,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1150,
+          "cy": 1250,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
+        }
+      ]
+    },
+    "vipera/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 0,
+          "cx": 650,
+          "cy": 1300,
+          "w": 456
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 4,
+          "cx": 750,
+          "cy": 1150,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1150,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1150,
+          "cy": 1250,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
+        }
+      ]
+    },
+    "holepocalypse/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1300,
+          "cy": 1150
+        },
+        {
+          "kind": "screen",
+          "ref": 1,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 650,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 0,
+          "cx": 650,
+          "cy": 1300,
+          "w": 456
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "cut",
+          "sheet": "walker",
+          "ref": 1,
+          "cx": 350,
+          "cy": 750,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 900,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "lightning",
+          "ref": 0,
+          "cx": 1300,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "ball",
+          "ref": 7,
+          "cx": 800,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "boomer",
+          "ref": 11,
+          "cx": 1000,
+          "cy": 550,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "fx-shot",
+          "ref": 12,
+          "cx": 1700,
+          "cy": 1100,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 15,
+          "kind": "cut",
+          "sheet": "necro",
+          "ref": 2,
+          "cx": 1650,
+          "cy": 750,
+          "w": 150
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "walker",
+          "ref": 14,
+          "cx": 1050,
+          "cy": 1200,
+          "w": 200
+        }
+      ]
+    },
+    "slipdeck/multi": {
+      "ground": {
+        "kind": "art",
+        "ref": 3,
+        "bright": 66,
+        "scrim": "both",
+        "scrimK": 110,
+        "role": "background-desk"
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 250,
+          "rot": 12,
+          "op": 0.9,
+          "cx": 1455,
+          "cy": 1231
+        },
+        {
+          "kind": "screen",
+          "ref": 7,
+          "w": 550,
+          "op": 1,
+          "rot": 15,
+          "cx": 1750,
+          "cy": 650
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 0,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1800,
+          "cy": 350
+        },
+        {
+          "kind": "face",
+          "ref": 1,
+          "w": 460,
+          "op": 1,
+          "rot": 0,
+          "cx": 700,
+          "cy": 250,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": -15,
+          "kind": "screen",
+          "ref": 10,
+          "cx": 350,
+          "cy": 650,
+          "w": 650
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "bank-jungle",
+          "ref": 0,
+          "cx": 850,
+          "cy": 1200,
+          "w": 456
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "screen",
+          "ref": 9,
+          "cx": 1100,
+          "cy": 400,
+          "w": 550
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 5,
+          "cx": 1500,
+          "cy": 50,
+          "w": 200
+        },
+        {
+          "kind": "text",
+          "style": "plate",
+          "src": "copy",
+          "ref": 1,
+          "size": 58,
+          "w": 624,
+          "align": "center",
+          "op": 1,
+          "rot": 0,
+          "cx": 1100,
+          "cy": 900
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "gear",
+          "ref": 7,
+          "cx": 1600,
+          "cy": 100,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "logo",
+          "cx": 400,
+          "cy": 1150,
+          "w": 640
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 2,
+          "cx": 2000,
+          "cy": 1100,
+          "w": 347
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "sticker",
+          "ref": 17,
+          "cx": 1200,
+          "cy": 1200,
+          "w": 200
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "peak",
+          "ref": 1,
+          "cx": 2100,
+          "cy": 0,
+          "w": 200
         }
       ]
     }

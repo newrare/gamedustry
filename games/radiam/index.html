@@ -78,16 +78,18 @@
      FRAME — the whole creative is authored at 720x1280 and scaled as one
      block, so DOM overlays and canvas drawings share a single coordinate
      system. Never use vw/vh/clamp() inside the frame: use design px.
+     Its HEIGHT is `--frame-h`: 1280, or more on a tall phone for a game that
+     sets `CONFIG.designHeightMax` (engine.js, fitCanvas) — never 1280 typed.
      ========================================================================= */
   #backdrop { position:fixed; inset:0; z-index:1; background:rgba(4,5,14,.9);
     opacity:0; pointer-events:none; transition:opacity .3s ease; }
   #backdrop.on { opacity:1; }
   #stage { position:fixed; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; }
   #frame {
-    position:relative; flex:0 0 auto; width:720px; height:1280px; overflow:hidden;
+    position:relative; flex:0 0 auto; width:720px; height:var(--frame-h, 1280px); overflow:hidden;
     transform:scale(var(--scale)); transform-origin:center center;
   }
-  #game { display:block; width:720px; height:1280px; touch-action:none; }
+  #game { display:block; width:720px; height:var(--frame-h, 1280px); touch-action:none; }
 
   /* The painted scene behind the ROUND — only for a game that sets
      `CONFIG.sceneArt` (see packages/shell/shell.js, Art.dressFrame). It is a
@@ -272,6 +274,13 @@
     background-size:300% 100%;
     -webkit-background-clip:text; background-clip:text;
     animation:mt-tap-shine 2.6s linear infinite;
+    /* ITS OWN LAYER. A moving background is a repaint every frame, and
+       without a layer of its own that repaint is the WHOLE CARD's — measured
+       in a trace, 60 a second of the card and the page under it as long as
+       any card stood open. On a phone those tiles were re-rastered faster
+       than the GPU could hand them back, and a corner of the card flashed
+       without its fill. Promoted, the shine repaints one line of type. */
+    will-change:transform;
   }
   @keyframes mt-tap-shine { from { background-position:100% 0; } to { background-position:0 0; } }
   @media (prefers-reduced-motion: reduce) {
@@ -1442,7 +1451,7 @@
      tint would only be a second one — and it paints under the picture anyway. */
   #screen-end.has-art { background:transparent; }
   /* Confetti sits above the dark tint but below every piece of end-screen text. */
-  #confetti { position:absolute; inset:0; width:720px; height:1280px; pointer-events:none; z-index:0; }
+  #confetti { position:absolute; inset:0; width:720px; height:var(--frame-h, 1280px); pointer-events:none; z-index:0; }
   /* `.decor-layer` is excluded with the three below: the rule is an id-strong
      selector, and catching the layer would replace its own `position:absolute`
      with `relative` — the dressing would then stack in the flex column and push
@@ -1457,7 +1466,7 @@
   /* IN FRONT of every word: the glitter a star lands with and the rain of a
      lost round (engine.js, Confetti), and the white flash of the score landing
      (shell.js, EndScreen). Never a target. */
-  #eo-front { position:absolute; left:0; top:0; width:720px; height:1280px; z-index:2; pointer-events:none; }
+  #eo-front { position:absolute; left:0; top:0; width:720px; height:var(--frame-h, 1280px); z-index:2; pointer-events:none; }
   .eo-flash { position:absolute; inset:0; z-index:3; background:#fff; pointer-events:none; animation:eo-flash .3s ease-out forwards; }
   @keyframes eo-flash { from { opacity:.7; } to { opacity:0; } }
 
@@ -2579,7 +2588,28 @@
        it is read on every fit rather than cached. */
     var pad = CONFIG.layout.framePad || 0;
     var vw = Math.max(1, winW - pad * 2), vh = Math.max(1, winH - pad * 2);
-    var scale = Math.min(vw / view.w, vh / view.h);
+
+    /* THE TALL FRAME. A phone is taller than 9:16 — 9:19.5 to 9:21 — and a
+       frame fixed at 1280 left a band above and below it, which a store app
+       in full screen shows as two empty strips. A game that sets
+       `CONFIG.designHeightMax` lets the frame GROW instead: the width stays
+       720 and the scale is the same in both axes (nothing is ever stretched),
+       and the design height becomes whatever the screen's ratio asks for, up
+       to that cap. Layout follows, so a game anchored on Layout and `view.h`
+       spreads into the new room; a screen wider than 9:16 (a desk, a tablet,
+       the site's 9:16 modal) still gets 1280 exactly. `--frame-h` is the
+       frame's height for the stylesheet, `--frame-dy` half of what was added,
+       for a layer composed in the 1280 space that has to stay centred, and
+       `--frame-k` the ratio of the two heights, unitless, for the one view
+       that is stretched rather than grown (the village). A game that does not
+       set the cap keeps the letterbox. */
+    var baseH = CONFIG.designHeight;
+    var scale = Math.min(vw / view.w, vh / baseH);
+    var maxH = Math.max(baseH, CONFIG.designHeightMax || 0);
+    view.h = Math.max(baseH, Math.min(maxH, Math.floor(vh / scale)));
+    cssVar("--frame-h", view.h + "px");
+    cssVar("--frame-dy", ((view.h - baseH) / 2).toFixed(1) + "px");
+    cssVar("--frame-k", (view.h / baseH).toFixed(4));
     view.scale = scale;
     var dpr = view.dpr = pixelRatio(scale);
 
@@ -4218,7 +4248,12 @@
       c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     function ensure() {
-      if (cvs) return true;
+      /* the frame's height can move with the screen (a tall frame, a
+         rotated tablet): a canvas sized for the old one is sized again */
+      if (cvs) {
+        if (cvs.height !== Math.round(view.h * pixelRatio(view.scale))) { size(cvs); if (fcv) size(fcv); }
+        return true;
+      }
       cvs = $("confetti"); if (!cvs) return false;
       cx = cvs.getContext("2d");
       size(cvs);
@@ -6799,6 +6834,12 @@
      the file on its own and `mount()` it on a stage of its own. */
   var ScreenFx = (function () {
     var W = 720, H = 1280;
+    /* The frame's own size, read when a node is built: 720 x 1280, or taller
+       on a tall phone (CONFIG.designHeightMax, engine.js fitCanvas). The lab
+       page mounts this file without the motor, and keeps the design size. */
+    function dims() {
+      if (typeof view !== "undefined" && view && view.h) { W = view.w; H = view.h; }
+    }
 
     /* Every field a preset may set, and what it means when it is absent. */
     var BASE = {
@@ -6975,6 +7016,7 @@
        raster in tools/lab/bench-screenfx.mjs. `stops` run from the glass
        inward, in px, over `d`. */
     function bands(stops, d) {
+      dims();
       var box = div("sfx-l");
       var side = function (dir, css) { box.appendChild(div("sfx-band", css + "background:linear-gradient(" + dir + "," + stops + ")")); };
       side("to right",  "left:0;top:0;width:" + d + "px;height:1px;transform:scaleY(" + H + ");transform-origin:0 0;");
@@ -6997,6 +7039,7 @@
     }
 
     function build(name, s) {
+      dims();
       var at = s.at || { x: W / 2, y: H / 2 };
       /* the sunburst and the lines: a square just big enough to reach the
          farthest corner from `at` — its whole area is rasterized once */

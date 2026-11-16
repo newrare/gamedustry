@@ -46,6 +46,12 @@
      the file on its own and `mount()` it on a stage of its own. */
   var ScreenFx = (function () {
     var W = 720, H = 1280;
+    /* The frame's own size, read when a node is built: 720 x 1280, or taller
+       on a tall phone (CONFIG.designHeightMax, engine.js fitCanvas). The lab
+       page mounts this file without the motor, and keeps the design size. */
+    function dims() {
+      if (typeof view !== "undefined" && view && view.h) { W = view.w; H = view.h; }
+    }
 
     /* Every field a preset may set, and what it means when it is absent. */
     var BASE = {
@@ -222,6 +228,7 @@
        raster in tools/lab/bench-screenfx.mjs. `stops` run from the glass
        inward, in px, over `d`. */
     function bands(stops, d) {
+      dims();
       var box = div("sfx-l");
       var side = function (dir, css) { box.appendChild(div("sfx-band", css + "background:linear-gradient(" + dir + "," + stops + ")")); };
       side("to right",  "left:0;top:0;width:" + d + "px;height:1px;transform:scaleY(" + H + ");transform-origin:0 0;");
@@ -244,6 +251,7 @@
     }
 
     function build(name, s) {
+      dims();
       var at = s.at || { x: W / 2, y: H / 2 };
       /* the sunburst and the lines: a square just big enough to reach the
          farthest corner from `at` — its whole area is rasterized once */

@@ -260,7 +260,15 @@ make android GAME=radiam                     # build → native project → .aab
 node tools/build/build.mjs --target=android --game=radiam   # → dist/android/<slug>/
 node tools/publish/gen-native.mjs radiam     # → native/radiam/, from the manifest
 node tools/publish/store-meta.mjs --game=radiam --play      # the Play listing form
+node tools/publish/store-meta.mjs --all --play --html       # → dist/meta/<slug>-play.html + index.html
 ```
+
+The `--html` pages are the console walked through in its own order — create
+the app, upload the bundle, app content, store listing, graphics, settings,
+release — every field a box with a Copy button and its length against Play's
+limit, every picture shown beside the file to upload, and what is still
+missing in red. The full description is the itch page's sales copy
+(`itch.page.en`), the category comes from `itch.genre`.
 
 `native/<slug>/` is a build output like `dist/`: everything in it is derived
 from `games/<slug>/manifest.json`, from `assets/image/icon/<slug>.png` and from the

@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#3ce0ff",
@@ -259,14 +260,96 @@
           }
         ],
         "outro": "Press <b>Run game</b>, put your thumb on the glass and swipe."
+      },
+      "fr": {
+        "hook": "Trois cordes de lumière. Une flèche filante.",
+        "pitch": [
+          "Trois cordes lumineuses montent dans le vide, s'enroulent en boucles et se croisent. Swipe pour faire sauter ta flèche d'une corde à l'autre.",
+          "Les gemmes et les bonus rapportent. Les mines et les pièges coûtent. Enchaîne les gemmes en Combo et vois jusqu'où ta course t'emmène."
+        ],
+        "sections": [
+          {
+            "key": "swipe",
+            "title": "Swipe et saute",
+            "text": [
+              "Swipe à gauche ou à droite pour changer de corde. Swipe vers le haut pour sauter. Tu peux même changer de corde en plein vol.",
+              "Les trous et les lasers passent sous toi. Les <b>mines</b> sont bien trop hautes pour un saut."
+            ]
+          },
+          {
+            "key": "power",
+            "title": "Bonus",
+            "list": [
+              [
+                "Bouclier",
+                "encaisse un crash à ta place."
+              ],
+              [
+                "Aimant",
+                "attire les gemmes des trois cordes."
+              ],
+              [
+                "Fantôme",
+                "te laisse traverser mines, pièges et lasers."
+              ],
+              [
+                "Score x2",
+                "double chaque gemme, Combo et boucle."
+              ],
+              [
+                "Ralenti",
+                "te ramène à la vitesse de départ du stage."
+              ]
+            ]
+          },
+          {
+            "key": "biomes",
+            "title": "Cinq biomes",
+            "text": [
+              "Trente stages introduisent les dangers un par un avec trois étoiles à gagner sur chacun."
+            ],
+            "list": [
+              [
+                "Néon",
+                "des tremplins te lancent sur la corde voisine."
+              ],
+              [
+                "Prisme",
+                "les lasers barrent les trois cordes et les mines clignotent."
+              ],
+              [
+                "Orage",
+                "des trous s'ouvrent dans les cordes."
+              ],
+              [
+                "Comètes",
+                "des comètes dévalent une corde et des pendules oscillent entre deux."
+              ],
+              [
+                "Fusion",
+                "des étincelles courent sur une corde avant qu'elle soit électrifiée."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.triverse",
+    "versionName": "1.8.24",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Three ropes of light cross and cross again. Swipe fast to dodge the traps."
+      },
+      "fr": {
+        "short": "Trois cordes de lumière se croisent. Swipe vite pour éviter les pièges."
+      }
     }
   },
   "web": {

@@ -360,7 +360,28 @@
      screens. */
   var bedOut = false;                      // the first gesture has happened
 
-  function menuBed() { return (CONFIG.music || {}).menu || null; }
+  /* THE MENUS ARE QUIET, whatever the game asked for. A menu bed is music
+     under a place the player is reading — the village, the map, a sheet, a
+     card — and it has to stay out of the way: the house level is 0.055 of
+     full scale (`volume` x the section's `gain`), where seventeen games sit
+     already, and a game that asks for more (chainring's 1.1 over a loud 0.2
+     round, 0.22 in all) is brought down to it here rather than tuned one
+     manifest at a time. The round's own bed is untouched: that one is the
+     game. Resolved once, so Music.play sees the same section every time. */
+  var MENU_LEVEL = 0.055;
+  var quietBed = null;
+  function menuBed() {
+    var m = CONFIG.music || {}, sec = m.menu;
+    if (!sec) return null;
+    if (!quietBed) {
+      quietBed = {};
+      for (var k in sec) if (sec.hasOwnProperty(k)) quietBed[k] = sec[k];
+      var gain = sec.gain == null ? 1 : sec.gain;
+      var vol = m.volume > 0 ? m.volume : 1;
+      quietBed.gain = Math.min(gain, MENU_LEVEL / vol);
+    }
+    return quietBed;
+  }
 
   /* Back to the menu's own section. Starts the bed when nothing is playing
      yet, crossfades when the round's section is; asking twice for the same

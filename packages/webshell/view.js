@@ -309,6 +309,7 @@
 
     frame().appendChild(box);
     modals.push(handle);
+    syncRest();
     if (spec.bed !== false) { handle.bed = true; bedDown(); }
     handle.release = hold();
     /* One frame on screen at opacity 0, so the transition has a start state to
@@ -543,7 +544,28 @@
   var Z_BASE = 34;                      // the first view; the rest climb from it
   var watchers = [];
 
+  /* WHAT IS COVERED STOPS MOVING. Every view stays mounted under the one on
+     top of it, the title screen under all of them, and every one of them
+     kept its animations running for nobody: the village's halos, its sky and
+     its breathing light under a sheet, the logotype under the village. On a
+     phone that is GPU work under the very layer that is being slid or faded
+     in, and it is where the sheet's glitches came from. A view under another
+     — or under a card — wears `wv-under`, and the frame wears `wv-covered`
+     while anything at all covers the title screen; view.css and menu.css
+     pause what is under those. */
+  function syncRest() {
+    var top = modals.length ? -1 : stack.length - 1;
+    for (var i = 0; i < stack.length; i++) {
+      var s = defs[stack[i]];
+      var n = s && s.built !== false && s.node ? s.node() : null;
+      if (n) n.classList.toggle("wv-under", i !== top);
+    }
+    var f = frame();
+    if (f) f.classList.toggle("wv-covered", stack.length > 0 || modals.length > 0);
+  }
+
   function notify() {
+    syncRest();
     for (var i = 0; i < watchers.length; i++) watchers[i](stack[stack.length - 1] || null);
   }
 
@@ -712,6 +734,103 @@
      all of it, and the thirteen fill it differently (CLAUDE.md). */
   var hudBox = null, hudFill = null, hudAuto = false;
   var BAND_H = 56;                      // what a header under it has to clear
+  var CHIP_H = 48;                      // a chip's height at rest (view.css)
+
+  /* ── 5b. rows that fill their width ─────────────────────────────────────
+
+     THE BUTTONS TAKE THE ROOM THEIR ROW LEAVES. The band at the top, a
+     sheet's bar and the round's foot bar are each ONE line of controls across
+     a frame that is always 720 wide, and they were drawn at one size for the
+     worst case — so on a fresh save, or a sheet with two tabs, half the line
+     was a spring or a gap, and every button was a small target on a phone. A
+     row is now measured at its NATURAL width (every spring at its least, the
+     probe classes in view.css) and scaled up by the room left, uniformly —
+     text, icons and height together, nothing stretched — up to ROW_MAX, and
+     never down: a row already full stays as drawn. */
+  var ROW_MAX = 1.4;
+
+  function natural(row) {
+    row.classList.add("fit-probe");
+    var w = row.scrollWidth;
+    row.classList.remove("fit-probe");
+    return w;
+  }
+  function rowScale(room, need) {
+    return need > 0 ? Math.max(1, Math.min(ROW_MAX, room / need)) : 1;
+  }
+  function setZoom(n, k) { if (n) n.style.zoom = k === 1 ? "" : String(k); }
+
+  /* THE BAND: both rows at the one scale the standing row allows, so a chip
+     is the same size whichever row is up, and the transient row's flights
+     land on the chip they aim at. The header under it is moved down by what
+     the chips grew (`--wh-band`). */
+  function fitBand() {
+    var full = hudBox.querySelector(".mt-band.full");
+    if (!full) return 1;
+    setZoom(full, 1);
+    var cs = window.getComputedStyle(hudBox);
+    var room = hudBox.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var k = rowScale(room, natural(full));
+    var rows = hudBox.querySelectorAll(".mt-band");
+    for (var i = 0; i < rows.length; i++) setZoom(rows[i], k);
+    return k;
+  }
+
+  /* A SHEET'S BAR: the tabs and the controls after them, at one scale; the
+     bar's own padding and the inset under it are not scaled. */
+  function fitBar(S) {
+    if (!S || !S.nav || S.nav.hidden) return;
+    var parts = [S.tabsBox, S.ctls];
+    for (var i = 0; i < parts.length; i++) setZoom(parts[i], 1);
+    var cs = window.getComputedStyle(S.nav);
+    var pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    var k = rowScale(S.nav.clientWidth - pad, natural(S.nav) - pad);
+    for (var j = 0; j < parts.length; j++) setZoom(parts[j], k);
+  }
+
+  /* THE ROUND'S FOOT BAR: the pill and its "!" on the left, the controls on
+     the right, scaled as one from their bottom corners (`--foot-k`,
+     view.css). It is measured ONCE, before any round: `Layout.foot` is where a
+     game's instruments stop, and it moves with the bar's height, so it is
+     settled before a world is laid out on it rather than under one. The pill
+     is counted at its least width (236) with its "!" (12 + 62) whether or not
+     a notice has shown it yet. */
+  var footK = 0;
+  var FOOT_PAD = 26, FOOT_H = 62, FOOT_BREATH = 12, FOOT_GAP = 24;
+  var PILL_MIN = 236 + 12 + 62;
+  function fitFoot() {
+    if (footK || !ctlBar) return;
+    var was = ctlBar.hidden;
+    ctlBar.style.visibility = "hidden";
+    ctlBar.hidden = false;
+    var right = ctlBar.offsetWidth;
+    var one = ctlBar.querySelector(".web-ctl");
+    var btnW = one ? one.offsetWidth : 0;
+    ctlBar.hidden = was;
+    ctlBar.style.visibility = "";
+    if (!right || !btnW) return;
+    /* The round's own two — the way out, and the guide where there is one —
+       are added as the round starts (cornerExtra), after this has run: they
+       are counted here at the size of the buttons already in the row. */
+    var extras = ctlExtra && ctlExtra.children.length ? 0 : (window.__GUIDE__ ? 2 : 1);
+    if (extras) right += extras * btnW + (extras - 1) * 14;
+    // the pill is the level layer's, and it stands on every round of a game
+    // that declares levels — read off the manifest, not off a node built later
+    var C = W.CONFIG || {};
+    var left = C.web && C.web.levels ? PILL_MIN : 0;
+    var view = W.view || { w: 720 };
+    footK = rowScale(view.w - 2 * FOOT_PAD - (left ? FOOT_GAP : 0), left + right);
+    var f = frame();
+    if (f) f.style.setProperty("--foot-k", footK.toFixed(3));
+    var foot = Math.round(FOOT_PAD + FOOT_H * footK + FOOT_BREATH);
+    var lay = (W.CONFIG && W.CONFIG.layout) || {};
+    if (lay.footHeight && lay.footHeight !== foot) {
+      lay.footHeight = foot;
+      /* the motor lays the frame out again on a resize, and a game's
+         onResize is called with it: nothing is laid on it yet */
+      try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+    }
+  }
 
   function buildHud() {
     if (hudBox) return;
@@ -751,8 +870,9 @@
        another. `--wh-band` is what every view's header and scroll band start
        below, and it is 0 on a game with no wallet, where there is no band to
        clear. One declaration, four screens. */
+    var k = want ? fitBand() : 1;
     var f = frame();
-    if (f) f.style.setProperty("--wh-band", want ? BAND_H + "px" : "0px");
+    if (f) f.style.setProperty("--wh-band", want ? Math.round(BAND_H + CHIP_H * (k - 1)) + "px" : "0px");
   }
 
   function hudShow() { hudAuto = true; syncHud(); }
@@ -786,6 +906,10 @@
     }
     for (var i = 0; i < items.length; i++) addCtl(items[i]);
     syncCorner();
+    /* measured again whenever buttons are added — menu.js hands them over in
+       more than one call at boot, all of it before any round */
+    footK = 0;
+    setTimeout(fitFoot, 0);
   }
 
   function addCtl(item) {
@@ -920,7 +1044,15 @@
   function ground(bg) {
     var VG = window.__VILLAGE__;
     var hub = VG && VG.ground ? VG.ground() : null;
-    if (hub) { bg.style.backgroundImage = "url(" + hub + ")"; return; }
+    if (hub) {
+      bg.style.backgroundImage = "url(" + hub + ")";
+      /* STRETCHED AS THE VILLAGE IS, never cropped: on a tall phone the hub
+         is stretched to the frame (village.css, #vg-ground), and a room laid
+         on a `cover` of it showed a zoomed copy of the place the player had
+         just left. At 1280 the two are the same picture. */
+      bg.style.backgroundSize = "100% 100%";
+      return;
+    }
     var art = W.Art ? W.Art.src(W.Art.sceneKey()) : null;
     if (art) { bg.style.backgroundImage = "url(" + art + ")"; return; }
     var images = (W.ASSETS && W.ASSETS.images) || {};
@@ -1099,7 +1231,8 @@
     fillCtls(S);
     S.cur = null;
     S.body.classList.remove("wv-in-l", "wv-in-r");
-    requestAnimationFrame(function () { fitTitle(S); });
+    // measured once the screen is up: it is still display:none here
+    requestAnimationFrame(function () { fitBar(S); fitTitle(S); });
   }
 
   /* ── 6c. the pull ─────────────────────────────────────────────────────── */

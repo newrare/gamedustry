@@ -361,15 +361,24 @@ function gameCard(g, l) {
       '</a>'
     : '';
 
+  /* The card's head is the game's own artwork: its desk scene and its happy
+     face, both copied by build-site.mjs, which marks `backdrop` / `character`.
+     A game without them keeps the accent wash the head is painted with. */
+  var dir = ROOT + 'image/games/' + g.slug + '/';
+  var art = '<div class="game-art" aria-hidden="true">' +
+      (g.backdrop ? '<img class="game-bg" src="' + dir + 'backdrop.webp" alt="" width="1600" height="900" loading="lazy" decoding="async">' : '') +
+      (g.character ? '<img class="game-char" src="' + dir + 'character.webp" alt="" width="460" height="552" loading="lazy" decoding="async">' : '') +
+    '</div>';
+
   var desc = 'desc-' + g.slug;
   return '<article class="game" id="game-' + g.slug + '" style="--g1:' + g.accent[0] + ';--g2:' + g.accent[1] + '">' +
+      art +
+      '<div class="game-body">' +
       '<div class="game-top">' +
-        '<img class="game-icon" src="' + ROOT + 'image/games/' + g.slug + '/icon.png" alt="' + escapeHtml(g.name) + '" width="66" height="66" loading="lazy">' +
-        '<div class="game-id">' +
-          '<h3>' + escapeHtml(g.name) + '</h3>' +
-        '</div>' +
+        '<img class="game-icon" src="' + dir + 'icon.png" alt="' + escapeHtml(g.name) + '" width="64" height="64" loading="lazy">' +
         guide +
       '</div>' +
+      '<h3 class="game-name">' + escapeHtml(g.name) + '</h3>' +
       '<ul class="game-tags">' + tags + '</ul>' +
       '<div class="game-full" aria-hidden="true">' +
         '<span class="game-full-name">' + escapeHtml(g.name) + '</span>' +
@@ -387,6 +396,7 @@ function gameCard(g, l) {
           (fr ? 'Jouer' : 'Play') +
         '</button>' +
         shots +
+      '</div>' +
       '</div>' +
     '</article>';
 }
@@ -792,6 +802,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!link) return;
     var href = link.getAttribute('href') || '';
     if (href.indexOf('play.google.com') > -1) track('store', { store: 'play', href: href });
+    else if (href.indexOf('discord.gg') > -1) track('discord', {});
     else if (href.indexOf('mailto:') === 0) track('contact', {});
   });
 

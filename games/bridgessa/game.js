@@ -699,10 +699,9 @@
        LAYOUT — the dummy across the top, the trick in the middle with a
        defender on each flank, the player's hand, the contract's stamp in the
        bottom-left corner under it, and the rail of favours at the foot. On the web the table stops above the shell's bottom row
-       (WEB_FOOT), so the level pill and the round's controls keep their
-       corners.
+       (`Layout.foot`, which follows the bar when the shell scales it), so
+       the level pill and the round's controls keep their corners.
        =================================================================== */
-    var WEB_FOOT = 72;
     /* THE TABLE'S MEASURES, chosen in lab/bridgessa-table.html (its settings,
        2026-10-09): the dummy right under the HUD, the deal / dummy / lives
        row well clear of it, the defenders' fans larger and looser, the rail
@@ -723,7 +722,7 @@
                   railH:60, railGap:50, slotDX:1.12, slotDY:0.5, fan:3, rot:0.08, lift:18,
                   stampW:190, stampH:66, stampGap:10, stampRot:-0.05 };
     function layout() {
-      var bottom = Layout.bottom - (CONFIG.web ? WEB_FOOT : 0), top = Layout.top;
+      var bottom = CONFIG.web ? Layout.foot : Layout.bottom, top = Layout.top;
       var band = bottom - top, k = clamp(band / 1000, 0.74, 1.08), zoneTop, zoneBot, lean, dip;
       L.dW = Math.round(96 * k * TABLE.dScale); L.dH = Math.round(136 * k * TABLE.dScale);
       L.sW = Math.round(118 * k); L.sH = Math.round(168 * k);

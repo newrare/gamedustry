@@ -374,18 +374,17 @@ export function guideIndex({ games, guides, lang, chrome, urlOf }) {
     const copy = g[lang] || g.en;
     const book = guides[g.slug][lang];
     const n = book.chapters.reduce((s, c) => s + c.pages.length, 0);
+    /* The plain card: the icon and the name, the tags, the sentence. The
+       front page is the one dressed with the games' artwork. */
     main += `<li style="--g1:${g.accent[0]};--g2:${g.accent[1]}">` +
       `<a href="guide/${g.slug}/index.html">` +
-        '<div class="gi-art" aria-hidden="true">' +
-          (g.backdrop ? `<img class="gi-bg" src="image/games/${g.slug}/backdrop.webp" alt="" width="1600" height="900" loading="lazy" decoding="async">` : '') +
-          (g.character ? `<img class="gi-char" src="image/games/${g.slug}/character.webp" alt="" width="460" height="552" loading="lazy" decoding="async">` : '') +
-        '</div>' +
-        '<div class="gi-body">' +
-          `<img class="gi-icon" src="image/games/${g.slug}/icon.png" alt="" width="64" height="64" loading="lazy" decoding="async">` +
+        '<div class="gi-top">' +
+          `<img class="gi-icon" src="image/games/${g.slug}/icon.png" alt="" width="66" height="66" loading="lazy" decoding="async">` +
           `<h2>${esc(g.name)}</h2>` +
-          `<p>${rich(book.howTo)}</p>` +
-          `<div class="gi-meta"><span>${esc(copy.tags.join(' · '))}</span><b>${esc(fill(t.count, { n }))}</b></div>` +
         '</div>' +
+        '<ul class="game-tags">' + copy.tags.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' +
+        `<p>${rich(book.howTo)}</p>` +
+        `<div class="gi-meta"><span>${esc(t.read)}</span><b>${esc(fill(t.count, { n }))}</b></div>` +
       '</a></li>';
   }
   main += '</ul></div>';

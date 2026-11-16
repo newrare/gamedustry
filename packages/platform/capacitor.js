@@ -32,6 +32,22 @@
        area. This runs before --cta-h is written and before the first
        relayout(), so Layout is computed with the space already freed. */
     CONFIG.layout.ctaHeight = 0;
+    /* Delta 6 — no ad network is wired into the app (`Platform.ads` is not
+       written yet, docs/INDUSTRIALIZATION.md), so the meta layer offers no
+       "watch an ad": the web target's placeholder card is fine in a browser
+       and a fake ad in a store app, which Play reads as misleading — and
+       every game is for an under-13 audience, under the Families policy.
+       The shell's default is already off (`adsOn`, packages/webshell/
+       meta.js); this line keeps the android decision written where the
+       android target lives. Wiring a network in is setting it to true once
+       `Meta.ad` plays a real one. */
+    CONFIG.ads = false;
+    /* Delta 7 — a store app on a player's phone. Capacitor serves the
+       bundle from https://localhost, which is exactly what the shell reads
+       as a developer's machine (the DEV pill, the clock moved by hand, the
+       map's FORCE switch: packages/webshell/meta.js `W.Dev.local`,
+       levels.js `LOCAL`). This flag is what tells them it is not one. */
+    CONFIG.storeApp = true;
 
     /* Delta 5 — the round's FOOT BAR (packages/webshell/view.css): the level's
        stars and the "!" on the left, MENU / GUIDE / HELP / OPTIONS on the

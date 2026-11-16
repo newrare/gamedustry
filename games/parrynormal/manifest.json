@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "bg": "#2b1636",
@@ -742,6 +743,73 @@
           }
         ],
         "outro": "Press <b>Run game</b>, grab your shield and push back the night."
+      },
+      "fr": {
+        "hook": "Renvoie la horde d'Halloween.",
+        "pitch": [
+          "Une petite sorcière, un bouclier magique qui tourne et une nuit pleine de monstres. Renvoie tes propres balles magiques pour repousser la horde à travers cinq contrées hantées.",
+          "Repousse chaque monstre qui s'approche trop et regarde un géant projeté renverser tous les autres."
+        ],
+        "sections": [
+          {
+            "key": "parry",
+            "title": "Renvoie et repousse",
+            "text": [
+              "Tourne le bouclier avec le cadran sous ton pouce et renvoie tes balles magiques sur les monstres. Frappe une balle avec l'encoche blanche pour une parade <b>parfaite</b> qui rapporte plus.",
+              "Un monstre qui touche le bouclier glisse au loin. Lance-en un assez fort et il <b>renverse</b> les autres."
+            ]
+          },
+          {
+            "key": "supers",
+            "title": "Lance tes supers",
+            "text": [
+              "Choisis tes supers avant chaque stage puis déclenche-les au moment idéal."
+            ],
+            "list": [
+              [
+                "Foudre",
+                "frappe les trois monstres les plus proches de la sorcière."
+              ],
+              [
+                "Gel",
+                "ralentit tout le monde pendant quelques secondes."
+              ],
+              [
+                "Pluie de feu",
+                "six boules de feu s'abattent sur les monstres."
+              ],
+              [
+                "Bonus",
+                "n'importe quelle balle peut les ramasser. Une étoile élargit le bouclier et une bougie lance des flammèches."
+              ]
+            ]
+          },
+          {
+            "key": "lands",
+            "title": "Cinq contrées hantées",
+            "text": [
+              "30 stages de la forêt hantée au trône du dragon, avec dix-neuf monstres et quelques tours dans leur sac."
+            ],
+            "list": [
+              [
+                "Zombie",
+                "très lent et très coriace. Il lui arrive de ressortir de sa tombe."
+              ],
+              [
+                "Squelette",
+                "se disloque puis se reconstitue."
+              ],
+              [
+                "Vampire",
+                "se téléporte d'un côté à l'autre en se rapprochant à chaque fois."
+              ],
+              [
+                "Dragon",
+                "crache des boules de feu que tu peux lui renvoyer."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
@@ -1249,6 +1317,23 @@
           "Bonus": "Bonus",
           "Last chance": "Dernière chance"
         }
+      }
+    }
+  },
+  "android": {
+    "appId": "com.newrare.parrynormal",
+    "versionName": "2.8.8",
+    "versionCode": 1,
+    "ads": {
+      "rewarded": false,
+      "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "A little witch parries her magic balls to push back the Halloween horde."
+      },
+      "fr": {
+        "short": "Une petite sorcière renvoie ses balles magiques face à la horde d'Halloween."
       }
     }
   }

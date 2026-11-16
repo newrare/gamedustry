@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#35e8ff",
@@ -251,14 +252,90 @@
           }
         ],
         "outro": "Press <b>Run game</b>, hold a side of the screen and chase the flag."
+      },
+      "fr": {
+        "hook": "Pars dernier. Arrache le drapeau.",
+        "pitch": [
+          "Tu pars bon dernier sur une autoroute néon qui serpente. Maintiens la gauche ou la droite de l'écran pour tourner, esquive les pièges et grimpe au classement en doublant un pilote à la fois.",
+          "Une ligne en travers de la piste marque chaque Check Point. Pas le rang demandé ? Tu es éliminé."
+        ],
+        "sections": [
+          {
+            "key": "fork",
+            "title": "Vitesse ou sécurité",
+            "text": [
+              "De temps en temps, la piste se sépare en deux. Une branche offre les cellules de charge qui rechargent ton bouclier. L'autre offre des <b>Boosters</b> souvent gardés par des mines."
+            ]
+          },
+          {
+            "key": "rivals",
+            "title": "Les rivaux",
+            "text": [
+              "La couleur d'un vaisseau te dit comment il pilote, bien avant que tu l'atteignes."
+            ],
+            "list": [
+              [
+                "Éclaireurs",
+                "vaisseaux verts qui s'écartent de ta route."
+              ],
+              [
+                "Drones",
+                "vaisseaux bleus qui foncent tout droit sans te voir."
+              ],
+              [
+                "Traqueurs",
+                "vaisseaux jaunes qui se rabattent sur toi."
+              ],
+              [
+                "Gendarmes",
+                "vaisseaux rouges qui te barrent la route."
+              ],
+              [
+                "Béliers",
+                "vaisseaux violets qui te foncent dessus."
+              ]
+            ]
+          },
+          {
+            "key": "climb",
+            "title": "Jusqu'à la nuit",
+            "text": [
+              "30 stages te mènent du Crépuscule à la Nuit en passant par le Plein jour, la Brume et le Ciel couvert. Une fois la Nuit tombée, tous les dangers et tous les pilotes arrivent en même temps."
+            ],
+            "list": [
+              [
+                "Trois étoiles",
+                "une pour la distance, deux pour le drapeau, trois pour le franchir en tête."
+              ],
+              [
+                "20 stickers",
+                "gagnés sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "qui t'attend chaque jour."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.arcider",
+    "versionName": "1.12.13",
+    "versionCode": 2,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Twenty pilots, one flag. Dodge the traps and pick speed or safety."
+      },
+      "fr": {
+        "short": "Vingt pilotes, un drapeau. Esquive les pièges, choisis vitesse ou sécurité."
+      }
     }
   },
   "web": {

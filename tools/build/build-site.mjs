@@ -243,7 +243,7 @@ function homeJsonLd(games, lang, withGuide) {
         url: urlOf(''),
         logo: SITE_URL + '/image/logo.png',
         email: 'contact@newrare.app',
-        sameAs: ['https://play.google.com/store/apps/developer?id=Newrare']
+        sameAs: ['https://play.google.com/store/apps/developer?id=Newrare', 'https://discord.gg/Tj5sGAJjza']
       },
       {
         '@type': 'WebSite',

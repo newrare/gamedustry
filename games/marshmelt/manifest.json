@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#ff9d2e",
@@ -977,14 +978,98 @@
           }
         ],
         "outro": "Press <b>Run game</b>, grab the first rock and climb before the lava does."
+      },
+      "fr": {
+        "hook": "Saute de rocher en rocher avant de griller.",
+        "pitch": [
+          "Un petit marshmallow, un lac de lave qui monte et des rochers qui pleuvent d'en haut. Touche pour te propulser sur le suivant et continue à grimper.",
+          "Chaque dégât grille un peu plus le marshmallow, du blanc au carbonisé. Jusqu'où grimperas-tu avant que la lave te rattrape ?"
+        ],
+        "sections": [
+          {
+            "key": "climb",
+            "title": "Propulse et grimpe",
+            "text": [
+              "Un tap propulse le marshmallow vers ton doigt et il se colle au premier rocher croisé. Les rochers fondent au contact de la lave : chaque atterrissage est donc un tremplin.",
+              "<b>Maintiens ton doigt</b> pour ralentir le temps et viser ton saut. Pose-toi haut sur des rochers neufs et le <b>Combo</b> grimpe."
+            ],
+            "list": [
+              [
+                "S'mores",
+                "attrape les biscuits et les carrés de chocolat qui tombent pour regagner des vies."
+              ]
+            ]
+          },
+          {
+            "key": "worlds",
+            "title": "Cinq mondes de feu",
+            "text": [
+              "Cinq mondes de six stages, chacun avec sa façon de lire les rochers."
+            ],
+            "list": [
+              [
+                "Caldeira",
+                "des boules de feu qui t'éjectent au bout d'un instant et des vagues de lave."
+              ],
+              [
+                "Soufre glacé",
+                "les rochers de glace te projettent vers le haut et les cristaux magnétiques te rattrapent en plein vol."
+              ],
+              [
+                "Geysers",
+                "la vapeur te soulève, les bulles de lave t'emportent et un serpent jaillit de la lave."
+              ],
+              [
+                "Failles",
+                "des rochers fissurés, friables ou explosifs."
+              ],
+              [
+                "Le cœur",
+                "tout ce que la lave a en réserve jusqu'au Cataclysme."
+              ]
+            ]
+          },
+          {
+            "key": "collect",
+            "title": "Collectionne tout",
+            "list": [
+              [
+                "30 stages",
+                "trois étoiles chacun, la troisième pour une ascension sans dégât."
+              ],
+              [
+                "20 stickers",
+                "visages de marshmallow, rochers brûlants et boule de feu, gagnés sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "il t'attend chaque jour."
+              ],
+              [
+                "Le mode sans fin",
+                "s'ouvre quand tu as les 90 étoiles."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.marshmelt",
+    "versionName": "1.5.33",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Fling your marshmallow from rock to rock before the lava catches up."
+      },
+      "fr": {
+        "short": "Fais bondir ton marshmallow de rocher en rocher avant que la lave te rattrape."
+      }
     }
   }
 }

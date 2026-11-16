@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#ff8fab",
@@ -245,14 +246,90 @@
           }
         ],
         "outro": "Press <b>Run game</b>, drag to aim and pop that wall."
+      },
+      "fr": {
+        "hook": "Éclate plus vite que l'infection.",
+        "pitch": [
+          "Glisse pour viser, relâche pour tirer et fais éclater le mur avant que l'infection ne le ronge. Les grappes de couleur éclatent une bulle à la fois et un arc-en-ciel peut tout renverser.",
+          "Pas de chrono, seulement l'infection. Toutes les quelques secondes, elle gagne une bulle de plus."
+        ],
+        "sections": [
+          {
+            "key": "pop",
+            "title": "Éclats et chutes",
+            "text": [
+              "Aligne trois bulles de même couleur et la grappe éclate une bulle à la fois. Chaque éclat rapporte ses points.",
+              "Coupe ce qui retient un groupe au plafond et tout le groupe tombe. Continue d'éclater et ton <b>Combo</b> monte jusqu'à ×6."
+            ],
+            "list": [
+              [
+                "Échange",
+                "la bulle chargée contre la suivante, gratuitement."
+              ]
+            ]
+          },
+          {
+            "key": "rainbow",
+            "title": "Cure arc-en-ciel",
+            "text": [
+              "Une bulle arc-en-ciel est un joker. Dans le mur, elle prend la couleur qui convient et peut relier deux groupes en une seule combinaison.",
+              "Tirée dans l'infection, elle rend leurs couleurs aux bulles. Plus l'infection est étendue, plus la cure est <b>puissante</b>."
+            ],
+            "list": [
+              [
+                "Une bulle infectée",
+                "n'éclate jamais. La couper du mur fait ressurgir l'infection ailleurs."
+              ]
+            ]
+          },
+          {
+            "key": "realms",
+            "title": "Cinq royaumes",
+            "text": [
+              "30 stages montent à travers cinq royaumes. Les murs deviennent plus malins en chemin."
+            ],
+            "list": [
+              [
+                "Marais",
+                "les premiers murs démarrent sains avec seulement deux couleurs."
+              ],
+              [
+                "Ruines",
+                "les murs dessinent des formes : losanges, grilles, anneaux et croix."
+              ],
+              [
+                "Gorge",
+                "la plupart des murs démarrent avec deux foyers d'infection."
+              ],
+              [
+                "Château",
+                "de nouvelles formes à repérer comme une flèche ou des cerises."
+              ],
+              [
+                "Trône",
+                "dès le stage 26, chaque mur démarre avec trois foyers."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.blight",
+    "versionName": "1.11.6",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "A magic bubble shooter: pop the bubbles before the blight spreads."
+      },
+      "fr": {
+        "short": "Un Bubble Shooter magique : éclate les bulles avant que le mal ne s'étende."
+      }
     }
   },
   "web": {

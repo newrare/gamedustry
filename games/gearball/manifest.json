@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#7ef9ff",
@@ -275,14 +276,67 @@
           }
         ],
         "outro": "Press <b>Run game</b>, watch the marbles pour and keep the machine running."
+      },
+      "fr": {
+        "hook": "Garde la machine infernale en marche.",
+        "pitch": [
+          "Les billes se déversent sur des rails chromés. Elles filent dans des loopings, des spirales et des tubes avant de tomber dans des arrivées lumineuses. C'est toi qui gardes tout en mouvement.",
+          "Ouvre les barrières à temps, suis la bille électrique et fais exploser ton Combo."
+        ],
+        "sections": [
+          {
+            "key": "machine",
+            "title": "Une machine vivante",
+            "text": [
+              "Chaque looping, spirale, tremplin et propulseur rapporte quelques points. Chaque escalier sonne une note à chaque marche.",
+              "Trente machines dans cinq biomes. D'un aiguillage et deux arrivées jusqu'à six aiguillages, six barrières et six arrivées."
+            ]
+          },
+          {
+            "key": "spark",
+            "title": "Suis l'étincelle",
+            "text": [
+              "Les barrières se verrouillent au hasard. Touche une barrière pour l'ouvrir : la Dynamo s'allume.",
+              "Une bille est électrique et tu peux toujours la suivre. Touche une arrivée pour y placer l'arrivée bleue. Chaque point marqué est multiplié par un <b>Combo</b> sans plafond."
+            ]
+          },
+          {
+            "key": "upgrade",
+            "title": "Cartes d'amélioration",
+            "text": [
+              "Attrape la bille électrique sur une arrivée chargée. La machine se met en pause et te propose deux cartes d'amélioration.",
+              "Choisis-en une. Elle peut t'aider, ajouter des points ou apporter un bonus à risque."
+            ],
+            "list": [
+              [
+                "20 stickers",
+                "gagnés sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "à récupérer chaque jour."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.gearball",
+    "versionName": "2.12.23",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Keep an infernal marble machine running and catch the electric marble."
+      },
+      "fr": {
+        "short": "Fais tourner une machine infernale et capture la bille électrique."
+      }
     }
   },
   "web": {

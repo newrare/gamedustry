@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Play listings</title>
+<meta name="lab-group" content="tools">
+<meta name="lab-game" content="all">
+<style>
+/* ===========================================================================
+   PLAY LISTINGS — every game's Google Play form, filled in, one field at a time.
+
+   This file is only the back office's entry: the desk itself is served by
+   tools/lab/serve-play.mjs (make lab → /play/, or make listings on its own),
+   which runs `tools/publish/store-meta.mjs --all --play --html` on every visit
+   and serves the pages it writes into dist/meta/ — one a game, in the order
+   the console asks (create, bundle, app content, listing, graphics, settings,
+   release), every field with a Copy button and its length against the limit,
+   every picture beside its file, what is missing in red, and an index of the
+   state of all of them.
+   =========================================================================== */
+body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 40px; }
+</style>
+</head>
+<body>
+<p>This desk is served by its own tool: open it from <code>make lab</code> (<a href="/play/">/play/</a>), or run <code>make listings</code>.</p>
+</body>
+</html>

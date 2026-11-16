@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#ffb830",
@@ -317,14 +318,91 @@
           }
         ],
         "outro": "Press <b>Run game</b>, pick a card and let the balls fall."
+      },
+      "fr": {
+        "hook": "La chance du pachinko, la tête du jeu de cartes.",
+        "pitch": [
+          "Un plateau de pachinko, une main de cartes et un chat porte-bonheur. Glisse une carte sur le plateau et une vague de billes pleut de l'endroit où tu la lâches.",
+          "Chaque point est multiplié : trouve la bonne combinaison et regarde le multiplicateur s'emballer."
+        ],
+        "sections": [
+          {
+            "key": "play",
+            "title": "Joue tes cartes",
+            "text": [
+              "Cinq vagues de billes et, avant chacune, tu choisis où elle tombe. À toi de trouver la bonne carte pour le bon endroit.",
+              "Chaque impact et chaque sortie sont multipliés par le <b>multiplicateur global</b>. Une bonne vague peut faire exploser ton score."
+            ]
+          },
+          {
+            "key": "cards",
+            "title": "Cinquante cartes",
+            "text": [
+              "Quatre types de cartes qui adorent les combinaisons."
+            ],
+            "list": [
+              [
+                "Cartes Clou",
+                "changent le plateau en feu, glace, bumpers, aimants, bombes et plus encore pour toute la partie."
+              ],
+              [
+                "Cartes Vague",
+                "gonflent, gèlent, enflamment, chargent ou doublent une seule vague."
+              ],
+              [
+                "Talismans",
+                "restent toute la partie et grandissent, du Pyromane au Domino de bombes."
+              ],
+              [
+                "Ruses",
+                "copient la dernière carte jouée ou la ramènent dans ta main."
+              ]
+            ]
+          },
+          {
+            "key": "jackpot",
+            "title": "Vise le jackpot",
+            "text": [
+              "30 stages du Hall au Jackpot. Chaque stage jusqu'au douzième apporte quatre nouvelles cartes."
+            ],
+            "list": [
+              [
+                "Clous classiques",
+                "chaque plateau démarre nu et tes cartes le font flamber."
+              ],
+              [
+                "20 stickers",
+                "visages de chat porte-bonheur, coffre à pattounes et poisson porte-bonheur, gagnés sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "il t'attend chaque jour."
+              ],
+              [
+                "Le mode sans fin",
+                "s'ouvre quand tu as les 90 étoiles."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.pawko",
+    "versionName": "0.8.39",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Pachinko meets card strategy. Play your cards and chain huge combos."
+      },
+      "fr": {
+        "short": "Le pachinko rencontre la stratégie. Joue tes cartes et enchaîne les combos."
+      }
     }
   },
   "web": {

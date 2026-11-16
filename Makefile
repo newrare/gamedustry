@@ -22,6 +22,8 @@
 #   make text    the copy desk, at http://localhost:8093/
 #   make village the village composer, at http://localhost:8094/
 #   make stickers the sticker review desk, at http://localhost:8096/
+#   make listings the Google Play listing desk, every game's form, at http://localhost:8097/
+#   make play GAME=<slug> | ALL=1 [DRY=1] [BUNDLE=1]  push the Play listing (text, pictures, bundle) through the API
 #   make meta    the itch page copy, one file per game
 #   make shots [GAME=<slug>]   every level of two biomes, the map, the village and
 #                              each door x tab → assets/image/screen/ (old ones deleted)
@@ -35,7 +37,7 @@
 
 MD := docs/ README.md CLAUDE.md TODO.md
 
-.PHONY: help check test push itch site serve preview lab studio store events sfx kit models text village stickers meta shots map guides ng android
+.PHONY: help check test push itch site serve preview lab studio store events sfx kit models text village stickers listings play meta shots map guides ng android
 
 # Matched, not a line range: adding a target used to mean editing a `sed` range
 # here too, and forgetting silently truncated this list.
@@ -169,6 +171,18 @@ village:
 # `cut-objects.mjs --only` rewrites the stickers it names and nothing else.
 stickers:
 	node tools/lab/serve-stickers.mjs
+
+# One page a game in the order the Play Console asks, regenerated from the
+# manifests on every visit (tools/publish/store-meta.mjs --play --html).
+listings:
+	node tools/lab/serve-play.mjs
+
+# The listing the desk shows, sent through the Play Developer API: one edit per
+# game, validated by Play, committed unless DRY=1. BUNDLE=1 adds the .aab on the
+# internal track. Credentials: ~/.newrare/play-service-account.json.
+play:
+	@test -n "$(GAME)$(ALL)" || { echo "usage: make play GAME=<slug> | ALL=1  [DRY=1] [BUNDLE=1]"; exit 1; }
+	node tools/publish/play-push.mjs $(if $(GAME),--game=$(GAME),--all) $(if $(DRY),--dry-run) $(if $(BUNDLE),--bundle)
 
 meta:
 	node tools/publish/store-meta.mjs --all --out=dist/meta

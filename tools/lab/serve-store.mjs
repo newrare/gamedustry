@@ -20,7 +20,8 @@
     GET  /api/catalogue       every game: copy, typeface, accent, and the
                               screens / art / decor / object cuts it owns
     GET  /api/next            the names the next save would take
-    PUT  /api/preset          save (or delete) one composition
+    PUT  /api/preset          save (or delete) one composition — or the same
+                              one under several keys at once ({ keys, comp })
     POST /api/save            write the composed image into assets/image/google/<lang>/ or assets/image/itch/
 
   It builds nothing and watches nothing: the pictures are already on disk, and
@@ -126,12 +127,14 @@ function readPresets() {
   try { return JSON.parse(fs.readFileSync(PRESETS, 'utf8')); } catch { return { version: 1, presets: {} }; }
 }
 
-function writePreset(key, comp) {
+function writePreset(keys, comp) {
   const db = readPresets();
   db.version = 1;
   db.presets = db.presets || {};
-  if (comp === null) delete db.presets[key];
-  else db.presets[key] = comp;
+  for (const key of [].concat(keys)) {
+    if (comp === null) delete db.presets[key];
+    else db.presets[key] = comp;
+  }
   fs.writeFileSync(PRESETS, JSON.stringify(db, null, 2) + '\n');
   return Object.keys(db.presets).length;
 }
@@ -223,9 +226,13 @@ export async function handle(req, res, p, url) {
 
   if (p === '/api/preset' && req.method === 'PUT') {
     const b = JSON.parse(await readBody(req, 64 * 1024 * 1024));
-    if (!b.key || !/^[\w.-]+\/[\w-]+$/.test(b.key)) return json(res, 400, { error: 'bad key' });
-    const n = writePreset(b.key, b.comp === null ? null : b.comp);
-    console.log(`  layout  ${b.comp === null ? 'removed' : 'saved'}  ${b.key}   (${n} in lab/store-presets.json)`);
+    /* `keys` writes one composition under every key in ONE pass over the file
+       — the composer's "Apply to all games": a PUT a game would race the
+       read-modify-write of the next. */
+    const keys = Array.isArray(b.keys) ? b.keys : [b.key];
+    if (!keys.length || !keys.every((k) => k && /^[\w.-]+\/[\w-]+$/.test(k))) return json(res, 400, { error: 'bad key' });
+    const n = writePreset(keys, b.comp === null ? null : b.comp);
+    console.log(`  layout  ${b.comp === null ? 'removed' : 'saved'}  ${keys.length > 1 ? keys.length + ' games, ' + keys[0].split('/')[1] : keys[0]}   (${n} in lab/store-presets.json)`);
     return json(res, 200, { ok: true, count: n });
   }
 

@@ -494,3 +494,59 @@
 .wv-ctl svg { width:30px; height:30px; }
 .wv-ctl:hover, .wv-ctl:focus-visible { color:var(--text); outline:none; }
 .wv-ctl:active { transform:scale(.94); }
+
+/* =========================================================================
+   ROWS THAT FILL THEIR WIDTH (view.js, section 5b)
+   ========================================================================= */
+/* What a row is MEASURED in: every spring at its least, every stretched
+   item at its content, the row as wide as what it holds. The class is on for
+   one synchronous read and never painted. */
+#web-hud .mt-band.fit-probe { align-self:flex-start; width:max-content; }
+#web-hud .mt-band.fit-probe .mt-band-lv,
+#web-hud .mt-band.fit-probe .mt-lv { flex:0 0 auto; }
+/* the xp bar keeps a length that still reads as a bar, and the slack a few
+   more digits of coins will want before the next view re-measures it */
+#web-hud .mt-band.fit-probe .mt-lv .bar { flex:0 0 auto; width:110px; }
+.wv-bar.fit-probe { width:max-content; justify-content:flex-start; }
+.wv-bar.fit-probe .wv-tabs { flex:0 0 auto; }
+.wv-bar.fit-probe .wv-tab { flex:0 0 auto; padding:0 18px; }
+
+/* The round's foot bar, scaled from its two bottom corners so the margin to
+   the glass stays the house's 26 (`--foot-k`, 1 until view.js has measured). */
+#web-ctls { transform:scale(var(--foot-k, 1)); transform-origin:right bottom; }
+#lv-hud { transform:scale(var(--foot-k, 1)); }
+
+/* =========================================================================
+   NO BACKDROP BLUR ON A PHONE
+   ========================================================================= */
+/* A backdrop-filter has to read back, every frame, everything composited
+   under it — and under a card or a sheet there is the village: a ground whose
+   light breathes as an animated filter, halos in `screen` pulsing under a
+   blur, a sky in `soft-light`, all inside #frame's scale transform. On a phone
+   GPU (Android WebView and mobile Chrome alike) that read-back is where the
+   flicker came from: a card that clips for a frame as it opens, tiles
+   flashing over the hub, the full-screen officer card shimmering. The blurs
+   were 2 to 10 px under a veil of 50 to 90 %, so dropping them on a touch
+   screen costs nothing a player sees; a desk keeps them. */
+/* What a view or a card covers is held still (view.js, syncRest). */
+.wv-under, .wv-under * { animation-play-state:paused !important; }
+
+@media (hover: none) and (pointer: coarse) {
+  /* THE SHEET, ON A PHONE: one cheap layer to slide. It is a near-full-frame
+     translucent plate that rises out of the bottom edge, and everything that
+     made it costly to raster mid-slide goes: the 60 px shadow over its top
+     edge (the veil under it already says where it starts), and the faded
+     edges of its scrolling body, a mask on a scroller that re-composites
+     every frame. `will-change` keeps it a layer of its own between opens. */
+  .wv-sheet { box-shadow:none; will-change:transform; }
+  .wv-body { -webkit-mask-image:none; mask-image:none; }
+
+  .mt-modal,
+  .wv-bg::after,
+  .web-pbody,
+  #web-hud .mt-more,
+  #lv-hud {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

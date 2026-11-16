@@ -14,6 +14,10 @@
       fallback:"https://newrare.app/#playables"
     },
     designWidth: 720, designHeight: 1280, bg: "#0a0a18",
+    /* A phone taller than 9:16 grows the frame down to 9:21 instead of
+       letterboxing it (engine.js, fitCanvas): the arena stays centred on
+       Layout and the kaleidoscope reads view.h, so the room is the ground's. */
+    designHeightMax: 1680,
     layout: { hudHeight: 168, ctaHeight: 120, sideMargin: 30 },
 
     /* The painted scene dresses the intro and the end screen only. The ROUND
@@ -365,7 +369,25 @@
       // The bowl: the widest disc centred on the arena whose rim still leaves a
       // ring inside the frame, and never wider than the band gameplay owns.
       arenaR = Math.min(view.w / 2, Layout.h / 2) - CONFIG.arenaMargin;
+      /* WHERE A RING IS BORN: past the farthest corner of the frame, so every
+         ring arrives from off the screen. `spawnR` (860) was that on a 9:16
+         frame; a tall phone grows the frame (CONFIG.designHeightMax) and its
+         corners moved out to ~940, where a ring born at 860 popped in at the
+         top and the bottom of the screen and piled on the one before it. The
+         run-up is lengthened rather than sped up: a ring keeps the speed it
+         had (spawnR to the rim in travelBeats) and simply starts earlier —
+         `reach` is how much longer its trip is, and the plan looks that much
+         further ahead. At 9:16 both are what they were. */
+      var far = 0, xs = [0, view.w], ys = [0, view.h];
+      for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++)
+        far = Math.max(far, Math.sqrt((xs[i] - C.x) * (xs[i] - C.x) + (ys[j] - C.y) * (ys[j] - C.y)));
+      spawnR = Math.max(CONFIG.spawnR, far + RING_PAD);
+      reach = (spawnR - arenaR) / (CONFIG.spawnR - arenaR);
+      edgeR = Math.max(C.y, view.h - C.y, C.x, view.w - C.x) + RING_PAD;
     }
+    // what a ring's stroke and glow reach past its radius, so it is born unseen
+    var RING_PAD = 40;
+    var spawnR = 860, reach = 1, edgeR = 750;
 
     /* Difficulty. The rings always land on the beat — what ramps is the flight,
        which shortens from travelBeats to travelBeatsEnd, so the same rhythm
@@ -557,7 +579,7 @@
     // A ring is launched for every planned bounce: it is the surface the ball
     // will turn around on, and it closes onto the rim exactly on that beat.
     function spawnRing(slot, kind) {
-      var span = travelBeats();
+      var span = travelBeats() * reach;
       // Never born with or before a gap ring that lands ahead of it: it would
       // enter alongside it, or inside it and slower, and the gap ring would
       // sweep across it (addGap). It follows it in, `gapLead` behind.
@@ -565,7 +587,7 @@
       // `land` is the radius the ring reaches on its beat (the rim, but for a
       // gap ring); `kicks` are the shoves a rewind tap gave it (kickAt).
       var ring = { kind: kind || "", hit: slot, born: slot - span, span: span, land: arenaR,
-                   r: CONFIG.spawnR, color: BIO.rings[colorIdx++ % BIO.rings.length],
+                   r: spawnR, s0: spawnR, color: BIO.rings[colorIdx++ % BIO.rings.length],
                    pulse: 0, struck: false, kicks: [], spin: Rand.range(-0.6, 0.6) };
       /* A phantom or a fragile ring carries its fate from birth — dark or
          bright, broken or whole — and keeps it hidden until `fateLead` (`fragileLead`) beats
@@ -769,9 +791,9 @@
         // A fragile ring doomed to break is sized THROUGH the ball, which
         // flies across it; a gap ring stops on the ball's edge, like the rim.
         var a = Math.atan2(y - C.y, x - C.x), land = want.pass ? d : d + CONFIG.ballR;
-        var span = travelBeats() * (CONFIG.spawnR - land) / (CONFIG.spawnR - arenaR);
+        var span = travelBeats() * (spawnR - land) / (CONFIG.spawnR - arenaR);
         var ring = { kind: "gap", hit: b0 + k, born: b0 + k - span, span: span, land: land, mid: true,
-                     x: x, y: y, r: CONFIG.spawnR, pulse: 0, struck: false, kicks: [], spin: 0 };
+                     x: x, y: y, r: spawnR, s0: spawnR, pulse: 0, struck: false, kicks: [], spin: 0 };
         if (want.pass) {
           ring.kind = "fragile"; ring.fate = "break"; ring.spin = Rand.range(-0.6, 0.6);
         } else {
@@ -798,7 +820,7 @@
        holds the ball for. */
     function radiusAt(ring, t) {
       if (ring.release && t >= ring.hit) return arenaR;
-      var S = CONFIG.spawnR;
+      var S = ring.s0 || spawnR;
       return S + (ring.land - S) * clamp((t - ring.born) / ring.span, 0, 1);
     }
     function leavesAt(ring) {
@@ -809,7 +831,7 @@
     // beat `t0` to the beat it leaves? Off the frame (past ~0.9 spawnR) a
     // crossing is not seen and does not count.
     function clearOf(g, t0) {
-      var vis = CONFIG.spawnR * 0.9, end = leavesAt(g);
+      var vis = spawnR * 0.9, end = leavesAt(g);
       for (var t = t0; t <= end; t += 0.05) {
         var rg = radiusAt(g, t);
         if (rg > vis) continue;
@@ -877,7 +899,7 @@
     // Keep the chain of bounces planned a full ring flight ahead, so every ring
     // gets its whole run-up before the ball needs it.
     function planAhead(now) {
-      var guard = 0, horizon = now + travelBeats() + 1;
+      var guard = 0, horizon = now + travelBeats() * reach + 1;
       while (segs.length && segs[segs.length - 1].b1 < horizon && guard++ < 16) {
         var last = segs[segs.length - 1];
         addSeg(last.x1, last.y1, last.b1, last.bar);
@@ -955,9 +977,10 @@
     // Timer out: a spiked ring is released. It cannot be tapped away — when it
     // reaches the ball the run is over. Keeps the last seconds tense.
     function spawnDoom() {
-      // Just past the corners of the frame, not at spawnR: this one closes at a
-      // fixed speed and must not take a beat longer than the rings do.
-      doom = { r: 750 };
+      // Just past the edges of the frame, not at spawnR: this one closes at a
+      // fixed speed and must not take a beat longer than the rings do. 750 on
+      // a 9:16 frame; a taller one moves its top and bottom edges out.
+      doom = { r: Math.max(750, edgeR) };
       Sound.clip("doom", 0.4);                           // warm mallet taps, at pitch
       Overlay.vignette("#ff2d55", 1);                     // stays on until the end
     }

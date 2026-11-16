@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#3aa8ff",
@@ -244,6 +245,65 @@
           }
         ],
         "outro": "Press <b>Run game</b> and swipe your first jellies together."
+      },
+      "fr": {
+        "hook": "Écrase, fusionne, atteins 2048.",
+        "pitch": [
+          "Glisse pour faire filer toutes les gelées et regarde deux jumelles s'écraser en une plus grosse. Or à 128, arc-en-ciel à 2048.",
+          "Ça a l'air sucré. Puis les pièges arrivent. Boules de feu et éclairs visent la grille : tu as un coup pour décider qui y atterrit."
+        ],
+        "sections": [
+          {
+            "key": "merge",
+            "title": "Glisse et fusionne",
+            "text": [
+              "Glisse et chaque gelée file aussi loin qu'elle peut. Deux jumelles qui se rencontrent s'écrasent en leur somme.",
+              "À partir de 128, une tuile a un bord <b>doré</b>. À partir de 2048, elle brille en arc-en-ciel."
+            ]
+          },
+          {
+            "key": "powers",
+            "title": "Pouvoirs sauvages",
+            "text": [
+              "Quatorze pouvoirs rejoignent la grille un par un à travers cinq biomes : le bain moussant, la cabane de la jungle, la grotte de cristal, les rizières et la plage des cocotiers."
+            ],
+            "list": [
+              [
+                "Pouvoirs de tuile",
+                "gèlent, changent en pierre, rendent fantôme ou cachent une tuile pendant cinq coups."
+              ],
+              [
+                "Cibles",
+                "marquent des cases de la grille et frappent juste après ton prochain coup."
+              ],
+              [
+                "Côtés",
+                "un côté de la grille peut devenir un portail ou se verrouiller."
+              ]
+            ]
+          },
+          {
+            "key": "modes",
+            "title": "Trois modes",
+            "text": [
+              "Grimpe sur la carte ou joue juste pour le score. Vingt stickers t'attendent aussi, de Rubber Duck à Rainbow 2048."
+            ],
+            "list": [
+              [
+                "30 stages",
+                "chacun demande une tuile plus grosse, de 128 jusqu'à 2048."
+              ],
+              [
+                "Classique",
+                "la salle de bain sans pouvoirs. Joue jusqu'au dernier coup possible."
+              ],
+              [
+                "Rapide",
+                "atteins 2048 le plus vite possible."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
@@ -642,6 +702,23 @@
           "Send {n} tiles through the portal": "Fais passer {n} tuiles par le portail",
           "Make no refused move": "Ne tente aucun coup impossible"
         }
+      }
+    }
+  },
+  "android": {
+    "appId": "com.newrare.gelatile",
+    "versionName": "0.3.4",
+    "versionCode": 1,
+    "ads": {
+      "rewarded": false,
+      "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Merge twin jellies, dodge the traps and climb all the way to 2048."
+      },
+      "fr": {
+        "short": "Fusionne les gelées jumelles, déjoue les pièges et grimpe jusqu'à 2048."
       }
     }
   }

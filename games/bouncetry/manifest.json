@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#ff3b57",
@@ -389,14 +390,99 @@
           }
         ],
         "outro": "Press <b>Run game</b>, line up your shot and tap."
+      },
+      "fr": {
+        "hook": "Vise juste. Piège ensuite la bille d'un Tap.",
+        "pitch": [
+          "Du verre coloré et des rangées d'interrupteurs flottent au-dessus d'un lac de lave. Glisse pour viser : des pointillés montrent les cinq prochains rebonds. La bille casse chaque brique qu'elle touche.",
+          "Voilà l'astuce. Un Tap allume les interrupteurs sombres et les rend solides : la bille rebondit dessus au lieu de passer au travers."
+        ],
+        "sections": [
+          {
+            "key": "trap",
+            "title": "Tap pour piéger",
+            "text": [
+              "Touche l'écran pendant que la bille vole : chaque interrupteur éteint s'allume et devient solide.",
+              "Touche au moment où la bille entre dans une zone close : elle y reste enfermée avec les briques, file plus vite et <b>dévore</b> toute la zone."
+            ]
+          },
+          {
+            "key": "power",
+            "title": "Briques à pouvoir",
+            "text": [
+              "Casse la bonne brique et le mur se brise tout seul."
+            ],
+            "list": [
+              [
+                "Souffles",
+                "vident toute une ligne ou une colonne."
+              ],
+              [
+                "Bombe",
+                "emporte les huit briques autour d'elle."
+              ],
+              [
+                "Multibille",
+                "libère des billes en plus."
+              ],
+              [
+                "Grosse bille",
+                "fait grossir la bille qui l'a brisée."
+              ],
+              [
+                "Bille de feu",
+                "brûle le verre sur son passage pendant cinq secondes."
+              ],
+              [
+                "Aimant",
+                "attire les briques proches sur la bille pendant cinq secondes."
+              ]
+            ]
+          },
+          {
+            "key": "glass",
+            "title": "Verre vivant",
+            "text": [
+              "30 stages te font traverser cinq biomes, des champs de lave au cœur du four. Chacun apporte un verre qui se défend."
+            ],
+            "list": [
+              [
+                "Verre téléporteur",
+                "saute sur une case libre toutes les trois secondes."
+              ],
+              [
+                "Verre éclaté",
+                "explose en nouvelles briques autour de lui."
+              ],
+              [
+                "Verre fertile",
+                "fait pousser une nouvelle brique à côté de lui chaque seconde."
+              ],
+              [
+                "Verre bouclier",
+                "se cache derrière un bouclier qui va et vient : attends le bon moment."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.bouncetry",
+    "versionName": "2.8.17",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "A brick breaker where you aim the bounces, then tap to trap the ball."
+      },
+      "fr": {
+        "short": "Un casse-briques où tu vises les rebonds puis touches pour piéger la bille."
+      }
     }
   },
   "web": {

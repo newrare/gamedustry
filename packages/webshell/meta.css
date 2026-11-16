@@ -797,6 +797,9 @@
   filter:drop-shadow(0 0 18px rgba(255,212,59,.5))
          drop-shadow(0 3px 10px rgba(0,0,0,.85));
   animation:mt-shine 2.8s ease-in-out infinite;
+  /* a moving background repaints every frame: on a layer of its own, so it is
+     this line that repaints and not the card around it (motor.css, .mt-tap) */
+  will-change:transform;
 }
 @keyframes mt-shine {
   0%       { background-position:100% 0; }
@@ -839,6 +842,7 @@
   box-shadow:0 0 26px rgba(255,212,59,.5), inset 0 0 14px rgba(255,212,59,.25);
   text-shadow:0 0 16px rgba(255,212,59,.9);
   animation:mt-rar-breathe 2.4s ease-in-out infinite;
+  will-change:transform;               /* the shadow repaints: its own layer */
 }
 @keyframes mt-rar-breathe {
   0%, 100% { box-shadow:0 0 26px rgba(255,212,59,.5), inset 0 0 14px rgba(255,212,59,.25); }

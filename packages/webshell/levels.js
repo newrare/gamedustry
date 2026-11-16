@@ -704,6 +704,7 @@
      headless bench passes; `?force=0` disarms one load the same way. */
   var LOCAL = (function () {
     try {
+      if (CONFIG.storeApp) return false;    // https://localhost, but a phone (capacitor.js)
       if (location.protocol === "file:") return true;
       var h = location.hostname;
       return h === "" || h === "localhost" || h === "127.0.0.1" ||

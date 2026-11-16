@@ -94,35 +94,6 @@ ______________________________________________________________________
 
 ## The games — content pass
 
-- [ ] MAIN — **update the itch.io pages, every game on itch.** `make itch`
-  (`deploy-itch.mjs --all`) uploads the builds — the last ones online date
-  from 2026-09-17 to 2026-10-07 — but butler cannot touch the page around
-  them: the title, the description (complete it), the tags, the cover and the
-  screenshots are updated by hand on itch
-  (`node tools/publish/store-meta.mjs --game=<slug>` prints the copy). The
-  images: compose each game's card in `make store`, then
-  `node tools/lab/shoot-store.mjs <slug>` — the phone gallery
-  `assets/image/google/<lang>/<slug>-NN.jpg` (1080×1920), the tablet pair
-  `-desk-NN.jpg` (1920×1080), the itch cover (630×500) and the 1024×500
-  feature graphic (`shoot-cover.mjs <slug> --play`), FR and EN. On itch
-  today (`butler status newrare/<slug>`, 2026-11-13): arcider, blight,
-  bouncetry, chainring, echomaze, gearball, marshmelt, orbinity, radiam,
-  slipdeck, spinshock, triverse, vipera.
-
-- [ ] MAIN — **put the missing games on itch.io.** A page is created by hand
-  (butler cannot create one), its `itch.user` / `itch.project` match the
-  manifest, then `node tools/publish/deploy-itch.mjs --game=<slug>` and tick
-  *played in the browser* on the new upload. No page yet (2026-11-13):
-
-  - [ ] bridgessa
-  - [ ] grudgeon
-  - [ ] pawko
-  - [ ] stratideck
-  - [ ] gelatile — parked game
-  - [ ] holepocalypse — parked game
-  - [ ] parrynormal — parked game
-  - [ ] foldiers — parked game, and its manifest has no `itch` block yet
-
 - [ ] CODE — **an online leaderboard, every game.** Phase 5 of
   `packages/meta`. Until then the ranking view reads the player's own save
   (menu.js, 5a): RECORDS — the summed best score of every level under the
@@ -134,82 +105,6 @@ ______________________________________________________________________
   page hosts the fetch and talks to the iframe by `postMessage`, the game does
   not. Decide the identity model (a name typed once, stored in `Store`) and
   the anti-cheat stance before writing the schema.
-
-______________________________________________________________________
-
-## New games — parked
-
-**Not before the thirteen are validated and in production on Google Play.**
-
-- [ ] MAIN — **playtest `gelatile`'s thirty levels on a phone**: the balance
-  is a benched pilot's (docs/GELATILE.md §13), the late levels and the finale
-  above all; then compose its village by eye in `make village`.
-- [ ] MAIN — **playtest `holepocalypse`'s thirty levels on a phone**: the
-  balance is a scripted pilot's (docs/HOLEPOCALYPSE.md §12), the boss HP and
-  the bonus targets above all.
-- [ ] MAIN — playtest `holepocalypse`'s loadout card (v0.7.0) on a phone:
-  does the grid of twenty read at a glance, is the last pick the right start,
-  and does a free choice of supers break the balance of a band's levels
-  (the bench drove the table's pairs)?
-- [ ] MAIN — check every `holepocalypse` sprite and effect on the five
-  fairways in `lab/holepocalypse-fx.html` (`make events` → `/hole-fx`, Debug
-  on): feet on their footprint, effects on their anchor.
-- [ ] MAIN — playtest `foldiers` v0.3.0 on a phone: the Close 30° camera, its
-  double tap and the pinch, the actions on the targets (v0.6.0: a tap picks a
-  region up, its targets wear rosettes — are the small ones, 45 design px,
-  big enough under a thumb? does the camera's fit over the card move too
-  much, or too little? the arrows on the edge), the march and the fight of a bell, the card and
-  the paper HUD (crumpled, tilted up to 6°: is every word still read at a
-  glance, does a tap land on a tilted action), the
-  vector ground (sharp edges at every zoom; the frame rate while panning and
-  pinching a 70-region stage, when the ground is painted again — ~25–35 ms
-  on headless Chrome's CPU rasterizer), what flies floating (balloons bob and
-  swing under their envelope, fog clouds and the storm drift: `floatOf` —
-  enough motion, not seasick?), and whether a 2-minute tick is the
-  right pressure at stage 1 (docs/FOLDIERS.md §12).
-- [ ] MAIN — `foldiers`: judge `lab/foldiers-click-orders.html` round 2 (a
-  ring of the region's pieces, only what each can still do, then only that
-  action's targets; three CONVOYS a region, one arrow per target, the cannon
-  firing first inside its convoy, a tap on an arrow opens its card; every
-  troop and piece dealt with explicitly — Defend / Wait — or the region keeps
-  its yellow dot; on the map: production, total, shield on what stays, dot,
-  "!") before porting it. Round 4: the RESERVE (towns, forts and the
-  capital feed one pool, dropped whenever the player likes on a region linked
-  to the capital, or kept to pile up), red playing the same rule, a row of
-  FILTER icons instead of views, and one plate a region (shield, attack in
-  blue, production in beige, warning in orange, one dot); provinces were
-  tried and dropped. Round 5: a stage picker gating every mechanic. Round 6:
-  TROOP FOR TROOP combat (no defence points; a tie leaves nobody; +1 only to
-  a region that holds — red's hold order, Defend, a palisade), red holding
-  and reinforcing before the attacks. Round 7: the bell plays the game's own
-  way, every column at once, two regions on one target being ONE battle,
-  with small +1 / +2 marks over the defenders; the Need chips are gone. Round 8:
-  river −1 on arrows and pins, harbours on the sea only, fleets sailing a sea
-  road one arrow a tick. Round 9: March reaches any region of yours the
-  land joins, one region a tick and one arrow a tick; a RELAY (2 gold, stage
-  15 instead of couriers) on any region of a trip makes it a tick shorter, by
-  land or sea; a purchase short of gold still shows its price and a tap says
-  where to find gold (the mines light up); no gold at the start. Round 10:
-  one word a thing — infantry, cavalry, troops (the two together), tick,
-  output, convoy, Defend — to carry over when porting. Forts and the capital no longer defend: decide what a fort is for
-  (stage 2). Decide whether the reserve replaces local production
-  (the levy route and stage 18's standing orders go with it), and whether to
-  merge the mechanics down to troops, general and cannon before rewriting
-  docs/FOLDIERS.md §8.
-- [ ] CODE — balance `foldiers`' thirty stages with `tools/lab/bench-foldiers.mjs`
-  (12 seeds or more): the plain pilot wins most of 1–23 and leaves 24–30
-  undecided after sixty ticks (docs/FOLDIERS.md §13).
-- [ ] MAIN — `foldiers`: cut the bed into one section per band (docs/MUSIC.md;
-  `CONFIG.music.menu` and the round sections), and decide what the concept
-  picture `foldiers/Carte du monde en origami stratégique.png` is for.
-- [ ] CODE — `foldiers`: the map composer `lab/foldiers-map.html`
-  (docs/FOLDIERS.md §5.3), to curate the thirty generated maps.
-- [ ] MAIN — `parrynormal`, the remake of Magic Shield Brick: generate the 22
-  assets of docs/PARRYNORMAL.md §11, and give the old Play app id and its last
-  `versionCode` if it ships as that app's update (§13).
-- [ ] CODE — build `parrynormal` v2.0.0 on the motor from docs/PARRYNORMAL.md
-  (prototype `prototype/parrynormal.html`), multi-touch motor gain first (§3
-  step 2).
 
 ______________________________________________________________________
 

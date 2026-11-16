@@ -117,6 +117,9 @@
   var devHooks = [], devLeave = [], devList = [];
   W.Dev = {
     local: (function () {
+      /* The store app is served from https://localhost by Capacitor, and it
+         is a player's phone: packages/platform/capacitor.js says so. */
+      if (CONFIG.storeApp) return false;
       var h = location.hostname;
       return h === "localhost" || h === "127.0.0.1" || h === "" || h === "::1" ||
              h === "[::1]" || /^192\.168\./.test(h) || /^10\./.test(h);
@@ -2184,7 +2187,7 @@
        own rays are the celebration. */
 
     var acts = el("div", "mt-acts offer");
-    if (opts.boost !== false) {
+    if (opts.boost !== false && adsOn()) {
       /* THE OFFER LEADS WITH WHAT IT PAYS AND FOLLOWS WITH WHAT IT COSTS.
          "Watch an ad" was the whole label, which is the price with the thing
          it buys left out — so the button is two lines now: the REWARD, shouted,
@@ -2297,6 +2300,15 @@
      body of this function — `cb(true)` when the view completed, `cb(false)`
      when it did not. See docs/META.md. */
   var AD_SECONDS = 4;
+  /* Whether an ad may be offered at all — OPT-IN, and off on every target
+     today: no ad network is wired in anywhere, the placeholder card above is
+     a fake ad in a store app (Play reads it as misleading, and every game is
+     for an under-13 audience under the Families policy), and the web build
+     follows the same rule so the two never diverge. Every offer below asks
+     this first and is simply not drawn, so a round pays what it pays and
+     nothing is held behind a button that cannot be honoured. A target that
+     plays a real ad sets `CONFIG.ads = true` and fills the body of `ad`. */
+  function adsOn() { return CONFIG.ads === true; }
 
   function ad(cb) {
     var iv = null, ready = false, done = false;
@@ -2803,7 +2815,7 @@
      ceremony's (section 11d), whose own offer is the ×5 on what the box held;
      a perfect REPLAY gets the same offer as one or two stars. */
   function offer(stars) {
-    if (stars >= 1) {
+    if (stars >= 1 && adsOn()) {
       /* ONE CONTROL, AND IT SAYS THE WHOLE DEAL. It was a gold label beside a
          button — "A FREE GIFT" · WATCH AN AD — which reads as a claim followed
          by a price, and the label sat outside the only thing that could be
@@ -3061,7 +3073,7 @@
     /* THE BONUS CARRIES ITS OFFER, and it is the card's offer, worded the
        same: what is multiplied, the plate, the price under it. It stays once
        the way out has arrived — it is a choice, not a step. */
-    if (bonusItem) cerOffer(c, bonusItem);
+    if (bonusItem && adsOn()) cerOffer(c, bonusItem);
 
     /* 4. The way out lands WITH the prize, and the prizes go home under it,
        one after the other. */

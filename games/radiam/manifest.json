@@ -345,13 +345,84 @@
           }
         ],
         "outro": "Press <b>Run game</b>, turn a ring and set off the first explosion."
+      },
+      "fr": {
+        "hook": "Aligne trois billes, enchaîne les explosions.",
+        "pitch": [
+          "Trois anneaux tournent autour d'un même centre, chargés de billes brillantes. Fais glisser un anneau et aligne trois billes de la même couleur pour les faire éclater.",
+          "Un seul bon coup peut rapporter longtemps après ton geste. Les billes qui arrivent peuvent éclater d'elles-mêmes."
+        ],
+        "sections": [
+          {
+            "key": "chain",
+            "title": "Enchaîne les éclats",
+            "text": [
+              "Éclate plusieurs rayons d'un coup pour multiplier tous les gains. Valide le rayon suivant en moins d'une seconde pour faire grimper ton <b>Combo</b> jusqu'à x8.",
+              "Les rayons qui vont payer s'illuminent pendant que tu tournes. Tu ne joues jamais à l'aveugle."
+            ]
+          },
+          {
+            "key": "beads",
+            "title": "Billes spéciales",
+            "text": [
+              "Les gros coups font apparaître des billes spéciales. Aucun stage ne les offre toutes."
+            ],
+            "list": [
+              [
+                "Nova",
+                "un joker qui prend n'importe quelle couleur puis efface toutes les billes de la sienne."
+              ],
+              [
+                "Bombe",
+                "nettoie tout le cadran, anneau après anneau."
+              ],
+              [
+                "Feu",
+                "fait aussi éclater les deux rayons voisins."
+              ],
+              [
+                "Laser",
+                "tire un faisceau à travers le cadran."
+              ],
+              [
+                "Gelée",
+                "celle que tu ne veux pas. Elle gèle son anneau."
+              ]
+            ]
+          },
+          {
+            "key": "eclipse",
+            "title": "Fuis l'éclipse",
+            "text": [
+              "L'encre monte depuis le bas du cadran et recouvre les rayons qu'elle atteint. Atteins le score du stage avant qu'elle les recouvre tous."
+            ],
+            "list": [
+              [
+                "30 stages",
+                "répartis en cinq mondes de l'Atelier au Circuit avec trois étoiles chacun."
+              ],
+              [
+                "20 stickers",
+                "à gagner sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "il t'attend chaque jour."
+              ],
+              [
+                "Le mode sans fin",
+                "s'ouvre quand les 90 étoiles sont à toi."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.radiam",
-    "versionName": "1.6.4",
-    "versionCode": 20,
+    "versionName": "1.6.17",
+    "versionCode": 21,
     "ads": {
       "rewarded": false,
       "interstitial": false

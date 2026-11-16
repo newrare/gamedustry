@@ -591,57 +591,83 @@ h1 span { display: block; }
   position: relative;
   display: flex;
   flex-direction: column;
-  flex: 1 1 288px;
-  max-width: 380px;
-  padding: 20px;
+  flex: 1 1 300px;
+  max-width: 400px;
   background: linear-gradient(180deg, var(--surface), var(--surface-2));
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 24px;
   overflow: hidden;
-  transition: transform .2s ease, border-color .2s ease, box-shadow .25s ease;
-}
-
-/* The accent wash is per game: the card borrows the colours of its own art. */
-.game::before {
-  content: "";
-  position: absolute;
-  inset: -60% 30% 60% -30%;
-  background: radial-gradient(closest-side, var(--g1), transparent 70%);
-  opacity: .16;
-  pointer-events: none;
-  transition: opacity .25s ease;
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
 }
 
 .game:hover {
   transform: translateY(-4px);
-  border-color: var(--line-2);
-  box-shadow: 0 22px 44px -20px rgba(0, 0, 0, .9);
+  border-color: color-mix(in srgb, var(--g1) 45%, transparent);
+  box-shadow: 0 26px 50px -28px var(--g2);
 }
 
-.game:hover::before { opacity: .3; }
+/* The head of the card is the game's own art: its desk scene, its happy face
+   standing on it, fading into the card. Without art, the accent wash alone. */
+.game-art {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  background: radial-gradient(70% 90% at 70% 30%, color-mix(in srgb, var(--g1) 40%, transparent), transparent 70%), var(--ink-2);
+}
+
+.game-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 35%, var(--surface) 100%);
+}
+
+.game-bg { width: 100%; height: 100%; object-fit: cover; opacity: .75; transition: transform .6s ease; }
+.game:hover .game-bg { transform: scale(1.05); }
+
+.game-char {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: -14px;
+  width: auto;
+  height: 112%;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .5));
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 96%);
+  mask-image: linear-gradient(180deg, #000 70%, transparent 96%);
+  transition: transform .35s ease;
+}
+
+.game:hover .game-char { transform: translateY(-6px) rotate(-2deg); }
+.game.is-open:hover .game-bg, .game.is-open:hover .game-char { transform: none; }
+
+/* The body is not positioned: the open plate (.game-full) and the open text
+   are placed against the whole card, art included. */
+.game-body { flex: 1; display: flex; flex-direction: column; padding: 0 20px 20px; }
 
 .game-top {
   position: relative;
+  z-index: 2;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 14px;
-  min-height: 66px;
 }
 
 .game-icon {
-  width: 66px;
-  height: 66px;
-  border-radius: 16px;
-  border: 1px solid var(--line-2);
-  box-shadow: 0 10px 26px -12px var(--g2);
+  width: 64px;
+  height: 64px;
+  margin-top: -34px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  box-shadow: 0 12px 26px -12px var(--g2), 0 0 0 5px var(--surface);
 }
 
-.game-id { min-width: 0; }
-
-.game-id h3 {
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -.3px;
+.game-name {
+  margin-top: 12px;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -.4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -672,7 +698,7 @@ h1 span { display: block; }
 }
 
 .game-tags {
-  margin-top: 12px;
+  margin-top: 10px;
   display: flex;
   flex-wrap: nowrap;
   gap: 5px;
@@ -850,6 +876,108 @@ h1 span { display: block; }
 .studio-points b { display: block; font-size: 15px; font-weight: 800; }
 
 .studio-points span { color: var(--muted); font-size: 14.5px; }
+
+/* ────────────────────────────── community ────────────────────────── */
+/* The Discord banner wears Discord's own blurple (#5865F2), the colour a
+   visitor already reads as "Discord", with Clyde as a watermark. */
+.community {
+  --discord: #5865f2;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(24px, 5vw, 56px);
+  padding: clamp(28px, 5vw, 52px);
+  border-radius: 28px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgba(255, 255, 255, .16), transparent 70%),
+    linear-gradient(135deg, #5865f2, #3c45c5);
+  box-shadow: 0 30px 70px -34px var(--discord);
+}
+
+.community-mark {
+  position: absolute;
+  right: -40px;
+  bottom: -50px;
+  width: clamp(220px, 34vw, 380px);
+  height: auto;
+  opacity: .12;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.community-copy, .community-cta { position: relative; }
+
+.community-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  opacity: .8;
+}
+
+.community h2 {
+  margin-top: 8px;
+  font-size: clamp(26px, 4.4vw, 40px);
+  font-weight: 850;
+  letter-spacing: -1px;
+  line-height: 1.1;
+}
+
+.community-lead { margin-top: 12px; max-width: 560px; font-size: clamp(15px, 2vw, 17px); opacity: .9; }
+
+.community-perks {
+  list-style: none;
+  margin-top: 22px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.community-perks li {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .16);
+}
+
+.community-perks b { display: block; font-size: 15px; font-weight: 800; }
+.community-perks span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.45; opacity: .85; }
+
+.community-cta { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 260px; text-align: center; }
+
+.btn-discord {
+  padding: 16px 28px;
+  font-size: 16px;
+  color: var(--discord);
+  background: #fff;
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .6);
+}
+
+.btn-discord:hover { transform: translateY(-2px); box-shadow: 0 18px 36px -14px rgba(0, 0, 0, .7); }
+
+.btn-discord svg, .foot-discord svg { width: 1.35em; height: auto; }
+
+.community-note { font-size: 12.5px; line-height: 1.45; opacity: .75; }
+
+/* In the footer, Discord is the round social icon beside the store button. */
+.foot-social { display: flex; gap: 8px; flex: none; }
+
+.foot-discord { width: 41px; height: 41px; padding: 0; }
+
+.foot-discord:hover {
+  color: #8891f7;
+  background-color: rgba(88, 101, 242, .1);
+  box-shadow: inset 0 0 0 1px #5865f2;
+}
+
+@media (max-width: 900px) {
+  .community { grid-template-columns: minmax(0, 1fr); }
+  .community-perks { grid-template-columns: minmax(0, 1fr); }
+  .community-cta { align-items: flex-start; max-width: none; text-align: left; }
+}
 
 /* ─────────────────────────────── contact ─────────────────────────── */
 .contact { text-align: center; }
@@ -1552,70 +1680,53 @@ h1 span { display: block; }
 }
 
 .g-index a {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
+  padding: 20px;
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: var(--radius);
   background: linear-gradient(180deg, var(--surface), var(--surface-2));
   overflow: hidden;
-  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .25s ease;
+}
+
+/* The accent wash is per game: the card borrows the colours of its own art. */
+.g-index a::before {
+  content: "";
+  position: absolute;
+  inset: -60% 30% 60% -30%;
+  background: radial-gradient(closest-side, var(--g1), transparent 70%);
+  opacity: .16;
+  pointer-events: none;
+  transition: opacity .25s ease;
 }
 
 .g-index a:hover {
   transform: translateY(-4px);
-  border-color: color-mix(in srgb, var(--g1) 45%, transparent);
-  box-shadow: 0 26px 50px -28px var(--g2);
+  border-color: var(--line-2);
+  box-shadow: 0 22px 44px -20px rgba(0, 0, 0, .9);
 }
 
-.gi-art {
-  position: relative;
-  aspect-ratio: 16 / 7;
-  overflow: hidden;
-  background: radial-gradient(70% 90% at 70% 30%, color-mix(in srgb, var(--g1) 40%, transparent), transparent 70%), var(--ink-2);
-}
+.g-index a:hover::before { opacity: .3; }
 
-.gi-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 35%, var(--surface) 100%);
-}
-
-.gi-bg { width: 100%; height: 100%; object-fit: cover; opacity: .75; transition: transform .6s ease; }
-.g-index a:hover .gi-bg { transform: scale(1.05); }
-
-.gi-char {
-  position: absolute;
-  z-index: 1;
-  right: 14px;
-  bottom: -14px;
-  width: auto;
-  height: 112%;
-  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .5));
-  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 96%);
-  mask-image: linear-gradient(180deg, #000 70%, transparent 96%);
-  transition: transform .35s ease;
-}
-
-.g-index a:hover .gi-char { transform: translateY(-6px) rotate(-2deg); }
-
-.gi-body { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; padding: 0 20px 20px; }
+.gi-top { position: relative; display: flex; align-items: center; gap: 14px; min-height: 66px; }
 
 .gi-icon {
-  width: 64px;
-  height: 64px;
-  margin-top: -34px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, .2);
-  box-shadow: 0 12px 26px -12px var(--g2), 0 0 0 5px var(--surface);
+  width: 66px;
+  height: 66px;
+  border-radius: 16px;
+  border: 1px solid var(--line-2);
+  box-shadow: 0 10px 26px -12px var(--g2);
 }
 
-.gi-body h2 { margin-top: 12px; font-size: 21px; font-weight: 900; letter-spacing: -.4px; }
-.gi-body p { margin-top: 6px; color: #b4bbd8; font-size: 14.5px; line-height: 1.5; }
-.gi-body p b { color: var(--g1); font-weight: 750; }
+.gi-top h2 { min-width: 0; font-size: 19px; font-weight: 800; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-index p { position: relative; margin-top: 12px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.g-index p b { color: var(--g1); font-weight: 750; }
 
 .gi-meta {
+  position: relative;
   margin-top: auto;
   padding-top: 14px;
   display: flex;
@@ -1697,7 +1808,7 @@ h1 span { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   .gh-char { animation: none; }
-  .gi-bg, .gi-char, .g-screens img { transition: none; }
+  .game-bg, .game-char, .g-screens img { transition: none; }
 }
 
 /* ─────────────────────────────── footer ──────────────────────────── */
@@ -1730,7 +1841,7 @@ h1 span { display: block; }
 }
 
 .foot-links a {
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: 999px;
   color: var(--muted);
   font-size: 14px;

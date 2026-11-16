@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#7cf5ff",
@@ -364,14 +365,102 @@
           }
         ],
         "outro": "Press <b>Run game</b>, wait for the right moment and tap."
+      },
+      "fr": {
+        "hook": "Romps la gravité, lance la comète.",
+        "pitch": [
+          "Une comète tourne autour d'une minuscule planète, sa queue de poussière derrière elle. Touche au bon moment et elle s'échappe pour filer tout droit vers la suivante.",
+          "C'est du billard à l'échelle galactique. Enchaîne les planètes sans faute et regarde ton Combo grimper."
+        ],
+        "sections": [
+          {
+            "key": "chain",
+            "title": "Enchaîne les orbites",
+            "text": [
+              "Une discrète ligne de points montre où ira la comète si tu touches maintenant.",
+              "Atteins la planète suivante à temps et ton <b>Combo</b> grimpe. Plus ta chaîne s'allonge, plus la comète brûle fort."
+            ],
+            "list": [
+              [
+                "Petites planètes",
+                "rapportent plus que les grosses."
+              ],
+              [
+                "Supernova",
+                "à partir d'un Combo x3, une planète dorée peut apparaître. Atteins-la et la comète saute toute seule."
+              ]
+            ]
+          },
+          {
+            "key": "space",
+            "title": "Espace profond",
+            "text": [
+              "30 stages répartis en cinq régions, chacune avec sa physique étrange."
+            ],
+            "list": [
+              [
+                "Système intérieur",
+                "les nébuleuses bleues ralentissent fortement la comète et les orange l'accélèrent."
+              ],
+              [
+                "Lunes",
+                "une lune orbite autour de sa planète : chronomètre ton tap. Frôle-en une pour gagner des points."
+              ],
+              [
+                "Pulsars",
+                "les boucliers font rebondir la comète et les répulseurs permettent un tir par la bande."
+              ],
+              [
+                "Trou noir",
+                "il emporte la comète dans une vrille puis la propulse vers une planète. Aucun tap requis."
+              ],
+              [
+                "Faille",
+                "les quatre bords sont ouverts. Sors par l'un et reviens par le bord opposé."
+              ]
+            ]
+          },
+          {
+            "key": "collect",
+            "title": "Collectionne tout",
+            "list": [
+              [
+                "30 stages",
+                "trois étoiles chacun."
+              ],
+              [
+                "20 stickers",
+                "planètes souriantes, comètes et toute une galaxie, gagnés sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "il t'attend chaque jour."
+              ],
+              [
+                "Le mode sans fin",
+                "s'ouvre quand tu as les 90 étoiles."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.orbinity",
+    "versionName": "1.7.7",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Snap gravity, fling the comet and chain orbits across five regions of space."
+      },
+      "fr": {
+        "short": "Romps la gravité, propulse la comète et enchaîne les orbites dans cinq régions."
+      }
     }
   },
   "web": {

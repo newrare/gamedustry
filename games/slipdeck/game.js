@@ -773,11 +773,11 @@
     /* On the web the bottom row is the shell's: the level pill bottom-left,
        the round's three controls bottom-right (~55 px buttons, 26 px off the
        edge). The table stops above it, which gives the pill its own corner
-       back — no --lv-hud-bottom. */
-    var WEB_FOOT = 72;
+       back — no --lv-hud-bottom. The line is the motor's `Layout.foot`, which
+       follows the bar when the shell scales it to the room it has. */
 
     function layout() {
-      var bottom = Layout.bottom - (CONFIG.web ? WEB_FOOT : 0);
+      var bottom = CONFIG.web ? Layout.foot : Layout.bottom;
       var band = bottom - Layout.top;
 
       L.railY = Layout.top + 6;

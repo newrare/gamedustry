@@ -155,6 +155,10 @@
    rasterized once at the largest scale it reaches, so 1.022 costs one raster
    at 102% — the trap the Pop layer documents is scale(3.1), not this. */
 #web-title-wrap { animation:web-breathe 4.8s ease-in-out infinite; will-change:transform; }
+/* …and still under a view (the village, the map, a sheet), which covers the
+   title screen without unmounting it: nobody sees it breathe there, and its
+   frames were repainted under every card (view.js, notify). */
+#frame.wv-covered #web-title-wrap { animation:none; }
 @keyframes web-breathe {
   0%, 100% { transform:scale(1) translateY(0); }
   50%      { transform:scale(1.022) translateY(-5px); }

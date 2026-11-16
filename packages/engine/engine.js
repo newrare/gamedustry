@@ -63,7 +63,28 @@
        it is read on every fit rather than cached. */
     var pad = CONFIG.layout.framePad || 0;
     var vw = Math.max(1, winW - pad * 2), vh = Math.max(1, winH - pad * 2);
-    var scale = Math.min(vw / view.w, vh / view.h);
+
+    /* THE TALL FRAME. A phone is taller than 9:16 — 9:19.5 to 9:21 — and a
+       frame fixed at 1280 left a band above and below it, which a store app
+       in full screen shows as two empty strips. A game that sets
+       `CONFIG.designHeightMax` lets the frame GROW instead: the width stays
+       720 and the scale is the same in both axes (nothing is ever stretched),
+       and the design height becomes whatever the screen's ratio asks for, up
+       to that cap. Layout follows, so a game anchored on Layout and `view.h`
+       spreads into the new room; a screen wider than 9:16 (a desk, a tablet,
+       the site's 9:16 modal) still gets 1280 exactly. `--frame-h` is the
+       frame's height for the stylesheet, `--frame-dy` half of what was added,
+       for a layer composed in the 1280 space that has to stay centred, and
+       `--frame-k` the ratio of the two heights, unitless, for the one view
+       that is stretched rather than grown (the village). A game that does not
+       set the cap keeps the letterbox. */
+    var baseH = CONFIG.designHeight;
+    var scale = Math.min(vw / view.w, vh / baseH);
+    var maxH = Math.max(baseH, CONFIG.designHeightMax || 0);
+    view.h = Math.max(baseH, Math.min(maxH, Math.floor(vh / scale)));
+    cssVar("--frame-h", view.h + "px");
+    cssVar("--frame-dy", ((view.h - baseH) / 2).toFixed(1) + "px");
+    cssVar("--frame-k", (view.h / baseH).toFixed(4));
     view.scale = scale;
     var dpr = view.dpr = pixelRatio(scale);
 
@@ -1702,7 +1723,12 @@
       c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     function ensure() {
-      if (cvs) return true;
+      /* the frame's height can move with the screen (a tall frame, a
+         rotated tablet): a canvas sized for the old one is sized again */
+      if (cvs) {
+        if (cvs.height !== Math.round(view.h * pixelRatio(view.scale))) { size(cvs); if (fcv) size(fcv); }
+        return true;
+      }
       cvs = $("confetti"); if (!cvs) return false;
       cx = cvs.getContext("2d");
       size(cvs);

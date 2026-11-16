@@ -1,13 +1,14 @@
 {
   "slug": "slipdeck",
   "title": "Slipdeck",
-  "version": "1.12.7",
+  "version": "1.12.8",
   "tagline": "Bin or keep the card you are dealt to finish your hand",
   "order": 120,
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#f5c451",
@@ -295,14 +296,88 @@
           }
         ],
         "outro": "Press <b>Run game</b>, take a seat at the felt and swipe."
+      },
+      "fr": {
+        "hook": "Le Poker, un swipe à la fois.",
+        "pitch": [
+          "Un paquet compté distribue une carte à la fois sur le tapis. Glisse-la à droite pour la garder ou à gauche pour la jeter. Bâtis la meilleure main de Poker possible.",
+          "Il n'y a pas de chrono. Le paquet est l'horloge : chaque carte jetée n'ira jamais dans une main."
+        ],
+        "sections": [
+          {
+            "key": "keep",
+            "title": "Garde ou jette",
+            "text": [
+              "Chaque carte est un petit pari. Garde celle qui fait ta paire et jette celle qui la gâche.",
+              "Les cartes jetées versent leurs jetons dans le <b>pot</b>. Chaque main payée en prend une part."
+            ]
+          },
+          {
+            "key": "jokers",
+            "title": "Triche avec les Jokers",
+            "text": [
+              "Les mains payées remplissent une jauge. Une jauge pleine te propose deux <b>Jokers</b> au choix. Celui que tu prends reste toute la partie."
+            ],
+            "list": [
+              [
+                "Quatre doigts",
+                "forme des couleurs et des suites avec une carte de moins."
+              ],
+              [
+                "Rembobinage",
+                "te rend la dernière carte jetée."
+              ],
+              [
+                "Pari",
+                "booste ton multiplicateur si tu annonces la main et que tu la réussis."
+              ],
+              [
+                "Poubelle d'or",
+                "rapporte des jetons pour chaque carte jetée."
+              ]
+            ]
+          },
+          {
+            "key": "collect",
+            "title": "Reviens chaque jour",
+            "list": [
+              [
+                "30 stages",
+                "trois étoiles chacun et une nouvelle idée de temps en temps."
+              ],
+              [
+                "Cartes spéciales",
+                "or, caméléon, verre, chance, maudite ou voilée : chacune bouscule une main."
+              ],
+              [
+                "20 stickers",
+                "à gagner sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "il t'attend chaque jour."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.slipdeck",
+    "versionName": "1.12.8",
+    "versionCode": 2,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Poker, one swipe at a time. Keep or bin, and cheat with wacky Jokers."
+      },
+      "fr": {
+        "short": "Le Poker d'un geste : glisse pour garder ou jeter, triche avec des Jokers."
+      }
     }
   },
   "web": {

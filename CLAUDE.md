@@ -312,7 +312,7 @@ is a build output like `dist/` and is never edited by hand; Gradle then writes
 the `.aab`, signed with the studio's one keystore and this game's own key alias
 — named in `~/.newrare/signing.properties`, outside the repo, because
 `native/<slug>/` is regenerated; without that file the bundle is unsigned and
-says so.
+says so. The release is shrunk by R8 on minSdk 24 (Play's floor for its automatic protection), so the bundle carries its own mapping file and Play reads crash reports through it; the version pair, the SDK levels and the minify switch are re-applied on every generation, never patched once.
 A game gets there by listing `android` in its `targets` and setting
 `android.appId` / `versionName` / `versionCode`. See
 [docs/INDUSTRIALIZATION.md](docs/INDUSTRIALIZATION.md), *android*.
@@ -561,14 +561,17 @@ What a view brings:
   round; its card pauses the round like every card over one. The right end of
   the bar is MENU (the leave card), GUIDE (the book: the guide's contents,
   `__GUIDE__.open()`), HELP and OPTIONS. **The bar is ONE shape in every game
-  and nothing moves it**: 62 px tall on the 26 px margin, no SKIN escape. It
+  and nothing moves it**: 62 px tall at rest on the 26 px margin, no SKIN
+  escape — and, like the band and a sheet's bar, scaled up uniformly by the
+  shell to the width its row leaves, up to ×1.4 (`packages/webshell/view.js`,
+  section 5b), `footHeight` following it. It
   takes no band out of `Layout` — a game draws THROUGH it — and anchors no
   instrument and no word in it: **`Layout.foot`** is the line an instrument
   stops at (the bar's top plus a breath, `CONFIG.layout.footHeight` written by
   the web and android platforms; `Layout.bottom` on a playable).
   `games/echomaze`'s cannon, `games/blight`'s launcher and
   `games/holepocalypse`'s queue stand on it; `games/slipdeck` and
-  `games/bridgessa` stop their table above it with their own `WEB_FOOT`, and
+  `games/bridgessa` stop their table on `Layout.foot` too, and
   `games/arcider` moved its shield rail and speedometer to the right flank.
   **The third star ends the
   round**: slow motion down to 12 %
@@ -735,7 +738,10 @@ What a view brings:
   to read. A round with a star is offered the boxes FOR an ad on the end screen;
   a round with none is left alone. **The rewarded ad is a placeholder that says so on
   screen** — the web target has no SDK, and wiring one in is replacing the body
-  of `Meta.ad`. What the player carries is **one band over the top of the
+  of `Meta.ad`. **Every ad offer is OFF today, on every target**: `adsOn()` is
+  opt-in (`CONFIG.ads === true`), so none of the offers above is drawn until a
+  real network plays the ad — a placeholder in a store app is a fake ad, and
+  every game is for an under-13 audience. What the player carries is **one band over the top of the
   frame**, the view system's rather than any screen's
   ([docs/VIEWS.md](docs/VIEWS.md)): the level, the coins, the tickets and the
   board's stars on one line, up on the map, the collection, the shop and the
@@ -967,6 +973,11 @@ One row in OPTIONS hides them all at once (`Settings.labels`, persisted as
 is not a field of the composition, since a village where three buildings were
 named and three were not is the worst of both.
 
+**The light cycle is OFF in the shell** (since 2026-11-16: played in the
+Android WebView, its full-frame filter and blended sky made the hub flicker,
+and a version made of plain veils flickered more). `packages/webshell/village.js`
+ignores `life.cycle`; the hub is the painting, the houses, their halos and the
+clouds. What it was, for the day it comes back:
 **The scene is not a photograph: the light BREATHES.** `life.cycle` passes the
 hub through its own painted light, out into `warm`, back through it and out
 into `cold`, over `seconds` (two minutes by default) — and it is a CYCLE rather
@@ -1277,7 +1288,7 @@ The two rules that hold this together:
   magnetic grid, the tagline included: it is a palette tile like the rest, its
   line is picked by number out of the manifest and **never typed**, and one
   Save writes the card in both languages. Saved as a layout in
-  `lab/store-presets.json` and written straight into
+  `lab/store-presets.json` (*Apply layout to all games* makes it every game's layout for that format, each with its own pieces) and written straight into
   `assets/image/google/{en,fr}/` and `assets/image/itch/` — one language,
   itch's images carry no text (`make store`);
   `tools/lab/shoot-store.mjs`
@@ -1966,6 +1977,23 @@ desk are the other lab pages with a server of their own (`make events`,
 `make text`, `make village`, `make stickers`), for the same two reasons as the
 store composer plus one more: they write.
 
+`play-listings.html` is **the Google Play listing desk** (`make listings`,
+`tools/lab/serve-play.mjs`): every game's Play form, one page a game in the
+order the console asks — create the app, upload the bundle, app content, store
+listing, graphics, settings, release — every field with a Copy button and its
+length against Play's limit, every picture beside the file to upload with a Copy image button (as PNG, served over http only) and the screenshots three to a row, what is
+missing in red, and an index of the state of all of them. The pages are
+`tools/publish/store-meta.mjs --all --play --html`, run again on every visit,
+so they read the manifests and the files as they are now; it writes nothing but
+`dist/meta/`. **`make play GAME=<slug>` sends that same listing through the Play
+Developer API** (`tools/publish/play-push.mjs`): the EN and FR text, the
+icon, the feature graphic and the screenshots, and with `BUNDLE=1` the signed
+`.aab` on the internal track — one edit per game, validated by Play and
+committed, or only validated with `DRY=1`. Its credentials are a service
+account key outside the repo (`~/.newrare/play-service-account.json`), invited
+in the Play Console; creating the app, the App content declarations, the
+category and the production release stay in the console.
+
 **`make lab` puts all of them on one port, behind a back office**
 (`tools/lab/serve-lab.mjs`, `http://localhost:8095/`). `lab/index.html` lists
 every page of `lab/`, read off the pages themselves (the `<title>` and the
@@ -1989,7 +2017,7 @@ title; a value equal to the default takes its meta out. It opens each one in a f
 beside the list; the hash is the
 location, so a reload comes back to the same page. The four tools with a server
 are **proxied under a prefix** — `/events/` (and `/events/library`, `/events/pop`), `/text/`,
-`/store/`, `/village/`, `/stickers/` — each one the same script its own target runs, started
+`/store/`, `/village/`, `/stickers/`, `/play/` — each one the same script its own target runs, started
 in **its own process** the first time it is opened: a tool's scan is
 synchronous CPU (the copy desk's was ~18 s before it went per game), and in a
 shared process it froze every other tool.

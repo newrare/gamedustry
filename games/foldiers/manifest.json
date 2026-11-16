@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#f2b400",
@@ -1021,6 +1022,105 @@
           }
         ],
         "outro": "Press <b>Run game</b>, tap a region and send your first orders."
+      },
+      "fr": {
+        "hook": "Conquiers un monde de papier.",
+        "pitch": [
+          "De petites armées d'origami marchent sur un diorama découpé dans le papier. Chaque ordre est le tien. Planifie tes convois, appuie sur Envoyer et regarde tous les camps bouger en même temps.",
+          "Bleus contre Rouges, un tour après l'autre. Protège ta capitale et prends le plateau."
+        ],
+        "sections": [
+          {
+            "key": "orders",
+            "title": "Envoie tes ordres",
+            "text": [
+              "Choisis tes troupes et une cible : une flèche apparaît sur le plateau. Quand tu appuies sur <b>Envoyer</b>, tous les convois de tous les camps partent en même temps.",
+              "Les batailles se règlent troupe contre troupe. Le camp le plus nombreux l'emporte."
+            ],
+            "list": [
+              [
+                "Cavalerie",
+                "parcourt deux régions en un tour."
+              ],
+              [
+                "Canons",
+                "tirent avant l'arrivée des troupes."
+              ],
+              [
+                "Ballons éclaireurs",
+                "montrent ce que cache le brouillard."
+              ]
+            ]
+          },
+          {
+            "key": "worlds",
+            "title": "Cinq mondes de papier",
+            "text": [
+              "30 stages répartis en cinq mondes. Chaque stage apporte une nouvelle règle à apprendre."
+            ],
+            "list": [
+              [
+                "Les Îles de papier",
+                "forts, cols de montagne, rivières et ports."
+              ],
+              [
+                "Les Plaines dorées",
+                "mines d'or, recrues, cavalerie et canons."
+              ],
+              [
+                "Les Bois murmurants",
+                "ballons éclaireurs et espions."
+              ],
+              [
+                "Le Grand Nord",
+                "neige et tempêtes, annoncées un tour à l'avance."
+              ],
+              [
+                "Le Monde entier",
+                "un troisième camp entre dans la partie. Le Maréchal Rouge t'attend à la fin."
+              ]
+            ]
+          },
+          {
+            "key": "collect",
+            "title": "Continue ta conquête",
+            "list": [
+              [
+                "30 stages",
+                "jusqu'à trois étoiles chacun."
+              ],
+              [
+                "20 stickers",
+                "gagnés sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "à récupérer chaque jour."
+              ],
+              [
+                "Une guerre sans fin",
+                "après le stage 30, avec toutes les règles à la fois."
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "android": {
+    "appId": "com.newrare.foldiers",
+    "versionName": "1.8.6",
+    "versionCode": 1,
+    "ads": {
+      "rewarded": false,
+      "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "An origami wargame: send your paper troops and conquer the board."
+      },
+      "fr": {
+        "short": "Un wargame en origami : envoie tes troupes de papier et conquiers le plateau."
       }
     }
   }

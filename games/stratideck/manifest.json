@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#f2c14e",
@@ -448,14 +449,91 @@
           }
         ],
         "outro": "Press <b>Run game</b>, turn over your first card and lead the charge."
+      },
+      "fr": {
+        "hook": "Déjoue une armée que tu ne vois pas.",
+        "pitch": [
+          "Les troupes rouges attendent sur une grille, toutes les cartes face cachée. Glisse une de tes cartes sur un ennemi. Regarde-le se retourner et laisse deux valeurs trancher le combat.",
+          "Gagne une bataille pour ramener un prisonnier qui finira par changer de camp. Entre deux batailles, tu diriges un camp rempli d'officiers uniques."
+        ],
+        "sections": [
+          {
+            "key": "grid",
+            "title": "Lis la grille",
+            "text": [
+              "Seule la dernière carte retournée reste visible. Bluffe, mémorise et choisis tes combats. Épouvantails, barrières, rochers, forêts, crânes et livres se cachent aussi sur le champ de bataille. Chacun demande le bon soldat pour être détruit."
+            ],
+            "list": [
+              [
+                "Espion",
+                "peut vaincre discrètement un Maréchal."
+              ],
+              [
+                "Sapeur",
+                "est la seule carte qui désamorce un piège."
+              ],
+              [
+                "Éclaireur",
+                "révèle une carte cachée sans la combattre."
+              ]
+            ]
+          },
+          {
+            "key": "tier",
+            "title": "Grade puis Rang",
+            "text": [
+              "Le <b>Grade</b> le plus haut l'emporte. À Grade égal, le meilleur <b>Rang</b> tranche. Seules deux cartes identiques sur les deux critères tombent ensemble.",
+              "Bats une meilleure carte et la tienne repart <b>blessée</b>. Bats une carte nettement plus faible et tu peux ramener un <b>prisonnier</b> au camp."
+            ]
+          },
+          {
+            "key": "camp",
+            "title": "Dirige ton camp",
+            "text": [
+              "Entre deux batailles, le village est la maison de ton armée. Chaque carte est un <b>officier unique</b>. Ton camp n'accueille jamais deux fois le même."
+            ],
+            "list": [
+              [
+                "Recrues",
+                "se présentent à la tente de recrutement avec tous les Grades proposés."
+              ],
+              [
+                "Prison",
+                "les captifs changent de camp si tu leur laisses du temps."
+              ],
+              [
+                "Missions",
+                "envoie une escouade et attends son rapport."
+              ],
+              [
+                "Défense",
+                "place ton drapeau et tes cartes avant l'assaut de l'armée rouge."
+              ],
+              [
+                "30 stages",
+                "de l'Avant-poste à la Citadelle."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.stratideck",
+    "versionName": "0.27.101",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Outsmart a hidden army in a tactical grid deckbuilder of bluff and memory."
+      },
+      "fr": {
+        "short": "Déjoue une armée cachée dans un Deckbuilder tactique de bluff et de mémoire."
+      }
     }
   },
   "web": {

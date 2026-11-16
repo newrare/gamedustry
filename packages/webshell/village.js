@@ -191,7 +191,15 @@
      it is keyframes (village.css), so there is no clock here, no interval and
      no formula — four custom properties and CSS does the rest. */
   var LIFE = SPEC.life || null;
-  var CYCLE = LIFE && LIFE.cycle;
+  /* …AND IT IS OFF. Played on a phone (Android WebView, 2026-11-16), the
+     breathing light was a full-frame layer re-composited on every frame — the
+     ground under an animated filter, the sky blended over the houses — and
+     the hub flickered, worst along its bottom edge; a lighter version made of
+     plain veils flickered more. The scene is now the painting, the houses,
+     their halos and the clouds, and nothing moves the light of the whole
+     place. `life.cycle` stays in the manifests and is read by the composer;
+     the shell ignores it until a version of it holds up on a phone. */
+  var CYCLE = null;
   var skyNode = null, groundNode = null;
 
   function lightUp(node) {
@@ -339,7 +347,14 @@
     n.setAttribute("data-role", h.role);
     if (h.mode) n.setAttribute("data-mode", h.mode);
     n.style.left = h.x + "px";
-    n.style.top = h.y + "px";
+    /* THE VILLAGE IS STRETCHED, NOT GROWN. The hub is painted for 720x1280
+       and every house stands on an island of it, so on a tall phone
+       (`--frame-k` > 1, engine.js fitCanvas) the picture is stretched to the
+       frame's height and everything that stands on it goes with it: the feet,
+       the halo on the pad, the house itself (village.css, .vg-rot) and its
+       tap area. What carries words — the name under the feet, the badge — is
+       placed with it but never stretched. At 1280, k is 1 and nothing moves. */
+    n.style.top = "calc(" + h.y + "px * var(--frame-k, 1))";
     /* THE PLACEMENT, AGAIN AND AS TWO NUMBERS CSS CAN READ. `left` and `top`
        cannot be reached from a keyframe, and `vg-drift` has to cancel them to
        carry a cloud across the frame from wherever it was dropped
@@ -353,8 +368,8 @@
       var hs = h.halo === true ? DEFAULT_HALO : h.halo;
       halo = el("div", "vg-halo");
       halo.style.width = (h.w * hs.w) + "px";
-      halo.style.height = (h.w * hs.h) + "px";
-      halo.style.marginTop = (h.w * (hs.dy || 0)) + "px";
+      halo.style.height = "calc(" + (h.w * hs.h) + "px * var(--frame-k, 1))";
+      halo.style.marginTop = "calc(" + (h.w * (hs.dy || 0)) + "px * var(--frame-k, 1))";
       /* THE HALO'S OWN COLOUR, when the composer gave it one. A hub with six
          buildings under one accent reads as six copies of one object. */
       if (hs.color) halo.style.setProperty("--vg-halo", hs.color);
@@ -387,7 +402,8 @@
       var b = h.badge === true ? DEFAULT_BADGE : h.badge;
       badge = el("div", "vg-badge");
       badge.style.left = (50 + b.dx * 100) + "%";
-      badge.style.top = (100 + b.dy * 100) + "%";
+      // measured up from the feet, which is what the stretch scales
+      badge.style.top = "calc(100% + " + (b.dy * 100) + "% * var(--frame-k, 1))";
       badge.hidden = true;
       body.appendChild(badge);
     }

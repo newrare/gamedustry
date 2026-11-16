@@ -44,16 +44,18 @@
      FRAME — the whole creative is authored at 720x1280 and scaled as one
      block, so DOM overlays and canvas drawings share a single coordinate
      system. Never use vw/vh/clamp() inside the frame: use design px.
+     Its HEIGHT is `--frame-h`: 1280, or more on a tall phone for a game that
+     sets `CONFIG.designHeightMax` (engine.js, fitCanvas) — never 1280 typed.
      ========================================================================= */
   #backdrop { position:fixed; inset:0; z-index:1; background:rgba(4,5,14,.9);
     opacity:0; pointer-events:none; transition:opacity .3s ease; }
   #backdrop.on { opacity:1; }
   #stage { position:fixed; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; }
   #frame {
-    position:relative; flex:0 0 auto; width:720px; height:1280px; overflow:hidden;
+    position:relative; flex:0 0 auto; width:720px; height:var(--frame-h, 1280px); overflow:hidden;
     transform:scale(var(--scale)); transform-origin:center center;
   }
-  #game { display:block; width:720px; height:1280px; touch-action:none; }
+  #game { display:block; width:720px; height:var(--frame-h, 1280px); touch-action:none; }
 
   /* The painted scene behind the ROUND — only for a game that sets
      `CONFIG.sceneArt` (see packages/shell/shell.js, Art.dressFrame). It is a
@@ -238,6 +240,13 @@
     background-size:300% 100%;
     -webkit-background-clip:text; background-clip:text;
     animation:mt-tap-shine 2.6s linear infinite;
+    /* ITS OWN LAYER. A moving background is a repaint every frame, and
+       without a layer of its own that repaint is the WHOLE CARD's — measured
+       in a trace, 60 a second of the card and the page under it as long as
+       any card stood open. On a phone those tiles were re-rastered faster
+       than the GPU could hand them back, and a corner of the card flashed
+       without its fill. Promoted, the shine repaints one line of type. */
+    will-change:transform;
   }
   @keyframes mt-tap-shine { from { background-position:100% 0; } to { background-position:0 0; } }
   @media (prefers-reduced-motion: reduce) {
@@ -1408,7 +1417,7 @@
      tint would only be a second one — and it paints under the picture anyway. */
   #screen-end.has-art { background:transparent; }
   /* Confetti sits above the dark tint but below every piece of end-screen text. */
-  #confetti { position:absolute; inset:0; width:720px; height:1280px; pointer-events:none; z-index:0; }
+  #confetti { position:absolute; inset:0; width:720px; height:var(--frame-h, 1280px); pointer-events:none; z-index:0; }
   /* `.decor-layer` is excluded with the three below: the rule is an id-strong
      selector, and catching the layer would replace its own `position:absolute`
      with `relative` — the dressing would then stack in the flex column and push
@@ -1423,7 +1432,7 @@
   /* IN FRONT of every word: the glitter a star lands with and the rain of a
      lost round (engine.js, Confetti), and the white flash of the score landing
      (shell.js, EndScreen). Never a target. */
-  #eo-front { position:absolute; left:0; top:0; width:720px; height:1280px; z-index:2; pointer-events:none; }
+  #eo-front { position:absolute; left:0; top:0; width:720px; height:var(--frame-h, 1280px); z-index:2; pointer-events:none; }
   .eo-flash { position:absolute; inset:0; z-index:3; background:#fff; pointer-events:none; animation:eo-flash .3s ease-out forwards; }
   @keyframes eo-flash { from { opacity:.7; } to { opacity:0; } }
 

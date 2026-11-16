@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#40ecff",
@@ -242,14 +243,88 @@
           }
         ],
         "outro": "Press <b>Run game</b>, find the rhythm and tap on impact."
+      },
+      "fr": {
+        "hook": "Cale ton Tap. Envoie-les valser.",
+        "pitch": [
+          "Ta toupie tourne dans une arène lumineuse pendant que des toupies rivales foncent sur elle. Fais un Tap à l'impact et une onde de choc les projette dans les murs électriques.",
+          "Chaque coup encaissé te coûte de la rotation et chaque onde de choc la remonte. Garde-la en rotation pour devenir le roi de l'arène."
+        ],
+        "sections": [
+          {
+            "key": "impact",
+            "title": "Tap à l'impact",
+            "text": [
+              "Touche juste avant qu'une rivale te percute. Plus tu es près de l'impact, plus ça rapporte. Un anneau doré signale un <b>parfait</b>.",
+              "Coup après coup, ton <b>Combo</b> grimpe. Une même onde peut toucher plusieurs toupies. Un double ou un triple choc te rend de la rotation en plus."
+            ]
+          },
+          {
+            "key": "rivals",
+            "title": "Connais tes rivales",
+            "text": [
+              "Chaque couleur bouge à sa façon et résiste à autre chose. Au bout du chemin t'attend un <b>Boss</b> que seul un Tap parfait peut blesser."
+            ],
+            "list": [
+              [
+                "Bleue",
+                "s'arrête, se charge et fonce sur toi."
+              ],
+              [
+                "Jaune",
+                "se fraie un chemin à la scie et ignore les autres toupies."
+              ],
+              [
+                "Rouge",
+                "file droit et explose au contact de tout ce qu'elle touche."
+              ],
+              [
+                "Noire",
+                "rend des points de coque aux autres."
+              ],
+              [
+                "Violette",
+                "se divise en deux quand elle casse."
+              ]
+            ]
+          },
+          {
+            "key": "collect",
+            "title": "Reviens chaque jour",
+            "list": [
+              [
+                "30 stages",
+                "répartis en cinq arènes avec trois étoiles chacun."
+              ],
+              [
+                "20 stickers",
+                "à gagner sur la carte ou dans la machine à stickers."
+              ],
+              [
+                "Cadeau du jour",
+                "il t'attend chaque jour."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.spinshock",
+    "versionName": "1.6.16",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "Top vs top: tap on impact to blast your rivals out of the arena."
+      },
+      "fr": {
+        "short": "Toupie contre toupie : touche à l'impact pour éjecter tes rivaux de l'arène."
+      }
     }
   },
   "web": {

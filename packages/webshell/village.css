@@ -40,7 +40,10 @@
 #vg-ground {
   position: absolute;
   inset: 0;
-  background-size: cover;
+  /* Stretched, never cropped: on a tall phone the frame is taller than the
+     720x1280 the hub was painted for, and the houses stand on its islands —
+     village.js scales their feet by the same `--frame-k`. */
+  background-size: 100% 100%;
   background-position: center;
   /* THE LIGHT ON THE SCENE, and it is a CYCLE rather than a clock.
 
@@ -55,7 +58,7 @@
      Both halves are keyframes, so there is no clock, no interval and no
      formula in JavaScript — village.js writes four custom properties and CSS
      does the rest. */
-  animation: vg-light var(--vg-cycle, 120s) ease-in-out infinite;
+  /* no `vg-light` here any more: the light cycle is off (village.js, LIFE) */
 }
 
 @keyframes vg-light {
@@ -154,7 +157,9 @@
    breathing one snaps back to 0deg. */
 .vg-rot {
   position: relative;
-  transform: rotate(var(--vg-rot));
+  /* the stretch of a tall phone (`--frame-k`, 1 at 1280) is applied after
+     the turn, so it is vertical on screen like the ground's */
+  transform: scaleY(var(--frame-k, 1)) rotate(var(--vg-rot));
   transform-origin: 50% 100%;
 }
 
@@ -196,8 +201,10 @@
 .vg-hit {
   position: absolute;
   inset: 0;
+  /* as tall as the house is DRAWN: .vg-rot stretches it up from the feet */
+  top: calc((1 - var(--frame-k, 1)) * 100%);
   width: 100%;
-  height: 100%;
+  height: auto;
   margin: 0;
   padding: 0;
   border: 0;

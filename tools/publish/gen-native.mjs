@@ -87,8 +87,14 @@ const DEV_DEPS = { '@capacitor/cli': CAP, '@capacitor/assets': '^3.0.5' };
    year behind the store rule and refuses compileSdk 36; AGP 8.9 is the first
    that takes it, and it runs on the Gradle 8.11.1 the scaffold's wrapper
    already pins, so the wrapper is left alone. A game overrides the level with
-   `android.targetSdk` in its manifest. */
+   `android.targetSdk` in its manifest.
+
+   The floor is 24 because Play's automatic protection (the integrity check it
+   wraps a bundle in) refuses anything lower, and the console then refuses
+   the upload: Capacitor 7 scaffolds 23. Android 7.0 and up — every WebView
+   the motor runs in. `android.minSdk` overrides it. */
 const SDK = 36;
+const MIN_SDK = 24;
 const AGP = '8.9.1';
 
 const NATIVE = path.join(ROOT, 'native', slug);
@@ -196,19 +202,28 @@ function patchAndroidManifest(m) {
 */
 function patchSdkVersions(a) {
   const sdk = a.targetSdk || SDK;
-  const vars = patch('android/variables.gradle', (g) => {
-    need(g, 'compileSdkVersion', 'variables.gradle');
-    return g
-      .replace('ext {', `ext {\n    // ${MARK}: Play's target-API rule, see tools/publish/gen-native.mjs`)
-      .replace(/compileSdkVersion = \d+/, `compileSdkVersion = ${sdk}`)
-      .replace(/targetSdkVersion = \d+/, `targetSdkVersion = ${sdk}`);
-  });
+  const min = a.minSdk || MIN_SDK;
+  /* Not `patch()`: its mark makes a file patched once and never again, and
+     the levels move — a native/<slug>/ generated before the minSdk floor
+     would keep 23 for ever. The three replacements are idempotent, so they
+     run on every generation and only the comment is written once. */
+  const varsFile = path.join(NATIVE, 'android/variables.gradle');
+  if (!existsSync(varsFile)) throw new Error('android/variables.gradle is missing — did `cap add android` run?');
+  const g0 = readFileSync(varsFile, 'utf8');
+  need(g0, 'compileSdkVersion', 'variables.gradle');
+  need(g0, 'minSdkVersion', 'variables.gradle');
+  const g1 = (g0.includes(MARK) ? g0 : g0.replace('ext {', `ext {\n    // ${MARK}: Play's target-API rule, see tools/publish/gen-native.mjs`))
+    .replace(/minSdkVersion = \d+/, `minSdkVersion = ${min}`)
+    .replace(/compileSdkVersion = \d+/, `compileSdkVersion = ${sdk}`)
+    .replace(/targetSdkVersion = \d+/, `targetSdkVersion = ${sdk}`);
+  if (g1 !== g0) writeFileSync(varsFile, g1);
+  const vars = g1 !== g0 ? 'patch  android/variables.gradle' : 'kept   android/variables.gradle (current)';
   const agp = patch('android/build.gradle', (g) => {
     need(g, 'com.android.tools.build:gradle:', 'build.gradle');
     return g.replace(/classpath 'com\.android\.tools\.build:gradle:[^']+'/,
       `classpath 'com.android.tools.build:gradle:${AGP}'   // ${MARK}: compileSdk ${sdk} needs AGP 8.9+`);
   });
-  return `${vars.startsWith('patch') ? 'sdk    ' : 'kept   '}API ${sdk}, AGP ${AGP} (${vars.trim()}, ${agp.trim()})`;
+  return `${vars.startsWith('patch') ? 'sdk    ' : 'kept   '}API ${min}–${sdk}, AGP ${AGP} (${vars.trim()}, ${agp.trim()})`;
 }
 
 function patchStrings(m, a) {
@@ -228,15 +243,108 @@ function patchStrings(m, a) {
   IS generated — out of the studio's signing.properties, with this game's own
   key alias — and is never committed. Absent, the release build stays unsigned
   and Gradle says so instead of failing three minutes in.
+
+  The release build is shrunk by R8. Not for the bytes — the Java side is the
+  Capacitor shell, a few hundred KB beside the game's web files — but because
+  a release without it is a bundle with no mapping file, which the Play
+  console flags on every upload. With it, AGP writes the mapping into the
+  bundle (BUNDLE-METADATA/…/proguard.map) and Play reads it from there, so
+  a crash report comes back de-obfuscated with nothing uploaded by hand.
+  What R8 must not touch is in proguard-rules.pro (`patchProguard`).
+
+  Not `patch()`: its mark makes a file patched once, and the version pair
+  moves with every release — a project generated for 1.0.0 would build 1.0.0
+  for ever and Play would refuse the second upload. The signing block goes in
+  once (it carries the mark); the version and the minify switch are
+  idempotent replacements run on every generation.
 */
 function patchAppGradle(m, a) {
-  return patch('android/app/build.gradle', (g) => {
-    need(g, 'versionCode', 'app/build.gradle');
-    need(g, 'buildTypes {', 'app/build.gradle');
+  const file = path.join(NATIVE, 'android/app/build.gradle');
+  if (!existsSync(file)) throw new Error('android/app/build.gradle is missing — did `cap add android` run?');
+  const g = readFileSync(file, 'utf8');
+  need(g, 'versionCode', 'app/build.gradle');
+  need(g, 'buildTypes {', 'app/build.gradle');
+  const out = (g.includes(MARK) ? g : signingBlock(g))
+    .replace(/versionCode \d+/, `versionCode ${a.versionCode}`)
+    .replace(/versionName "[^"]*"/, `versionName "${a.versionName}"`)
+    .replace(/minifyEnabled false/, 'minifyEnabled true')
+    .replace("getDefaultProguardFile('proguard-android.txt')", "getDefaultProguardFile('proguard-android-optimize.txt')");
+  if (out === g) return 'kept   android/app/build.gradle (current)';
+  writeFileSync(file, out);
+  return `patch  android/app/build.gradle (v${a.versionName} (${a.versionCode}), R8 on)`;
+}
 
-    let out = g
-      .replace(/versionCode \d+/, `versionCode ${a.versionCode}`)
-      .replace(/versionName "[^"]*"/, `versionName "${a.versionName}"`);
+/*
+  Full screen. The WebView is the whole game, so the status bar and the
+  navigation bar are hidden (immersive: a swipe from an edge shows them for a
+  moment, over the game), and the window reaches into the camera's cutout —
+  the WebView reports that cutout as env(safe-area-inset-*), which the motor
+  already keeps its HUD clear of (engine.js, safeInsets). Without this the
+  WebView stands between the two bars, and a frame grown for a tall phone
+  (CONFIG.designHeightMax) has nothing to grow into. Re-applied on every
+  focus, because the system brings the bars back when a dialog or the
+  recents screen takes it.
+*/
+function patchMainActivity(a) {
+  const file = `android/app/src/main/java/${a.appId.replace(/\./g, '/')}/MainActivity.java`;
+  return patch(file, (java) => {
+    need(java, 'extends BridgeActivity', 'MainActivity.java');
+    return `package ${a.appId};
+
+import android.os.Build;
+import android.view.WindowManager;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.BridgeActivity;
+
+// ${MARK}: full screen, see patchMainActivity in tools/publish/gen-native.mjs
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) fullScreen();
+    }
+
+    private void fullScreen() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        c.hide(WindowInsetsCompat.Type.systemBars());
+    }
+}
+`;
+  });
+}
+
+/* What R8 keeps. Capacitor's own AAR ships rules for its plugins
+   (consumerProguardFiles); these add the bridge the WebView calls by name,
+   which is the one place a rename breaks the app at its first message, and
+   the line numbers a de-obfuscated crash report points at. Appended once
+   under the mark, after the scaffold's comments. */
+function patchProguard() {
+  const file = path.join(NATIVE, 'android/app/proguard-rules.pro');
+  const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  if (before.includes(MARK)) return 'kept   android/app/proguard-rules.pro (already patched)';
+  writeFileSync(file, before.replace(/\s*$/, '\n') + `
+# ${MARK} — see patchProguard in tools/publish/gen-native.mjs
+# Crash reports: Play maps them back with the bundle's mapping file, to these lines.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+# The bridge: the WebView calls these methods by their names.
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keep class com.getcapacitor.** { *; }
+`);
+  return 'patch  android/app/proguard-rules.pro';
+}
+
+function signingBlock(g) {
+    let out = g;
 
     const signing = `    /* ${MARK} — release signing.
        android/keystore.properties is written by tools/publish/gen-native.mjs
@@ -264,7 +372,6 @@ function patchAppGradle(m, a) {
     out = out.replace(/(buildTypes \{\s*\n\s*release \{)/,
       `$1\n            if (rootProject.file("keystore.properties").exists()) {\n                signingConfig signingConfigs.release\n            } else {\n                logger.lifecycle("newrare: no android/keystore.properties — the release build will be UNSIGNED")\n            }`);
     return out;
-  });
 }
 
 // --- the launcher icon ----------------------------------------------------
@@ -560,6 +667,8 @@ async function main() {
   notes.push(patchStrings(m, app));
   notes.push(patchAndroidManifest(m));
   notes.push(patchAppGradle(m, app));
+  notes.push(patchProguard());
+  notes.push(patchMainActivity(app));
 
   const signed = signing(app);
   notes.push(signed);

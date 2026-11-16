@@ -7,7 +7,8 @@
   "draft": false,
   "targets": [
     "playable",
-    "web"
+    "web",
+    "android"
   ],
   "theme": {
     "accent": "#4dff9b",
@@ -388,14 +389,91 @@
           }
         ],
         "outro": "Press <b>Run game</b>, find your rhythm and slither."
+      },
+      "fr": {
+        "hook": "Un tap. Une vipère affamée.",
+        "pitch": [
+          "Vipera fonce dans un terrier sans fin et ne s'arrête jamais. Chaque tap change sa direction. Un bon rythme de taps la faufile entre les épines.",
+          "Mange des œufs pour grandir et aller plus vite. Esquive tout ce que le terrier te lance. Chaque dégât coûte une vie."
+        ],
+        "sections": [
+          {
+            "key": "weave",
+            "title": "Tap pour zigzaguer",
+            "text": [
+              "Les murs repoussent Vipera sans lui faire de mal. Trouve ton rythme. Les meilleurs joueurs se glissent même entre deux épines rapprochées.",
+              "Chaque œuf la fait grandir et rapporte des points. Une chaîne d'œufs rapporte de plus en plus."
+            ]
+          },
+          {
+            "key": "biomes",
+            "title": "Cinq biomes",
+            "text": [
+              "Trente stages te font traverser les cinq biomes avec trois étoiles à gagner sur chacun."
+            ],
+            "list": [
+              [
+                "Jungle",
+                "des épines partout. Il reste toujours un passage."
+              ],
+              [
+                "Marais",
+                "des troncs flottants et des lucioles qui t'aident à ramasser les œufs."
+              ],
+              [
+                "Temple",
+                "des pièges à pointes et une foudre qui peut frapper deux fois de suite."
+              ],
+              [
+                "Volcan",
+                "des geysers, des chutes de rochers et des pièges de feu."
+              ],
+              [
+                "Repaire",
+                "un aigle dont l'ombre montre où il va frapper."
+              ]
+            ]
+          },
+          {
+            "key": "grow",
+            "title": "Grandis et évolue",
+            "text": [
+              "Plus Vipera s'allonge, plus elle va vite. À taille maximale, elle se couvre d'une <b>armure</b> qui encaisse un dégât à sa place."
+            ],
+            "list": [
+              [
+                "Œuf arc-en-ciel",
+                "lui donne aussitôt une armure arc-en-ciel."
+              ],
+              [
+                "Ambre",
+                "la fait grandir jusqu'à presque sa taille maximale."
+              ],
+              [
+                "Idole",
+                "fait compter chaque point double."
+              ]
+            ]
+          }
+        ]
       }
     }
   },
   "android": {
     "appId": "com.newrare.vipera",
+    "versionName": "1.8.27",
+    "versionCode": 1,
     "ads": {
       "rewarded": false,
       "interstitial": false
+    },
+    "copy": {
+      "en": {
+        "short": "One tap turns the viper. Slither through five biomes full of traps."
+      },
+      "fr": {
+        "short": "Un Tap pour tourner. Ondule à travers cinq biomes remplis de pièges."
+      }
     }
   },
   "web": {

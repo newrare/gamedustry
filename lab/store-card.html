@@ -337,6 +337,7 @@ body.shoot #wrap { box-shadow:none; }
   <h2>Template <span>the composition itself</span></h2>
   <button class="act" id="save-layout">Save layout</button>
   <button class="act" id="save-template">Save template</button>
+  <button class="act" id="apply-all">Apply layout to all games</button>
 
   <h2>Save the image</h2>
   <p class="hint" id="next-name"></p>
@@ -2038,6 +2039,7 @@ function meta() {
   el["v-step"].textContent = state.grid.step;
   document.getElementById("save-layout").textContent = "Save " + state.slug + " layout";
   document.getElementById("save-template").textContent = "Save " + state.format + " template";
+  document.getElementById("apply-all").textContent = "Apply this " + state.format + " layout to all games";
   el["save-where"].innerHTML = "→ <code>assets/image/" + storeOf(state.format) +
     "/en/</code> <b>and</b> <code>/fr/</code>, both written every time" +
     (panels() > 1 ? ", <b>" + panels() + " files</b> a language. " : ". ") +
@@ -2096,6 +2098,32 @@ function savePreset(key, comp, thenSay) {
     CAT.presets.presets = CAT.presets.presets || {};
     if (comp === null) delete CAT.presets.presets[key]; else CAT.presets.presets[key] = comp;
     said(thenSay);
+  }).catch(function (e) { warn(String(e.message || e)); });
+}
+
+/* The composition on screen becomes the layout of EVERY game for this format,
+   and the template with it — replacing the layouts they had, which is why it
+   asks first. A layout names no file (section 13), so each game opens on it
+   with its own pieces; nothing is drawn or saved as an image here, that is
+   "Save for all games". One PUT, every key: the server writes the file once. */
+function applyToAllGames() {
+  if (!SERVED) { said(""); warn("no server — a layout cannot be saved over file://"); return; }
+  var games = Object.keys(CAT.games);
+  var mine = games.filter(function (g) { return presetFor(g + "/" + state.format); }).length;
+  if (!confirm("Apply this " + state.format + " layout to all " + games.length + " games?\n\n" +
+    mine + " of them have a " + state.format + " layout of their own, which will be replaced.")) return;
+  var comp = cleanComp(state.comp);
+  var keys = games.map(function (g) { return g + "/" + state.format; }).concat([templateKey()]);
+  fetch("api/preset", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ keys: keys, comp: comp })
+  }).then(function (r) { return r.json(); }).then(function (r) {
+    if (r.error) { warn(r.error); return; }
+    CAT.presets.presets = CAT.presets.presets || {};
+    keys.forEach(function (k) { CAT.presets.presets[k] = comp; });
+    warn("");
+    said(state.format + " layout applied to " + games.length + " games and saved as the template");
   }).catch(function (e) { warn(String(e.message || e)); });
 }
 
@@ -2346,6 +2374,7 @@ document.getElementById("save-all").onclick = saveEveryGame;
 document.getElementById("save-layout").onclick = function () {
   savePreset(compKey(), cleanComp(state.comp), "layout saved for " + compKey());
 };
+document.getElementById("apply-all").onclick = applyToAllGames;
 document.getElementById("save-template").onclick = function () {
   savePreset(templateKey(), cleanComp(state.comp),
     "template saved — every game with no layout of its own now opens on it");
