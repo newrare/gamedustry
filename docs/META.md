@@ -434,9 +434,9 @@ celebrates a double teaches the player to stop reading the card.
 **Neither of them closes itself, and neither carries a SELL.** The double used
 to burn out after two seconds, which put a clock on a picture the player might
 want to look at and made the card race the hand reaching for it — the hand
-cancelled the clock, which is a rule nobody can see. Both cards now wait, and a
-tap anywhere puts them away (ENTER, SPACE and ESCAPE for a keyboard), which is
-how every card of this layer is dismissed. The price the shop would pay went
+cancelled the clock, which is a rule nobody can see. Both cards now wait, and
+their cross or a tap on the veil around them puts them away (ENTER, SPACE and
+ESCAPE for a keyboard), which is how every card of this layer is dismissed. The price the shop would pay went
 with the countdown: a till on a reveal is the wrong screen for that decision,
 and the shop sells doubles two taps away, all of them at once, with the total in
 front of the player.
@@ -454,13 +454,24 @@ loop for a card that holds still. Under `prefers-reduced-motion` the whole
 invisible only because its animation holds it at zero, so `animation:none` would
 park a white disc and twenty-six embers on the card.
 
-### The card a tile opens
+### The page a tile opens
 
-A tap on a tile opens that sticker at size, and it is a card the player came to
+A tap on a tile opens that sticker at size, and it is a page the player came to
 **look** at: the picture, the rank, where it comes from, and how many they have
-as a chip on the corner — a number alone, the way a count is written everywhere
-else in this layer, instead of *OWNED x3* spelled out as a caption under the
-picture.
+as a chip on the picture's corner — a number alone, the way a count is written
+everywhere else in this layer, instead of *OWNED x3* spelled out as a caption
+under the picture.
+
+**It is a page of the VIEWER, not a card of its own** (`viewer` in
+`packages/webshell/album.js`, section 5c). The album is twenty of these, and a
+card that showed one had to be closed before the next tile could be aimed at.
+The viewer takes the frame: the pages stand side by side in the order of the
+shelves, a swipe turns one, and on a desk a mouse drag, the wheel, ← → and the
+two arrows at the foot do the same. One line at the top says where the player
+is (`7/20`), the cross in the top-right corner closes it — and so does a tap
+anywhere, except the end of a drag, which is a page turned — and ESCAPE too.
+The count of copies (`x2`) is on the picture's top-left corner. A page is filled
+when it is next to the one on show and emptied two pages away.
 
 **A sticker's name is never translated.** It is a proper noun — the title the
 artwork was drawn under — and it reads the same on every board, which is what
@@ -528,7 +539,7 @@ sticker is painted artwork and has to stay the brightest thing on the card — a
 the title drops the motor's accent for the frame's plain text, because a cyan
 line on a purple card is two palettes arguing.
 
-**It carries no buttons, and a tap anywhere closes it.** It had a SELL and a
+**It carries no buttons, and its cross or a tap around it closes it.** It had a SELL and a
 KEEP, and both were wrong here: KEEP decided nothing (a close button wearing a
 verb) and SELL turned a page of the collection into a till. Doubles are traded
 in the shop, in one gesture, and the reveal card still offers the one that just
@@ -621,7 +632,9 @@ about 30 % of its cost on every board. A manifest may still set `sell`, and
 ### The shop is a shelf of six, and every one of them is priced off the ticket
 
 **What it sells**, in the order of the grid — and a missed day over it while
-one can still be caught up:
+one can still be caught up, as a tile of the same shelf lying across both
+columns (its piece, the day as its tag, its name, its price over the right
+column's):
 
 | tile           | what it pays                                                  | price (default, manifest key)                      |
 | -------------- | ------------------------------------------------------------- | -------------------------------------------------- |
@@ -761,6 +774,13 @@ generator's shuffle, so a painting fills from everywhere at once. The save
 holds **one count** (`g` in `meta:<slug>`); which cell the n-th piece fills is
 worked out, never stored.
 
+**A missing piece shows nothing of the painting.** Its cell is the empty tray,
+opaque — a hatched slate, since a dark veil beside a dark painting is no
+difference at all — with the cut drawn faintly on it, and the owned pieces
+stand off it on a light rim over a shadow (`paintingSvg` in
+`packages/webshell/album.js`: a seam is drawn by what it parts, two pieces
+owned, two missing, or one of each).
+
 ### The price follows the climb
 
 A piece is priced so that the gallery fills **at the pace of the map**:
@@ -803,8 +823,136 @@ ceiling a slow climber's gallery ran ten points ahead of the board by the
 second hour — once the machine is done, coins pile up faster than the last
 stars come — which is why it is eight.
 
-A finished painting opens at full size on a tap, in a card, with no seam left
-on it.
+**The frame opens the same viewer**, finished or not, and the mark in its
+corner says so: every painting REACHED is a page, sized from the frame it is
+given (a portrait one runs to the gutters, the desk's scene to the full
+width), a finished one with no seam left on it and the one being filled with
+its holes. The paintings not reached yet stay under their padlock on the page
+below — at full size a locked painting would be the painting, seen through
+its pieces. Closing the viewer leaves the gallery on the painting it was
+closed on.
+
+______________________________________________________________________
+
+## 3c. The tower — the one thing with no end
+
+The stickers are twenty and the gallery is ninety pieces: both finish. **The
+tower is what a wallet is for after that**, and it is the album's third tab on
+every game of the meta layer. **The art is the declaration**: a game has the
+tower once `assets/image/tower/<slug>/tower.json` is published
+(`node tools/lab/tower-art.mjs <slug>`, done for all of them), and the builder
+sets `web.meta.tower` for the page (`resolveTower`, `tools/build/build.mjs`) —
+a manifest writes `"tower": false` to leave a game out, or an object to retune
+it. The
+door to this room is then worded **Collection** rather than Album, since it
+holds more than stickers. `packages/webshell/tower.js` is the page; album.js
+only lends it the sheet, the tab and the pills of the header.
+
+**The forge is LOADED, then STARTED, and it throws out ONE brick.** Rough (it
+leans, it bellies, it has lost its corners), cut, or polished (flat, the one
+that stacks) — and now and then a slippery one. Three controls under the
+stage: coins in, a ticket in (each a "+" and its price), and the one that
+starts the forge. What goes in is paid as it goes in and kept in the save
+(`tw.k`) until the forge is started, so a load is never lost with the tab.
+
+**The more it is fed, the better the brick is likely to be, and the GAUGE is
+all the player is told.** A half dial over the forge's hopper, red to green,
+whose needle climbs with the load and never holds still: it swings ±18° of the
+dial's 180° on two rhythms that do not come back into step, because it reads a
+chance and not a promise. No figure is shown. The load is counted in points —
+one for an insertion of coins, `full` (8) for a forge that takes nothing more
+— and the odds are read off the line through three rows:
+
+| the load                | rough | cut  | polished | a rough or cut one comes out slippery |
+| ----------------------- | ----- | ---- | -------- | ------------------------------------- |
+| one insertion of coins  | 55 %  | 35 % | 10 %     | 25 % / 10 %                           |
+| half a forge (`mid`, 4) | 10 %  | 40 % | 50 %     | 25 % / 10 %                           |
+| a full forge (8 points) | 0 %   | 15 % | 85 %     | 25 % / 10 %                           |
+
+One insertion of coins costs **one reference round at the player's own level**
+(`coinRounds`, off `roundCoins` like every price of this layer), so it is the
+same effort at level 2 and at level 12.
+
+**A ticket is worth at the forge what its coins are.** The shop sells a ticket
+for twenty reference rounds at level 3, whatever the player's level, so the
+load a ticket brings is its price over the price of an insertion, read at the
+player's level (`ticketLoad`, tower.js): it fills the forge up to level 7, and
+from there it is 60 / level points — 6 at level 10, 4 at level 15. It was a
+flat four points, which twenty rounds of coins bought five times over at level
+3: the same gap in every game, since both prices come off the same round.
+Under level 8 a ticket cannot bring more than a full forge — the most one
+brick takes — so it is the dear way in there (×7.5 at level 1, ×1.25 at level
+6), which is where a ticket belongs in the machine anyway. `ticketWorth` pins
+a flat figure for one game.
+
+`web.meta.tower` may be an object that moves any of it: `coinRounds`,
+`coinOdds`, `midOdds`, `fullOdds`, `mid`, `full`, `ticketWorth`, `slip`,
+`giftShare`.
+
+**`node tools/lab/sim-economy.mjs --tower` is the check**, for every game: an
+insertion at six player levels, the points a ticket brings there and how many
+times dearer they are by ticket than by coins, what a gift's brick is worth
+against its box, and what twenty minutes and two hours of play forge. It
+exits non-zero on a fault — an insertion off one round by more than the
+rounding, a ticket whose points are not worth its coins once it no longer
+fills the forge, a brick worth more than its box. Every game reads the same
+but for the rounding of a price: about seven full forges in twenty minutes and
+twenty-four in two hours if everything earned went in.
+
+**The tower is stacked by hand and nothing glues it.** A forged brick lands in
+the basket; the player carries it onto the plinth with a finger or the mouse —
+held by its centre it keeps its angle, held by a corner it hangs from it — and
+any brick of the tower is taken the same way. A brick that falls goes back to
+the basket: it is never lost. The height that counts is the one that holds
+still, and the record is kept when the tower falls. There is no cement: the
+first trial had one, and a tower frozen floor by floor was a tower nobody
+could lose.
+
+The physics is a small solver of its own (convex polygons, sequential
+impulses), and **a brick's polygon is read off its own picture**, so what is
+seen is what stacks. The state is one field of the save, `tw` — the basket,
+the tower as it last stood still, the record, the bricks forged — written when
+the tower comes to rest and never while a brick is in the hand.
+
+**Its art is the one thing of this layer made for it**: sixteen bricks, a
+plinth, a forge and a background, all painted from the side, in
+`assets/image/tower/<slug>/` with `tower.json` beside them. It is tried and
+cut in `lab/forge-tower.html` and published by
+`node tools/lab/tower-art.mjs <slug>`; the builder ships it as
+`CONFIG.towerArt` to a game that declares the tower, and to no other.
+
+**The stage goes full screen.** The first of the two controls in its corner
+lifts the stage — the tower and its basket, four slots wide there — over the
+whole frame, as a card of the shell with no plate: the cross in the frame's
+corner and ESCAPE put it back in the sheet. The forge and its gauge stay
+behind; it is fed from the sheet. The second control is the whole tower in the
+stage, as before. **The tab's picture is three of the game's own bricks,
+stacked** (`TW.tabIcon()`, handed to the sheet as the tab's `pic`), where the
+other two tabs wear a piece of the shell.
+
+**The gifts pay bricks too.** On a game with a tower, a brick is one of the
+outcomes of every random gift — the map's chests (the casual board's gift
+houses and treasures), the daily road's gift days, the three-star boxes and
+the shop's mystery gift: `randomReward` and `mysteryReward` hand one over 15 %
+of the time (`giftShare` in `web.meta.tower`), the other outcomes scaled down
+in proportion. **It is forged on what its box is worth, in tickets**: half a
+ticket for a plain gift, whose coins average that, one for a rich one (the
+three-star bonus, a starred day, a treasure), three for the mystery gift,
+which costs three — turned into points at the rate a ticket is worth at the
+forge and capped at a full forge. So a brick is a full forge under level 4
+from any box, and its load then follows the ticket down (a plain gift's is 5
+points at level 6, 3 at level 10); the price of a missed day counts it at the
+coins that load costs. **The mystery gift is paid for, so it only hands a
+brick over where a full forge is worth half its price** (level 12 and up with
+the default rates), the rule its xp already follows. It is a reward of the layer like the others
+(`{ kind: "brick", n }`, where `n` names the cut of the sheet and its mirror,
+like a sticker's index names the sticker): it is never multiplied and never
+written as a figure, its badge wears its tier on the rarity ladder (rough and
+slippery common, cut rare, polished epic), and it lands in the basket — the
+collection's chip is where it flies (`TW.draw` / `TW.give`).
+
+Not there yet: a comparison between players (no board is online) and a page of
+the guide.
 
 ______________________________________________________________________
 
@@ -1075,9 +1223,14 @@ The card is one object saying one thing and there is one way out of it, so
 asking a thumb to find a pill at the bottom of it is asking for a precision the
 moment does not deserve.
 
-Two exceptions, and both are the same rule: **a tap must never stand in for a
-choice**. The three boxes do not dismiss (a choice has no default), and the
-rewarded ad does not (it has a countdown). A real control inside a card — WATCH
+Two exceptions. **The three boxes do not dismiss**: a tap ON a box opens that
+box, and a tap anywhere else — the card, around it, the end screen — has the
+game open one of the three at random (`besideTap`, deaf for the first half
+second while the boxes land). A player who answered the boxes the way every
+other card is answered got no reply and took the game for stuck; a choice
+made is never overridden, a choice not made is made for them. And the
+rewarded ad does not dismiss either (it has a countdown): a tap must never
+stand in for THAT choice. A real control inside a card — WATCH
 AN AD — keeps its own click and is never what a thumb lands on by missing; the
 one card that still shows a pair of buttons is the one offering it, because
 refusing an offer is a real answer and needs a control beside the one it
@@ -1248,7 +1401,8 @@ sticker the map paid). They are **the end screen's own pieces now**
 1. **on the cascade's own beat, with no pause, the three stars become the three
    boxes**: each star bursts where it stands and a box lands in its place, the
    tall middle star the tall middle box; the rows give their room to one line —
-   *Three-star bonus · tap a box*. Nothing times the pick: the player makes it;
+   *Three-star bonus · tap a box*. Nothing times the pick: a tap on a box
+   opens that box, a tap anywhere else on the screen lets the game open one;
 1. the box picked opens on confetti and **the row becomes what the round
    paid**: the box's prize in the middle, the map's stickers (a band passed, a
    band passed clean, the board) either side, five across at most; under it one
@@ -1322,6 +1476,7 @@ publishes the handle the next reads:
 | `packages/webshell/view.js`   | `window.__VIEW__` `window.__MODAL__` | what a view is, what a card is, and the stack both live in  |
 | `packages/webshell/levels.js` | `window.__LEVELS__`                  | the map, and `bands()` — what a band is worth               |
 | `packages/webshell/meta.js`   | `window.__META__`                    | the state, the wallet band, the gift, the ad                |
+| `packages/webshell/tower.js`  | `window.__TOWER__`                   | the forge, the basket and the tower (section 3c)            |
 | `packages/webshell/album.js`  | `window.__ALBUM__`                   | the collection, the machine, the gallery, the shop          |
 | `packages/webshell/daily.js`  | `window.__DAILY__`                   | the daily road: a house of the village, a strip without one |
 | `packages/webshell/menu.js`   | —                                    | mounts all five                                             |
@@ -1396,7 +1551,7 @@ Three rules hold the shape:
   three gift boxes, the prize, the ad and the two sticker reveals were five
   builders that each made their own box, added their own `.on` on the next
   frame and removed themselves on their own timer. They declare what they are
-  now — `dismiss` for a tap anywhere, `esc` for the key, `bed` for the music —
+  now — `dismiss` for a tap that puts it away, `esc` for the key, `bed` for the music —
   and `View` owns the scrim, the stack, the fade and the order a key is
   answered in. The class names are unchanged: a card carries `wm-modal` AND
   `mt-modal`, so every rule already written against these cards still finds

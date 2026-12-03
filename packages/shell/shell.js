@@ -129,8 +129,9 @@
 
   // --- HUD ---------------------------------------------------------------
   var HUD = (function () {
-    var target = 0, shown = 0, colorT = null;
-    function write(v) { $("hud-score").textContent = v; }
+    var target = 0, shown = 0, colorT = null, written = null;
+    // The roll passes through the same rounded figure on several frames: written once.
+    function write(v) { if (v !== written) { written = v; $("hud-score").textContent = v; } }
     // Set the score target; the displayed number eases toward it (see tick).
     function setScore(v) { target = v; Record.check(v); }
     function setScoreNow(v) { target = shown = v; write(Math.round(v)); Record.check(v); }
@@ -572,6 +573,16 @@
     }
     /* The guide calls this when a page is painted: read, it is NEW no more. */
     function read(id) { var s = fresh(); if (!s[id]) return; delete s[id]; setFresh(s); }
+    /* The guide's "mark all as read": every page NEW no more, at once — and
+       the discoveries still waiting to be said are dropped with them, since a
+       notice naming a page as new would name one the player has just put away. */
+    function readAll() {
+      var keep = [], i, any = false, s = fresh();
+      for (i = 0; i < queue.length; i++) if (queue[i].word != null) keep.push(queue[i]);
+      queue = keep;
+      for (i in s) if (s.hasOwnProperty(i)) { any = true; break; }
+      if (any) setFresh({});
+    }
     function onFresh(fn) { freshFns.push(fn); }
 
     function guideTitle(id) {
@@ -638,7 +649,7 @@
 
     return { say: say, clear: clear, target: target, state: state,
              history: history, onLog: onLog, learn: learn, learnt: learnt, unlearn: unlearn,
-             tick: roundTick, round: roundState, fresh: fresh, read: read, onFresh: onFresh };
+             tick: roundTick, round: roundState, fresh: fresh, read: read, readAll: readAll, onFresh: onFresh };
   })();
 
   /* --- Record: the best score, beaten while it happens --------------------
@@ -808,6 +819,7 @@
        worth dropping (see the mobile-stutter note in TODO.md). A playable
        leaves it on for its whole life. */
     var enabled = true;
+    var measured = {}, measuredN = 0;        // a callout's sizes, by signature (show)
 
     function show(name, opt) {
       if (!enabled) return null;
@@ -861,8 +873,29 @@
       // Keep the callout on screen: shrink an over-long word first (offsetWidth
       // is untransformed, i.e. already design px), then pull the anchor in so
       // neither half of a wide word hangs outside the frame.
-      var wordEl = body.querySelector(".pop-word");
-      var wordW = wordEl.offsetWidth, maxW = st.vertical ? Layout.w * 0.4 : Layout.w;
+      /* MEASURED ONCE PER CALLOUT, NOT ONCE PER FIRING. Reading offsetWidth
+         on a node that was just appended forces a style pass and a layout of
+         the frame, synchronously, inside whatever called show() — and what
+         calls it is the tap handler, on the frame a hit already costs the
+         most, before its sound has even been asked for. The same word in
+         the same style on the same frame measures the same, so the four
+         sizes are kept under that signature and a callout a round fires a
+         hundred times (a grade, a "Miss") is measured on its first firing
+         only. Nothing is kept while a font is still loading, since the next
+         measure would differ. */
+      var sig = name + "|" + (opt.cls || "") + "|" + word + "|" + (sub || "") + "|" + Layout.w + "|" + Layout.h;
+      var mz = measured[sig];
+      if (!mz) {
+        var ringEl = anim.querySelector(".pop-d-ring");
+        mz = { word: body.querySelector(".pop-word").offsetWidth, body: body.offsetWidth,
+               ring: ringEl ? ringEl.offsetWidth : 0, h: body.offsetHeight };
+        // …nor a measure taken while the layer is not laid out (all zeros).
+        if (mz.word > 0 && (!document.fonts || document.fonts.status === "loaded")) {
+          if (++measuredN > 300) { measured = {}; measuredN = 1; }
+          measured[sig] = mz;
+        }
+      }
+      var wordW = mz.word, maxW = st.vertical ? Layout.w * 0.4 : Layout.w;
       if (wordW > maxW) { body.style.setProperty("--fit", (maxW / wordW).toFixed(3)); wordW = maxW; }
       // The word is not always the widest thing in the callout: a style may put
       // a plate around it (`combo`) or a shockwave behind it, and #ov-pops
@@ -870,20 +903,19 @@
       // and the ring and fold them into the clamp. Only those two: the soft
       // decors (band, dots, rays, chevrons, stripes) are drawn wider than the
       // frame ON PURPOSE and must keep bleeding off both edges.
-      var ringEl = anim.querySelector(".pop-d-ring");
-      var bodyW = Math.min(Math.max(body.offsetWidth, wordW), Layout.w);
+      var bodyW = Math.min(Math.max(mz.body, wordW), Layout.w);
       /* Against LAYOUT, not against the frame: the callout is a word the player
          reads, so it answers to the same house margin as everything else the
          motor writes. The cap is half the play band rather than half the frame,
          which is what keeps the two bounds in order — a word as wide as the
          band lands dead centre instead of being pushed against one edge. */
-      var half = Math.min(Math.max(bodyW / 2 + 8, ringEl ? ringEl.offsetWidth / 2 : 0), Layout.w / 2);
+      var half = Math.min(Math.max(bodyW / 2 + 8, mz.ring / 2), Layout.w / 2);
       pop.style.left = clamp(px, Layout.left + half, Layout.right - half) + "px";
       /* The same, down the other axis, and it is the one a WORLD anchor breaks:
          `at: {x, y}` follows an entity, and an entity at the foot of the band
          printed its eulogy below Layout.bottom — half of it on the glass. The
          named anchors resolve inside Layout already and are untouched by this. */
-      var halfH = Math.min(body.offsetHeight / 2 + 8, Layout.h / 2);
+      var halfH = Math.min(mz.h / 2 + 8, Layout.h / 2);
       pop.style.top = clamp(py, Layout.top + halfH, Layout.bottom - halfH) + "px";
 
       // Full-frame impact, borrowed from the layers that own it. `opt.silent`
@@ -979,6 +1011,7 @@
     function clear() {
       var i; for (i = 0; i < timers.length; i++) clearTimeout(timers[i]);
       timers = []; live = [];
+      for (i = 0; i < floats.length; i++) spare(floats[i]);
       floats.length = 0;                       // the canvas half goes with it
       $("ov-pops").innerHTML = "";
     }
@@ -1004,29 +1037,35 @@
 
        opt: { color, size, tier 0..3, vy, life }. `tier` escalates the outline,
        the glow and the gradient. The OPTIONS switch that silences the callouts
-       silences these too: they are the same feedback to the player.           */
-    var floats = [];
+       silences these too: they are the same feedback to the player.
+
+       PAINTED ONCE, THEN BLITTED. The look is a stroked word under a blurred
+       shadow with a gradient face, and it used to be painted like that on
+       every frame of the float's life: a blur pass and a stroked text some
+       forty times over, for a string that never changes — the one thing the
+       repo forbids a game (no shadowBlur per frame), done by the motor after
+       every hit of every game. The word is now painted once into a small
+       canvas of its own (bake), at the pixels it is shown at, and a frame
+       costs one drawImage; the canvases are kept and reused, so a round of a
+       thousand values allocates a handful.                                  */
+    var floats = [], spares = [];
 
     /* A value hangs over the entity that paid it, so the anchor is the world's
        and not the layout's — and an entity at the edge of the play band would
        print its number on the glass. It is clamped into Layout like every other
-       word the motor writes, measured ONCE here rather than per frame: the
-       float is drawn ~40 times over its life and the string never changes.
-       `grow` is the headroom the tier scales add on the way out (drawText). */
+       word the motor writes, measured ONCE — and in `bake`, on the frame that
+       first draws it, not here: this is called from a tap's handler, where
+       setting a font on the game's canvas makes the browser resolve the
+       document's styles on the spot, behind whatever the same tap has just
+       changed in the HUD. `grow` is the headroom the tier scales add on the
+       way out (drawText). */
     function text(x, y, str, opt) {
       if (!enabled) return;
       opt = opt || {};
-      var str2 = String(upper(Lang.t(str)));
       var size = opt.size || 34, tier = opt.tier || 0;
       var grow = tier >= 2 ? 1.45 : tier >= 1 ? 1.25 : 1.12;
-      var hw, hh = size * 0.5 * grow;
-      ctx.save();
-      ctx.font = "900 " + size + "px -apple-system,Segoe UI,Roboto,sans-serif";
-      hw = ctx.measureText(str2).width * 0.5 * grow;
-      ctx.restore();
-      floats.push({ x: clamp(x, Layout.left + hw, Layout.right - hw),
-        y: clamp(y, Layout.top + hh, Layout.bottom - hh),
-        hh: hh, text: str2, color: opt.color || "#ffffff",
+      floats.push({ x: x, y: y, hh: size * 0.5 * grow, tw: 0, grow: grow, cv: null,
+        text: String(upper(Lang.t(str))), color: opt.color || "#ffffff",
         size: size, tier: tier, vy: opt.vy == null ? -70 : opt.vy,
         life: opt.life || 0.9, maxLife: opt.life || 0.9 });
     }
@@ -1037,40 +1076,72 @@
         // The rise is what would take it out of the band on the other side.
         f.y = Math.max(Layout.top + f.hh, f.y + f.vy * dt);
         f.vy *= 0.9; f.life -= dt;
-        if (f.life <= 0) floats.splice(i, 1);
+        if (f.life <= 0) { spare(f); floats.splice(i, 1); }
       }
+    }
+    // A float's canvas goes back to the pile; a dozen is more than a frame ever shows.
+    function spare(f) {
+      if (!f.cv) return;
+      if (spares.length < 12) spares.push(f.cv); else freeCanvas(f.cv);
+      f.cv = null;
     }
 
     function canvas() {
       for (var i = 0; i < floats.length; i++) drawText(floats[i]);
     }
 
+    /* The word as it looks, painted once: outline, glow, face. `k` is the
+       device pixels per design pixel at the float's biggest scale, so the
+       blit never magnifies it. The glow is a shadowBlur — here, once. */
+    function bake(fl) {
+      var blur = fl.tier >= 3 ? 22 : fl.tier >= 2 ? 16 : fl.tier >= 1 ? 12 : 4;
+      var lw = Math.max(4, fl.size * 0.17), pad = Math.ceil(blur * 1.5 + lw);
+      var font = "900 " + fl.size + "px -apple-system,Segoe UI,Roboto,sans-serif";
+      var cv = spares.pop() || document.createElement("canvas"), g = cv.getContext("2d");
+      // Measured on the sprite's own context, then held inside the play band.
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.font = font;
+      fl.tw = g.measureText(fl.text).width;
+      var hw = fl.tw * 0.5 * fl.grow;
+      fl.x = clamp(fl.x, Layout.left + hw, Layout.right - hw);
+      fl.y = clamp(fl.y, Layout.top + fl.hh, Layout.bottom - fl.hh);
+      var w = Math.ceil(fl.tw) + pad * 2, h = Math.ceil(fl.size * 1.3) + pad * 2;
+      var k = (view.dpr || 1) * fl.grow, pw = Math.ceil(w * k), ph = Math.ceil(h * k);
+      if (cv.width < pw || cv.height < ph) { cv.width = Math.max(cv.width, pw); cv.height = Math.max(cv.height, ph); }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.setTransform(k, 0, 0, k, w / 2 * k, h / 2 * k);
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      g.font = font;
+      g.shadowColor = fl.tier >= 3 ? "#ff44ff" : fl.tier >= 2 ? "#ffaa00" : fl.tier >= 1 ? "#22ccff" : "rgba(0,0,0,.7)";
+      /* A blur is in the canvas's own pixels, whatever the transform: the
+         sprite is `grow` times the size the value is born at, so the blur is
+         too, and the glow is as wide on screen as when it was painted live. */
+      g.shadowBlur = blur * fl.grow;
+      g.lineWidth = lw;
+      g.strokeStyle = fl.tier >= 3 ? "rgba(80,0,80,.8)" : "rgba(0,0,0,.75)";
+      g.strokeText(fl.text, 0, 0);
+      g.shadowBlur = 0; g.shadowColor = "rgba(0,0,0,0)";
+      if (fl.tier >= 1) {
+        var gr = g.createLinearGradient(0, -fl.size * 0.5, 0, fl.size * 0.5);
+        if (fl.tier >= 3)      { gr.addColorStop(0, "#ffffff"); gr.addColorStop(.3, "#ff88ff"); gr.addColorStop(.7, "#ff00cc"); gr.addColorStop(1, "#ffbb00"); }
+        else if (fl.tier >= 2) { gr.addColorStop(0, "#ffffff"); gr.addColorStop(.4, "#ffe060"); gr.addColorStop(1, "#ff7700"); }
+        else                   { gr.addColorStop(0, "#e8f8ff"); gr.addColorStop(1, fl.color); }
+        g.fillStyle = gr;
+      } else { g.fillStyle = fl.color; }
+      g.fillText(fl.text, 0, 0);
+      fl.cv = cv; fl.sw = w; fl.sh = h; fl.pw = pw; fl.ph = ph;
+    }
+
     function drawText(fl) {
+      if (!fl.cv) bake(fl);
       var t = fl.life / fl.maxLife;
       var pop = t > 0.85 ? (1 - t) / 0.15 : 1;                 // quick pop-in
       var scale = 1 + (1 - t) * (fl.tier >= 2 ? 0.45 : fl.tier >= 1 ? 0.25 : 0.12);
-      ctx.save();
+      var dw = fl.sw * scale, dh = fl.sh * scale;
       ctx.globalAlpha = clamp(Math.min(1, t * 2.2) * pop, 0, 1);
-      ctx.translate(fl.x, fl.y); ctx.scale(scale, scale);
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.font = "900 " + fl.size + "px -apple-system,Segoe UI,Roboto,sans-serif";
-      if (fl.tier >= 3)      { ctx.shadowColor = "#ff44ff"; ctx.shadowBlur = 22; }
-      else if (fl.tier >= 2) { ctx.shadowColor = "#ffaa00"; ctx.shadowBlur = 16; }
-      else if (fl.tier >= 1) { ctx.shadowColor = "#22ccff"; ctx.shadowBlur = 12; }
-      else                   { ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; }
-      ctx.lineWidth = Math.max(4, fl.size * 0.17);
-      ctx.strokeStyle = fl.tier >= 3 ? "rgba(80,0,80,.8)" : "rgba(0,0,0,.75)";
-      ctx.strokeText(fl.text, 0, 0);
-      ctx.shadowBlur = 0;
-      if (fl.tier >= 1) {
-        var g = ctx.createLinearGradient(0, -fl.size * 0.5, 0, fl.size * 0.5);
-        if (fl.tier >= 3)      { g.addColorStop(0, "#ffffff"); g.addColorStop(.3, "#ff88ff"); g.addColorStop(.7, "#ff00cc"); g.addColorStop(1, "#ffbb00"); }
-        else if (fl.tier >= 2) { g.addColorStop(0, "#ffffff"); g.addColorStop(.4, "#ffe060"); g.addColorStop(1, "#ff7700"); }
-        else                   { g.addColorStop(0, "#e8f8ff"); g.addColorStop(1, fl.color); }
-        ctx.fillStyle = g;
-      } else { ctx.fillStyle = fl.color; }
-      ctx.fillText(fl.text, 0, 0);
-      ctx.restore();
+      ctx.drawImage(fl.cv, 0, 0, fl.pw, fl.ph, fl.x - dw / 2, fl.y - dh / 2, dw, dh);
+      ctx.globalAlpha = 1;
     }
 
     /* Rasterizing a style for the first time costs 50-80 ms (gradient text,
@@ -1323,6 +1394,58 @@
       showCharacter: showCharacter, hideCharacter: hideCharacter,
       dressFrame: function () { onScene = dressFrame(); return onScene; }
     };
+  })();
+
+
+  /* --- Cross: the way out of a card, on its top-right corner --------------
+
+     The top-right corner of a card is where a thumb looks for the way out,
+     so that is what stands there and nothing else does (motor.css, CARD,
+     `.mt-x`). One node for every card there is: the web shell's modal builds
+     it for a card that can simply be put away (packages/webshell/view.js),
+     and a game whose own sheet is a card over its round asks for the same
+     one, so the two can never be told apart.
+
+       Cross.node(fn)        the button; `fn`, if given, is its click
+       Cross.add(card, fn)   the same, placed as the card's first child
+                             (a card already wearing one keeps it)
+       Cross.corner(layer, fn)  the same in the FRAME's top-right corner,
+                             for a layer whose card has no plate (an object
+                             standing on a veil has no corner of its own)
+
+     A game writes no line saying how its card closes: the cross says it. A
+     tap on it never reaches what is under the card. */
+  var Cross = (function () {
+    var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" ' +
+      'stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    function node(fn) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "mt-x";
+      b.innerHTML = SVG;
+      b.setAttribute("aria-label", Lang.t("Close"));
+      if (fn) {
+        /* the press is the card's, never the round's under it */
+        b.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        b.addEventListener("click", function (e) { e.stopPropagation(); fn(e); });
+      }
+      return b;
+    }
+    function add(card, fn) {
+      for (var c = card.firstChild; c; c = c.nextSibling) {
+        if (c.classList && c.classList.contains("mt-x")) return c;
+      }
+      var b = node(fn);
+      card.insertBefore(b, card.firstChild);
+      return b;
+    }
+    function corner(layer, fn) {
+      var b = node(fn);
+      b.classList.add("corner");
+      layer.appendChild(b);
+      return b;
+    }
+    return { node: node, add: add, corner: corner };
   })();
 
 
@@ -2173,6 +2296,13 @@
             "fps " + fps + "   worst " + Math.round(worst) + "ms\n" +
             "main " + main + "   >32ms " + over + "/s" +
             (verdict ? "\n" + verdict : "") +
+            /* What a game on the beat is judged on: how late this device
+               plays a sound (Beat takes it out of its clock), how long the
+               last press waited for its handler, and the canvas in pixels —
+               plus whatever a game adds (window.__perfNote). */
+            "\naudio " + Math.round(Beat.latency() * 1000) + "ms   tap " + Math.round(Input.lag()) + "ms" +
+            "\ncanvas " + canvas.width + "x" + canvas.height +
+            (window.__perfNote ? "   " + window.__perfNote : "") +
             (offList ? "\noff: " + offList : "");
           frames = 0; since = 0; worst = 0; over = 0; mainWorst = 0;
         }

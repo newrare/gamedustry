@@ -1,7 +1,7 @@
 {
   "slug": "triverse",
   "title": "Triverse",
-  "version": "1.8.24",
+  "version": "1.13.1",
   "tagline": "Swipe to jump from path to path",
   "order": 60,
   "draft": false,
@@ -337,8 +337,8 @@
   },
   "android": {
     "appId": "com.newrare.triverse",
-    "versionName": "1.8.24",
-    "versionCode": 1,
+    "versionName": "1.13.1",
+    "versionCode": 11,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -496,7 +496,7 @@
     "meta": {
       "coinsPer": 100,
       "roundScore": 1600,
-      "awards": [
+        "awards": [
         1,
         2,
         4,

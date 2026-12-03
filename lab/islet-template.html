@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Islet template</title>
+<!-- Filed in the back office (make lab): tools | css | tests, and the one game it is about, if any. -->
+<meta name="lab-group" content="tools">
+<meta name="lab-game" content="all">
+<style>
+/* ===========================================================================
+   ISLET TEMPLATE — the pattern every islet of the map library is painted to.
+
+   An islet is the ground of one band of the level map (lab/mobile-stages.html,
+   layouts E and F). The game lays its levels on it from a seed, so the picture
+   has to promise ONE thing: a rectangle of bare, level ground in a known place,
+   whatever the theme. This page is that promise, written down once:
+
+     the template   the canvas, the camera and the zones, drawn to scale, and
+                    exported as a PNG to lay over a picture in any editor;
+     the check      every islet master of the library under the template, and any
+                    file dropped on the page before it is added, with what the
+                    page measured (see `analyse`): whether the picture fills
+                    its canvas, whether the zone is all ground, and which of
+                    the 20 places a level can stand on has something on it.
+                    A measure is a hint and never a verdict: the eye decides;
+     the prompt     the brief for the image model, complete in one block.
+
+   All the numbers are percentages of the MASTER canvas (1024 x 1536) and live
+   in `T` below. Layout F of mobile-stages.html places its tiles on the same
+   numbers (BD.build: 180 + col * 120 and 0.2 + row * 0.1 on the 720 x 1056
+   cut), so a change here is a change there.
+
+   The measures read pixels, so the page must be served (make lab): over
+   file:// a canvas holding a local picture cannot be read, and the check
+   then shows the overlay without the figures.
+   =========================================================================== */
+
+* { box-sizing:border-box; margin:0; padding:0; }
+body { min-height:100vh; display:flex; background:#0b0b12; color:#e8e6f5; font:600 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+
+#panel { flex:0 0 380px; height:100vh; overflow-y:auto; padding:20px 18px 40px; background:#12121c; border-right:1px solid #23233a; }
+#panel h1 { font-size:16px; letter-spacing:1px; }
+#panel h2 { margin:20px 0 8px; font-size:12px; color:#7ea6ff; letter-spacing:.5px; }
+#panel p { margin:6px 0 10px; font-weight:500; font-size:12px; color:#9c9cba; }
+.row { margin-bottom:8px; }
+.row label { display:block; font-size:12px; color:#9c9cba; }
+.row select, .row input[type=text] { width:100%; margin-top:3px; padding:6px 8px; background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; border-radius:6px; font:inherit; font-weight:500; }
+.row.check label { display:flex; gap:8px; align-items:center; cursor:pointer; }
+button { width:100%; margin-top:6px; padding:8px 10px; background:#7ea6ff; color:#0b0b12; border:0; border-radius:8px; font:700 13px/1.2 inherit; cursor:pointer; }
+button.alt { background:#23233a; color:#e8e6f5; }
+.two { display:flex; gap:6px; } .two button { flex:1; }
+table { width:100%; border-collapse:collapse; font-size:12px; font-weight:500; }
+td { padding:4px 0; border-bottom:1px solid #1f1f33; vertical-align:top; color:#c9c9e2; }
+td:first-child { width:42%; color:#9c9cba; }
+td b { color:#fff; }
+td i { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; vertical-align:baseline; }
+textarea { width:100%; height:260px; margin-top:6px; padding:8px; background:#0b0b12; color:#d7d7ee; border:1px solid #2c2c47; border-radius:6px; font:500 11.5px/1.45 ui-monospace,Menlo,monospace; resize:vertical; }
+
+#stage { flex:1; height:100vh; overflow:auto; padding:22px; }
+#big { display:flex; gap:22px; align-items:flex-start; }
+#big canvas { flex:none; border-radius:8px; background:
+  linear-gradient(45deg, #1a1a26 25%, transparent 25% 75%, #1a1a26 75%) 0 0 / 28px 28px,
+  linear-gradient(45deg, #1a1a26 25%, #12121c 25% 75%, #1a1a26 75%) 14px 14px / 28px 28px; }
+#note { max-width:360px; font-weight:500; font-size:13px; color:#b6b6cf; }
+#note b { color:#fff; } #note ul { margin:8px 0 0 18px; } #note li { margin-bottom:6px; }
+#drop { margin:0 0 16px; padding:16px; border:2px dashed #2c2c47; border-radius:10px; text-align:center; font-weight:500; color:#9c9cba; }
+#drop.over { border-color:#7ea6ff; color:#fff; }
+#sum { margin-bottom:12px; font-size:13px; color:#c9c9e2; }
+#grid { display:flex; flex-wrap:wrap; gap:12px; }
+.card { width:170px; padding:6px; border-radius:8px; background:#12121c; border:1px solid #23233a; cursor:pointer; }
+.card:hover { border-color:#7ea6ff; }
+.card canvas { display:block; width:156px; height:234px; border-radius:4px; background:#1a1a26; }
+.card b { display:block; margin-top:5px; font-size:11.5px; word-break:break-all; }
+.card span { display:block; font-size:11px; font-weight:500; color:#9c9cba; }
+.card.ok { border-color:#2f8f4e; } .card.ok span { color:#7fe3a0; }
+.card.warn { border-color:#b9892b; } .card.warn span { color:#ffd27a; }
+.card.bad { border-color:#b0413e; } .card.bad span { color:#ff9c98; }
+body.v-template #check, body.v-check #big { display:none; }
+</style>
+</head>
+<body class="v-template">
+
+<div id="panel">
+  <h1>Islet template</h1>
+  <p>The pattern an islet of the map library is painted to: where the ground stays bare for the levels, where the decor may stand, and from where it is all seen.</p>
+
+  <div class="two">
+    <button data-view="template">The template</button>
+    <button data-view="check" class="alt">Check the islets</button>
+  </div>
+  <div class="row" style="margin-top:10px"><label>Kind of islet</label>
+    <select id="kind"><option value="land">A land (one board of levels)</option><option value="summit">The summit (one place)</option></select></div>
+
+  <h2>Technical sheet</h2>
+  <table id="sheet"></table>
+  <div class="two">
+    <button id="dl-overlay" class="alt">Overlay PNG</button>
+    <button id="dl-guide" class="alt">Guide PNG</button>
+  </div>
+  <p>The overlay is the lines alone on a transparent ground, to lay over a picture. The guide adds a grey island and the names of the zones. Neither is given to the image model as it is: a model handed a diagram paints the diagram.</p>
+
+  <h2>The brief for the image model</h2>
+  <div class="row"><label>Theme</label><select id="p-theme"></select></div>
+  <div class="row"><label>The place, in a few words</label><input type="text" id="p-place"></div>
+  <div class="row"><label>The bare ground of the middle</label><input type="text" id="p-ground"></div>
+  <div class="row"><label>Tall pieces, along the back edge</label><input type="text" id="p-tall"></div>
+  <div class="row"><label>Medium pieces, down the two sides</label><input type="text" id="p-side"></div>
+  <div class="row"><label>Low pieces, along the front edge</label><input type="text" id="p-low"></div>
+  <textarea id="prompt" readonly></textarea>
+  <button id="copy">Copy the brief</button>
+</div>
+
+<div id="stage">
+  <div id="big"><canvas id="view"></canvas><div id="note"></div></div>
+  <div id="check">
+    <div id="drop">Drop islet pictures here (a master of 1024 x 1536, or a cut) to check them before they join the library.</div>
+    <div id="sum"></div>
+    <div id="grid"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+
+  /* =========================================================================
+     THE TEMPLATE — every number a percentage of the master canvas.
+     ========================================================================= */
+  const T = {
+    master:[1024, 1536],               // portrait, 2:3 — what the image model is asked for
+    cut:[720, 1056],                   // what ships: the master fitted by its height, 8 px each side
+    margin:2,                          // the outline comes this close to the four edges
+    top:{ x0:9, x1:91, y0:7, y1:82 },  // the flat top face reaches at least this far (rounded corners)
+    clear:{ x0:18, x1:82, y0:15, y1:75 },   // KEEP CLEAR: bare, level ground
+    corner:14,                         // ...less its four corners, cut at 45 degrees by this much of the WIDTH:
+                                       // an island is an oval, and its decor gathers there
+    buffer:2,                          // and nothing leans within this of it
+    back:13,                           // back edge, y 2..13: the tall pieces
+    side:16,                           // the two sides, x 2..16 and 84..98: medium pieces
+    front:[77, 84],                    // front edge: low pieces only
+    cliff:84,                          // below: the underside (every islet floats: no legs, no shore)
+    cols:[24.4, 41.5, 58.5, 75.6], rows:[20, 30, 40, 50, 60, 70], cell:6.8,   // the 24 places of layout F, and a tile's reach
+    pitch:60,                          // the camera, in degrees down from the horizon
+    summit:{ x:50, y:42, r:22 }        // the summit keeps one disc clear
+  };
+  /* the islets the library holds today (a page cannot list a folder) */
+  const LIB = {
+    sky:["camp","castle","cathedral","citadel","crystal","desert","forest","garden","graveyard","haunted","jungle","ruins","shadow-ruins","snow","cursed-swamp","swamp","village","volcano","vortex","summit","temple","lair","plains","golf","warcamp","shrine","school","hospital","drowned","speedway","synthwave","airfield","casino-lobby","casino-felt","casino-highroller","casino-vault","casino-jackpot","casino-summit","cards-summit","cards-lounge","cards-emerald","cards-sapphire","cards-ruby","cards-amethyst","paper-isles","paper-plains","paper-woods","paper-north","paper-world","paper-summit","race-summit","race-grid","race-pits","race-skyway","race-hangar","race-finish","clock-summit","clock-atelier","clock-lagoon","clock-reliquary","clock-sumi","clock-circuit"],
+    space:["crystal","ice","molten","moon","neon","void","summit","ember","tesla","reactor","circuit","nova","music-neon","music-amber","music-eclipse","music-glacier","music-nova","music-summit","maze-dark","maze-exits","maze-crystal","maze-fence","maze-surge","maze-summit","comet","substation","cableyard","switchyard"],
+    lava:["foundry","nightworks","greenforge","machine","furnace","marble-workshop","marble-glass","marble-maelstrom","marble-depths","marble-clockwork","marble-summit","workshop","pipeworks","sulphur","geysers","obsidian","summit"],
+    sea:["beach","grove","harbour","reef","terrace","bath","paddies","summit"]
+  };
+  const THEMES = {
+    sky:{ label:"Sky — an island floating in the air",
+      under:"Its underside is a wedge of rock and earth that tapers a little, with a few roots hanging: the island floats, and there is no ground under it.",
+      place:"a jungle clearing", ground:"short, even grass", tall:"two palm trees and a broken stone arch", side:"ferns, a mossy boulder, orange flowers", low:"tufts of grass and small stones" },
+    space:{ label:"Space — an asteroid",
+      under:"Its underside is a jagged block of dark asteroid rock, cut in facets: it drifts in space, and there is no ground under it.",
+      place:"a moon base", ground:"fine grey regolith", tall:"a radar dish and a landing module", side:"solar panels, antennas, a small crater", low:"pebbles and a cable" },
+    lava:{ label:"Lava — an island of basalt floating over the lava",
+      under:"The island floats in the air: its underside is a deep wedge of dark basalt that tapers downwards, split by thin glowing orange lava cracks. No legs, no columns and no ground under it.",
+      place:"a blacksmith's forge", ground:"dark riveted iron plates", tall:"a furnace with its chimney and an anvil", side:"chains, a rack of tools, a brass pipe", low:"bolts and a small gear" },
+    sea:{ label:"Sea — an island of sandstone floating over the sea",
+      under:"The island floats in the air: its underside is a deep wedge of pale sandstone that tapers downwards, with a few shells and bits of coral set in it. No water around it and no ground under it.",
+      place:"a small beach", ground:"smooth pale sand", tall:"two palm trees and a beached rowing boat", side:"shells, a starfish, clumps of sea grass", low:"pebbles and tiny shells" }
+  };
+
+  const isCorner = (r, col) => (r === 0 || r === 5) && (col === 0 || col === 3);
+  let kind = "land", shown = null;     // shown: the picture under the template in the big view
+
+  /* a percentage of the master, on a picture that may be the 720 x 1056 cut */
+  const mapper = (w, h, cut) => ({ X:(p) => (cut ? (8 + 7.04 * p) / 720 : p / 100) * w, Y:(p) => p / 100 * h });
+
+  /* The template, drawn: "guide" (a grey island, the zones and their names),
+     "overlay" (the lines on nothing) or "check" (the lines, thin, over a picture). */
+  function paint(c, w, h, mode, o) {
+    o = o || {};
+    const m = mapper(w, h, o.cut), X = m.X, Y = m.Y, k = w / 1024, S = kind === "summit";
+    const box = (x0, y0, x1, y1) => [X(x0), Y(y0), X(x1) - X(x0), Y(y1) - Y(y0)];
+    const fill = (col, r) => { c.fillStyle = col; c.fillRect.apply(c, r); };
+    const line = (col, r, wd, dash) => { c.strokeStyle = col; c.lineWidth = wd * k; c.setLineDash((dash || []).map((v) => v * k)); c.strokeRect.apply(c, r); c.setLineDash([]); };
+    const text = (s, x, y, col, size, al) => { c.font = "700 " + Math.round((size || 22) * k) + "px -apple-system,Segoe UI,Roboto,sans-serif"; c.textAlign = al || "center"; c.fillStyle = col; c.fillText(s, x, y); };
+    const round = (r, rad) => { c.beginPath(); if (c.roundRect) c.roundRect(r[0], r[1], r[2], r[3], rad); else c.rect(r[0], r[1], r[2], r[3]); };
+    const guide = mode === "guide", thin = mode === "check" ? 0.7 : 1;
+    if (guide) {
+      fill("#2a2d42", [0, 0, w, h]);
+      c.fillStyle = "#5b5148"; round(box(T.margin, 60, 100 - T.margin, 100 - T.margin), 150 * k); c.fill();        // the underside
+      c.fillStyle = "#8f9774"; round(box(T.margin, T.margin, 100 - T.margin, T.cliff), 190 * k); c.fill();        // the top face
+    }
+    if (mode !== "check") line("#ffffff", box(T.margin, T.margin, 100 - T.margin, 100 - T.margin), 2, [10, 10]);
+    if (S) {
+      const s = T.summit, cx = X(s.x), cy = Y(s.y), r = X(s.r) - X(0);
+      if (mode !== "check") { c.fillStyle = "rgba(255,70,70,.16)"; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); }
+      c.strokeStyle = "#ff4646"; c.lineWidth = 5 * k * thin; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke();
+      if (mode !== "check") { text("Keep clear", cx, cy - 8 * k, "#fff", 34); text("a disc of " + s.r * 2 + "% of the width, centre " + s.x + "% / " + s.y + "%", cx, cy + 30 * k, "#fff", 20); }
+      return;
+    }
+    const C = T.clear, b = T.buffer, cc = X(T.corner) - X(0);
+    /* the keep-clear zone: the rectangle less its four corners */
+    const zone = (g) => {
+      const x0 = X(C.x0 - g), x1 = X(C.x1 + g), y0 = Y(C.y0 - g), y1 = Y(C.y1 + g);
+      c.beginPath(); c.moveTo(x0 + cc, y0); c.lineTo(x1 - cc, y0); c.lineTo(x1, y0 + cc); c.lineTo(x1, y1 - cc); c.lineTo(x1 - cc, y1); c.lineTo(x0 + cc, y1); c.lineTo(x0, y1 - cc); c.lineTo(x0, y0 + cc); c.closePath();
+    };
+    if (mode !== "check") {
+      fill("rgba(80,200,120,.22)", box(T.margin, T.margin, 100 - T.margin, T.back));                              // back edge
+      fill("rgba(80,160,255,.22)", box(T.margin, T.back, T.side, T.front[0]));                                    // left side
+      fill("rgba(80,160,255,.22)", box(100 - T.side, T.back, 100 - T.margin, T.front[0]));                        // right side
+      fill("rgba(255,210,80,.26)", box(T.margin, T.front[0], 100 - T.margin, T.front[1]));                        // front edge
+      fill("rgba(190,140,255,.2)", box(T.margin, T.cliff, 100 - T.margin, 100 - T.margin));                       // underside
+      c.fillStyle = "rgba(255,70,70,.14)"; zone(0); c.fill();
+      c.strokeStyle = "#7fe3a0"; c.lineWidth = 2 * k; c.setLineDash([4 * k, 8 * k]); round(box(T.top.x0, T.top.y0, T.top.x1, T.top.y1), 120 * k); c.stroke(); c.setLineDash([]);
+    }
+    c.strokeStyle = "#ffb347"; c.lineWidth = 2 * k * thin; c.setLineDash([8 * k, 8 * k]); zone(b); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = "#ff4646"; c.lineWidth = 5 * k * thin; zone(0); c.stroke();
+    T.rows.forEach((y, r) => T.cols.forEach((x, col) => {
+      const busy = o.busy && o.busy[r * 4 + col], corner = isCorner(r, col);
+      c.strokeStyle = busy && !corner ? "#ff2020" : corner ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.75)"; c.lineWidth = (busy && !corner ? 6 : 2) * k * thin;
+      if (corner) c.setLineDash([5 * k, 7 * k]);
+      c.beginPath(); c.arc(X(x), Y(y), X(T.cell) - X(0), 0, 7); c.stroke(); c.setLineDash([]);
+      if (busy && !corner) { c.fillStyle = "rgba(255,32,32,.3)"; c.fill(); }
+    }));
+    if (mode === "check") return;
+    const mid = X(50);
+    text("Keep clear", mid, Y(43), "#fff", 44); text("bare, level ground and nothing else", mid, Y(43) + 36 * k, "#fff", 22);
+    text(C.x0 + "% to " + C.x1 + "% of the width, " + C.y0 + "% to " + C.y1 + "% of the height", mid, Y(43) + 68 * k, "#fff", 20);
+    text("its four corners cut by " + T.corner + "% of the width", mid, Y(43) + 96 * k, "#fff", 20);
+    if (guide) {
+      text("Back edge: the tall pieces", mid, Y(8.6), "#d6ffe2", 24);
+      text("Front edge: low pieces only", mid, Y(81.4), "#fff0c0", 24);
+      text("Underside of the floating island", mid, Y(91.5), "#ead8ff", 24);
+      c.save(); c.translate(X(9.6), Y(45)); c.rotate(-Math.PI / 2); text("Side: medium pieces", 0, 0, "#d6e8ff", 24); c.restore();
+      c.save(); c.translate(X(91.4), Y(45)); c.rotate(Math.PI / 2); text("Side: medium pieces", 0, 0, "#d6e8ff", 24); c.restore();
+    }
+    [C.x0, C.x1].forEach((x) => text(x + "%", X(x), Y(C.y0 - b) - 8 * k, "#ffb347", 18));
+    [C.y0, C.y1].forEach((y) => text(y + "%", X(C.x0 - b) - 8 * k, Y(y) + 6 * k, "#ffb347", 18, "right"));
+  }
+
+  /* =========================================================================
+     THE CHECK — what a picture measures against the template.
+     ========================================================================= */
+  function analyse(img) {
+    const w = 256, h = Math.round(w * img.naturalHeight / img.naturalWidth), ratio = img.naturalWidth / img.naturalHeight, cut = ratio > 0.675;
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const c = cv.getContext("2d", { willReadFrequently:true }); c.drawImage(img, 0, 0, w, h);
+    let d;
+    try { d = c.getImageData(0, 0, w, h).data; } catch (e) { return { cut, blind:true, busy:[], notes:["no figures over file://"] }; }
+    const m = mapper(w, h, cut), X = (p) => Math.round(m.X(p)), Y = (p) => Math.round(m.Y(p)), A = (x, y) => d[(y * w + x) * 4 + 3];
+    const notes = [], res = { cut, busy:[], notes };
+    /* 1. the canvas and how the island fills it (a cut is fitted, so only a master says) */
+    let x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (A(x, y) > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) { notes.push("empty picture"); res.bad = true; return res; }
+    if (!cut) {
+      if (Math.abs(ratio - 2 / 3) > 0.012) { notes.push("canvas is not 2:3"); res.bad = true; }
+      const gaps = [x0 / w, 1 - (x1 + 1) / w, y0 / h, 1 - (y1 + 1) / h].map((v) => Math.round(v * 100)), worst = Math.max.apply(null, gaps);
+      if (worst > 5) { notes.push("leaves " + worst + "% of the canvas empty on one edge"); res.warn = true; }
+      if (x0 === 0 && x1 === w - 1 && y0 === 0 && y1 === h - 1 && A(0, 0) > 24 && A(w - 1, 0) > 24) { notes.push("no transparent ground"); res.bad = true; }
+    }
+    if (kind === "summit") {
+      const s = T.summit, cx = m.X(s.x), cy = m.Y(s.y), r = m.X(s.r) - m.X(0);
+      let n = 0, open = 0;
+      for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r && x >= 0 && y >= 0 && x < w && y < h) { n++; if (A(x, y) < 250) open++; }
+      if (open / n > 0.01) { notes.push("the disc is not all ground"); res.bad = true; }
+      return res;
+    }
+    /* 2. the rectangle is ground all over */
+    const C = T.clear, cc = m.X(T.corner) - m.X(0), zx0 = X(C.x0), zx1 = X(C.x1), zy0 = Y(C.y0), zy1 = Y(C.y1); let n = 0, open = 0;
+    for (let y = zy0; y < zy1; y++) for (let x = zx0; x < zx1; x++) {
+      if (Math.min(x - zx0, zx1 - x) + Math.min(y - zy0, zy1 - y) < cc) continue;         /* a cut corner */
+      n++; if (A(x, y) < 250) open++;
+    }
+    if (open / n > 0.005) { notes.push((open / n * 100).toFixed(1) + "% of the zone is not ground"); res.bad = true; }
+    /* 3. the 24 places. The ground is what the middle of the rectangle looks
+       like: its median colour, and how far its own texture strays from it. A
+       place is busy when too much of it strays much farther than that. The
+       four corner places are measured and drawn, and count for nothing. */
+    const px = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }, rs = [], gs = [], bs = [];
+    for (let y = Y(33); y < Y(57); y++) for (let x = X(36); x < X(64); x++) { const p = px(x, y); rs.push(p[0]); gs.push(p[1]); bs.push(p[2]); }
+    const med = (a) => a.slice().sort((p, q) => p - q)[a.length >> 1], g = [med(rs), med(gs), med(bs)];
+    const far = (p) => Math.hypot(p[0] - g[0], p[1] - g[1], p[2] - g[2]);
+    const spread = rs.map((v, i) => far([v, gs[i], bs[i]])).sort((p, q) => p - q), tex = spread[Math.floor(spread.length * 0.9)], limit = Math.max(tex * 2.1, 58);
+    const rad = m.X(T.cell) - m.X(0);
+    T.rows.forEach((ry, r) => T.cols.forEach((cx, col) => {
+      const ox = m.X(cx), oy = m.Y(ry); let tot = 0, off = 0;
+      for (let y = Math.floor(oy - rad); y <= oy + rad; y++) for (let x = Math.floor(ox - rad); x <= ox + rad; x++) {
+        if ((x - ox) * (x - ox) + (y - oy) * (y - oy) > rad * rad) continue;
+        tot++; if (A(x, y) < 250 || far(px(x, y)) > limit) off++;
+      }
+      res.busy[r * 4 + col] = off / tot > 0.2;
+    }));
+    const nb = res.busy.filter((v, i) => v && !isCorner(i >> 2, i & 3)).length;
+    res.corners = res.busy.filter((v, i) => v && isCorner(i >> 2, i & 3)).length;
+    if (nb) { notes.push(nb + (nb > 1 ? " places" : " place") + " of 20 with something on it"); if (nb > 1) res.bad = true; else res.warn = true; }
+    res.tex = Math.round(tex);
+    if (tex > 46) { notes.push("the ground is busy (texture " + res.tex + ")"); res.warn = true; }
+    return res;
+  }
+
+  const items = [];
+  function card(name, src, mine) {
+    const el = document.createElement("div"); el.className = "card"; el.innerHTML = "<canvas width=312 height=468></canvas><b>" + name + "</b><span>loading…</span>";
+    const it = { name, src, el, summit:/summit/.test(name) };
+    items.push(it); if (mine) $("#grid").prepend(el); else $("#grid").appendChild(el);
+    el.addEventListener("click", () => { shown = it; kind = it.summit ? "summit" : "land"; $("#kind").value = kind; setView("template"); });
+    return it;
+  }
+  function load(it) {
+    return new Promise((done) => {
+      const img = new Image();
+      img.onload = () => {
+        const keep = kind; kind = it.summit ? "summit" : "land";
+        const r = analyse(img), cv = it.el.querySelector("canvas"), c = cv.getContext("2d");
+        c.clearRect(0, 0, 312, 468);
+        const ih = Math.min(468, 312 * img.naturalHeight / img.naturalWidth); c.drawImage(img, 0, 0, 312, ih);
+        paint(c, 312, ih, "check", { cut:r.cut, busy:r.busy });
+        kind = keep;
+        it.res = r; it.el.className = "card " + (r.bad ? "bad" : r.warn ? "warn" : r.blind ? "" : "ok");
+        it.el.querySelector("span").textContent = r.notes.length ? r.notes.join(" · ") : "fits the template";
+        img.onload = img.onerror = null; img.src = ""; summary(); done();
+      };
+      img.onerror = () => { it.el.querySelector("span").textContent = "file not found"; it.res = { missing:true }; summary(); done(); };
+      img.src = it.src;
+    });
+  }
+  function summary() {
+    const done = items.filter((i) => i.res && !i.res.missing), ok = done.filter((i) => !i.res.bad && !i.res.warn && !i.res.blind).length;
+    $("#sum").textContent = done.length + " of " + items.length + " read · " + ok + " fit the template · " + done.filter((i) => i.res.warn && !i.res.bad).length + " to look at · " + done.filter((i) => i.res.bad).length + " off the template. A figure is a hint: click a picture to see it under the template.";
+  }
+  let started = false;
+  async function checkAll() {
+    if (started) return; started = true;
+    Object.keys(LIB).forEach((th) => LIB[th].forEach((n) => card(th + "-islet-" + n, "../assets/image/master/game-map-" + th + "-islet-" + n + ".png")));
+    for (const it of items.slice()) await load(it);
+  }
+
+  /* =========================================================================
+     THE BRIEF — one block, complete, for one islet.
+     ========================================================================= */
+  function brief() {
+    const th = THEMES[$("#p-theme").value], C = T.clear, v = (id) => $("#" + id).value.trim().replace(/\.$/, "");
+    const lines = [
+      "One single island for the level map of a mobile game: " + v("p-place") + ". It is seen from above at a three-quarter angle, alone on its canvas.",
+      "Canvas: portrait, " + T.master[0] + " x " + T.master[1] + " pixels (2:3). The island is centred and fills the canvas: its outline comes within " + T.margin + "% of the left, right, top and bottom edges. Its long axis is vertical.",
+      "Camera: an orthographic three-quarter view from above, pitched " + T.pitch + " degrees down from the horizon, facing the island straight on with no turn to the left or to the right. No perspective convergence, no horizon, no tilt.",
+      "Shape: the top of the island is one flat, level plateau shaped like a rounded rectangle, taller than wide. It reaches at least from " + T.top.x0 + "% to " + T.top.x1 + "% of the width and from " + T.top.y0 + "% to " + T.top.y1 + "% of the height. " + th.under + " That part shows only as a band along the bottom of the picture, from " + T.cliff + "% of the height down.",
+      "Keep-clear zone, the most important rule: the rectangle from " + C.x0 + "% to " + C.x1 + "% of the width and from " + C.y0 + "% to " + C.y1 + "% of the height, with only its four corners cut off diagonally (a triangle " + T.corner + "% of the width on a side in each corner may be dressed), is bare, level ground and nothing else: " + v("p-ground") + ", as one even, low-contrast, mid-tone texture. In that zone there is no object, no plant, no rock, no building, no prop, no path, no pattern, no marking, no glowing crack, no puddle, no hole, no step, no slope, and no shadow cast by anything standing around it. Nothing leans over its edge, and a margin of " + T.buffer + "% around it stays just as bare.",
+      "Decor, only on the outer part of the plateau, outside that zone, and in its four cut corners. Along the back edge, in the top " + T.back + "% of the height: the tall pieces, " + v("p-tall") + ". Down the left and right edges, in the outer " + T.side + "% of the width on each side: medium pieces standing upright, " + v("p-side") + ". Along the front edge, between " + T.front[0] + "% and " + T.front[1] + "% of the height: low pieces only, no taller than 4% of the picture, " + v("p-low") + ". Gaps are left between the pieces: the edge is dressed, not walled in.",
+      "Light: soft, from the top left. No drop shadow under the island and no shadow outside its outline.",
+      "Style: hand-painted art for a casual mobile game, chunky rounded shapes, soft cel shading with a thin darker outline, saturated colours, crisp edges, readable at a small size.",
+      "Only the object itself, free-standing: no badge, no disc, no button, no frame, no rim, no backing plate, no border, no sticker outline around it.",
+      "Nothing around the subject: no sparkles, no stars, no glow, no aura, no halo, no smileys, no floating objects, no confetti, no motion lines, no decorative effects of any kind.",
+      "Family-friendly cartoon art for an all-ages casual mobile game, made in line with the image platform's content policy and guidelines: no gore, no blood, no wounds, no realistic violence, no sexual content; playful, colorful and friendly.",
+      "On a real transparent background, in PNG format."
+    ];
+    if (kind === "summit") {
+      const s = T.summit;
+      lines[4] = "Keep-clear zone, the most important rule: a disc " + s.r * 2 + "% of the width across, centred at " + s.x + "% of the width and " + s.y + "% of the height, is bare, level ground and nothing else: " + v("p-ground") + ", as one even, low-contrast, mid-tone texture. Nothing stands in it, nothing leans over it and no shadow falls on it.";
+      lines[5] = "Decor, only around that disc: " + v("p-tall") + " behind it, " + v("p-side") + " on its two sides, " + v("p-low") + " in front of it, none taller in front than 4% of the picture.";
+    }
+    $("#prompt").value = lines.join("\n");
+  }
+
+  /* =========================================================================
+     THE PAGE
+     ========================================================================= */
+  function sheet() {
+    const C = T.clear, px = (p, i) => Math.round(p * T.master[i] / 100), sw = (c) => '<i style="background:' + c + '"></i>';
+    const rows = kind === "summit" ? [
+      ["Canvas", "<b>1024 x 1536 px</b>, portrait 2:3, transparent"],
+      ["Camera", "orthographic three-quarter view, <b>" + T.pitch + "° down from the horizon</b>, straight on"],
+      [sw("#ff4646") + "Keep clear", "a disc <b>" + T.summit.r * 2 + "% of the width</b> across, centre " + T.summit.x + "% / " + T.summit.y + "%"]
+    ] : [
+      ["Canvas", "<b>" + T.master.join(" x ") + " px</b>, portrait 2:3, transparent"],
+      ["What ships", T.cut.join(" x ") + " px webp, the master fitted by its height"],
+      ["Fill", "outline within <b>" + T.margin + "%</b> of the four edges, centred"],
+      ["Camera", "orthographic three-quarter view, <b>" + T.pitch + "° down from the horizon</b>, straight on, no turn, no convergence"],
+      ["Light", "soft, from the top left; no shadow outside the outline"],
+      [sw("#ff4646") + "Keep clear", "<b>x " + C.x0 + "–" + C.x1 + "%, y " + C.y0 + "–" + C.y1 + "%</b>, less its four corners cut at 45° by " + T.corner + "% of the width (" + px(T.corner, 0) + " px)<br>" + px(C.x0, 0) + "–" + px(C.x1, 0) + " x " + px(C.y0, 1) + "–" + px(C.y1, 1) + " px on the master (" + (px(C.x1, 0) - px(C.x0, 0)) + " x " + (px(C.y1, 1) - px(C.y0, 1)) + ")"],
+      [sw("#ffb347") + "Margin of it", T.buffer + "% all round: nothing leans in"],
+      [sw("#7fe3a0") + "Top face", "at least x " + T.top.x0 + "–" + T.top.x1 + "%, y " + T.top.y0 + "–" + T.top.y1 + "%, rounded corners"],
+      [sw("rgba(80,200,120,.7)") + "Back edge", "y " + T.margin + "–" + T.back + "%: the tall pieces"],
+      [sw("rgba(80,160,255,.7)") + "Two sides", "the outer " + T.side + "% of the width: medium pieces"],
+      [sw("rgba(255,210,80,.8)") + "Front edge", "y " + T.front[0] + "–" + T.front[1] + "%: pieces under 4% tall"],
+      [sw("rgba(190,140,255,.7)") + "Underside", "y " + T.cliff + "–" + (100 - T.margin) + "%: the cliff of a floating island, never legs or a shore"],
+      ["The 20 places", "4 columns at " + T.cols.join(", ") + "% · 6 rows at " + T.rows.join(", ") + "%, the four corner places left out"]
+    ];
+    $("#sheet").innerHTML = rows.map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("");
+  }
+  function big() {
+    const cv = $("#view"), H = Math.max(480, window.innerHeight - 60), W = Math.round(H * 2 / 3), c = cv.getContext("2d"), dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const lay = (img) => {
+      c.clearRect(0, 0, W, H);
+      if (!img) { paint(c, W, H, "guide"); return; }
+      const cut = img.naturalWidth / img.naturalHeight > 0.675, h = Math.min(H, W * img.naturalHeight / img.naturalWidth);
+      c.drawImage(img, 0, 0, W, h); paint(c, W, h, "overlay", { cut, busy:shown.res && shown.res.busy });
+    };
+    if (shown) { const img = new Image(); img.onload = () => lay(img); img.src = shown.src; } else lay(null);
+    $("#note").innerHTML = shown
+      ? "<b>" + shown.name + "</b><br>" + (shown.res && shown.res.notes.length ? shown.res.notes.join("<br>") : "Fits the template.") + '<br><br><button class="alt" id="back">Show the template alone</button>'
+      : kind === "summit"
+        ? "<b>The summit</b> is the small islet at the top of the climb. It holds one place, the trophy, so it keeps one disc clear instead of a rectangle. Everything else is the land's: the canvas, the camera, the light."
+        : "<b>How to read it.</b><ul><li>The <b>red outline</b> is where the game lays its levels and its roads, from a seed: 20 places, the white circles. It has to be bare, level ground on every islet, at the same place. Its four corners are cut: an island is an oval and its decor gathers there, so the four dashed places are promised by no islet and a board never stands a level on them.</li><li>The <b>orange dashes</b> are its margin: a tree may stand outside it, its crown may not lean inside.</li><li>The <b>green, blue and yellow bands</b> are where the decor goes, and how tall it may be. The front edge is in front of the last row of levels, so it only takes low pieces.</li><li>The rectangle is centred across, and sits 5% above the middle of the height: the bottom of the picture is the island's underside, not ground.</li></ul>";
+    const bk = $("#back"); if (bk) bk.addEventListener("click", () => { shown = null; big(); });
+  }
+  function setView(v) {
+    document.body.className = "v-" + v;
+    document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("alt", b.dataset.view !== v));
+    if (v === "check") checkAll(); else big();
+  }
+  function download(mode) {
+    const cv = document.createElement("canvas"); cv.width = T.master[0]; cv.height = T.master[1];
+    paint(cv.getContext("2d"), cv.width, cv.height, mode);
+    const a = document.createElement("a"); a.download = "islet-template-" + kind + "-" + mode + ".png"; a.href = cv.toDataURL("image/png"); a.click();
+    return a.href;
+  }
+
+  $("#p-theme").innerHTML = Object.keys(THEMES).map((k) => '<option value="' + k + '">' + THEMES[k].label + "</option>").join("");
+  const fillBrief = () => { const th = THEMES[$("#p-theme").value]; ["place", "ground", "tall", "side", "low"].forEach((k) => { $("#p-" + k).value = th[k]; }); brief(); };
+  $("#p-theme").addEventListener("change", fillBrief);
+  document.querySelectorAll("#panel input[type=text]").forEach((i) => i.addEventListener("input", brief));
+  $("#kind").addEventListener("change", (e) => { kind = e.target.value; shown = null; sheet(); brief(); if (document.body.className === "v-template") big(); });
+  document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  $("#dl-overlay").addEventListener("click", () => download("overlay"));
+  $("#dl-guide").addEventListener("click", () => download("guide"));
+  $("#copy").addEventListener("click", () => { navigator.clipboard && navigator.clipboard.writeText($("#prompt").value); $("#copy").textContent = "Copied"; setTimeout(() => { $("#copy").textContent = "Copy the brief"; }, 900); });
+  const drop = $("#drop");
+  ["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  document.addEventListener("dragleave", () => drop.classList.remove("over"));
+  document.addEventListener("drop", (e) => {
+    e.preventDefault(); drop.classList.remove("over"); setView("check");
+    Array.prototype.forEach.call(e.dataTransfer.files, (f) => { if (/^image\//.test(f.type)) load(card(f.name.replace(/\.[a-z]+$/i, "").replace(/^game-map-/, ""), URL.createObjectURL(f), true)); });
+  });
+  window.addEventListener("resize", () => { if (document.body.className === "v-template") big(); });
+
+  if (location.hash === "#check") setView("check"); else setView("template");
+  sheet(); fillBrief();
+  window.LAB = { T, items, download, paint, setKind:(k) => { kind = k; sheet(); brief(); big(); } };
+})();
+</script>
+</body>
+</html>

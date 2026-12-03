@@ -247,6 +247,7 @@
     var I = G.info(o.id);
     MD.open({
       kind: "cx-open",
+      bare: true,
       fill: function (body) {
         var n = G.node(o.id, { w: 420 });
         n.classList.add("cx-big");

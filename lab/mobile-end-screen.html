@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Mobile end screen</title>
+<meta name="lab-group" content="css">
+<meta name="lab-game" content="all">
+<link rel="stylesheet" href="mobile-kit.css">
+<style>
+/* ===========================================================================
+   LAB — MOBILE END SCREEN. The end of a round, drawn the way a mobile player
+   already knows it. The third screen of the proposal that mobile-menu.html
+   opens and mobile-stages.html carries on: same frame, same top bar, same
+   BUTTON — the kit's (mobile-kit.css / mobile-kit.js), in the look picked on
+   any of the three pages.
+
+   The question this page answers: what does the score screen look like once
+   it is built from the standards — a title that says how it went, three stars
+   popping one after the other, a score that counts up, what the round PAID,
+   and ONE big button for the way on — and which of the standard compositions
+   carries what the shell's own end screen says (docs/ENGINE.md, EndScreen;
+   lab/end-screen.html is the bench of the one that ships)?
+
+   It keeps the shell's content: the three stars and the face they pick
+   (3 happy, 2 or 1 neutral, 0 sad), the score, at most four stat rows, the
+   coins written as a sum the player can follow (+14 x Lv 3 = +42), the way
+   home, the map, the level again and the way on.
+
+   Four layouts, as presets, and "All layouts" puts them side by side:
+
+     A · Ribbon card   a ribbon, the character over a card, the stars on its
+                       edge, the figures inside, the buttons under it.
+     B · Full bleed    nothing boxed: title, stars and a huge score straight
+                       on the scene, the character in the middle.
+     C · Bottom sheet  the celebration on top, a sheet rising from the bottom
+                       with the figures as a receipt and every button in it.
+     D · Reward first  what the round paid is the hero, with the multiplier
+                       needle of an ad offer; the score is a line.
+
+   What the shell does NOT have, each one a switch, off by default:
+
+     the AD OFFER      "Multiply your coins" for an ad (the shell draws it,
+                       but every ad offer is off today: CONFIG.ads), and in D
+                       the needle that picks the multiplier.
+     SECOND CHANCE     carrying on a lost round for an ad.
+
+   The screen is a list of BEATS, as the shell's is: each block lands at its
+   own time, the score counts, the coins fly into the wallet, and the buttons
+   land last. "Replay the entrance" plays it again.
+
+   The way out is one row in every layout: home, the level again, and ONE big
+   button, as tall as the two beside it and with no line under its word —
+   NEXT, which goes back to the MAP, or RETRY on a lost round, with the map as
+   a small button beside it. The record tag takes one of five shapes (tag,
+   chip, ribbon, stamp, burst) in one of five places around the score.
+   The stars land like a PODIUM: the left one, then the right one, then the
+   big one in the middle, so the third star is the top step. The score wears
+   in gold the digits the coins are counted on, and the sum it pays sits right
+   under it (+9 x Lv 3 = +27, the coin last). The title can be left out.
+
+   The ad offer's multiplier is a SLOT REEL (a switch, on): x2, x5 and x10
+   turn in a window on the button, slow down, land, hold, and turn again —
+   the x10 rare enough to be waited for; a tap takes whatever is showing.
+   The plates turn bare, with no window drawn round them, and the pause
+   between two spins is a knob. x2 and x10 are the shell sheet's cuts that ship nowhere yet
+   (assets/image/object/game-multiplicator-01..03), read by relative path.
+
+   Nothing here ships and nothing is written to the repo. The result is a
+   knob, the figures are made up, and "Copy settings" hands the panel over as
+   JSON. #game=vipera&layout=card&result=3&lang=fr opens a state.
+   =========================================================================== */
+
+/* ---- the ground: one veil, rays behind a win, a red edge behind a loss --- */
+.es-veil {
+  position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse 95% 62% at 50% 36%, rgba(4,4,16,calc(var(--veil) * .5)), rgba(4,4,16,calc(var(--veil) * 1.2)));
+}
+.bad .es-veil { background:radial-gradient(ellipse 95% 62% at 50% 38%, rgba(18,2,6,calc(var(--veil) * .7)), rgba(86,6,16,calc(var(--veil) * 1.25))); }
+.es-rays {
+  position:absolute; left:50%; top:var(--ry, 34%); width:1800px; height:1800px; margin:-900px 0 0 -900px; pointer-events:none;
+  background:repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--pl-a) 36%, transparent) 0deg 9deg, transparent 9deg 18deg);
+  -webkit-mask:radial-gradient(circle, #000 0, rgba(0,0,0,.55) 28%, transparent 60%);
+          mask:radial-gradient(circle, #000 0, rgba(0,0,0,.55) 28%, transparent 60%);
+}
+.idle .es-rays { animation:es-spin 60s linear infinite; }
+@keyframes es-spin { to { rotate:360deg; } }
+.es-conf { position:absolute; inset:0; z-index:8; overflow:hidden; pointer-events:none; }
+.es-conf i {
+  position:absolute; top:-40px; width:14px; height:24px; border-radius:3px; background:var(--c);
+  animation:es-fall var(--du) linear var(--dl) 2 both;
+}
+@keyframes es-fall { 0% { transform:translateY(0) rotate(0) rotateY(0); } 100% { transform:translateY(1380px) rotate(var(--r)) rotateY(720deg); } }
+
+/* ---- the column: every layout is the same blocks in another order ------- */
+.es-col {
+  position:absolute; z-index:3; left:26px; right:26px;
+  top:calc(var(--it) + 106px); bottom:calc(var(--ib) + 30px);
+  display:flex; flex-direction:column; align-items:center; gap:16px;
+}
+.nowallet .es-col { top:calc(var(--it) + 44px); }
+.es-col > * { flex:0 0 auto; }
+.es-char { position:relative; flex:1 1 0; min-height:0; width:100%; pointer-events:none; }
+.es-char img {
+  position:absolute; left:50%; bottom:0; width:540px; height:100%; margin-left:-270px;
+  object-fit:contain; object-position:50% 100%; filter:drop-shadow(0 14px 18px rgba(0,0,0,.5));
+}
+.idle .es-char img { animation:es-bob 3s ease-in-out infinite; }
+/* no room left for the character: it stands BEHIND the column, big and at a
+   third of its strength — the shell's own answer (shell.js, EndScreen) */
+.char-behind .es-char { position:static; }
+.char-behind .es-char img { z-index:-1; top:50px; bottom:auto; height:660px; opacity:.38; }
+/* …and what leaned on it stands on its own */
+.char-behind.lay-card .es-card { margin-top:74px; }
+.char-behind.lay-bleed .es-score, .char-behind .es-reward, .char-behind .es-sheet { margin-top:0; }
+.char-behind.lay-sheet .es-char { margin-top:0; }
+@keyframes es-bob { 0%,100% { translate:0 0; } 50% { translate:0 -10px; } }
+
+/* ---- the beats ---------------------------------------------------------- */
+.enter .bt { animation:es-rise .45s cubic-bezier(.2,1.2,.4,1) both; animation-delay:var(--d, 0ms); }
+.enter .bt.drop { animation-name:es-drop; animation-duration:.55s; }
+.enter .bt.pop { animation-name:es-pop; }
+@keyframes es-rise { from { transform:translateY(44px); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes es-drop { 0% { transform:translateY(-140px) scale(1.25); opacity:0; } 68% { transform:translateY(10px) scale(.97); opacity:1; } 100% { transform:none; opacity:1; } }
+@keyframes es-pop { 0% { transform:scale(0); opacity:0; } 68% { transform:scale(1.22); opacity:1; } 100% { transform:scale(1); opacity:1; } }
+/* the buttons land last, whatever the kit's own entrance says */
+.frame.enter .es-col .mb { animation-delay:calc(var(--bd, 1500ms) + var(--i, 0) * 70ms); }
+
+/* ---- the title: a ribbon, or bare on the scene --------------------------- */
+.es-ribbon { position:relative; --ra:var(--pl-a); --rb:var(--pl-b); --rt:var(--pl-t); --rs:var(--pl-sh); }
+.bad .es-ribbon { --ra:#ff8a8a; --rb:#d92a3e; --rt:#fff; --rs:rgba(0,0,0,.4); }
+.es-ribbon::before, .es-ribbon::after {
+  content:""; position:absolute; top:20px; width:86px; height:100%;
+  background:color-mix(in srgb, var(--rb) 62%, #000);
+}
+.es-ribbon::before { left:-52px; clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 30% 50%); }
+.es-ribbon::after { right:-52px; clip-path:polygon(0 0, 100% 0, 70% 50%, 100% 100%, 0 100%); }
+.es-ribbon .rb {
+  position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
+  height:98px; min-width:420px; padding:0 44px; border-radius:16px;
+  background:linear-gradient(180deg, var(--ra), var(--rb)); color:var(--rt);
+  border:3px solid color-mix(in srgb, var(--ra) 55%, #fff);
+  box-shadow:0 9px 0 color-mix(in srgb, var(--rb) 55%, #000), 0 20px 24px rgba(0,0,0,.4);
+}
+.es-ribbon .rb b { display:inline-block; font-weight:inherit; font-size:50px; line-height:1; letter-spacing:2px; white-space:nowrap; text-shadow:0 2px 0 var(--rs); }
+.es-title {
+  display:inline-block; white-space:nowrap; font-size:86px; line-height:.98; letter-spacing:2px; color:var(--pl-a);
+  text-shadow:0 6px 0 rgba(0,0,0,.55), 0 0 34px color-mix(in srgb, var(--pl-a) 55%, transparent);
+}
+.bad .es-title { color:#ff6b78; text-shadow:0 6px 0 rgba(0,0,0,.55), 0 0 34px rgba(255,60,80,.5); }
+.es-obj { max-width:560px; font:500 24px/1.25 var(--sys); color:#e3c9cd; text-align:center; }
+
+/* ---- the stars ----------------------------------------------------------- */
+.es-stars { --ss:150px; display:flex; align-items:flex-end; justify-content:center; gap:4px; }
+.es-star { position:relative; width:var(--ss); height:var(--ss); }
+.es-star img { display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
+.es-star:not(.on) img { filter:grayscale(1) brightness(.38) opacity(.85); }
+.arch .es-star:nth-child(2) { width:calc(var(--ss) * 1.28); height:calc(var(--ss) * 1.28); }
+.arch .es-star:nth-child(1) { rotate:-14deg; translate:8px 0; }
+.arch .es-star:nth-child(3) { rotate:14deg; translate:-8px 0; }
+.enter .es-star { animation:es-pop .5s cubic-bezier(.2,1.7,.4,1) both; animation-delay:var(--d); }
+/* a lit star lands on a flash */
+.enter .es-star.on::after {
+  content:""; position:absolute; inset:-30%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, rgba(255,255,255,.95), rgba(255,224,102,.6) 40%, transparent 70%);
+  animation:es-flash .55s ease-out both; animation-delay:calc(var(--d) + 180ms);
+}
+@keyframes es-flash { 0% { transform:scale(.2); opacity:0; } 30% { opacity:1; } 100% { transform:scale(1.7); opacity:0; } }
+.idle .es-star.on img { animation:es-shine 2.6s ease-in-out infinite; animation-delay:var(--d); }
+@keyframes es-shine { 0%,100% { scale:1; } 50% { scale:1.06; } }
+
+/* ---- the figures --------------------------------------------------------- */
+.es-score { position:relative; display:flex; flex-direction:column; align-items:center; }
+.es-score small { font-size:22px; letter-spacing:5px; color:var(--gold); }
+.es-num {
+  display:inline-block; white-space:nowrap; font-size:108px; line-height:1; letter-spacing:1px; color:#fff;
+  text-shadow:0 5px 0 rgba(0,0,0,.45); font-variant-numeric:tabular-nums;
+}
+/* the digits the coins are counted on, in gold */
+.es-num .es-k { color:var(--gold); }
+/* THE RECORD TAG: a SHAPE (rs-) and a PLACE (rp-), two knobs. The shape
+   owns the rotation (--rot), the place owns the position. */
+.es-rec {
+  position:absolute; z-index:2; rotate:var(--rot, 0deg); white-space:nowrap; text-align:center;
+  font-size:20px; line-height:1.05; letter-spacing:1px; color:#3d2200;
+}
+/* tag: a gold plate, white rim, tilted */
+.es-rec.rs-tag { --rot:9deg; padding:7px 14px; border-radius:12px;
+  background:linear-gradient(180deg,#ffe680,#ff9d00); border:3px solid #fff; box-shadow:0 4px 0 rgba(0,0,0,.35); }
+/* chip: flat and quiet, a gold rim on the dark */
+.es-rec.rs-chip { padding:7px 16px; border-radius:20px; color:var(--gold); background:rgba(8,8,20,.88); border:2px solid var(--gold); }
+/* ribbon: a red banner with forked ends */
+.es-rec.rs-ribbon { --rot:-4deg; padding:9px 34px; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.35);
+  background:linear-gradient(180deg,#ff6b6b,#d6203a); filter:drop-shadow(0 4px 0 rgba(0,0,0,.35));
+  clip-path:polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); }
+/* stamp: a round rubber seal pressed on the card */
+.es-rec.rs-stamp { --rot:-14deg; width:124px; height:124px; padding:0 12px; border-radius:50%; white-space:normal;
+  display:flex; align-items:center; justify-content:center; color:#ff5b6e;
+  border:4px solid #ff5b6e; box-shadow:inset 0 0 0 4px rgba(14,16,38,.95), inset 0 0 0 7px #ff5b6e; background:rgba(255,91,110,.08); }
+/* burst: a gold starburst, the arcade sale sticker */
+.es-rec.rs-burst { --rot:12deg; width:136px; height:136px; padding:0 22px; white-space:normal;
+  display:flex; align-items:center; justify-content:center; color:#c2102b; background:linear-gradient(180deg,#ffe680,#ffb300);
+  filter:drop-shadow(0 4px 0 rgba(0,0,0,.35));
+  clip-path:polygon(50% 0%, 59% 12%, 73% 5%, 76% 20%, 91% 20%, 86% 35%, 100% 42%, 89% 53%, 98% 66%, 83% 71%, 82% 86%, 67% 83%, 58% 97%, 47% 87%, 35% 98%, 29% 84%, 14% 87%, 15% 71%, 1% 64%, 11% 52%, 2% 39%, 16% 33%, 12% 18%, 27% 18%, 32% 4%, 44% 13%); }
+.idle .es-rec.rs-burst { animation:es-wob 2.4s ease-in-out infinite; }
+@keyframes es-wob { 0%,100% { scale:1; } 50% { scale:1.07; } }
+/* the places, around the score block */
+.es-rec.rp-corner { left:calc(100% - 34px); top:-4px; }
+.es-rec.rp-label { left:50%; top:-10px; translate:-50% 0; }
+.es-score.rp-label small { visibility:hidden; }
+.es-rec.rp-side { left:calc(100% + 10px); top:50%; translate:0 -40%; }
+.es-rec.rp-left { right:calc(100% + 10px); top:50%; translate:0 -40%; }
+.es-rec.rp-top { left:50%; bottom:calc(100% + 6px); translate:-50% 0; }
+/* a round shape sits on the corner by its middle, not by its edge */
+.es-rec.rp-corner.rs-stamp, .es-rec.rp-corner.rs-burst { left:calc(100% - 64px); top:-56px; }
+.es-rows { width:100%; display:flex; flex-direction:column; gap:6px; }
+.es-row { display:flex; align-items:baseline; gap:10px; font-size:24px; }
+.es-row span { color:#c3c7e0; letter-spacing:1px; }
+.es-row i { flex:1 1 auto; border-bottom:3px dotted rgba(255,255,255,.22); transform:translateY(-6px); }
+.es-row b { font-weight:inherit; font-size:28px; color:#fff; font-variant-numeric:tabular-nums; }
+.es-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+.es-chip {
+  display:flex; align-items:center; gap:10px; height:54px; padding:0 20px; border-radius:27px; white-space:nowrap;
+  background:rgba(8,8,20,.8); border:2px solid rgba(255,255,255,.16); font-size:20px; letter-spacing:1px; color:#c3c7e0;
+}
+.es-chip b { font-weight:inherit; font-size:26px; color:var(--gold); }
+/* the sum the score pays, right under it: +9 x Lv 3 = +27, the coin last */
+.es-coins { display:flex; align-items:center; gap:10px; margin-top:-4px; font-size:28px; color:var(--gold); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.es-coins img { width:48px; height:48px; object-fit:contain; filter:drop-shadow(0 3px 3px rgba(0,0,0,.5)); }
+.es-coins b { font-weight:inherit; font-size:40px; color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.4); }
+.es-meter { width:100%; display:flex; align-items:center; gap:14px; padding:10px 16px; border-radius:22px; background:rgba(255,255,255,.08); }
+.es-meter img { flex:0 0 62px; width:62px; height:62px; margin:-6px 0; object-fit:contain; }
+.es-meter .tx { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:6px; }
+.es-meter .tx span { font:500 22px/1.15 var(--sys); color:#c3c7e0; }
+.es-meter .bar { height:18px; border-radius:9px; overflow:hidden; background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.25); }
+.es-meter .bar s { display:block; height:100%; background:linear-gradient(180deg,#ffe066,#f59f00); }
+.es-meter b { flex:0 0 auto; font-weight:inherit; font-size:26px; color:#fff; font-variant-numeric:tabular-nums; }
+
+/* ---- the offers: an ad button says what it gives, then what it costs ---- */
+.frame .mb.is-ad { --c1:#d0b3ff; --c2:#7a3fe0; --ink:#fff; --lsh:rgba(0,0,0,.35); --nl:#d0b3ff; }
+.es-offer .mb-pill .mb-lb { font-size:26px; }
+.es-offer .plate { width:auto; height:76px; margin:-12px -14px -12px 0; filter:drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
+.es-sub { margin-top:calc(var(--lip) + 4px); font-size:20px; letter-spacing:1px; color:rgba(255,255,255,.88); text-shadow:0 2px 0 rgba(0,0,0,.6); }
+.es-sub b { font-weight:inherit; color:var(--gold); }
+/* the words inside the ad button: what it does, then what it costs */
+.es-adtx { display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-shadow:0 2px 0 var(--lsh); }
+.es-adtx b { font-weight:inherit; font-size:26px; line-height:1; letter-spacing:1.5px; }
+.es-adtx i { font-style:normal; font-size:20px; line-height:1; letter-spacing:.5px; opacity:.88; }
+/* the ad stands on the way out's own grid: as wide as the row under it,
+   as tall, as round, the same lip — its pictogram over home's */
+.es-offer { width:100%; }
+.es-offer .mb-pill { --lip:6px; width:100%; align-items:stretch; }
+.es-offer .mb-pill .mb-face { width:auto; height:var(--bh); padding:0 18px 0 24px; gap:16px; justify-content:flex-start; --rr:calc(var(--bh) * var(--rad)); }
+.es-offer .mb-pill .mb-lb { flex:1 1 auto; text-align:left; }
+.es-adtx { flex:1 1 auto; min-width:0; }
+/* THE SLOT REEL: the transparent plates themselves (x2, x5, x10, again) on
+   a strip moved by script — no window drawn around them; the neighbours peek
+   in and fade at the edges */
+.es-reel {
+  --h:58px; position:relative; flex:0 0 auto; width:116px; height:calc(var(--h) * 1.4); margin:-4px -8px -4px 4px; overflow:hidden;
+  -webkit-mask:linear-gradient(transparent, #000 24%, #000 76%, transparent);
+          mask:linear-gradient(transparent, #000 24%, #000 76%, transparent);
+}
+.es-reel .strip { position:absolute; left:0; right:0; top:0; will-change:transform; }
+.es-reel .strip span { display:flex; align-items:center; justify-content:center; height:var(--h); }
+.es-reel .strip img { height:calc(var(--h) - 4px); width:auto; max-width:108px; object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+.es-reel.spin .strip { filter:blur(1.4px); }
+/* landed on the top prize: it shines */
+.es-reel.jackpot .strip img.on { filter:drop-shadow(0 0 6px #ffe066) drop-shadow(0 0 14px #ffb700); animation:es-jack .5s ease-in-out infinite alternate; }
+@keyframes es-jack { to { scale:1.12; } }
+
+/* ---- the way on --------------------------------------------------------- */
+.es-btns { width:100%; display:flex; align-items:center; justify-content:center; gap:16px; }
+/* the big one is as tall as home and replay beside it, and as round */
+.es-btns, .es-offer, .es-mult { --bh:calc(76px * 1.22); }
+.es-btns .mb-ico { --k:1.22; }
+.es-btns .mb-play { --lip:6px; flex:1 1 auto; align-items:stretch; }
+.es-btns .mb-play .mb-face { width:auto; height:var(--bh); padding:0 20px; gap:16px; --rr:calc(var(--bh) * var(--rad)); }
+.es-btns .mb-play .mb-ic { width:44px; height:44px; }
+.es-btns .mb-tx b { font-size:46px; letter-spacing:1.5px; }
+/* NEXT stays the big one, in the Play colour, and STILL: the shine of the
+   screen is the ad's (below), so the eye goes to the offer first and the
+   way on is there when it comes back */
+.idle .es-btns .mb-play.is-play .mb-face { animation:none; }
+.idle .es-btns .mb-play.is-play .mb-face::after,
+.idle .es-btns .is-play .mb-glint::before { display:none; }
+/* THE AD PULSES: Play's breath, its ring and its glint, on the offer. The
+   ring grows by the same margin on every side, so on a wide button it stays
+   a frame around it instead of a stretched oval */
+.idle .es-offer .mb.is-ad .mb-face { animation:mm-breath 2.4s ease-in-out infinite; }
+.idle .es-offer .mb.is-ad:active .mb-face { animation:none; }
+.idle .es-offer .mb.is-ad .mb-face::after {
+  content:""; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none;
+  border:3px solid var(--c1); animation:es-ring 1.8s ease-out infinite;
+}
+@keyframes es-ring { 0% { inset:-3px; opacity:.9; } 100% { inset:-18px; opacity:0; } }
+.idle .es-offer .mb.is-ad .mb-glint::before {
+  content:""; position:absolute; top:-20%; bottom:-20%; left:-40%; width:26%;
+  background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.6), rgba(255,255,255,0));
+  transform:skewX(-22deg); animation:mm-glint 3.6s ease-in-out infinite;
+}
+.es-fly { position:absolute; z-index:30; width:52px; height:52px; pointer-events:none; }
+
+/* ===========================================================================
+   A · RIBBON CARD
+   =========================================================================== */
+.es-card {
+  position:relative; z-index:1; width:100%; padding:22px 36px 24px; border-radius:40px;
+  display:flex; flex-direction:column; align-items:center; gap:12px;
+  background:rgba(14,16,38,.95); border:3px solid rgba(255,255,255,.2);
+  box-shadow:0 12px 0 rgba(0,0,0,.35), 0 30px 50px rgba(0,0,0,.45);
+}
+.lay-card .es-card { margin-top:-46px; }
+.lay-card .es-card .es-stars { margin-top:-104px; }
+.lay-card .es-num { font-size:96px; }
+
+/* ===========================================================================
+   B · FULL BLEED
+   =========================================================================== */
+.lay-bleed .es-stars { --ss:158px; margin-top:-6px; }
+.lay-bleed .es-score { margin-top:-64px; z-index:1; }
+.lay-bleed .es-num { font-size:132px; text-shadow:0 7px 0 rgba(0,0,0,.5), 0 0 40px rgba(0,0,0,.6); }
+.lay-bleed .es-meter { background:rgba(8,8,20,.8); }
+
+/* ===========================================================================
+   C · BOTTOM SHEET
+   =========================================================================== */
+.lay-sheet .es-col { bottom:0; }
+.lay-sheet .es-stars { --ss:128px; position:relative; z-index:1; }
+/* the character rises behind the stars, as the shell stands it behind its column */
+.lay-sheet .es-char { margin-top:-96px; }
+.lay-sheet .es-sheet .es-score { flex-direction:row; align-items:baseline; gap:18px; }
+.lay-sheet .es-title { font-size:72px; }
+.es-sheet {
+  position:relative; z-index:1; width:calc(100% + 52px); margin-top:-30px; padding:34px 42px calc(var(--ib) + 28px);
+  display:flex; flex-direction:column; align-items:center; gap:12px; border-radius:46px 46px 0 0;
+  background:rgba(12,14,34,.96); border-top:3px solid rgba(255,255,255,.2); box-shadow:0 -14px 40px rgba(0,0,0,.5);
+}
+.es-sheet::before { content:""; position:absolute; top:13px; left:50%; width:78px; height:6px; margin-left:-39px; border-radius:3px; background:rgba(255,255,255,.24); }
+.lay-sheet .es-num { font-size:92px; }
+
+/* ===========================================================================
+   D · REWARD FIRST
+   =========================================================================== */
+.lay-reward .es-stars { --ss:112px; }
+.es-reward { display:flex; align-items:center; gap:14px; margin-top:-30px; z-index:1; position:relative; }
+.es-reward img { width:210px; height:210px; object-fit:contain; filter:drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
+.idle .es-reward img { animation:es-bob 2.4s ease-in-out infinite; }
+.es-reward .tx { display:flex; flex-direction:column; gap:6px; }
+.es-reward .tx b { font-weight:inherit; font-size:124px; line-height:.92; color:var(--gold); text-shadow:0 6px 0 rgba(0,0,0,.5); font-variant-numeric:tabular-nums; }
+.es-reward .tx span { font-size:26px; letter-spacing:1px; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.6); white-space:nowrap; }
+/* the multiplier: a needle sweeps the track, the ad button reads it live */
+.es-mult { position:relative; width:100%; height:92px; padding-top:26px; }
+.es-mult .trk { display:flex; height:66px; overflow:hidden; border-radius:calc(var(--bh, 93px) * var(--rad)); border:4px solid #fff; box-shadow:0 6px 0 rgba(0,0,0,.35); }
+.es-mult .trk span {
+  flex:1 1 0; display:flex; align-items:center; justify-content:center;
+  font-size:30px; color:#fff; background:var(--c); text-shadow:0 2px 0 rgba(0,0,0,.35);
+}
+.es-mult .trk span + span { border-left:3px solid rgba(255,255,255,.7); }
+.es-mult .ndl {
+  position:absolute; top:0; left:50%; margin-left:-18px;
+  border:18px solid transparent; border-top:28px solid #fff; border-bottom:0; filter:drop-shadow(0 3px 0 rgba(0,0,0,.45));
+}
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Mobile end screen</h1>
+  <p class="hint">The end of a round as a mobile player knows it: how it went, three stars, a score that counts, what it paid, one big button for the way on.</p>
+  <div id="sibs"></div>
+
+  <div class="row"><label for="game">Game</label><select id="game"></select></div>
+  <div class="row"><label>Language</label><div class="seg" data-k="lang" data-opts="en:English,fr:Français"></div></div>
+  <div class="row"><label>View</label><div class="seg" data-k="mode" data-opts="single:One,compare:All layouts,looks:All looks"></div></div>
+
+  <h2>Layout</h2>
+  <div class="presets" id="presets"></div>
+  <p id="why"></p>
+
+  <div id="look"></div>
+
+  <h2>Result</h2>
+  <div class="row"><label>The round</label><div class="seg" data-k="result" data-opts="3:3 stars,2:2 stars,1:1 star,0:Failed"></div></div>
+  <div class="row"><label>Title</label><div class="seg" data-k="titles" data-opts="mobile:Level complete,shell:Scores (the shell's),none:No title"></div></div>
+  <div class="row chk" data-check="record" data-label="A new record"></div>
+  <div class="row"><label>Record tag</label><div class="seg" data-k="recShape" data-opts="tag:Tag,chip:Chip,ribbon:Ribbon,stamp:Stamp,burst:Burst"></div></div>
+  <div class="row"><label>Record place</label><div class="seg" data-k="recPlace" data-opts="corner:Corner,label:On the label,top:Above,side:Right,left:Left"></div></div>
+
+  <h2>Content</h2>
+  <div class="row chk" data-check="rows" data-label="Stat rows"></div>
+  <div class="row chk" data-check="meter" data-label="Progress to the band's sticker"></div>
+  <div class="row chk" data-check="wallet" data-label="Top bar (the wallet)"></div>
+  <div class="row chk" data-check="fly" data-label="Coins fly into the wallet"></div>
+
+  <h2>Offers — not in the shell today</h2>
+  <div class="row chk" data-check="ad" data-label="Multiply your coins, for an ad"></div>
+  <div class="row chk" data-check="reel" data-label="The multiplier as a slot reel (x2, x5, x10)"></div>
+  <div class="row" data-range="reelHold" data-label="Reel pause (s)" data-min="0.2" data-max="2" data-step="0.1"></div>
+  <div class="row chk" data-check="revive" data-label="Second chance on a lost round, for an ad"></div>
+
+  <h2>Effects</h2>
+  <div class="row chk" data-check="rays" data-label="Rays behind a win"></div>
+  <div class="row chk" data-check="confetti" data-label="Confetti on three stars"></div>
+  <div class="row chk" data-check="arch" data-label="Stars in an arch (the middle one bigger)"></div>
+  <div class="row"><label>Backdrop</label><div class="seg" data-k="bg" data-opts="phone:Round,home:Village,desk:Desk"></div></div>
+  <div class="row" data-range="veil" data-label="Veil" data-min="0" data-max="0.9" data-step="0.05"></div>
+  <div class="row chk" data-check="notch" data-label="Device insets (notch, home bar)"></div>
+
+  <h2>Hand over</h2>
+  <button class="pbtn" id="replay">Replay the entrance</button>
+  <button class="pbtn ghost" id="copy">Copy settings</button>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<div id="stage">
+  <div id="grid"></div>
+  <div id="stage-note">Next and the map lead to the stages · home to the menu · the level again replays the entrance · a caption under a frame picks it</div>
+</div>
+
+<script src="mobile-kit.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const MK = window.MK, $ = MK.$, upper = MK.upper, svg = MK.svg, img = MK.img, GAMES = MK.GAMES;
+
+  /* ---- the words ---------------------------------------------------------- */
+  const T = {
+    perfect: { en:"Perfect!", fr:"Parfait !" },
+    clear:   { en:"Level complete", fr:"Stage terminé" },
+    over:    { en:"Game Over", fr:"Game Over" },
+    scores:  { en:"Scores", fr:"Scores" },
+    score:   { en:"Score", fr:"Score" },
+    record:  { en:"New record", fr:"Nouveau record" },
+    next:    { en:"Next", fr:"Suivant" },
+    retry:   { en:"Retry", fr:"Réessayer" },
+    replay:  { en:"Replay", fr:"Rejouer" },
+    lv:      { en:"Lv", fr:"Niv." },
+    mult:    { en:"Multiply your coins", fr:"Multiplie tes pièces" },
+    claim:   { en:"Claim", fr:"Récupère" },
+    ad:      { en:"watch an ad", fr:"regarde une pub" },
+    revive:  { en:"Second chance", fr:"Seconde chance" },
+    sticker: { en:"{n} more stars for this world's sticker", fr:"Encore {n} étoiles pour le sticker de ce monde" },
+    world:   { en:"World", fr:"Monde" }
+  };
+  const ROWS = [
+    [{ en:"Best combo", fr:"Meilleur combo" }, ["x3", "x5", "x8", "x12"]],
+    [{ en:"Accuracy", fr:"Précision" }, ["38%", "64%", "81%", "96%"]],
+    [{ en:"Time", fr:"Temps" }, ["0:52", "1:40", "1:31", "1:24"]]
+  ];
+  /* the round, by its stars: the score, and the coins it pays before the level */
+  const RES = [{ score:2300, base:0 }, { score:6200, base:6 }, { score:9600, base:9 }, { score:14800, base:14 }];
+  const LV = 3, STAGE = 13, WALLET = 1240;
+  const t = (k) => T[k][P.lang], tk = (k) => MK.T[k][P.lang];
+
+  /* ---- the presets -------------------------------------------------------- */
+  const PRESETS = {
+    card:   { label:"A · Ribbon card", small:"ribbon, stars, a card",
+      why:"The match-three standard. A ribbon names the result, the character stands over a card, the three stars pop on its edge, the figures are inside it and the way on is the one big button under it. Everything a player expects, where they expect it." },
+    bleed:  { label:"B · Full bleed", small:"no card, the scene wins",
+      why:"Nothing boxed: the title, the stars and a huge score straight on the painted scene, the character celebrating in the middle. The most cinematic of the four, and the closest to the shell's own end screen." },
+    sheet:  { label:"C · Bottom sheet", small:"celebration over a receipt",
+      why:"Two halves. The celebration on top, and a sheet rising from the bottom with the figures as a receipt and every button inside the thumb zone. The calmest to read, and the one that holds the most rows." },
+    reward: { label:"D · Reward first", small:"the prize, then the score",
+      why:"The hyper-casual standard: what the round PAID is the hero and the score is a line. With the ad offer on, a needle sweeps a multiplier track and the button reads it live. The fastest to read and the hardest sell." }
+  };
+  const SET_KEYS = ["layout", "result", "titles", "record", "rows", "meter", "wallet", "fly", "ad", "reel", "reelHold", "recShape", "recPlace", "revive", "rays", "confetti", "arch", "bg", "veil", "notch", "idle"];
+
+  const P = MK.state("lab:mobile-end-screen", {
+    layout:"card", result:3, titles:"mobile", record:true, rows:true, meter:true, wallet:true, fly:true,
+    ad:false, reel:true, reelHold:0.7, recShape:"tag", recPlace:"corner", revive:false, rays:true, confetti:true, arch:true, bg:"phone", veil:0.7
+  });
+  if (!PRESETS[P.layout]) P.layout = "card";
+
+  /* ---- the blocks. Each one lands on its own beat (--d, in ms). ---------- */
+  const bt = (cls, d) => 'class="bt ' + cls + '" style="--d:' + d + 'ms"';
+  function titleText(r) {
+    if (r === 0) return t("over");
+    if (P.titles === "none") return "";
+    if (P.titles === "shell") return t("scores");
+    return r === 3 ? t("perfect") : t("clear");
+  }
+  function title(kind, r) {
+    const tx = upper(titleText(r));
+    if (!tx) return "";
+    if (kind === "ribbon") return "<div " + bt("es-ribbon drop", 100) + '><span class="rb"><b data-fit="520">' + tx + "</b></span></div>";
+    return "<div " + bt("drop", 100) + '><b class="es-title" data-fit="660">' + tx + "</b></div>";
+  }
+  /* A PODIUM: the left star is the first step, the right one the second and
+     the big one in the middle the top — earned, and landed, in that order. */
+  const PODIUM = [1, 3, 2];
+  function stars(r, B) {
+    return '<div class="es-stars' + (P.arch ? " arch" : "") + '">' + PODIUM.map((rank) =>
+      '<span class="es-star' + (rank <= r ? " on" : "") + '" style="--d:' + (B.star + (rank - 1) * B.gap) + 'ms">' + img(MK.shell("star")) + "</span>").join("") + "</div>";
+  }
+  function score(r, B) {
+    return "<div " + bt("es-score pop" + (P.record && r > 0 ? " rp-" + P.recPlace : ""), B.score) + "><small>" + upper(t("score")) + '</small><b class="es-num" data-fit="560" ' + (r > 0 ? 'data-split="1" ' : "") + 'data-count="' + RES[r].score + '" data-d="' + B.score + '">' + (r > 0 ? split(RES[r].score) : MK.num(RES[r].score)) + "</b>" +
+      (P.record && r > 0 ? "<span " + bt("es-rec rs-" + P.recShape + " rp-" + P.recPlace + " pop", B.score + 800) + ">" + upper(t("record")) + "</span>" : "") + "</div>";
+  }
+  function rows(r, B, kind) {
+    if (!P.rows) return "";
+    if (kind === "chips") {
+      return "<div " + bt("es-chips", B.rows) + ">" + ROWS.map((R) => '<span class="es-chip">' + upper(R[0][P.lang]) + " <b>" + R[1][r] + "</b></span>").join("") + "</div>";
+    }
+    return '<div class="es-rows">' + ROWS.map((R, i) => "<div " + bt("es-row", B.rows + i * 120) + "><span>" + upper(R[0][P.lang]) + "</span><i></i><b>" + R[1][r] + "</b></div>").join("") + "</div>";
+  }
+  /* 9 600 -> the 9 in gold: a thousand points is a coin before the level */
+  function split(v) {
+    v = Math.round(v);
+    const head = Math.floor(v / 1000);
+    if (!head) return MK.num(v);
+    return '<span class="es-k">' + MK.num(head) + "</span> " + String(v % 1000).padStart(3, "0");
+  }
+  const formula = (r) => "+" + RES[r].base + " × " + t("lv") + " " + LV;
+  function coins(r, B) {
+    if (r === 0) return "";
+    return "<div " + bt("es-coins", B.coins) + ">" + formula(r) + " = <b>+" + RES[r].base * LV + "</b>" + img(MK.shell("coin")) + "</div>";
+  }
+  function meter(r, B) {
+    if (!P.meter || r === 0) return "";
+    const have = 11 + r, left = 18 - have;
+    return "<div " + bt("es-meter", B.meter) + ">" + img(MK.shell("sticker")) +
+      '<span class="tx"><span>' + t("sticker").replace("{n}", left) + '</span><span class="bar"><s style="width:' + Math.round(have / 18 * 100) + '%"></s></span></span>' +
+      "<b>" + have + "/18</b></div>";
+  }
+  function offer(r, live) {
+    if (r === 0) {
+      return P.revive ? '<div class="es-offer">' + MK.btn({ kind:"pill", pre:GLINT, cls:"is-ad", role:"ad", icon:svg("heart"), label:t("revive"), inside:true,
+        after:'<span class="es-sub">' + t("ad") + "</span>" }) + "</div>" : "";
+    }
+    if (!P.ad) return "";
+    if (live) {
+      return "<div " + bt("es-mult", 0) + '><div class="trk">' +
+        [["x2", "#4dabf7"], ["x3", "#51cf66"], ["x5", "#fcc419"], ["x3", "#51cf66"], ["x2", "#4dabf7"]].map((s) => '<span style="--c:' + s[1] + '">' + s[0] + "</span>").join("") +
+        '</div><i class="ndl"></i></div>' +
+        '<div class="es-offer">' + MK.btn({ kind:"pill", pre:GLINT, cls:"is-ad", role:"ad", icon:svg("film"), label:t("claim") + " x3", inside:true,
+          after:'<span class="es-sub">' + t("ad") + " · <b>+" + RES[r].base * LV * 3 + "</b></span>" }) + "</div>";
+    }
+    const words = '<span class="es-adtx"><b>' + upper(t("mult")) + "</b><i>" + t("ad") + "</i></span>";
+    if (!P.reel) {
+      return '<div class="es-offer">' + MK.btn({ kind:"pill", pre:GLINT, cls:"is-ad es-slot", role:"ad", icon:svg("film"),
+        post:words + img(MK.shell("mult-5"), "plate") }) + "</div>";
+    }
+    /* three copies of the cycle, so the window always has a neighbour above
+       and below whatever it shows */
+    let strip = "";
+    for (let k = 0; k < 3; k++) REEL.forEach((m) => { strip += "<span>" + img(m.src) + "</span>"; });
+    return '<div class="es-offer">' + MK.btn({ kind:"pill", pre:GLINT, cls:"is-ad es-slot", role:"ad", icon:svg("film"),
+      post:words + '<span class="es-reel"><span class="strip">' + strip + "</span></span>" }) + "</div>";
+  }
+  /* the reel's cycle: the shell sheet's x2, x5 and x10, and how often it
+     LANDS on each — the x10 rare, so it is watched for */
+  const PLATE = (n) => "../assets/image/object/game-multiplicator-0" + n + ".png";
+  const REEL = [{ x:2, src:PLATE(1), odds:.5 }, { x:5, src:PLATE(2), odds:.35 }, { x:10, src:PLATE(3), odds:.15 }];
+  const GLINT = '<span class="mb-glint"></span>';
+  const GREY = ["#adb5bd", "#495057"], GREEN = ["#8ce99a", "#2b8a3e"], BLUE = ["#74c0fc", "#1c7ed6"];
+  const ico = (role, glyph, c) => MK.btn({ kind:"ico", role, icon:svg(glyph), c });
+  /* ONE ROW in every layout: home, the level again, and the big one — NEXT,
+     which goes back to the map (open on the level it names), or RETRY on a
+     lost round, the map then the small button beside it */
+  function wayOut(r) {
+    const win = r > 0;
+    return '<div class="es-btns">' + ico("home", "house", GREY) +
+      (win ? ico("replay", "replay", BLUE) : ico("map", "map", GREEN)) +
+      (win ? MK.play({ role:"next", label:t("next") })
+           : MK.play({ role:"replay", label:t("retry"), icon:svg("replay") })) + "</div>";
+  }
+  function confetti() {
+    const C = ["#ffd43b", "#ff6b6b", "#4dabf7", "#69db7c", "#da77f2", "#ffffff"];
+    let s = 7, h = "";
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < 44; i++) {
+      h += '<i style="left:' + (rnd() * 100).toFixed(1) + "%;--c:" + C[i % C.length] + ";--dl:" + (300 + rnd() * 2200).toFixed(0) + "ms;--du:" + (2600 + rnd() * 2200).toFixed(0) + "ms;--r:" + (rnd() * 900 - 450).toFixed(0) + 'deg"></i>';
+    }
+    return '<div class="es-conf">' + h + "</div>";
+  }
+
+  /* ---- one frame ----------------------------------------------------------- */
+  function frameHTML(lay, look) {
+    const r = +P.result, win = r > 0;
+    MK.begin();
+    /* the beats: the stars one after the other, then the figures, then the way on */
+    const B = { star:win ? 450 : 350, gap:win ? 300 : 110 };
+    B.score = B.star + 3 * B.gap; B.rows = B.score + 300; B.coins = B.score + 760; B.meter = B.score + 940; B.btns = B.score + (win ? 1150 : 500);
+    const mood = r === 3 ? "happy" : r === 0 ? "sad" : "neutral";
+    const char = "<div " + bt("es-char", 150) + ">" + img(MK.embed(P.game, "character-" + mood)) + "</div>";
+    const obj = win ? "" : "<p " + bt("es-obj", B.score + 200) + ">" + MK.objective(STAGE).text + "</p>";
+    const off = offer(r, lay === "reward");
+    let col;
+
+    if (lay === "bleed") {
+      col = title("text", r) + stars(r, B) + char + score(r, B) + coins(r, B) + obj + rows(r, B, "chips") + meter(r, B) + off + wayOut(r);
+    } else if (lay === "sheet") {
+      col = title("text", r) + stars(r, B) + char +
+        '<div class="es-sheet">' + score(r, B) + coins(r, B) + obj + rows(r, B) + meter(r, B) + off + wayOut(r) + "</div>";
+    } else if (lay === "reward") {
+      const prize = win
+        ? "<div " + bt("es-reward pop", B.score) + ">" + img(MK.shell("coin-pile")) + '<span class="tx"><b data-count="' + RES[r].base * LV + '" data-d="' + B.score + '" data-plus="1">+' + RES[r].base * LV + "</b><span>" + formula(r) + "</span></span></div>" +
+          "<div " + bt("es-chips", B.rows) + '><span class="es-chip">' + upper(t("score")) + " <b>" + MK.num(RES[r].score) + "</b></span>" +
+          (P.record ? '<span class="es-chip"><b>' + upper(t("record")) + "</b></span>" : "") + "</div>"
+        : score(r, B) + obj;
+      col = title("ribbon", r) + stars(r, B) + char + prize + meter(r, B) + off + wayOut(r);
+    } else {
+      col = title("ribbon", r) + char +
+        '<div class="es-card">' + stars(r, B) + score(r, B) + coins(r, B) + obj + rows(r, B) + meter(r, B) + "</div>" + off + wayOut(r);
+    }
+
+    return MK.frame("lay-" + lay + (win ? "" : " bad") + (P.wallet ? "" : " nowallet"),
+      MK.scene("background-" + P.bg) + '<div class="es-veil"></div>' +
+      (win && P.rays ? '<div class="es-rays"></div>' : "") +
+      (P.wallet ? MK.topBar("pills") : "") +
+      '<div class="es-col">' + col + "</div>" +
+      (r === 3 && P.confetti ? confetti() : ""),
+      look, "--veil:" + P.veil + ";--bd:" + B.btns + "ms");
+  }
+
+  /* ---- what moves by script: the count, the coins, the needle ------------- */
+  let timers = [];
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  function count(el, from, to, ms, plus) {
+    const t0 = performance.now();
+    (function step(now) {
+      const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3), v = from + (to - from) * e;
+      if (el.dataset.split) el.innerHTML = split(v);
+      else el.textContent = (plus ? "+" : "") + MK.num(v);
+      if (p < 1 && el.isConnected) requestAnimationFrame(step);
+    })(t0);
+  }
+  function fly(frame, n) {
+    const from = frame.querySelector(".es-coins img, .es-reward img"), to = frame.querySelector('[data-wallet="coin"]');
+    if (!from || !to) return;
+    const fr = frame.getBoundingClientRect(), s = fr.width / 720;
+    const mid = (el) => { const b = el.getBoundingClientRect(); return [(b.left + b.width / 2 - fr.left) / s, (b.top + b.height / 2 - fr.top) / s]; };
+    const a = mid(from), b = mid(to.parentNode.querySelector("img"));
+    for (let i = 0; i < 10; i++) {
+      const c = document.createElement("img");
+      c.className = "es-fly"; c.src = MK.shell("coin"); c.style.left = a[0] + "px"; c.style.top = a[1] + "px";
+      frame.appendChild(c);
+      const mx = (Math.random() - 0.5) * 260, my = -50 - Math.random() * 150;
+      c.animate([
+        { transform:"translate(-50%,-50%) scale(.3)", opacity:0 },
+        { transform:"translate(calc(-50% + " + mx + "px),calc(-50% + " + my + "px)) scale(1)", opacity:1, offset:0.3 },
+        { transform:"translate(calc(-50% + " + (b[0] - a[0]) + "px),calc(-50% + " + (b[1] - a[1]) + "px)) scale(.6)", opacity:1 }
+      ], { duration:820, delay:i * 55, easing:"cubic-bezier(.5,0,.3,1)", fill:"both" }).onfinish = () => c.remove();
+    }
+    later(820, () => count(to, WALLET, WALLET + n, 600));
+  }
+  /* the needle of layout D, and the button that reads it */
+  let raf = 0;
+  function sweep(now) {
+    document.querySelectorAll(".es-mult").forEach((m) => {
+      if (m.dataset.stop) return;
+      const p = 0.5 + 0.5 * Math.sin(now / 430), x = [2, 3, 5, 3, 2][Math.min(4, Math.floor(p * 5))];
+      m.querySelector(".ndl").style.left = (3 + p * 94) + "%";
+      const off = m.nextElementSibling, n = RES[+P.result].base * LV;
+      off.querySelector(".mb-lb").textContent = upper(t("claim")) + " x" + x;
+      off.querySelector(".es-sub b").textContent = "+" + n * x;
+      m.dataset.x = x;
+    });
+    raf = requestAnimationFrame(sweep);
+  }
+
+  /* THE REEL: it spins, slows down onto a plate drawn by its odds, holds it,
+     and spins again. Positions are in plates; the strip holds the cycle three
+     times and the window shows the middle copy, so it never runs out. */
+  let reelRaf = 0;
+  const H = 58, SPIN = 1100, SLOW = 900;
+  function draw() {
+    const u = Math.random();
+    let acc = 0;
+    for (let i = 0; i < REEL.length; i++) { acc += REEL[i].odds; if (u < acc) return i; }
+    return 0;
+  }
+  function reels(now) {
+    document.querySelectorAll(".es-reel").forEach((w) => {
+      let R = w.__reel;
+      if (!R) R = w.__reel = { pos:Math.random() * 3, phase:"spin", t0:now, from:0, to:0 };
+      if (!R.stopped) {
+        const dt = now - R.t0;
+        if (R.phase === "spin") {
+          R.pos = R.from + dt * 0.012;
+          if (dt > SPIN) {
+            /* land at least three plates further on, on the plate drawn */
+            const want = draw(), base = Math.ceil(R.pos) + 3;
+            R.from = R.pos; R.to = base + ((want - base) % 3 + 3) % 3; R.phase = "slow"; R.t0 = now;
+          }
+        } else if (R.phase === "slow") {
+          const p = Math.min(1, dt / SLOW), e = 1 - Math.pow(1 - p, 3);
+          R.pos = R.from + (R.to - R.from) * e;
+          if (p >= 1) { R.phase = "hold"; R.t0 = now; }
+        } else if (dt > P.reelHold * 1000) { R.phase = "spin"; R.t0 = now; R.from = R.pos; }
+      }
+      const at = ((R.pos % 3) + 3) % 3, idx = Math.round(at) % 3;
+      w.querySelector(".strip").style.transform = "translateY(" + (-(3 + at) * H + H * 0.2) + "px)";
+      const held = R.phase === "hold" || R.stopped;
+      w.classList.toggle("spin", R.phase === "spin" && !R.stopped);
+      w.classList.toggle("jackpot", held && REEL[idx].x === 10);
+      w.querySelectorAll(".strip img").forEach((im, k) => im.classList.toggle("on", held && k === 3 + idx));
+      w.dataset.x = REEL[idx].x;
+    });
+    reelRaf = requestAnimationFrame(reels);
+  }
+
+  /* ---- the stage ----------------------------------------------------------- */
+  function render(enter) {
+    timers.forEach(clearTimeout); timers = [];
+    cancelAnimationFrame(raf); cancelAnimationFrame(reelRaf);
+    const grid = MK.stage(MK.items(PRESETS).map((it) => ({ html:frameHTML(it.lay, it.look), cap:it.cap })));
+    const still = enter === false, r = +P.result;
+    if (still) grid.querySelectorAll(".frame").forEach((f) => f.classList.remove("enter"));
+    /* a title or a figure wider than its room gives its size, never its words */
+    grid.querySelectorAll("[data-fit]").forEach((el) => {
+      const max = +el.dataset.fit, w = el.offsetWidth;
+      if (w > max) el.style.fontSize = Math.max(30, parseFloat(getComputedStyle(el).fontSize) * max / w) + "px";
+    });
+    grid.querySelectorAll(".frame").forEach((frame) => {
+      const ch = frame.querySelector(".es-char");
+      if (ch && ch.offsetHeight < 170) frame.classList.add("char-behind");
+      frame.querySelectorAll("[data-count]").forEach((el) => {
+        if (still) return;
+        const to = +el.dataset.count, plus = !!el.dataset.plus;
+        el.textContent = plus ? "+0" : "0";
+        later(+el.dataset.d + 150, () => count(el, 0, to, 850, plus));
+      });
+      const paid = RES[r].base * LV, wal = frame.querySelector('[data-wallet="coin"]');
+      if (r > 0 && P.wallet && wal) {
+        if (still || !P.fly) wal.textContent = MK.num(WALLET + (P.fly ? paid : 0));
+        else later(+frame.style.getPropertyValue("--bd").replace("ms", "") - 300, () => fly(frame, paid));
+      }
+    });
+    if (grid.querySelector(".es-mult")) raf = requestAnimationFrame(sweep);
+    if (grid.querySelector(".es-reel")) reelRaf = requestAnimationFrame(reels);
+  }
+  $("grid").addEventListener("click", (e) => {
+    const cap = e.target.closest("[data-lay]");
+    if (cap) { P.layout = cap.dataset.lay; P.mode = "single"; MK.refresh(); return; }
+    if (e.target.closest(".cap")) return;
+    const hit = e.target.closest("[data-role]"), frame = e.target.closest(".frame");
+    if (!hit || !frame) return;
+    const role = hit.dataset.role;
+    if (role === "home") { location.href = "mobile-menu.html"; return; }
+    if (role === "map" || role === "next") { location.href = "mobile-stages.html"; return; }
+    if (role === "replay") { render(); return; }
+    if (role === "ad") {
+      /* the ad is a placeholder, as the shell's is: it pays at once */
+      const m = frame.querySelector(".es-mult") || frame.querySelector(".es-reel"), r = +P.result;
+      if (m) { m.dataset.stop = "1"; if (m.__reel) m.__reel.stopped = true; }
+      const n = document.createElement("div");
+      n.className = "mm-note";
+      n.innerHTML = svg("check") + (r > 0 ? "+" + RES[r].base * LV * (m && m.dataset.x ? +m.dataset.x : 5) : upper(t("revive")));
+      frame.appendChild(n); setTimeout(() => n.remove(), 2400);
+    }
+  });
+
+  const pr = $("presets");
+  Object.keys(PRESETS).forEach((k) => {
+    const b = document.createElement("button");
+    b.dataset.v = k;
+    b.innerHTML = PRESETS[k].label + "<small>" + PRESETS[k].small + "</small>";
+    b.addEventListener("click", () => { P.layout = k; if (P.mode === "compare") P.mode = "single"; MK.refresh(); });
+    pr.appendChild(b);
+  });
+
+  MK.panel({
+    render,
+    sync() {
+      pr.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === P.layout));
+      $("why").textContent = PRESETS[P.layout].why;
+      MK.out(SET_KEYS);
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -40,6 +40,11 @@
     // Endless run: the lives pill replaces the clock in the right HUD slot.
     hud: { score: true, timer: false },
 
+    /* The twenty stickers are the album's, and no first screen shows them:
+       the loading screen does not wait on them, they are fetched right after
+       it (engine.js, preloadImages — half of what the web build preloads). */
+    artLate: /^sticker\d+$/,
+
     /* The bed. The web build ships the whole track (web.music) and each biome
        loops its own window of it (CONFIG.biomes[].music); the menus get the
        track's opening, slowed and halved so it reads as OTHER music rather

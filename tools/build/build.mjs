@@ -21,7 +21,7 @@
 
   Inputs:
     packages/shell/motor.css        packages/shell/script-open.js
-    packages/engine/engine.js       packages/platform/<mraid|web|capacitor>.js
+    packages/engine/engine.js       packages/platform/<mraid|web|capacitor|gamepix>.js
     packages/shell/shell.js         packages/engine/bootstrap.js
     packages/shell/screenfx.{css,js} (joined to motor.css and shell.js)
     packages/shell/script-close.js
@@ -54,6 +54,14 @@
       again: an itch project is uploaded on its own, so it has nobody to share a
       cache with, and a single file is the least that can go wrong in their
       sandbox. Push it with tools/publish/deploy-itch.mjs.
+    --dest=gamepix         dist/gamepix/<slug>/index.html — the same single
+      document for the GamePix portal, one adapter apart:
+      packages/platform/gamepix.js is section 4 instead of web.js, and the
+      portal's SDK is loaded by a <script> in the <head>, in front of the game
+      (gamepixHead, below). That tag is the ONE external request any build of
+      this repo makes, and this destination is the only one that makes it: the
+      portal refuses a game without its SDK. `make gamepix GAME=<slug>` zips
+      the document for the upload.
 
   --target=android is that same web build with the third platform adapter —
   packages/platform/capacitor.js instead of web.js — written to
@@ -105,7 +113,7 @@ if (!TARGETS.includes(target)) {
    target?" is really asking this. */
 const WEBISH = target === 'web' || target === 'android';
 
-const DESTS = ['site', 'itch'];
+const DESTS = ['site', 'itch', 'gamepix'];
 if (!DESTS.includes(dest)) {
   console.error(`--dest=${dest} is not implemented (have: ${DESTS.join(', ')}).`);
   process.exit(1);
@@ -122,7 +130,10 @@ const DIST_TARGET = WEBISH;
 /* The site gets the split build (one shared motor, assets as files); every
    other output is one self-contained document. */
 const SPLIT = target === 'web' && dest === 'site';
-const OUT_DIR = target === 'android' ? 'dist/android' : dest === 'itch' ? 'dist/itch' : 'dist/web';
+const OUT_DIR = target === 'android' ? 'dist/android'
+              : dest === 'itch' ? 'dist/itch'
+              : dest === 'gamepix' ? 'dist/gamepix'
+              : 'dist/web';
 
 const read = (rel) => readFile(path.join(ROOT, rel), 'utf8');
 const readBin = (rel) => readFile(path.join(ROOT, rel));
@@ -187,6 +198,8 @@ async function manifestOf(unit) {
       throw new Error(`${file}: web.meta.sell ${JSON.stringify(sell)} — every price must stay under the ticket (${price})`);
     }
   }
+  await resolveFront(m, unit.name, file);
+  resolveTower(m, unit.name);
   return m;
 }
 
@@ -205,6 +218,7 @@ function wantsTarget(manifest) {
   the shell and the bootstrap above and below it never change.
 */
 const PLATFORM = target === 'android' ? 'packages/platform/capacitor.js'
+               : target === 'web' && dest === 'gamepix' ? 'packages/platform/gamepix.js'
                : target === 'web' ? 'packages/platform/web.js'
                : 'packages/platform/mraid.js';
 
@@ -252,7 +266,7 @@ const WEB_HANDLE = `  /* ---- web target: the handle packages/webshell reads. In
     CONFIG: CONFIG, ASSETS: ASSETS,
     Store: Store, Sound: Sound, Music: Music, Pop: Pop, Notify: Notify, Lang: Lang, Desk: Desk, upper: upper,
     Fx: Fx, Overlay: Overlay, ScreenFx: ScreenFx, Beat: Beat, Game: Game, Round: Round, Loop: Loop, Enter: Enter,
-    Fit: Fit, HUD: HUD, Decor: Decor, Art: Art, view: view, Layout: Layout, Record: Record,
+    Fit: Fit, HUD: HUD, Decor: Decor, Cross: Cross, Art: Art, view: view, Layout: Layout, Record: Record,
     start: startGame, setState: setState, onState: onState, onResult: onResult,
     onOutro: onOutro, onReveal: onReveal, onEndBeat: onEndBeat, Confetti: Confetti,
     endRound: endRound, applyCopy: applyCopy,
@@ -673,6 +687,134 @@ ${entries.join(',\n')}
 }
 
 /*
+  THE TOWER'S ART — CONFIG.towerArt. Web target, for every game of the meta
+  layer whose art is published (packages/webshell/tower.js, the album's third
+  page).
+
+  THE ART IS THE DECLARATION, as a painted piece's file name is: a game with a
+  `web.meta` block has the tower the day `assets/image/tower/<slug>/tower.json`
+  exists, and its manifest writes nothing (`resolveTower` sets
+  `web.meta.tower` for the page). `"tower": false` leaves a game out; an
+  object retunes it (`giftShare`, the share of random gifts that are a brick).
+
+  Four kinds of picture, all painted from the side: sixteen bricks, the plinth
+  they are stacked on, the forge that makes them and the world behind. They
+  are tried and cut in the lab and published to `assets/image/tower/<slug>/`
+  by tools/lab/tower-art.mjs, with `tower.json` — each brick's tier and the
+  polygon the physics collides with, the plinth's flat top, the forge's mouth,
+  the colour the background ends on. Committed and never encoded here, like
+  assets/image/embed/. The pictures are keyed `towerBrick01`… so the split
+  build names their files after what they are, and `geo` says which is which.
+*/
+const TOWER_DIR = 'assets/image/tower';
+
+function resolveTower(m, slug) {
+  const meta = m.web && m.web.meta;
+  if (!meta || meta.tower != null) return;
+  if (existsSync(path.join(ROOT, TOWER_DIR, slug, 'tower.json'))) meta.tower = true;
+}
+
+async function towerArtJs(manifest, slug, where) {
+  const meta = manifest && manifest.web && manifest.web.meta;
+  if (!meta || !meta.tower || !slug) return '';
+  const dir = `${TOWER_DIR}/${slug}`;
+  if (!existsSync(path.join(ROOT, dir, 'tower.json'))) {
+    throw new Error(`${where}: web.meta.tower is set but ${dir}/tower.json does not exist — run node tools/lab/tower-art.mjs ${slug}`);
+  }
+  const geo = JSON.parse(await read(`${dir}/tower.json`));
+  const entries = [];
+  const take = async (o, key) => {
+    if (!existsSync(path.join(ROOT, dir, o.file))) throw new Error(`${where}: ${dir}/${o.file} does not exist`);
+    const buf = await readBin(`${dir}/${o.file}`);
+    entries.push(`    ${key}: "data:image/webp;base64,${buf.toString('base64')}"`);
+    const { file, ...rest } = o;
+    return { art: key, ...rest };
+  };
+  const out = { bricks: [] };
+  for (let i = 0; i < geo.bricks.length; i++) {
+    out.bricks.push(await take(geo.bricks[i], 'towerBrick' + String(i + 1).padStart(2, '0')));
+  }
+  out.plinth = await take(geo.plinth, 'towerPlinth');
+  out.forge = await take(geo.forge, 'towerForge');
+  out.bg = await take(geo.bg, 'towerBg');
+
+  return `
+  /* ---- the tower's art, from ${dir}/. Injected by tools/build/build.mjs
+     --target=web for a game with ` + '`web.meta.tower`' + `; packages/webshell/tower.js
+     draws it. ---- */
+  CONFIG.towerArt = {
+${entries.join(',\n')},
+    geo: ${JSON.stringify(out)}
+  };
+
+`;
+}
+
+/*
+  THE LEVEL MAP'S LIBRARY — CONFIG.mapArt. Web target, and only for a game
+  whose casual front draws its levels as a BOARD on islets
+  (`web.casual.stages.layout: "board"`, the front's default —
+  packages/front-casual/board.js).
+
+  The pictures are shared material no game owns (assets/image/map/, cut by
+  tools/lab/islets.mjs, see lab/islet-library.html): a theme's ground, five
+  islets and a summit, the cover clouds, the floaters, and the board's
+  painted pieces. The ones a game stands on are the map library's own record
+  of it (assets/image/map/islets.json, read by `libraryMap`; a manifest may
+  override a field in `web.casual.stages.map`) — the theme, the ground, the islets, the cloud set
+  and how many pieces it has, the floater sheets and theirs — and only those
+  are shipped, keyed by their file name (`space-islet-neon`). Beside them,
+  each islet's bare ground (assets/image/map/zones.json, GENERATED by
+  `islets.mjs zones`), which is what the board is fitted into so no level
+  lands on the decor. Like every data URI of the config, the split build
+  turns them into cached files.
+*/
+const MAP_DIR = 'assets/image/map';
+const MAP_PIECES = ['boulder-1', 'boulder-2', 'boulder-3', 'pebble-1', 'pebble-2', 'pebble-3',
+                    'pebble-4', 'pebble-5', 'pebble-6', 'portal-blue', 'portal-orange', 'key'];
+
+async function mapArtJs(manifest, where) {
+  const st = manifest && manifest.web && manifest.web.casual && manifest.web.casual.stages;
+  if (!st || st.layout !== 'board' || !st.map) return '';
+  const m = st.map, theme = m.theme;
+  const nn = (v) => (v < 10 ? '0' : '') + v;
+  /* an islet of another family is written family/name, as in the lab */
+  const isle = (x) => (x.indexOf('/') < 0 ? `${theme}-islet-${x}` : x.replace('/', '-islet-'));
+  const zoneKey = (x) => (x.indexOf('/') < 0 ? `${theme}-${x}` : x.replace('/', '-'));
+  const names = [`${theme}-background${m.ground ? '-' + m.ground : ''}`];
+  const isles = (m.islets || []).concat(m.summit || 'summit');
+  for (const x of isles) names.push(isle(x));
+  for (let i = 1; i <= (m.clouds || 0); i++) names.push(`${theme}-${m.cloud || 'cloud'}-${nn(i)}`);
+  for (const [f, count] of Object.entries(m.floats || {})) {
+    for (let i = 1; i <= count; i++) names.push(`${theme}-float-${f}-${nn(i)}`);
+  }
+  for (const p of MAP_PIECES) names.push(`piece-${p}`);
+
+  const entries = [];
+  for (const name of names) {
+    const file = path.join(MAP_DIR, name + '.webp');
+    if (!existsSync(path.join(ROOT, file))) throw new Error(`${where}: web.casual.stages.map names ${file}, which does not exist`);
+    entries.push(`    "${name}": "data:image/webp;base64,${(await readBin(file)).toString('base64')}"`);
+  }
+  const zones = JSON.parse(await read(`${MAP_DIR}/zones.json`)).zones;
+  const zs = isles.map((x) => `    "${zoneKey(x)}": ${JSON.stringify(zones[zoneKey(x)] || '')}`);
+
+  return `
+  /* ---- the level map's library, from ${MAP_DIR}/: what this game's board
+     stands on, and where each islet's ground is bare. Injected by
+     tools/build/build.mjs --target=web; packages/front-casual/board.js draws
+     it. ---- */
+  CONFIG.mapArt = {
+${entries.join(',\n')}
+  };
+  CONFIG.mapZones = {
+${zs.join(',\n')}
+  };
+
+`;
+}
+
+/*
   THE HOUSE SOUND KIT — CONFIG.kit and ASSETS.sounds["kit-<role>-<n>"]. Every
   target, every game, the template included.
 
@@ -900,6 +1042,32 @@ async function webMusic(configSrc, manifest) {
   return configSrc.replace(MUSIC_KEY, (m, pre) => `${pre}"${uris.music}"${extra}`) + dropCut;
 }
 
+/*
+  THE GAMEPIX SDK — --dest=gamepix only.
+
+  The portal's SDK is a script of theirs, loaded from their host, and their
+  guide asks for three things in this order: the config, the SDK, the game.
+  The config asks for the MANUAL lifecycle, so the game says itself when it is
+  loading, loaded and started (packages/platform/gamepix.js) rather than the
+  SDK guessing all three the moment it loads.
+
+  It goes into the page BEFORE the motor is poured in, while `</head>` is
+  still the one the page wrote: the assembled document holds every script of
+  the game, and any of them may spell that tag in a string.
+
+  A script that fails to load (a blocker, no network) does not stop the page:
+  the adapter finds no `window.GamePix` and the game plays as the web build.
+*/
+const GAMEPIX_SDK = 'https://integration.gamepix.com/sdk/v3/gamepix.sdk.js';
+
+function gamepixHead(page, where) {
+  if (page.split('</head>').length !== 2) throw new Error(`${where}: expected exactly one </head>`);
+  return page.replace('</head>', () =>
+    `<!-- GamePix SDK: the config, then the SDK, then the game (tools/build/build.mjs, gamepixHead). -->\n` +
+    `<script>window.GamePixConfig = { lifecycle: "manual" };</script>\n` +
+    `<script src="${GAMEPIX_SDK}"></script>\n</head>`);
+}
+
 function webDress(html, menuCss, menuJs) {
   let out = withWebHandle(html);
   out = out.replace('</style>', '\n/* ---- web: menu ---- */\n' + menuCss + '\n</style>');
@@ -999,9 +1167,11 @@ function splitPage(page, skin, refs) {
     .replace('{{MOTOR_CSS}}', '')
     .replace('{{SKIN_CSS}}', () => skin)
     .replace('<style>', `<link rel="stylesheet" href="${refs.engineCss}">\n<style>`)
-    .replace('</style>', `</style>\n<link rel="stylesheet" href="${refs.menuCss}">`);
+    .replace('</style>', `</style>\n<link rel="stylesheet" href="${refs.menuCss}">` +
+      (refs.frontCss ? `\n<link rel="stylesheet" href="${refs.frontCss}">` : ''));
 
-  const tags = [refs.configJs, refs.engineJs, refs.gameJs, refs.bootJs]
+  const tags = [refs.configJs, refs.engineJs, refs.gameJs, refs.bootJs, refs.frontJs]
+    .filter(Boolean)
     .map((src) => `<script src="${src}"></script>`)
     .join('\n');
 
@@ -1011,24 +1181,188 @@ function splitPage(page, skin, refs) {
 }
 
 /*
+  THE FRONTS — a game's home, its level selection and its score screen, and
+  the buttons and the navigation between them (docs/FRONTS.md).
+
+  A game loads with ONE front. Every game with a `web` block gets the default
+  one, DEFAULT_FRONT, and writes nothing for it: its manifest names a front
+  only to ask for another (`web.front`). "village" is the web layer's own, the
+  painted hub with the shell's band and forking road
+  (packages/webshell/village.js); any other name is a PACKAGE, listed here,
+  and its files reach ONLY the games that load with it — appended after the
+  web layer in a single-file build, two more shared files beside
+  `boot.<hash>.js` in the split one.
+
+  WHAT A FRONT LOOKS LIKE IS ITS OWN `defaults.json`, and a game's
+  `web.<front>` block holds only what that game changes: the two are merged
+  here, field by field (an array is replaced whole), so the look is written
+  once for every game instead of copied into each manifest.
+
+  THE HOME IS A SECOND QUESTION, `web.home`. Absent, the front draws it (the
+  casual front's buttons, with no title screen in front of them). "village"
+  keeps the painted hub as the home, and the title screen's two seconds
+  before it, under the same front — its buttons, its top bar, its level map
+  and its score screen. That one value is the whole of the exception.
+
+  The order of the lists is the load order. A front is written against the
+  shell's published handles (`__VIEW__`, `__DOORS__`, `__LEVELS__`…) and the
+  shell knows no front by name.
+*/
+const DEFAULT_FRONT = 'casual';
+const FRONTS = {
+  casual: {
+    dir: 'packages/front-casual',
+    defaults: 'defaults.json',
+    css: ['kit.css', 'topbar.css', 'menu.css', 'toy.css', 'stages.css', 'board.css', 'end.css'],
+    js: ['core.js', 'topbar.js', 'menu.js', 'toy.js', 'stages.js', 'boardgen.js', 'board.js', 'end.js', 'boot.js']
+  }
+};
+
+async function frontParts() {
+  const out = {};
+  for (const [name, f] of Object.entries(FRONTS)) {
+    const css = [], js = [];
+    for (const file of f.css) css.push(await read(`${f.dir}/${file}`));
+    for (const file of f.js) js.push(await read(`${f.dir}/${file}`));
+    out[name] = { css: css.join('\n'), js: js.join('\n') };
+  }
+  return out;
+}
+
+/* Which package a game loads with, or null for the web layer's own village
+   and for a unit with no web block (the template). `resolveFront` has written
+   the name by then, so the default needs no second rule here. */
+function frontOf(manifest) {
+  const name = manifest && manifest.web && manifest.web.front;
+  return name && name !== 'village' ? name : null;
+}
+
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+function deepMerge(base, over) {
+  const out = { ...base };
+  for (const [k, v] of Object.entries(over || {})) out[k] = isObj(v) && isObj(out[k]) ? deepMerge(out[k], v) : v;
+  return out;
+}
+
+/* A theme's own two numbers the library does not carry: the shade under an
+   islet and how far a piece of its cover may be turned (a cloud lit from
+   above stays near level, a nebula has no up). The fog is the cloud set's. */
+const MAP_THEMES = {
+  sky: { shade: '10,40,90', spin: 9 },
+  space: { shade: '0,0,24', spin: 180 },
+  lava: { shade: '40,6,0', spin: 9 },
+  sea: { shade: '0,40,70', spin: 9 }
+};
+
+/* WHAT A GAME'S BOARD STANDS ON, READ OFF THE MAP LIBRARY. Each game's theme,
+   ground, five islets, summit, cloud set and floater sheets are recorded once,
+   in assets/image/map/islets.json (lab/islet-library.html, checked by
+   `node tools/lab/islets.mjs check`); this turns that record into the
+   `stages.map` block the board reads, so no manifest repeats it. Null for a
+   game the library does not list. */
+let mapLibrary = null;
+async function libraryMap(slug, where) {
+  if (!mapLibrary) mapLibrary = JSON.parse(await read(`${MAP_DIR}/islets.json`));
+  const g = mapLibrary.games && mapLibrary.games[slug];
+  if (!g) return null;
+  const theme = g.theme, th = MAP_THEMES[theme];
+  if (!th) throw new Error(`${where}: ${MAP_DIR}/islets.json gives "${slug}" the theme "${theme}", which the builder does not know`);
+  /* the ground, the clouds and the floaters are the theme's own family; an
+     islet may come from another, written family/name as in the lab */
+  const own = (id, mid) => {
+    const head = `${theme}-${mid}`;
+    if (id !== head && !id.startsWith(head + '-')) throw new Error(`${where}: "${id}" is not a ${mid} of the theme "${theme}" (${MAP_DIR}/islets.json)`);
+    return id.slice(head.length + 1);
+  };
+  const isle = (id) => {
+    const fam = id.slice(0, id.indexOf('-')), name = id.slice(fam.length + 1);
+    return fam === theme ? name : `${fam}/${name}`;
+  };
+  const cloud = (mapLibrary.clouds || []).find((c) => c.id === g.clouds);
+  if (!cloud) throw new Error(`${where}: no cloud set "${g.clouds}" in ${MAP_DIR}/islets.json`);
+  const floats = {};
+  for (const id of g.floats || []) {
+    const f = (mapLibrary.floats || []).find((x) => x.id === id);
+    if (!f) throw new Error(`${where}: no floater sheet "${id}" in ${MAP_DIR}/islets.json`);
+    floats[own(id, 'float')] = f.count;
+  }
+  return {
+    theme,
+    ground: own(g.ground, 'background'),
+    islets: g.islets.map(isle),
+    summit: isle(g.summit),
+    cloud: g.clouds.slice(theme.length + 1),
+    clouds: cloud.count,
+    fog: cloud.fog,
+    shade: th.shade,
+    spin: th.spin,
+    floats
+  };
+}
+
+/* Called once per manifest (manifestOf): names the front the game loads with
+   and writes its resolved settings back into `web`, which is what the page
+   is handed as CONFIG.web and what the map's library is shipped from. */
+const frontDefaults = {};
+async function resolveFront(m, slug, where) {
+  const web = m.web;
+  if (!web || typeof web !== 'object') return;
+  const name = web.front || DEFAULT_FRONT;
+  if (web.home != null && web.home !== 'village') {
+    throw new Error(`${where}: web.home "${web.home}" — the one value is "village" (absent: the front's own home)`);
+  }
+  if (web.home === 'village' && !(web.village && Array.isArray(web.village.houses) && web.village.houses.length)) {
+    throw new Error(`${where}: web.home is "village" and web.village places no house`);
+  }
+  if (name === 'village') return;
+  const f = FRONTS[name];
+  if (!f) throw new Error(`${where}: web.front "${name}" is not a front (village, ${Object.keys(FRONTS).join(', ')})`);
+  web.front = name;
+  if (!f.defaults) return;
+  if (!frontDefaults[name]) frontDefaults[name] = JSON.parse(await read(`${f.dir}/${f.defaults}`));
+  const own = web[name] || {};
+  const spec = deepMerge(frontDefaults[name], own);
+  if (name === 'casual' && spec.stages && spec.stages.layout === 'board') {
+    const lib = await libraryMap(slug, where);
+    const map = lib || (own.stages && own.stages.map) ? deepMerge(lib || {}, (own.stages && own.stages.map) || {}) : null;
+    if (map) spec.stages.map = map;
+    else if (own.stages && own.stages.layout === 'board') {
+      throw new Error(`${where}: web.casual.stages.layout is "board" and no map is named — list the game in ${MAP_DIR}/islets.json or write web.casual.stages.map`);
+    } else {
+      /* a game the map library does not list yet: its levels as cards */
+      spec.stages.layout = 'cards';
+      delete spec.stages.map;
+    }
+  }
+  web[name] = spec;
+}
+
+/*
   The shared half of the split build, hashed by content: the same bytes for
   every game in the run, written once, cached forever by the visitor.
 */
-function sharedFiles(motor, web) {
+function sharedFiles(motor, web, fronts) {
   const engineCss = motor.motorCss;
   const menuCss = web.css;
   const engineJs = STRICT + motor.engine + motor.platform + motor.shell;
   const bootJs = STRICT + withWebHandle(motor.bootstrap) + '\n' + web.js;
 
-  return {
+  const out = {
     'engine.css': { body: engineCss, name: `engine.${hash(engineCss)}.css` },
     'menu.css':   { body: menuCss,   name: `menu.${hash(menuCss)}.css` },
     'engine.js':  { body: engineJs,  name: `engine.${hash(engineJs)}.js` },
     'boot.js':    { body: bootJs,    name: `boot.${hash(bootJs)}.js` }
   };
+  /* one pair per front, linked only from the games that name it */
+  for (const [name, f] of Object.entries(fronts || {})) {
+    const js = STRICT + f.js;
+    out[`front-${name}.css`] = { body: f.css, name: `front-${name}.${hash(f.css)}.css` };
+    out[`front-${name}.js`] = { body: js, name: `front-${name}.${hash(js)}.js` };
+  }
+  return out;
 }
 
-async function writeSplit(unit, src, webCfg, shared, font) {
+async function writeSplit(unit, src, webCfg, shared, font, front) {
   const dir = path.join(OUT_DIR, unit.name);
   const abs = path.join(ROOT, dir);
 
@@ -1043,6 +1377,8 @@ async function writeSplit(unit, src, webCfg, shared, font) {
     menuCss: '../' + shared['menu.css'].name,
     engineJs: '../' + shared['engine.js'].name,
     bootJs: '../' + shared['boot.js'].name,
+    frontCss: front ? '../' + shared[`front-${front}.css`].name : null,
+    frontJs: front ? '../' + shared[`front-${front}.js`].name : null,
     configJs: configName,
     gameJs: gameName
   });
@@ -1108,7 +1444,10 @@ async function main() {
        guide.js   window.__GUIDE__  — every rule of a game that publishes
                                       `Game.guide`, as a book of pages. Before
                                       menu.js, whose Help card opens it
-       menu.js    mounts all six, and publishes the DOORS
+       menu.js    mounts all six, and publishes the actions of the doors
+       doors.js   window.__DOORS__  — what waits behind a door, its word and
+                                      its tap, for whichever FRONT draws the
+                                      home. After menu.js, before any front
        village.js window.__VILLAGE__ — the front door as a place, for a game
                                       that declares `web.village`. After
                                       menu.js, because it stands on it: it reads
@@ -1127,6 +1466,7 @@ async function main() {
              await read('packages/webshell/menu.css') + '\n' +
              await read('packages/webshell/levels.css') + '\n' +
              await read('packages/webshell/meta.css') + '\n' +
+             await read('packages/webshell/tower.css') + '\n' +
              await read('packages/webshell/army.css') + '\n' +
              await read('packages/webshell/codex.css') + '\n' +
              await read('packages/webshell/loadout.css') + '\n' +
@@ -1136,6 +1476,7 @@ async function main() {
         js: await read('packages/webshell/view.js') + '\n' +
             await read('packages/webshell/levels.js') + '\n' +
             await read('packages/webshell/meta.js') + '\n' +
+            await read('packages/webshell/tower.js') + '\n' +
             await read('packages/webshell/album.js') + '\n' +
             await read('packages/webshell/daily.js') + '\n' +
             await read('packages/webshell/army.js') + '\n' +
@@ -1143,6 +1484,7 @@ async function main() {
             await read('packages/webshell/loadout.js') + '\n' +
             await read('packages/webshell/guide.js') + '\n' +
             await read('packages/webshell/menu.js') + '\n' +
+            await read('packages/webshell/doors.js') + '\n' +
             await read('packages/webshell/village.js') + '\n' +
             await read('packages/webshell/dev.js')
       }
@@ -1150,7 +1492,8 @@ async function main() {
 
   // The split build shares its motor between games, so the folder is rebuilt
   // whole: a stale engine.<hash>.js nobody links is worse than a slow build.
-  const shared = SPLIT ? sharedFiles(motor, web) : null;
+  const fronts = WEBISH ? await frontParts() : null;
+  const shared = SPLIT ? sharedFiles(motor, web, fronts) : null;
   if (SPLIT && !only) await rm(path.join(ROOT, OUT_DIR), { recursive: true, force: true, maxRetries: 5 });
   if (SPLIT) {
     await mkdir(path.join(ROOT, OUT_DIR), { recursive: true });
@@ -1170,6 +1513,8 @@ async function main() {
     if (DIST_TARGET && unit.template && !(LAB && SPLIT)) continue;   // the template ships nowhere
 
     const src = await sourcesOf(unit);
+    /* the package this game's front is drawn by, when it is one (THE FRONTS) */
+    const front = WEBISH ? frontOf(manifest) : null;
 
     /* All of these are appended to the game's own CONFIG/ASSETS half, so they
        are read by the engine on the same pass as the rest of it, and the split
@@ -1181,7 +1526,9 @@ async function main() {
     const artCfg = await gameArt(unit.template ? null : unit.name, WEBISH);
     const webCfg = artCfg + await brandJs(manifest) + await kitJs(WEBISH, manifest, src.config) +
       (WEBISH ? slugJs(unit.template ? null : unit.name) + webConfigJs(manifest) +
-                await shellArtJs(manifest) : '');
+                await shellArtJs(manifest) +
+                await towerArtJs(manifest, unit.name, `games/${unit.name}/manifest.json`) +
+                (front ? await mapArtJs(manifest, `games/${unit.name}/manifest.json`) : '') : '');
     // The web target's own bed, swapped into the game's ASSETS in place of the
     // short cut a playable ships (THE FULL-LENGTH BED, above).
     if (WEBISH) src.config = await webMusic(src.config, manifest);
@@ -1194,8 +1541,11 @@ async function main() {
       : { css: '', file: null };
     if (font.css) src.skin = font.css + src.skin;
 
+    // The portal's SDK, in front of the game's own script (THE GAMEPIX SDK).
+    if (dest === 'gamepix') src.page = gamepixHead(src.page, `${unit.dir}/page.html`);
+
     if (SPLIT) {
-      const w = await writeSplit(unit, src, webCfg, shared, font);
+      const w = await writeSplit(unit, src, webCfg, shared, font, front);
       console.log(`web   ${w.dir}/  (${(w.bytes / 1024).toFixed(0)} KB, ${w.assets} assets)`);
       continue;
     }
@@ -1205,7 +1555,9 @@ async function main() {
 
     // The web build is dressed with the menu and written under dist/.
     if (DIST_TARGET) {
-      html = webDress(html, web.css, web.js);
+      html = front
+        ? webDress(html, web.css + '\n' + fronts[front].css, web.js + '\n' + fronts[front].js)
+        : webDress(html, web.css, web.js);
       out = path.join(OUT_DIR, unit.name, 'index.html');
       await mkdir(path.join(ROOT, path.dirname(out)), { recursive: true });
       await writeFile(path.join(ROOT, out), html);
@@ -1251,6 +1603,7 @@ async function main() {
   }
   if (DIST_TARGET) {
     if (dest === 'itch') console.log(`\nPush one with:  node tools/publish/deploy-itch.mjs --game=<slug>`);
+    if (dest === 'gamepix') console.log(`\nZip one for the upload with:  make gamepix GAME=<slug>`);
     if (target === 'android') console.log(`\nWrap one with:  node tools/publish/gen-native.mjs <slug>`);
     return;
   }

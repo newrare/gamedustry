@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Map tiles</title>
+<meta name="lab-group" content="css">
+<meta name="lab-game" content="all">
+<style>
+/* ===========================================================================
+   MAP TILES — what stands on the level map's board, in ONE grammar.
+
+   The first round of this page (ten kits, each with four or five states an
+   element) read as noise: too many states, too many shapes. This round fixes
+   the grammar and lets only the finish vary:
+
+     - every element is a TILE of the same size: a diamond, or — for the
+       band's keep — a castle cut to the same footprint, and for a bonus level a
+   hexagon, its number on it;
+     - a tile has THREE states and no more:
+         unknown   grey, a "?"                (not discovered yet)
+         known     the band's colour, its number or its pictogram, and for a
+                   level its stars under it    (discovered, or played)
+         gold      gold and shining             (three stars; a piece taken)
+     - what a lock asks for (a key, 18 stars, the keep) is a small tag under
+       the tile, in the slot a level's stars use — never a state of its own.
+
+   The colour is the game's own primary (its manifest theme, through
+   mobile-kit.js), and a level that has stars is a shade brighter than one
+   that has none: brighter again at two stars, before the gold of three.
+   The boulder and the portal are the two elements that are not tiles: they
+   are things standing on the road, so they stay painted pieces of the map
+   library (assets/image/map/piece-*.webp), greyed while unknown — the
+   boulder cracks a little more at every tap (whole, cracked, about to burst:
+   piece-boulder-1..3), which says a tap changes it without a gauge, then
+   leaves its pebbles along both edges of the road it freed (piece-pebble-1..6,
+   laid by the page in the road's own direction); the blue portal for a way in, the orange one
+   for its way out.
+
+   The roads have as few kinds as the tiles have states: a faint dotted line
+   toward the unknown (a bridge still down included), a road once both ends
+   are known (a bridge laid is a road, and so is a road between two gold
+   tiles), the road a secret reveals drawing itself in, and the leap from one
+   islet to the next, bold. A portal has no line at all: its whole point is
+   to go where no road leads.
+
+   The finish (bevel, flat, glossy, ink) is the one knob; the grammar does not
+   move. Nothing ships from here: the finish picked is ported into the board
+   of mobile-stages.html (layout F).
+   =========================================================================== */
+
+* { box-sizing:border-box; margin:0; padding:0; }
+body { min-height:100vh; display:flex; background:#0b0b12; color:#e8e6f5; font:600 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+
+#panel { flex:0 0 280px; padding:22px 20px; background:#12121c; border-right:1px solid #23233a; height:100vh; position:sticky; top:0; overflow:auto; }
+#panel h1 { font-size:16px; letter-spacing:1px; }
+#panel p.hint { margin:8px 0 18px; font-weight:500; font-size:12px; color:#8b8ba7; }
+.row { margin-bottom:16px; }
+.row > label { display:flex; justify-content:space-between; font-size:12px; color:#9c9cba; margin-bottom:6px; }
+.row > label b { color:#e8e6f5; }
+.row input[type=range] { width:100%; accent-color:#7ea6ff; }
+.row select { width:100%; padding:6px 8px; background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; border-radius:6px; font:inherit; }
+.seg { display:flex; flex-wrap:wrap; gap:4px; }
+.seg button { flex:1 1 auto; padding:6px 8px; background:#1b1b2b; color:#c9c7e0; border:1px solid #2c2c47; border-radius:6px; font:600 12px/1.2 inherit; cursor:pointer; }
+.seg button.on { background:#7ea6ff; color:#0b0b12; border-color:#7ea6ff; }
+.check { display:flex; gap:8px; align-items:center; font-size:12px; color:#9c9cba; cursor:pointer; }
+
+#stage { flex:1; padding:28px; overflow:auto; }
+.wrap { display:flex; gap:28px; align-items:flex-start; flex-wrap:wrap; }
+.wrap.all { display:grid; grid-template-columns:repeat(auto-fill, minmax(calc(440px * var(--z)), 1fr)); }
+.card h2 { font-size:15px; margin-bottom:8px; cursor:pointer; }
+
+/* ---- the scene: the islet's flat top, the board on it ------------------- */
+.scene { position:relative; width:440px; height:540px; border-radius:16px; overflow:hidden; zoom:var(--z); background:#5b8fd6 var(--ground) center/cover; box-shadow:0 18px 50px rgba(0,0,0,.45); }
+.scene::before { content:""; position:absolute; inset:0; background:var(--isle) no-repeat -100px -108px / 640px auto; }
+.board { position:absolute; left:30px; top:30px; width:380px; height:480px; }
+.roads { position:absolute; inset:0; overflow:visible; }
+.roads path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ---- the sheet: each element in its three states ----------------------- */
+.sheet { background:#f3f1ea; color:#2a2838; border-radius:16px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.45); zoom:var(--z); }
+.sheet table { border-collapse:collapse; }
+.sheet th { font-size:12px; padding:0 6px 10px; color:#6b6880; font-weight:700; }
+.sheet td { padding:0 6px 6px; text-align:center; vertical-align:middle; }
+.sheet td.lab { text-align:left; padding-right:16px; font-size:13px; font-weight:700; white-space:nowrap; }
+.cell { position:relative; width:96px; height:96px; }
+.cell .tile { left:48px; top:42px; }
+
+/* ===========================================================================
+   THE TILE — one footprint for every element (64 x 64 around its point).
+   .sh is the edge, .fill the face inside it (clipped to the same shape, so
+   the shine stays inside), .ct the number or the pictogram, upright, .tag
+   the slot under the tile: a level's stars, or what a lock asks for.
+   =========================================================================== */
+.tile { position:absolute; width:64px; height:64px; translate:-50% -50%; filter:var(--drop); }
+.sh { position:absolute; background:var(--edge); }
+.fill { position:absolute; inset:var(--bw); overflow:hidden; background:var(--face); }
+.fill::before { content:""; position:absolute; inset:0; background:var(--gloss, none); }
+.sn { position:absolute; inset:-40%; display:none; background:linear-gradient(115deg, transparent 38%, rgba(255,255,255,.75) 48%, rgba(255,255,255,0) 58%); animation:shine 2.6s ease-in-out infinite; }
+@keyframes shine { 0% { translate:-70% 0; } 60%, 100% { translate:70% 0; } }
+.ct { position:absolute; inset:0; display:grid; place-items:center; color:var(--ink); font:900 25px/1 system-ui, -apple-system, sans-serif; text-shadow:var(--ink-sh); }
+.ct svg { width:28px; height:28px; fill:currentColor; filter:var(--ink-drop, none); }
+/* the diamond: a rounded square on its point */
+.dia .sh { left:9px; top:9px; width:46px; height:46px; rotate:45deg; border-radius:10px; }
+.dia .fill { border-radius:calc(10px - var(--bw) / 2); }
+/* the castle: a tower cut to the same footprint;
+   its face is the same outline moved in by the edge's width, so the white
+   border runs all round it, into the notches */
+.cas .sh { left:2px; top:0; width:60px; height:62px; border-radius:0;
+  clip-path:polygon(4px 62px, 4px 8px, 18px 8px, 18px 17px, 23px 17px, 23px 8px, 37px 8px, 37px 17px, 42px 17px, 42px 8px, 56px 8px, 56px 62px); }
+.cas .fill { inset:0; border-radius:0; --b:var(--bw);
+  clip-path:polygon(calc(4px + var(--b)) calc(62px - var(--b)), calc(4px + var(--b)) calc(8px + var(--b)), calc(18px - var(--b)) calc(8px + var(--b)), calc(18px - var(--b)) calc(17px + var(--b)),
+    calc(23px + var(--b)) calc(17px + var(--b)), calc(23px + var(--b)) calc(8px + var(--b)), calc(37px - var(--b)) calc(8px + var(--b)), calc(37px - var(--b)) calc(17px + var(--b)),
+    calc(42px + var(--b)) calc(17px + var(--b)), calc(42px + var(--b)) calc(8px + var(--b)), calc(56px - var(--b)) calc(8px + var(--b)), calc(56px - var(--b)) calc(62px - var(--b))); }
+.f-ink .cas .fill { box-shadow:none; }
+.cas .ct { top:14px; }
+/* the bonus level: a hexagon on its point, the same footprint, its face the
+   outline moved in by the edge's width like the castle's */
+.hex .sh { left:7px; top:5px; width:50px; height:54px; border-radius:0; clip-path:polygon(25px 0, 50px 13.5px, 50px 40.5px, 25px 54px, 0 40.5px, 0 13.5px); }
+.hex .fill { inset:0; border-radius:0; --b:var(--bw);
+  clip-path:polygon(25px calc(var(--b) * 1.155), calc(50px - var(--b)) calc(13.5px + var(--b) * .577), calc(50px - var(--b)) calc(40.5px - var(--b) * .577),
+    25px calc(54px - var(--b) * 1.155), var(--b) calc(40.5px - var(--b) * .577), var(--b) calc(13.5px + var(--b) * .577)); }
+.hex .ct { font-size:19px; }
+.f-ink .hex .fill { box-shadow:none; }
+/* a junction: the same grammar, a third of the size */
+.tile.dot { width:22px; height:22px; }
+.dot .sh { left:3px; top:3px; width:16px; height:16px; border-radius:4px; }
+.dot .fill { border-radius:3px; }
+
+/* the boulder and the portal: painted pieces, not tiles */
+.tile.pc { filter:none; }
+.tile.pc img { position:absolute; left:2px; top:2px; width:60px; height:60px; object-fit:contain; filter:drop-shadow(0 4px 0 rgba(10,12,30,.35)); }
+.pc.t-unknown img { filter:grayscale(1) brightness(.85) drop-shadow(0 4px 0 rgba(10,12,30,.35)); opacity:.9; }
+.tile.pc img.pb { left:0; top:0; height:auto; filter:drop-shadow(0 2px 0 rgba(10,12,30,.35)); }
+.pbr { position:absolute; left:0; top:0; overflow:visible; }
+.pbr path { fill:none; stroke-linecap:round; }
+.portal.t-gold img { filter:drop-shadow(0 4px 0 rgba(10,12,30,.35)) brightness(1.08); }
+
+/* the three states */
+.t-unknown { --face:var(--grey-face); --ink:rgba(255,255,255,.85); --ink-sh:0 2px 0 rgba(0,0,0,.25); }
+.t-known { --face:var(--band-face); --ink:#fff; --ink-sh:0 2px 0 rgba(0,0,0,.28); }
+.t-gold { --face:var(--gold-face); --ink:#6b3f00; --ink-sh:0 1px 0 rgba(255,255,255,.65); }
+.t-gold .sn { display:block; }
+/* a level's stars lift its tile a shade: none, one, two — then gold */
+.t-known.st-0 .fill { filter:brightness(.86) saturate(.8); }
+.t-known.st-2 .fill { filter:brightness(1.12) saturate(1.12); }
+body.still .sn { animation:none; display:none; }
+
+.tag { position:absolute; z-index:1; left:50%; top:calc(100% - 6px); translate:-50% 0; display:flex; align-items:center; gap:1px; white-space:nowrap; }
+.tag svg.star { width:17px; height:17px; }
+.tag svg.star path { fill:var(--star-off); stroke:var(--star-o); stroke-width:5px; paint-order:stroke; stroke-linejoin:round; }
+.tag svg.star.on path { fill:#ffd43b; }
+.tag .pill { display:flex; align-items:center; gap:3px; padding:2px 7px; border-radius:10px; background:var(--pill); color:#fff; font:800 13px/1 system-ui, sans-serif; box-shadow:0 0 0 2px var(--edge); }
+.tag .pill svg { width:13px; height:13px; fill:currentColor; }
+
+/* roads */
+.rd.u { stroke:var(--road-u); stroke-width:16; }
+.rd.r { stroke:var(--road); stroke-width:9; }
+.rd.unk { stroke:var(--road-unk); stroke-width:4; stroke-dasharray:1 10; opacity:.5; }
+.rd.leap { stroke:#fff; stroke-width:14; stroke-dasharray:1 24; }
+.rd.leapu { stroke:var(--road-u); stroke-width:21; stroke-dasharray:1 24; }
+.rd.ink { stroke-dasharray:1; stroke-dashoffset:1; animation:ink 2.4s ease-out infinite; }
+@keyframes ink { 0% { stroke-dashoffset:1; } 45%, 100% { stroke-dashoffset:0; } }
+body.still .rd.ink { animation:none; stroke-dashoffset:0; }
+
+/* ---- the legend of the roads ------------------------------------------- */
+.legend { background:#f3f1ea; color:#2a2838; border-radius:16px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.45); zoom:var(--z); }
+.legend h3 { font-size:14px; margin-bottom:12px; }
+.legend table { border-collapse:collapse; }
+.legend td { padding:0 0 10px; vertical-align:middle; }
+.legend td.sw { padding-right:14px; }
+.legend .sample { width:170px; height:46px; border-radius:10px; background:var(--ground) center/cover; overflow:hidden; }
+.legend .sample svg { display:block; overflow:visible; }
+.legend path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.legend b { display:block; font-size:13px; }
+.legend span { display:block; font-size:12px; font-weight:500; color:#6b6880; max-width:300px; }
+
+/* ===========================================================================
+   THE FINISH — the one knob. Each sets the edge, the faces and the shadow.
+   =========================================================================== */
+.f-bevel { --bw:4px; --edge:#fff; --drop:drop-shadow(0 5px 0 rgba(10,12,30,.4));
+  --grey-face:linear-gradient(180deg, #a9aec4, #7c8199); --band-face:linear-gradient(180deg, var(--c1), var(--c2)); --gold-face:linear-gradient(180deg, #fff1a8, #ffc933 50%, #f08c00);
+  --star-off:rgba(255,255,255,.55); --star-o:rgba(10,12,30,.55); --pill:var(--c2); --road:#fff; --road-u:rgba(10,12,30,.45); --road-unk:rgba(255,255,255,.75); }
+.f-flat { --bw:3px; --edge:#fff; --drop:none;
+  --grey-face:#9ba0b6; --band-face:var(--c2); --gold-face:#ffc933;
+  --star-off:#fff; --star-o:#fff; --pill:var(--c2); --road:#fff; --road-u:rgba(0,0,0,0); --road-unk:rgba(255,255,255,.85); }
+.f-glossy { --bw:3px; --edge:#fff; --drop:drop-shadow(0 4px 3px rgba(10,12,30,.4));
+  --gloss:linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.12) 45%, rgba(255,255,255,0) 46%);
+  --grey-face:linear-gradient(180deg, #b9bdd0, #7c8199); --band-face:linear-gradient(180deg, color-mix(in srgb, var(--c1) 70%, #fff), var(--c2)); --gold-face:linear-gradient(180deg, #fff3bf, #ffc933 55%, #e67700);
+  --star-off:rgba(255,255,255,.6); --star-o:rgba(10,12,30,.45); --pill:var(--c2); --road:#fff; --road-u:rgba(10,12,30,.35); --road-unk:rgba(255,255,255,.8); }
+.f-ink { --bw:4px; --edge:#1d1b33; --drop:drop-shadow(0 4px 0 #1d1b33);
+  --grey-face:linear-gradient(180deg, #c3c7d6, #9297ad); --band-face:linear-gradient(180deg, var(--c1), var(--c2)); --gold-face:linear-gradient(180deg, #fff1a8, #ffcd38 55%, #f59f00);
+  --ink-drop:drop-shadow(0 2px 0 rgba(29,27,51,.6)); --star-off:#fff; --star-o:#1d1b33; --pill:#1d1b33; --road:#fff8e6; --road-u:#1d1b33; --road-unk:#1d1b33; }
+.f-ink .fill { box-shadow:inset 0 0 0 2px rgba(255,255,255,.7); }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Map tiles</h1>
+  <p class="hint">One grammar for everything on the board: a tile of one size (a diamond, a castle for the keep), three states — unknown grey "?", known in the game's colour, gold once complete. Only the finish changes.</p>
+  <div class="row"><label>View</label><div class="seg" data-k="view" data-opts="one:One finish,all:All finishes"></div></div>
+  <div class="row"><label>Finish</label><div class="seg" data-k="fin" data-opts="bevel:Bevel,flat:Flat,glossy:Glossy,ink:Ink"></div></div>
+  <div class="row"><label>Game</label><select data-k="game"></select></div>
+  <div class="row"><label>Islet</label><select data-k="isle"></select></div>
+  <div class="row"><label>Language</label><div class="seg" data-k="lang" data-opts="en:EN,fr:FR"></div></div>
+  <div class="row"><label>Size <b id="z-v"></b></label><input type="range" data-k="z" min="50" max="140" step="5"></div>
+  <div class="row"><label class="check"><input type="checkbox" data-k="anim"> Gold shine</label></div>
+</div>
+
+<div id="stage"></div>
+<script src="mobile-kit.js"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  /* the motor's upper(), copied from lab/button.html */
+  function upper(str) {
+    var FROM = "ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝŸ", TO = "AAAAAACEEEEIIIINOOOOOOUUUUYY", PAIR = { "Æ": "AE", "Œ": "OE", "ß": "SS" };
+    var s = String(str == null ? "" : str).replace(/[a-zß-öø-ÿœ]+/g, function (run, at, whole) {
+      var b = at > 0 ? whole.charAt(at - 1) : "", a = whole.charAt(at + run.length);
+      if ((b >= "0" && b <= "9") || (a >= "0" && a <= "9")) return run;
+      return run.toUpperCase();
+    });
+    var out = "", i, c, k;
+    for (i = 0; i < s.length; i++) { c = s.charAt(i); k = FROM.indexOf(c); out += k >= 0 ? TO.charAt(k) : PAIR[c] || c; }
+    return out;
+  }
+
+  const FINS = [["bevel", "Bevel"], ["flat", "Flat"], ["glossy", "Glossy"], ["ink", "Ink"]];
+  /* the game's primary colour (its manifest theme, as mobile-kit.js reads
+     it), a lighter and a darker shade of it for the face's gradient */
+  const GAMES = (window.MK && MK.GAMES) || { vipera:{ a:"#51cf66" } };
+  const tone = () => { const a = (GAMES[P.game] || GAMES[Object.keys(GAMES)[0]]).a, m = window.MK && MK.mix; return m ? [m(a, "#ffffff", 0.18), m(a, "#000000", 0.32)] : [a, a]; };
+  /* each game's five islets, out of assets/image/map/islets.json (fetched:
+     over file:// the list below stands in) */
+  let OWN = null;
+  const ISLES = [
+    ["sky-islet-forest", "Forest (sky)"], ["sky-islet-jungle", "Jungle (sky)"], ["sky-islet-snow", "Snow (sky)"], ["sky-islet-desert", "Desert (sky)"],
+    ["sky-islet-paper-plains", "Paper plains (sky)"], ["sky-islet-casino-lobby", "Casino lobby (sky)"], ["sky-islet-volcano", "Volcano (sky)"],
+    ["lava-islet-foundry", "Foundry (lava)"], ["lava-islet-obsidian", "Obsidian (lava)"], ["sea-islet-beach", "Beach (sea)"], ["sea-islet-reef", "Reef (sea)"]
+  ];
+  const TX = { world:{ en:"World", fr:"Monde" }, unknown:{ en:"Unknown", fr:"Inconnu" }, known:{ en:"Known", fr:"Découvert" }, gold:{ en:"Complete", fr:"Terminé" } };
+  const tx = (k) => TX[k][P.lang] || TX[k].en;
+  const P = { view:"one", fin:"bevel", game:"vipera", isle:"", lang:"en", z:85, anim:true };
+
+  /* ---- pictograms: one fill each, 24 x 24, drawn in the tile's ink ---- */
+  const I = {
+    key:'<path fill-rule="evenodd" d="M7.5 16a4.5 4.5 0 1 1 4.2-6H22v3.2h-2.2V16h-3v-2.8h-5.1A4.5 4.5 0 0 1 7.5 16zm0-2.4a2.1 2.1 0 1 0 0-4.2 2.1 2.1 0 0 0 0 4.2z"/>',
+    lock:'<path fill-rule="evenodd" d="M7 10V7.5a5 5 0 0 1 10 0V10h.5a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19.5v-7A2.5 2.5 0 0 1 6.5 10zm2.4 0h5.2V7.5a2.6 2.6 0 0 0-5.2 0zM12 13.6a1.6 1.6 0 0 0-.9 2.9V19h1.8v-2.5a1.6 1.6 0 0 0-.9-2.9z"/>',
+    gift:'<path d="M3 8.5h8v3.8H3zM13 8.5h8v3.8h-8zM4.2 13.6H11V21H4.2zM13 13.6h6.8V21H13zM12 8.4C10.4 4.8 6.6 4 6.3 6.2 6 8.3 9.6 8.4 12 8.4zm0 0c1.6-3.6 5.4-4.4 5.7-2.2.3 2.1-3.3 2.2-5.7 2.2z"/>',
+    chest:'<path fill-rule="evenodd" d="M3 11.5h7.2v2.8h3.6v-2.8H21v7A2.5 2.5 0 0 1 18.5 21h-13A2.5 2.5 0 0 1 3 18.5zM3 10.2V9.5A5.5 5.5 0 0 1 8.5 4h7A5.5 5.5 0 0 1 21 9.5v.7z"/>',
+    portal:'<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 3.2a6.8 6.8 0 1 0 0 13.6 6.8 6.8 0 0 0 0-13.6z"/><path d="M12 8a4 4 0 1 1-3.8 5.3l2.1-.7A1.8 1.8 0 1 0 12 10.2z"/>',
+    crystal:'<path fill-rule="evenodd" d="M12 2l7.5 7.2L12 22 4.5 9.2zM7.6 9.2h8.8L12 4.8z"/>',
+    rock:'<path d="M2.6 19.5c-1-4.2 1.2-8.4 4.6-10.6 3.2-2.4 7.4-2.6 10.4-.6 3 2.1 4.7 5.8 3.8 9.2l-.8 2z"/>',
+    jar:'<path d="M8.2 2.5h7.6v2.6l-1.4 1.8c3.4 1.4 5.6 4.4 5.6 8 0 4.1-3.6 7.1-8 7.1s-8-3-8-7.1c0-3.6 2.2-6.6 5.6-8L8.2 5.1z"/>',
+    lockOpen:'<path fill-rule="evenodd" d="M7 10V6.5a5 5 0 0 1 9.8-1.4l-2.3.7A2.6 2.6 0 0 0 9.4 6.5V10h8.1a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19.5v-7A2.5 2.5 0 0 1 6.5 10zM12 13.6a1.6 1.6 0 0 0-.9 2.9V19h1.8v-2.5a1.6 1.6 0 0 0-.9-2.9z"/>',
+    /* the star gate: an arched double door, shut (one slit down the middle), then the arch open, its passage empty */
+    gate:'<path fill-rule="evenodd" d="M3 21.5V11a9 9 0 0 1 18 0v10.5zM11.3 21.5V4.7h1.4v16.8z"/><path d="M12 6.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="var(--face-hole, rgba(0,0,0,.28))"/>',
+    gateOpen:'<path fill-rule="evenodd" d="M3 21.5V11a9 9 0 0 1 18 0v10.5zm5.2 0h7.6v-9.6a3.8 3.8 0 0 0-7.6 0z"/>',
+    castle:'<path d="M4 21V6h3v3h3V6h4v3h3V6h3v15h-6v-4a2 2 0 0 0-4 0v4z"/>'
+  };
+  const STAR = '<path d="M32 4l8.6 17.4 19.2 2.8-13.9 13.5 3.3 19.1L32 47.8 14.8 56.8l3.3-19.1L4.2 24.2l19.2-2.8z"/>';
+  const svg = (k) => '<svg viewBox="0 0 24 24">' + I[k] + "</svg>";
+  const stars = (n) => { let h = ""; for (let i = 0; i < 3; i++) h += '<svg class="star' + (i < n ? " on" : "") + '" viewBox="0 0 64 64">' + STAR + "</svg>"; return h; };
+  const pill = (h) => '<span class="pill">' + h + "</span>";
+
+  /* ---- one tile: its shape, its state, what it shows ----
+     n.k   lv | keep | far | dot | key | gift | chest | lock | door | gate | portal | bonus | rock | jar
+     n.s   unknown | known | gold
+     n.st  a level's stars (0..2 while known; gold is three) */
+  const PIC = { key:"key", gift:"gift", chest:"chest", lock:"lock", door:"lock", gate:"gate", portal:"portal", bonus:"crystal", jar:"jar" };
+  /* where the pebbles lie, in the road's frame: [along the road, across it, width, which pebble, turn] */
+  const PEBBLES = [[-20, -25, 28, 1, -12], [6, -29, 19, 4, 20], [24, -23, 15, 6, 0], [-23, 26, 22, 3, 8], [2, 29, 25, 2, -18], [23, 24, 16, 5, 30]];
+  function tile(n) {
+    const pos = 'style="left:' + n.x + "px;top:" + n.y + 'px"';
+    if (n.k === "rock" || n.k === "portal") {
+      /* broken, the boulder leaves pebbles along both edges of the road it freed:
+         laid in the road's own frame (n.dir, its angle), three a side, the
+         middle left clear for the road */
+      if (n.k === "rock" && n.s === "gold") {
+        const a = n.dir == null ? Math.PI / 2 : n.dir, ux = Math.cos(a), uy = Math.sin(a);
+        const road = n.road ? '<svg class="pbr" width="64" height="64"><path class="rd u" d="M' + (32 - ux * 40) + " " + (32 - uy * 40) + "L" + (32 + ux * 40) + " " + (32 + uy * 40) + '"/><path class="rd r" d="M' + (32 - ux * 40) + " " + (32 - uy * 40) + "L" + (32 + ux * 40) + " " + (32 + uy * 40) + '"/></svg>' : "";
+        return '<div class="tile pc rock t-gold" ' + pos + ">" + road + PEBBLES.map(([al, pe, w, k, r]) => {
+          const x = 32 + al * ux - pe * uy, y = 32 + al * uy + pe * ux;
+          return '<img class="pb" src="../assets/image/map/piece-pebble-' + k + '.webp" alt="" style="left:' + (x - w / 2).toFixed(1) + "px;top:" + (y - w / 2).toFixed(1) + "px;width:" + w + "px;rotate:" + r + 'deg">';
+        }).join("") + "</div>";
+      }
+      /* the boulder cracks a little more at every tap: 3 taps left whole, 2 cracked, 1 about to burst */
+      const pic = n.k === "rock" ? (n.s === "gold" ? "rock-broken" : "boulder-" + (4 - (n.s === "known" ? n.hp || 3 : 3))) : n.out ? "portal-orange" : "portal-blue";
+      return '<div class="tile pc ' + n.k + " t-" + n.s + '" ' + pos + '><img src="../assets/image/map/piece-' + pic + '.webp" alt=""></div>';
+    }
+    const s = n.s, shape = n.k === "keep" ? "cas" : n.k === "bonus" ? "hex" : n.k === "dot" ? "dia dot" : "dia";
+    let ct = "", tag = "";
+    if (n.k !== "dot") {
+      if (s === "unknown") ct = "?";
+      else if (n.k === "lv" || n.k === "keep" || n.k === "far" || n.k === "bonus") ct = n.n;
+      else if (s === "gold" && (n.k === "door" || n.k === "lock")) ct = svg("lockOpen");   // a padlock opened stays on the road, open
+      else if (s === "gold" && n.k === "gate") ct = svg("gateOpen");
+      else ct = svg(PIC[n.k]);
+    }
+    const lvl = n.k === "lv" || n.k === "keep" || n.k === "far";
+    if (lvl && s !== "unknown") tag = stars(s === "gold" ? 3 : n.st || 0);
+    else if (s === "known" && n.k === "door") tag = pill(svg("key"));
+    else if (s === "known" && n.k === "lock") tag = pill(svg("castle"));
+    else if (s === "known" && n.k === "gate") tag = pill("18" + '<svg viewBox="0 0 64 64">' + STAR + "</svg>");
+    return '<div class="tile ' + shape + " t-" + s + (lvl ? " st-" + (n.st || 0) : "") + '" ' + pos + '><span class="sh"><span class="fill"><i class="sn"></i></span></span>' +
+      (ct !== "" ? '<span class="ct">' + ct + "</span>" : "") + (tag ? '<span class="tag">' + tag + "</span>" : "") + "</div>";
+  }
+
+  /* ---- the board: layout F's grid, four columns, six rows ---- */
+  const X = [50, 143, 236, 329], Y = [430, 352, 274, 196, 118, 44];
+  const NODES = {
+    S:{ k:"dot", s:"known", c:1, r:0 }, L1:{ k:"lv", n:1, s:"gold", c:1, r:1 }, L2:{ k:"lv", n:2, s:"known", st:2, c:0, r:1 },
+    G1:{ k:"gift", s:"gold", c:0, r:2 }, J:{ k:"dot", s:"known", c:2, r:1 }, L3:{ k:"lv", n:3, s:"known", st:1, c:3, r:1 }, B:{ k:"bonus", n:"B1", s:"known", c:3, r:2 },
+    K:{ k:"key", s:"known", c:1, r:2 }, D:{ k:"door", s:"known", c:1, r:3 }, L4:{ k:"lv", n:4, s:"known", st:0, c:2, r:2 }, R:{ k:"rock", s:"gold", c:2, r:3 },
+    PK:{ k:"lock", s:"unknown", c:2, r:4 }, O:{ k:"dot", s:"unknown", c:2, r:5 }, KP:{ k:"keep", n:6, s:"known", st:0, c:0, r:3 }, SG:{ k:"gate", s:"unknown", c:0, r:4 },
+    L5:{ k:"lv", n:5, s:"unknown", c:1, r:4 }, T:{ k:"chest", s:"unknown", c:1, r:5 }, G2:{ k:"gift", s:"known", c:3, r:3 }, PT:{ k:"portal", s:"known", c:3, r:4 },
+    F:{ k:"far", far:true, n:22, s:"known", c:0, r:5 }, C:{ k:"jar", s:"known", c:3, r:5 }
+  };
+  /* a road is known when both ends are; gold between two gold tiles; the
+     dotted line leads toward the unknown */
+  const ROADS = [["S", "L1"], ["L1", "L2"], ["L2", "G1"], ["G1", "KP"], ["L1", "J"], ["J", "L3"], ["L3", "B"], ["L1", "K"], ["K", "D"], ["J", "L4"], ["L4", "R"],
+    ["R", "PK"], ["PK", "O"], ["D", "L5"], ["L5", "T"], ["KP", "SG"], ["SG", "L5"], ["B", "G2", "unk"], ["G2", "PT"]];
+  function board() {
+    Object.keys(NODES).forEach((k) => { NODES[k].x = X[NODES[k].c]; NODES[k].y = Y[NODES[k].r]; });
+    /* a broken boulder lays its pebbles along the road through it: the axis of its first road */
+    Object.keys(NODES).forEach((k) => { const n = NODES[k]; if (n.k !== "rock") return; const e = ROADS.find((r) => r[0] === k || r[1] === k); if (!e) return; const o = NODES[e[0] === k ? e[1] : e[0]]; n.dir = Math.atan2(o.y - n.y, o.x - n.x); });
+    const L = (a, b) => "M" + a.x + " " + a.y + "L" + b.x + " " + b.y;
+    let u = "", r = "", x = "";
+    ROADS.forEach(([a, b, kind]) => {
+      const A = NODES[a], B = NODES[b], d = L(A, B);
+      if (kind === "unk" || A.s === "unknown" || B.s === "unknown") x += '<path class="rd unk" d="' + d + '"/>';
+      else { u += d; r += d; }
+    });
+    const leapIn = "M150 560Q110 520 " + NODES.S.x + " " + NODES.S.y, leapOut = "M" + NODES.O.x + " " + NODES.O.y + "Q290 -10 400 -70";
+    const roads = '<path class="rd leapu" d="' + leapIn + '"/><path class="rd leap" d="' + leapIn + '"/><path class="rd unk" d="' + leapOut + '"/>' +
+      x + '<path class="rd u" d="' + u + '"/><path class="rd r" d="' + r + '"/>';
+    return '<div class="board"><svg class="roads" width="380" height="480">' + roads + "</svg>" + Object.keys(NODES).map((k) => tile(NODES[k])).join("") + "</div>";
+  }
+  const style = (fin, extra) => { const t = tone(); return 'class="f-' + fin + " " + extra + '" style="--c1:' + t[0] + ";--c2:" + t[1] + ";"; };
+  function scene(fin) {
+    const fam = P.isle.split("-")[0], g = OWN && OWN[P.game], ground = g ? g.ground : fam + "-background";
+    return "<div " + style(fin, "scene") + "--isle:url(../assets/image/map/" + P.isle + ".webp);--ground:url(../assets/image/map/" + ground + '.webp)">' + board() + "</div>";
+  }
+  /* an islet id of the library (sky-race-grid) is the file sky-islet-race-grid */
+  const isleFile = (id) => id.replace(/^(\w+)-/, "$1-islet-");
+  function isleOptions() {
+    const g = OWN && OWN[P.game];
+    const list = g ? g.islets.map((id, i) => [isleFile(id), "World " + (i + 1) + " · " + id.replace(/^\w+-/, "")]) : ISLES;
+    sel.innerHTML = list.map(([v, l]) => '<option value="' + v + '">' + l + "</option>").join("");
+    if (!list.some(([v]) => v === P.isle)) P.isle = list[0][0];
+  }
+
+  /* ---- the sheet: each element in its three states ---- */
+  const ROWS = [
+    ["Level", { k:"lv", n:7 }, [{ s:"unknown" }, { s:"known", st:0 }, { s:"known", st:2 }, { s:"gold" }]],
+    ["Keep", { k:"keep", n:12 }, [{ s:"unknown" }, { s:"known", st:0 }, { s:"known", st:1 }, { s:"gold" }]],
+    ["Far level", { k:"far", far:true, n:22 }, [{ s:"unknown" }, { s:"known" }, { s:"known", st:2 }, { s:"gold" }]],
+    ["Junction", { k:"dot" }, [{ s:"unknown" }, { s:"known" }]],
+    ["Key", { k:"key" }, [{ s:"unknown" }, { s:"known" }, null, { s:"gold" }]],
+    ["Key door", { k:"door" }, [{ s:"unknown" }, { s:"known" }, null, { s:"gold" }]],
+    ["Keep's padlock", { k:"lock" }, [{ s:"unknown" }, { s:"known" }, null, { s:"gold" }]],
+    ["Star gate", { k:"gate" }, [{ s:"unknown" }, { s:"known" }, null, { s:"gold" }]],
+    ["Gift", { k:"gift" }, [{ s:"unknown" }, { s:"known" }, null, { s:"gold" }]],
+    ["Treasure", { k:"chest" }, [{ s:"unknown" }, { s:"known" }, null, { s:"gold" }]],
+    ["Bonus level", { k:"bonus", n:"B2" }, [{ s:"unknown" }, { s:"known" }, null, { s:"gold" }]],
+    ["Portal, way in", { k:"portal" }, [{ s:"unknown" }, { s:"known" }]],
+    ["Portal, way out", { k:"portal", out:true }, [{ s:"unknown" }, { s:"known" }]],
+    ["Boulder", { k:"rock" }, [{ s:"unknown" }, { s:"known", hp:3 }, { s:"known", hp:2 }, { s:"known", hp:1 }, { s:"gold", road:true }]],
+    ["Curiosity", { k:"jar" }, [{ s:"unknown" }, { s:"known" }, null, { s:"gold" }]]
+  ];
+  function sheet(fin) {
+    let h = "<div " + style(fin, "sheet") + '"><table><tr><th></th><th>' + tx("unknown") + '</th><th colspan="3">' + tx("known") + "</th><th>" + tx("gold") + "</th></tr>";
+    ROWS.forEach(([name, base, cells]) => {
+      h += '<tr><td class="lab">' + name + "</td>";
+      /* five columns: unknown, three of known, complete — a row's gold cell always lands in the last */
+      const last = cells[cells.length - 1], gold = last && last.s === "gold", mid = cells.slice(0, gold ? -1 : cells.length);
+      while (mid.length < 4) mid.push(null);
+      (gold ? mid.concat([last]) : mid.concat([null])).forEach((c) => { h += "<td>" + (c ? '<div class="cell">' + tile(Object.assign({}, base, c, { x:48, y:42 })) + "</div>" : "") + "</td>"; });
+      h += "</tr>";
+    });
+    return h + "</table></div>";
+  }
+
+  /* ---- the legend: every kind of road the board can draw ---- */
+  const LEGEND = [
+    ["unk", "Toward the unknown", "Faint dots: it leads to a tile not discovered yet, or across a bridge still down."],
+    ["road", "Road", "Between two discovered tiles, a bridge once laid included."],
+    ["ink", "Revealed road", "A hidden road three stars uncover: it draws itself in, then is a road."],
+    ["leap", "Leap", "From one islet to the next, the way in at the foot of a board and the way out at its top."]
+  ];
+  function legend(fin) {
+    const fam = P.isle.split("-")[0], g = OWN && OWN[P.game], ground = g ? g.ground : fam + "-background";
+    const d = "M14 30C60 30 100 16 156 16", one = (cls) => '<path class="rd ' + cls + '" d="' + d + '"/>';
+    const draw = { unk:one("unk"), road:one("u") + one("r"), ink:one("u") + '<path class="rd r ink" pathLength="1" d="' + d + '"/>', leap:one("leapu") + one("leap") };
+    let h = "<div " + style(fin, "legend") + "--ground:url(../assets/image/map/" + ground + '.webp)"><h3>Roads</h3><table>';
+    LEGEND.forEach(([k, name, what]) => {
+      h += '<tr><td class="sw"><div class="sample"><svg width="170" height="46">' +
+        draw[k] + "</svg></div></td><td><b>" + name + "</b><span>" + what + "</span></td></tr>";
+    });
+    return h + "</table></div>";
+  }
+
+  /* ---- the page ---- */
+  const stage = document.getElementById("stage");
+  function render() {
+    document.body.classList.toggle("still", !P.anim);
+    stage.style.setProperty("--z", P.z / 100);
+    document.getElementById("z-v").textContent = P.z + "%";
+    if (P.view === "all") stage.innerHTML = '<div class="wrap all">' + FINS.map(([k, name]) => '<div class="card"><h2 data-fin="' + k + '">' + name + "</h2>" + scene(k) + "</div>").join("") + "</div>";
+    else stage.innerHTML = '<div class="wrap">' + scene(P.fin) + sheet(P.fin) + legend(P.fin) + "</div>";
+    syncPanel();
+    try { location.replace("#" + Object.keys(P).map((x) => x + "=" + encodeURIComponent(P[x])).join("&")); } catch (e) {}
+  }
+  stage.addEventListener("click", (e) => { const h = e.target.closest("[data-fin]"); if (h) { P.fin = h.dataset.fin; P.view = "one"; render(); } });
+
+  const sel = document.querySelector('select[data-k="isle"]'), gsel = document.querySelector('select[data-k="game"]');
+  gsel.innerHTML = Object.keys(GAMES).map((k) => '<option value="' + k + '">' + k + "</option>").join("");
+  gsel.addEventListener("change", () => { P.game = gsel.value; P.isle = ""; isleOptions(); render(); });
+  document.querySelectorAll(".seg").forEach((g) => {
+    g.innerHTML = g.dataset.opts.split(",").map((o) => { const [v, l] = o.split(":"); return '<button data-v="' + v + '">' + l + "</button>"; }).join("");
+    g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; P[g.dataset.k] = b.dataset.v; render(); });
+  });
+  sel.addEventListener("change", () => { P.isle = sel.value; render(); });
+  const z = document.querySelector('[data-k="z"]'); z.addEventListener("input", () => { P.z = +z.value; render(); });
+  const an = document.querySelector('[data-k="anim"]'); an.addEventListener("change", () => { P.anim = an.checked; render(); });
+  function syncPanel() {
+    document.querySelectorAll(".seg").forEach((g) => g.querySelectorAll("button").forEach((b) => b.classList.toggle("on", String(P[g.dataset.k]) === b.dataset.v)));
+    sel.value = P.isle; gsel.value = P.game; z.value = P.z; an.checked = P.anim;
+  }
+
+  /* the hash is the state: #view=one&fin=ink&isle=sky-islet-snow&tone=blue */
+  location.hash.slice(1).split("&").forEach((p) => {
+    const [k, v] = p.split("="); if (!(k in P) || v == null) return;
+    const d = decodeURIComponent(v); P[k] = typeof P[k] === "number" ? +d : typeof P[k] === "boolean" ? d === "true" : d;
+  });
+  isleOptions(); render();
+  fetch("../assets/image/map/islets.json").then((r) => r.json()).then((j) => { OWN = j.games; isleOptions(); render(); }).catch(() => {});
+})();
+</script>
+</body>
+</html>

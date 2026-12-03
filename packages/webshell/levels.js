@@ -525,8 +525,17 @@
   /* Open: a predecessor is cleared, and the road this level starts is not
      gated shut. Nothing else. */
   function isOpen(n) {
-    if (n === 1) return true;
     if (n === BONUS) return perfect();
+    /* A SKIN WITH ROADS OF ITS OWN (docs/FRONTS.md, `map.open`): a front
+       whose map is a board of roads, locks and keys says which levels its
+       roads reach, and the forking road below is then not the rule. It
+       answers null for a level it does not place. */
+    var S = skin();
+    if (S && S.open) {
+      var o = S.open(n);
+      if (o != null) return !!o;
+    }
+    if (n === 1) return true;
     var rd = roadEntering(n);
     if (rd && roadShut(rd)) return false;
     var ps = preds(n);
@@ -859,6 +868,7 @@
      score otherwise — the same rule as `levelScore` at the end of the round,
      so a level can never be scored on one number and shown against another. */
   var hudBox, hudNum, hudStars, hudFill, hudGoal;
+  var hudShown = [null, null];            // the fill and the figure as last written (paintHud)
   var watching = false, litStars = -1, won = false, faultLost = false;
 
   function measure() {
@@ -971,16 +981,25 @@
     // differ only for a game that caps them (see starsEarned).
     var t = tally();
     var raw = t != null ? t : starsFor(n, value), st = starsEarned(n, value);
+    /* This runs on EVERY frame of a round (watch), and the pill changes a few
+       times a minute: the two values are compared before they are written.
+       Assigning `textContent` replaces the text node even when the string is
+       the same, and a `width` is a layout — written blind, the pill pulled a
+       style pass and a layout behind every frame of every round of every
+       game (tools/lab/bench-chainring.mjs --hits --muts counts them). */
+    var fill, goal;
     if (t != null) {
-      hudFill.style.width = (t / 3 * 100).toFixed(1) + "%";
-      hudGoal.textContent = t + "/3";
+      fill = (t / 3 * 100).toFixed(1) + "%";
+      goal = t + "/3";
     } else {
       var lo = raw === 0 ? 0 : g * BANDS[raw - 1];
       var hi = raw >= 3 ? g * BANDS[2] : g * BANDS[raw];
       var k = raw >= 3 ? 1 : Math.max(0, Math.min(1, (value - lo) / (hi - lo)));
-      hudFill.style.width = (k * 100).toFixed(1) + "%";
-      hudGoal.textContent = num(raw >= 3 ? Math.round(value) : bandAt(g, raw));
+      fill = (k * 100).toFixed(1) + "%";
+      goal = num(raw >= 3 ? Math.round(value) : bandAt(g, raw));
     }
+    if (fill !== hudShown[0]) { hudShown[0] = fill; hudFill.style.width = fill; }
+    if (goal !== hudShown[1]) { hudShown[1] = goal; hudGoal.textContent = goal; }
     /* THE THIRD STAR, LOST. Once the mistakes pass the allowance the third
        star is struck through for the rest of the round, and the player is told
        once — a star that quietly stops being reachable is a rule they never
@@ -1222,6 +1241,7 @@
     litStars = -1;
     faultLost = false;
     for (var i = 0; i < 3; i++) hudStars[i].className = "";
+    hudShown = [null, null];
     W.Loop.rate(1);
     /* A level's record is the level's own best, not the game's: thirty
        levels, thirty records (packages/shell/shell.js, Record). The endless
@@ -1996,7 +2016,7 @@
   function openHelp() {
     if (!API.help) return;
     API.help();
-    if (!tutoSeen()) { markTuto(); draw(); }     // the node stops being dashed
+    if (!tutoSeen()) { markTuto(); if (VW.isOpen("map")) redraw(); }     // the node stops being dashed
   }
 
   /* ── 7c. playing ──────────────────────────────────────────────────────── */
@@ -2092,15 +2112,58 @@
        beside it. The frontier is only the answer before any level was
        played, or when the one played last is no longer reachable. */
     tapOn = null;
+    picked = landing();
+    var S = skin();
+    if (S) S.show();
+    else { draw(); scrollTo(picked); }
+    if (MT && !window.__VILLAGE__) MT.arrive();
+  }
+
+  /* WHERE AN ARRIVAL LANDS — level 0 on a board never played, the last level
+     played after that, the endless star on a finished board, the frontier
+     otherwise. One answer for the map and for a skin of it. */
+  function landing() {
     var lp = save.lp;
     var lpOk = lp === BONUS ? perfect() : (lp >= 1 && lp <= LEVELS && canPlay(lp));
-    picked = (!tutoSeen() && virgin()) ? TUTO
-           : lpOk ? lp
-           : perfect() ? BONUS
-           : (frontier()[0] || LEVELS);
-    draw();
-    scrollTo(picked);
-    if (MT && !window.__VILLAGE__) MT.arrive();
+    return (!tutoSeen() && virgin()) ? TUTO
+         : lpOk ? lp
+         : perfect() ? BONUS
+         : (frontier()[0] || LEVELS);
+  }
+
+  /* A SKIN OF THE MAP. The climb — the graph, the save, the objectives, what
+     is open — is this file's whatever draws it, and the forking road above is
+     ONE drawing of it. A front of its own package (docs/FRONTS.md) may bring
+     another: it publishes `window.__FRONT__.map` — `build`, `node`, `show` —
+     reads the levels through `info` below and starts them through `play`.
+     Resolved on every use: a front loads after this file. No front, or one
+     with no map of its own, and the map is exactly what it was. */
+  function skin() {
+    var F = window.__FRONT__;
+    return (F && F.map) || null;
+  }
+  function redraw() {
+    var S = skin();
+    if (S) S.show(); else draw();
+  }
+
+  /* ONE LEVEL, AS A SKIN READS IT. */
+  function info(n) {
+    if (n === BONUS) {
+      return { n: n, bonus: true, open: perfect(), stars: 0, played: !!save.ep,
+               best: save.e || 0, tries: save.ep || 0, goal: T.endlessGoal, name: T.endless };
+    }
+    if (!NODE[n]) return null;
+    var rec = save.l[n], rd = roadOf(n);
+    return {
+      n: n, open: canPlay(n), stars: rec ? rec.s : 0, played: !!rec,
+      best: rec ? scoreOf(rec) : 0, tries: rec ? rec.p : 0,
+      goal: goalText(n), band: bandIndex(n), bandName: bandName(n),
+      /* how hot it is, 0..1 — what the map's own card draws as five flames */
+      diff: dOf(n),
+      /* the stars a gated road still asks for, 0 where no wall stands */
+      gate: rd && roadShut(rd) && !force ? rd.gate : 0
+    };
   }
 
   /* ── 9. the golden title screen ───────────────────────────────────────── */
@@ -2137,8 +2200,8 @@
          system owns the node's place in the stack, the class, the decor, the
          bed and the way back. */
       VW.define("map", {
-        build: build,
-        node: function () { return box; },
+        build: function () { var S = skin(); if (S) S.build(); else build(); },
+        node: function () { var S = skin(); return S ? S.node() : box; },
         show: show,
         /* The wallet band is up over the map, the album and the shop: the
            three screens where what the player owns is what they are looking
@@ -2152,7 +2215,7 @@
     setLang: function (code) {
       LANG = STRINGS[code] ? code : "en";
       T = STRINGS[LANG];
-      if (VW.isOpen("map")) draw();
+      if (VW.isOpen("map")) redraw();
     },
 
     /* A game with several modes keeps its extra menu entries, and they start a
@@ -2230,6 +2293,25 @@
     /* OPTIONS erases the whole save in one button — the best score, this
        climb and the meta layer's wallet — so this is the map's share of it,
        and the confirmation lives over there. */
-    wipe: function () { wipe(); dressPerfect(); if (VW.isOpen("map")) draw(); }
+    wipe: function () { wipe(); dressPerfect(); if (VW.isOpen("map")) redraw(); },
+
+    /* WHAT A SKIN OF THE MAP READS (docs/FRONTS.md): one level,
+       where an arrival lands, the lesson of level 0, and the number of the
+       endless star. */
+    info: info,
+    landing: landing,
+    help: openHelp,
+    bonus: function () { return BONUS; },
+
+    /* THE SKIN'S OWN SLOT IN THIS SAVE. A board of roads keeps what the
+       player did on it — a boulder broken, a chest opened, a key carried, a
+       secret already told — and that is progress on the climb, so it lives
+       in `prog:<slug>` beside the stars and is erased with them (`wipe`).
+       Opaque to this file: it is stored and handed back, never read. */
+    skinState: function () { return save.k || null; },
+    /* a level's stars and nothing else — what a skin's `open` reads, since
+       `info` asks `open` back */
+    starsOf: function (n) { return starsOf(n); },
+    setSkinState: function (v) { save.k = v; persist(); }
   };
 })();

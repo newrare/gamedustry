@@ -133,6 +133,14 @@ in every game, 62 design px tall on the 26 px house margin:
 | left  | the level number + stars, the "!" log | `packages/webshell/levels.css`, `meta.css`             |
 | right | MENU / GUIDE / HELP / OPTIONS         | `packages/webshell/view.css` (THE FOOT BAR), `menu.js` |
 
+**One height, one gap, the whole width.** The pill, the "!" and every button
+are the same 62 px, any two neighbours stand one gap apart (`--foot-gap`, 14)
+— the pill and the first button included — and the pill is the row's spring:
+it takes the width the others leave (`--foot-pill`, `layFoot` in
+`packages/webshell/view.js`), so the row ends on both margins with four
+controls or three, the "!" up or not yet. The whole row is then scaled as one
+(`--foot-k`, up to ×1.4), and a star landing punches the pill ON that scale.
+
 It takes no band out of `Layout`, so the world still runs under it and a game
 **draws** through it as it always did — and **anchors no instrument and no
 word** in it. `Layout.foot` is the line an instrument stops at: the bar's top
@@ -273,7 +281,7 @@ var Game = (function () {
   function update(dt) { /* required — advance the sim, dt in seconds */ }
   function render() { /* required — draw the world in design px     */ }
 
-  function onDown(p) {}   // optional — p = {x, y} in design px
+  function onDown(p) {}   // optional — p = {x, y} in design px, t: when the finger landed (ms)
   function onMove(p) {}   // optional
   function onUp(p)   {}   // optional
   function onTimeUp(){}   // optional — the round clock hit zero
@@ -456,11 +464,12 @@ cascade, offer and gift boxes — and `onReveal` still holds the way out.
 
 ### If the clock should not end the round
 
-Implement `onTimeUp()` and do something else. Chainring releases a spiked
-sudden-death ring instead of ending:
+Implement `onTimeUp()` and do something else. Chainring counts its last ten
+rings down as the clock runs out and deals none after them, and the round is
+over once the ball, with nothing left to bounce on, has fallen off the frame:
 
 ```js
-function onTimeUp() { if (!doom) spawnDoom(); }   // the run ends on contact
+function onTimeUp() {}   // the run ends when the ball has left the frame (update)
 ```
 
 Without `onTimeUp`, the motor ends the round with `CONFIG.copy.timeUp`.
@@ -664,7 +673,10 @@ still read: its words are said only where there is no guide (a playable).
 **A discovery is paced, because a first round meets a dozen.** Learning marks
 the page NEW at once — a tag on its row in the guide's contents and a count on
 the round's book (the foot bar's GUIDE), both gone once the page is read
-(`Notify.fresh()`, `Notify.read(id)`, `guideNew:<slug>` in Store). The notice
+(`Notify.fresh()`, `Notify.read(id)`, `guideNew:<slug>` in Store) — or all at
+once from the contents, which carry a *Mark all as read* button at their foot
+while a page is NEW (`Notify.readAll()`, which also drops the discoveries still
+waiting to be said). The notice
 waits in a queue the ROUND lets out, on its own clock (`Notify.tick`, from the
 frame pipeline, so a card, a pause or a hit-stop holds it): nothing in the
 first 5 s after the entrance, one at a time 10 s apart, two a round. What is
@@ -767,6 +779,18 @@ gives a DPR-1 display its anti-aliasing); the ceiling keeps a DPR-4 phone from
 allocating 4.3 Mpx. Check what a device would get with
 `node tools/lab/bench-pop.mjs --dprs=1,2,3`.
 
+**`CONFIG.pixelRatioMax` lowers the ceiling for one game** (1 to 2). Fill is
+what a phone's GPU runs out of first, and a frame made of thick strokes over a
+soft ground reads the same at 1.5 device px per design px as at 2 — for 44%
+fewer pixels. It is read on every fit, so a game may change it and call
+`fitCanvas()` to step its own resolution down on a device that cannot hold the
+frame rate; `view.dpr` follows, and so does every cache keyed on it.
+`games/chainring` is the one user (THE QUALITY GOVERNOR in its `game.js`):
+three levels — 1.5, 1.25, 1 — stepped down when a second and a half of frames
+averages under ~50 fps, the canvas resized only while the round is held, the
+level kept for a day. `?q=0|1|2` pins one, and a load a tool drives (`?first=0`,
+`?force=1`) is never governed.
+
 A game that pre-renders into its own canvas must use `view.dpr` too — read it
 where the canvas is built, not once at load, so a resize is followed. Nothing
 in a game should ever read `window.devicePixelRatio`.
@@ -782,6 +806,8 @@ round is running:
 fps 41   worst 78ms
 main 12ms   >32ms 9/s
 paint/raster
+audio 142ms   tap 31ms
+canvas 1080x2399   q2
 ```
 
 `worst` is the real frame interval, everything included. `main` is how much of
@@ -792,6 +818,14 @@ profiler will find it; a long frame with a short `main` is paint, raster or
 compositing — the main thread was idle and the frame still missed, which is
 what an animated paint property or an oversized layer does, and what no JS
 profiler shows. The box prints that verdict itself.
+
+The last two lines are what a game on the beat is judged on. `audio` is how
+late this device plays a sound, as it reports it — `Beat` takes it out of its
+clock (below), and a figure that looks wrong for the phone in hand is the first
+thing to read when taps feel late. `tap` is how long the last press waited
+between the finger and its handler: a frame's worth means the main thread was
+busy. `canvas` is the backing store in device pixels, followed by whatever the
+game adds through `window.__perfNote` (chainring: its quality level).
 
 Without the flag not a line of it runs, and `Perf.frame()` in the bootstrap is
 an empty function.
@@ -1321,6 +1355,14 @@ sets for art it only ever hands to an `<img>` and in numbers no loading screen
 should wait on. `games/stratideck` sets `/^cast/` for its 120 portraits; they
 stay in `CONFIG.art` and load when a screen draws one.
 
+**`CONFIG.artLate` is the tier between the two**: a RegExp for art no FIRST
+screen shows but that should be warm by the time a screen asks for it. The
+loading screen does not wait on those keys; they are fetched the moment it is
+done, and reach `ArtImages` then — so a canvas reader must check `.complete`,
+and it is meant for what the page hands to an `<img>`. `games/triverse` sets
+`/^sticker\d+$/`: its twenty stickers were half of what the web build
+preloaded before showing anything.
+
 **Where each piece is consumed.** `packages/shell/shell.js` holds an `Art`
 module that inserts `.screen-art` on the intro and the end screen, swaps the
 logotype into `#intro-title` and picks the face on `endRound`;
@@ -1463,6 +1505,28 @@ under `#screen-intro.web-open` — the class the panels already raise. The map,
 the album and the shop are layers of their own above this screen and cover it
 without a rule.
 
+### `Cross` — the way out of a card, on its top-right corner
+
+The top-right corner of a card is where a thumb looks for the way out, so that
+is what stands there and nothing else does (`packages/shell/motor.css`, CARD,
+`.mt-x`). The web shell's modal builds the cross itself for every card that
+can simply be put away; a game whose own sheet is a card over its round asks
+the motor for the same one, and writes no "tap to close" line.
+
+```js
+Cross.add(card, function () { closeTip(); });   // on a `.mt-card`: astride its top-right corner
+Cross.corner(layer, function () { closeTip(); });   // a card with no plate: the frame's own corner
+```
+
+Both return the button. With a function, the press never reaches what is under
+the card; without one the cross is drawn and not wired, for a layer that takes
+no pointer and lets the canvas read the tap (`games/stratideck`'s sheets,
+`games/pawko`'s big card). A card that wears the cross is put away by it and by
+the veil around the card, not by a tap on the card itself. A card whose tap is
+a CHOICE (`games/gearball`'s deal, `games/slipdeck`'s pick) keeps its tap line
+and wears no cross. A count that used to sit on that corner (`.mt-pin`) is on
+the top-left one.
+
 ### `Decor` — the game's own objects, on the screens
 
 `assets/image/embed/<slug>-decor-NN.webp` is the **decor pool**: four or five small
@@ -1564,6 +1628,12 @@ Three ways in, and the difference matters once per round:
 | `Music.start()`   | make what is armed play — the motor's own call, once per round |
 | `Music.play(sec)` | both: switch the running bed to this section                   |
 
+A section already in force is left alone, so a replay of the same level does
+not restart its bed — except a section that carries **`top: true`**, which
+`start()` plays from its top every round. That is for a round WRITTEN on its
+stretch of the song (`games/chainring`: the rings are dealt against it and the
+clock is its length); `play()` never restarts, whatever the section says.
+
 `startGame()` arms `CONFIG.music.round` **before** `Game.reset()` and calls
 `start()` after it, so a game that picks its own stretch in `reset()` simply
 wins and nothing was scheduled in between for the switch to fade out.
@@ -1649,6 +1719,8 @@ Beat.seconds(beats)   // beats -> seconds (timing windows, durations)
 Beat.next(div)        // next grid line; div slots per beat (1 = beat, 4 = 16th)
 Beat.pulse(div)       // 1 on the grid line, falling to 0 before the next one
 Beat.locked()         // riding the audio clock rather than its own dt clock
+Beat.at(ms)           // beats() at a performance.now() timestamp: the instant of a tap (p.t)
+Beat.latency()        // seconds this device takes to play a sound, as the clock sees it
 ```
 
 The pattern is: schedule on the grid, then interpolate. Give an entity the beat
@@ -1662,8 +1734,33 @@ while (nextSlot - FLIGHT <= Beat.beats()) { spawn(nextSlot); nextSlot += 1; }
 var p = clamp((Beat.beats() - e.born) / e.span, 0, 1);
 ```
 
-Grade the player in beats too (`Math.abs(e.hit - Beat.beats())`), so a timing
-window means the same thing at any tempo: `0.19` of a beat is 89 ms at 128 BPM.
+Grade the player in beats too, so a timing window means the same thing at any
+tempo — `0.19` of a beat is 89 ms at 128 BPM — and **at the instant the finger
+landed, not at the frame in progress**:
+
+```js
+function onDown(p) { var now = Beat.at(p.t); /* …Math.abs(e.hit - now)… */ }
+```
+
+Every pointer event carries `p.t`, the touch's own timestamp in the clock of
+`performance.now()` (the time the handler ran, for a synthetic or a keyboard
+tap). A touch is stamped by the system as it happens and handed to the page
+when the main thread is free, which on a phone busy drawing is a frame later:
+`Beat.beats()` in the handler is the clock of the LAST frame, so the grade
+moved with the frame rate. `Beat.at` carries the clock to the stamp.
+
+**The clock is the clock of what is HEARD.** `AudioContext.currentTime` is the
+audio being handed over, and a phone plays it some time later — 20 ms on one
+model, 150 on another, 250 through a wireless headset. Locked on `currentTime`,
+the clock ran ahead of the music by that much: the ring landed and its kick
+came afterwards, so a player tapping on what they hear was graded late by the
+phone's own delay, on some models past the widest window. The delay is read off
+the context (`outputLatency` + `baseLatency`, the output timestamp where a
+browser has no `outputLatency`), smoothed over half a second, capped at half a
+second, and taken out. What cannot be taken out is the delay of a sound played
+IN ANSWER to a tap: play it first in the handler, before anything that costs
+(`games/chainring`, `popRing`). `?perf=1` prints the delay the device reports
+(`audio 142ms`) and how long the last press waited for its handler (`tap 31ms`).
 
 Two details make it usable in an ad:
 
@@ -1804,11 +1901,52 @@ the build uses to tell your CSS from the motor's.
 ### The button — one component, and a skin never restyles it
 
 Every button of the motor and of the web shell is the BUTTON block of
-`packages/shell/motor.css`, chosen in `lab/button.html`: a pill in the SKIN's
-own `--cta-a` / `--cta-b` / `--cta-text`, no depth, a squash under the finger,
-a ring around the one to press. A game gets its colours for free and writes no
-button rule of its own — the per-game `.btn { box-shadow }` lines were removed
-when it landed.
+`packages/shell/motor.css`, and it is **one glass**: the material of the casual
+front's top bar and of its count pills. A clear pane the scene is read through,
+a light rim of **one thickness all round**, a gloss inside the pane (never a
+line under its top edge: on a rounded box that is a crescent, and the rim then
+reads thicker at the top than at the foot), a soft shadow, the bar's own press
+(the button sinks 3 px and shrinks a hair) and **a white ink on a dark
+stroke**, which is what keeps a word readable on a glass that hides nothing.
+Nothing is dark and nothing is opaque: the cross on a card's corner, an arrow
+over a carousel, a filter and a switch's track are that same pane.
+
+The one variation is **coloured glass**: the same sheet holding a colour at a
+quarter strength, so the scene still shows through, with that colour gathering
+along its foot. The SKIN's own `--cta-a` / `--cta-b` for the button — the one
+to press — and for whatever is picked or on (a bet, a language, a switch, a
+filter); the danger's for the destructive one. Off is the glass with its
+gloss, its shadow and half its ink gone. A game gets its colours for free and
+writes no button rule of its own; `--cta-text` is only read where the colour
+cannot be held at a fraction (below).
+
+The material is named once, in that block, and the top bar reads the same
+tokens (`packages/front-casual/kit.css`, `--cz-gl-*`):
+
+| token                                                 | what it is                                                                   |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `--glass-bg`, `--glass-bd`                            | the pane (white at 14 %) and its rim                                         |
+| `--glass-gloss`, `--glass-sh`, `--glass-blur`         | the light inside it, the shadow under it, the blur behind it                 |
+| `--glass-plate`                                       | the pane as a `background`, for a control that is not a `.btn`               |
+| `--glass-tint-a`, `--glass-tint`, `--glass-tint-glow` | how much colour a coloured glass holds: at its top, at its foot, in its glow |
+| `--glass-pick`, `--glass-pick-sh`                     | the coloured glass in the SKIN's colour, for what is picked outside a `.btn` |
+| `--glass-ink`, `--glass-ink-st`, `--glass-ico`        | the ink's outline as shadows, its colour, and the same on a pictogram        |
+
+Three things are decided by what the engine can do, and none by the game. **The
+blur** is a desk's: a backdrop blur is read back every frame, so on a touch
+screen the glass is the fill, the rim and the gloss. **The ink's outline** is a
+real stroke where the engine is known to paint it under the fill (`paint-order`
+on HTML text, tested through `light-dark()`, which shipped with it or after
+it) and eight shadows elsewhere — a stroke painted over a letter eats it. **The
+colour at a fraction** needs `color-mix()`: a WebView without it, under a
+playable, keeps the colour opaque under the same gloss and rim, with the
+SKIN's `--cta-text` on it.
+
+The look was chosen in `lab/button.html`, whose `Production` style loads this
+block as it ships, on four screens of a build. The ten other styles of that
+page are proposals, each a generated patch over those same stylesheets: a new
+look is judged there on every control at once, and ported by rewriting the
+tokens above.
 
 | class             | what it is                                                                             |
 | ----------------- | -------------------------------------------------------------------------------------- |
@@ -1816,11 +1954,11 @@ when it landed.
 | `.btn-sm/.btn-lg` | the sizes; medium is the default                                                       |
 | `.btn-shiny`      | the one to press — a ring leaves its edge                                              |
 | `.btn-danger`     | the destructive one                                                                    |
-| `.btn-icon`       | an icon alone: a dark plate, filled when `.btn-shiny`                                  |
-| `.btn-plate`      | that plate on a word — the choice that is not the offer (MENU, CANCEL, a bet)          |
+| `.btn-icon`       | an icon alone: round, the clear glass, coloured when `.btn-shiny`                      |
+| `.btn-plate`      | the clear glass on a word — the choice that is not the offer (MENU, CANCEL, a bet)     |
 | `.btn-switch`     | off / on, read off `aria-pressed`                                                      |
 | `.btn-pub`        | an ad: the play glyph, `.btn-txt` (`<b>` the line, `<i>` "watch an ad"), `.btn-reward` |
-| `.btn-buy`        | a purchase: a word, then `.btn-badge` — the currency and the figure on a macaron       |
+| `.btn-buy`        | a purchase: a word, then `.btn-badge` — the price, as the button's own right end       |
 | `.btn-wide`       | the width of its column; a long label may take a second line                           |
 | `.is-off`         | looks off and still answers, so the refusal can be said by `Notify`                    |
 

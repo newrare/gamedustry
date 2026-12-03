@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/foldiers — do not edit",
  "slug": "foldiers",
- "stamp": "0bb127b3e03162db",
+ "stamp": "8f0da957cdf1b3b6",
  "en": {
   "title": "Foldiers",
   "howTo": "Give your troops their orders before the turn ends and conquer the board",

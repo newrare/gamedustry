@@ -490,11 +490,23 @@ var DRIVER_JS = `<script>
       endedAt = Date.now();
     }
     window.__progress = (window.__progress || 0) + 1;  // the host watches this
-    /* A game with a VILLAGE opens the hub on PLAY, and the map is one of its
-       buildings: the player's second click, through the house's own door. */
+    /* A game with a home opens it on PLAY, and the map is one of its doors:
+       the player's second click, through the door itself — a house's hit box
+       on the painted hub, a button on the casual front's home. */
     if (!window.__viaVillage) {
-      var door = document.querySelector('[data-role="map"] .vg-hit');
+      var door = document.querySelector('[data-role="map"] .vg-hit') ||
+                 document.querySelector('#cz-menu [data-role="map"]');
       if (door) { door.click(); window.__viaVillage = 1; endedAt = Date.now(); }
+    }
+    /* THE BOARD OF ISLETS FLIES OVER THE WHOLE CLIMB on a first arrival, from
+       the summit down (packages/front-casual/board.js, flyover), and a shot
+       taken two seconds in is the summit under its clouds. A press on the
+       board is the player cutting it short: the board then goes to the level
+       the climb stands on, and the wait starts again from there. */
+    var sc = document.querySelector("#cz-map .czm-scroll");
+    if (sc && window.__viaVillage && !window.__cut && Date.now() - endedAt >= 1300) {
+      sc.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      window.__cut = 1; endedAt = Date.now() + 1200;
     }
     if (Date.now() - endedAt >= MAP_MS) { H.Notify.clear(); window.__shot = 1; }
   }
@@ -542,7 +554,10 @@ var DRIVER_JS = `<script>
     if (H.state() !== "intro") return false;
     if (!(H.CONFIG.web && H.CONFIG.web.village)) { window.__skip = 1; return false; }
     history();
-    if (window.__VILLAGE__ && window.__VILLAGE__.setLabels) window.__VILLAGE__.setLabels(false);
+    /* (the painted hub only: on the casual front's home a button's word is
+       part of the button, and __FRONT__.splash === false is that home) */
+    var painted = !(window.__FRONT__ && window.__FRONT__.splash === false);
+    if (painted && window.__VILLAGE__ && window.__VILLAGE__.setLabels) window.__VILLAGE__.setLabels(false);
     document.getElementById("btn-start").click();
     started = true;
     endedAt = Date.now();
@@ -586,7 +601,8 @@ var DRIVER_JS = `<script>
     if (phase === 0 && t >= VILLAGE_MS) { calm(); phase = 1; endedAt = Date.now(); }
     else if (phase === 1 && t >= CALM_MS) {
       if (!calm()) { endedAt = Date.now(); return; }
-      var hit = document.querySelector('[data-role="' + DOOR + '"] .vg-hit');
+      var hit = document.querySelector('[data-role="' + DOOR + '"] .vg-hit') ||
+                document.querySelector('#cz-menu [data-role="' + DOOR + '"]');
       var M = window.__MENU__;
       if (hit) hit.click();
       else if (M && M.doors && M.doors[DOOR]) M.doors[DOOR]();

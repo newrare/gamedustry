@@ -769,16 +769,22 @@
       if (!frame) return null;
       var lay = document.createElement("div"); lay.id = "gd-card";
       var mc = document.createElement("div"); mc.className = "mt-card gd-mc" + (o.cls ? " " + o.cls : "");
-      mc.innerHTML = (o.eyebrow ? '<p class="mt-eyebrow"></p>' : "") + '<h2 class="mt-h"></h2><div class="mt-body"></div><p class="mt-tap"></p>';
+      /* THE WAY OUT OR THE LINE: a card that can be put away (`onVeil`) wears
+         the motor's cross on its top-right corner; a card that asks for a
+         choice carries the line that says so (`tap`) and no cross. */
+      mc.innerHTML = (o.eyebrow ? '<p class="mt-eyebrow"></p>' : "") + '<h2 class="mt-h"></h2><div class="mt-body"></div>' +
+        (o.tap ? '<p class="mt-tap"></p>' : "");
       if (o.eyebrow) mc.querySelector(".mt-eyebrow").textContent = upper(Lang.t(o.eyebrow));
       mc.querySelector(".mt-h").textContent = upper(Lang.t(o.title));
-      mc.querySelector(".mt-tap").textContent = upper(Lang.t(o.tap));
+      if (o.tap) mc.querySelector(".mt-tap").textContent = upper(Lang.t(o.tap));
+      if (o.onVeil) Cross.add(mc, function () { o.onVeil(); });
       var body = mc.querySelector(".mt-body");
       if (o.text) { var p = document.createElement("p"); p.className = "gd-text"; p.textContent = Lang.t(o.text); body.appendChild(p); }
       if (o.build) o.build(body);
       lay.appendChild(mc);
+      /* the cross and the veil around the card, never the card itself */
       lay.addEventListener("click", function () { if (o.onVeil) o.onVeil(); });
-      mc.addEventListener("click", function (e) { if (!o.onVeil) e.stopPropagation(); });
+      mc.addEventListener("click", function (e) { e.stopPropagation(); });
       frame.appendChild(lay);
       card = { node: lay };
       if (typeof Fit !== "undefined" && Fit.box) Fit.box(mc.querySelector(".mt-h"), 32);
@@ -834,7 +840,7 @@
       }
       while (offers.length < 3) offers.push(pool.shift());
       openCard({
-        eyebrow: "Shop", title: "Wandering merchant", tap: "Tap outside to leave", cls: "gd-shop",
+        eyebrow: "Shop", title: "Wandering merchant", cls: "gd-shop",
         build: function (body) {
           var list = document.createElement("div"); list.className = "gd-picks";
           offers.forEach(function (w) {
@@ -1021,7 +1027,7 @@
         }
         /* the scene gives way to what the choice did: the lore, then its rows */
         openCard({
-          eyebrow: "Event", title: ev.title, text: out.lore, tap: "Tap to continue",
+          eyebrow: "Event", title: ev.title, text: out.lore,
           build: function (body) {
             var ul = dom("ul", "gd-fx");
             rows.forEach(function (rw) {
@@ -4865,7 +4871,7 @@
       var C = combat, f = C.foe, R = RULES[f.id];
       Sound.clip("select", 0.8, 1.1);
       openCard({
-        eyebrow: f.boss ? "Master of the place" : band().name, title: f.b.name, tap: "Tap to close", cls: "gd-info",
+        eyebrow: f.boss ? "Master of the place" : band().name, title: f.b.name, cls: "gd-info",
         onVeil: function () { closeCard(); },
         build: function (body) {
           var hp = dom("p", "gd-hp"), bar0 = dom("i", "gd-hp-bar"), fill = dom("i");
@@ -4908,7 +4914,7 @@
       for (i = 0; i < C.TL.length; i++) if (C.TL[i].u === h) { at = i; break; }
       Sound.clip("select", 0.8, 0.8);
       openCard({
-        eyebrow: h.b.role, title: h.b.name, tap: "Tap to close", cls: "gd-info",
+        eyebrow: h.b.role, title: h.b.name, cls: "gd-info",
         onVeil: function () { closeCard(); },
         build: function (body) {
           [["Health", h.hp, h.mhp, "h-hp"], ["SP", h.sp, h.msp, "h-sp"]].forEach(function (r) {

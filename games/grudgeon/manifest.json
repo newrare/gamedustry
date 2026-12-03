@@ -1,7 +1,7 @@
 {
   "slug": "grudgeon",
   "title": "Grudgeon",
-  "version": "0.16.54",
+  "version": "0.17.0",
   "tagline": "Explore a haunted dungeon room by room and exorcise the Yokai in turn-based fights",
   "order": 160,
   "draft": false,
@@ -584,7 +584,6 @@
           "Your heroes": "Tes héros",
           "Shop": "Boutique",
           "Wandering merchant": "Marchand errant",
-          "Tap outside to leave": "Touche à côté pour partir",
           "Not enough gold": "Pas assez d'or",
           "Nobody has fallen": "Personne n'est tombé",
           "Healing herbs": "Herbes de soin",
@@ -716,7 +715,6 @@
           "A strong blow of fire": "Un puissant coup de flammes",
           "A quick blow of light that will push back the Yokai's next attack": "Un rapide coup de lumière qui repoussera la prochaine attaque du Yokai",
           "A spirit attack that goes through almost all of the Yokai's defences": "Une attaque d'esprit qui traverse presque toutes les défenses du Yokai",
-          "Tap to close": "Touche pour fermer",
           "Health": "Santé",
           "How to beat a Yokai": "Comment vaincre un Yokai",
           "How to beat it": "Comment le vaincre",
@@ -882,7 +880,6 @@
           "First hero": "Premier héros",
           "A hero": "Un héros",
           "A hero waits in this room. Walk in and the hero will join you.": "Un héros attend dans cette salle. Entre et il te rejoindra.",
-          "Tap to continue": "Touche pour continuer",
           "The girl smiles through her tears and then fades away. You still feel her warmth around you.": "La lycéenne sourit entre ses larmes puis s'efface. Tu ressens encore sa chaleur autour de toi.",
           "The girl lifts her head, but there is nothing where her face should be.": "La lycéenne relève la tête mais il n'y a rien à l'endroit précis où devrait se trouver son visage.",
           "The sobbing follows you down the corridor long after the girl is out of sight.": "Les sanglots de la lycéenne te poursuivent dans le couloir, ceci longtemps après qu'elle a disparu.",
@@ -1226,6 +1223,7 @@
         }
       ]
     },
+    "home": "village",
     "village": {
       "ground": "backgroundHome",
       "houses": [
@@ -1358,8 +1356,8 @@
   },
   "android": {
     "appId": "com.newrare.grudgeon",
-    "versionName": "0.16.54",
-    "versionCode": 1,
+    "versionName": "0.17.0",
+    "versionCode": 2,
     "ads": {
       "rewarded": false,
       "interstitial": false

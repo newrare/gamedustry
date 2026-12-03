@@ -7,64 +7,87 @@
 <meta name="lab-group" content="tools">
 <style>
 /* ===========================================================================
-   BUTTON LAB — one button for the motor and every game.
+   BUTTON LAB — one look for every control of every game.
 
-   The question this page answers: which ONE look do the buttons of all
-   thirteen games wear? Today there are ten families of them (`.btn`,
-   `.web-btn`, `.web-chip`, `.mt-btn`, `.al-draw`, `#lv-play`, `.eo-act`,
-   `.web-ctl`, `.ar-btn`…) for what is one control. This page replaces them
-   with a short list and nothing else:
+   The question this page answers: which ONE style do the controls of all the
+   games wear — the top bar's pills, the doors and Play on the home, a sheet's
+   tabs and round controls, the buttons of a card, the shop's purchases, the
+   round's foot bar, the switch, the cross?
 
-     the button      rest · hover (desk) · pressed (touch, click) · shiny · off
-     its sizes       small · medium · large
-     danger          the destructive one
-     the icon        small · large · large shiny
-     the switch      off · on
-     the ad          .btn-pub — ALWAYS the play glyph, the main line, "watch
-                     an ad" under it, then the reward's own picture
-     the purchase    .btn-buy — ALWAYS a word, then a badge holding the
-                     currency's picture and the figure
+   THE BOARD is one style on four screens, side by side. Each is an <iframe>
+   that LOADS the stylesheets a web build ships, in the build's own order —
+   packages/shell/motor.css, the game's skin.css, packages/webshell/ and
+   packages/front-casual/ — under the markup a build draws (read off a build,
+   then trimmed to what shows):
 
-   What is chosen is one of ten STYLES, each a complete look: a material, a
-   shape, the colour of the button and of the ad, how it presses, how the
-   shiny one moves, and what the purchase badge is (a pill, a macaron, a tag).
-   "All" puts them side by side in the game's own palette and face.
+     Home         the top bar, the doors, Play
+     Shop         the top bar over a sheet: its tiles, its purchases (one the
+                  wallet cannot pay), the sheet's round controls
+     Cards        the options card and the leave card, over a round's foot bar
+     Components   the list, held still: the button's five states, three
+                  sizes, the bets, danger, the switch, the icon, the cross and
+                  the codex's round controls, the ad, the purchase, the
+                  casual front's way out, a sheet's tabs
 
-   CHOSEN on 2026-09-25 — "Jelly" mixed flat: a pill in the SKIN's CTA
-   gradient for the button and the ad alike, no depth, a squash under the
-   finger, a ring around the shiny one, the price on a macaron. SHIPPED as the
-   BUTTON block of packages/shell/motor.css, and it is the first entry of the
-   list; the ten after it are the record of what it was mixed from.
-   Every field of a style is also a setting of the panel: picking a style
-   loads it, changing any field makes a Custom variant of it, shown first in
-   "All" next to the styles it came from, and "Copy settings" hands it back.
+   "All styles" is the other view: one small sample a style, to compare.
 
-   THE COMPONENT — what would move into motor.css:
+   A STYLE IS A PATCH, NOT A MOCK. "Production" is the frame as it is. Every
+   other style is ONE generated stylesheet appended after the build's own in
+   the frame (patch(), below) — so what is judged is exactly a change to what
+   ships, on the real screens, and nothing of it is drawn by this page.
 
-     <button class="btn [btn-sm|btn-lg] [btn-shiny]">Play</button>
-     <button class="btn btn-danger">Leave</button>
-     <button class="btn btn-icon [btn-sm|btn-lg] [btn-shiny]"><svg…></button>
-     <button class="btn-switch" aria-pressed="true"></button>
-     <button class="btn btn-pub">
-       <svg play/><span class="btn-txt"><b>Multiply your coins</b><i>Watch an ad</i></span><img reward>
-     </button>
-     <button class="btn btn-buy"><span>Buy</span><span class="btn-badge"><img coin>60</span></button>
+   WHY A STYLE REACHES EVERYTHING: the patch is not written control by
+   control. CTL is the list of every control of the build — its selector, the
+   part of it that is painted, its height, and whether it is NEUTRAL (a
+   control among others) or PRIMARY (the one to press, what is picked, what is
+   on). A style is a handful of values — a fill, an edge, a shadow and an ink
+   for each of the two, what OFF looks like, how it presses, the price end of
+   a purchase, the switch — and the generator writes them over the whole
+   list. A control cannot be left out of a style: it is in the list or it is
+   not styled by any. The height is the unit (--uh): a radius, a lip, a cut
+   corner are fractions of it, so a 34 px "+" and the 216 px Play are one
+   object at two scales.
 
-   Off is `disabled`. A label is written in normal case and shouted by
-   upper(); a label that does not fit its button is measured and written
-   smaller, never wrapped and never cut.
+   The patch is written with !important and a selector of no weight
+   (:where()), so the order of its own rules is what decides and no rule of
+   the build can out-rank it. That is a lab's licence: PORTING a style is
+   rewriting the motor's --glass-* tokens and BUTTON block with its values
+   (and kit.css / topbar.css, which read them), never pasting the patch.
+   "Copy CSS" hands the patch over as the list of what to write.
 
-   Nothing here ships. The chosen style is ported by hand into a BUTTON block
-   of packages/shell/motor.css. Assets are loaded by relative path out of
-   ../assets/, which only lab/ may do; the stage is the 720x1280 design space.
+   THE TEN are built to cost a phone nothing: no backdrop blur, no filter on
+   a control, nothing animated but a transform or an opacity, and depth made
+   of gradients and of shadows with no blur (a lip, an outline, a bevel are
+   zero-blur shadows, which the rasteriser fills as rectangles). Clay is the
+   one exception, with ONE soft shadow a control — what production's glass
+   already pays. Each entry says what it costs.
+
+   They are ten STRUCTURES, not ten palettes: every one takes its colours
+   from the SKIN (--cta-a / --cta-b / --cta-text, --accent, --danger), so a
+   style is judged in any game of the picker.
+
+   Held states: the hover and the press of the Components screen are the
+   stylesheet's own :hover / :active rules cloned onto a class through the
+   CSSOM (production) and the patch's own press rule (a style). A file://
+   page may not read the CSSOM: open the page through `make lab`.
+
+   `#style=3&view=board&screen=home&game=vipera&lang=en` opens a state for a
+   headless capture. The arrow keys step through the styles.
+
+   Nothing here ships. Assets are loaded by relative path out of ../assets/,
+   which only lab/ may do; a screen is the 720x1280 design space.
    =========================================================================== */
-
+</style>
+<!-- the six faces: read back by every frame, which declares them too -->
+<style id="font-css">
 @font-face { font-family:"Orbitron";   src:url(../assets/motor/font/orbitron.woff2) format("woff2"); font-weight:400 900; }
 @font-face { font-family:"Exo 2";      src:url(../assets/motor/font/exo2.woff2) format("woff2"); font-weight:100 900; }
 @font-face { font-family:"Baloo 2";    src:url(../assets/motor/font/baloo2.woff2) format("woff2"); font-weight:400 800; }
 @font-face { font-family:"Bungee";     src:url(../assets/motor/font/bungee.woff2) format("woff2"); }
 @font-face { font-family:"Bebas Neue"; src:url(../assets/motor/font/bebasneue.woff2) format("woff2"); }
 @font-face { font-family:"Russo One";  src:url(../assets/motor/font/russoone.woff2) format("woff2"); }
+</style>
+<style>
 
 * { box-sizing:border-box; margin:0; padding:0; }
 html, body { height:100%; }
@@ -75,10 +98,10 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   PANEL — the ten styles, and the scene they are judged in
+   PANEL — the styles, and the scene they are judged in
    --------------------------------------------------------------------------- */
 #panel {
-  flex:0 0 300px; height:100vh; overflow-y:auto;
+  flex:0 0 310px; height:100vh; overflow-y:auto;
   padding:18px 18px 40px; background:#12121c; border-right:1px solid #23233a;
 }
 #panel h1 { font-size:15px; letter-spacing:1px; text-transform:uppercase; }
@@ -98,26 +121,22 @@ body {
 .seg button.on { background:#7ea6ff; color:#0b0b12; border-color:#7ea6ff; }
 .styles { display:flex; flex-direction:column; gap:6px; }
 .styles button {
-  padding:9px 10px; text-align:left; cursor:pointer; border-radius:8px;
+  padding:8px 10px; text-align:left; cursor:pointer; border-radius:8px;
   background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; font:700 13px/1.2 inherit;
 }
 .styles button small { display:block; font-weight:500; font-size:11px; color:#8b8ba7; margin-top:3px; }
 .styles button.on { border-color:#7ea6ff; box-shadow:0 0 0 1px #7ea6ff inset; }
-.styles button.on.mod { border-style:dashed; }
-.row label b { color:#e8e6f5; font-variant-numeric:tabular-nums; }
-.row input[type=range] { width:100%; margin-top:4px; accent-color:#7ea6ff; }
-#mixnote { font-size:12px; font-weight:500; color:#8b8ba7; margin:-2px 0 10px; }
-#mixnote b { color:#ffcf5a; }
+#info { font-size:12px; font-weight:500; color:#b9b9d6; }
+#info b { color:#ffcf5a; font-weight:700; }
+#info p { margin-bottom:6px; }
 .pb {
   width:100%; margin-top:6px; padding:8px 10px; cursor:pointer;
   background:#7ea6ff; color:#0b0b12; border:0; border-radius:8px; font:700 12px/1 inherit;
 }
-.pb.ghost { background:#1c1c2c; color:#e8e6f5; border:1px solid #2c2c47; }
-.pb:disabled { opacity:.4; cursor:default; }
 #out {
   width:100%; height:170px; margin-top:6px; padding:8px; resize:vertical;
   background:#0b0b12; color:#b7d0ff; border:1px solid #2c2c47; border-radius:6px;
-  font:500 11px/1.4 ui-monospace,Menlo,monospace;
+  font:500 11px/1.4 ui-monospace,Menlo,monospace; white-space:pre;
 }
 
 /* ---------------------------------------------------------------------------
@@ -125,309 +144,88 @@ body {
    --------------------------------------------------------------------------- */
 #stage { flex:1; position:relative; overflow:hidden; }
 #stage-note { position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:11px; color:#6f6a90; pointer-events:none; }
-#grid { position:absolute; inset:0; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:34px 18px; padding:20px 20px 44px; }
+#grid { position:absolute; inset:0; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:38px 18px; padding:20px 20px 48px; }
 .slot { position:relative; }
-.slot > .cap { position:absolute; left:0; right:0; bottom:-18px; text-align:center; font-size:11px; color:#8b8ba7; white-space:nowrap; }
+.slot > .cap {
+  position:absolute; left:0; right:0; bottom:-24px; text-align:center; white-space:nowrap;
+  font:600 11px/20px inherit; color:#8b8ba7; background:none; border:0; cursor:pointer;
+}
+.slot > .cap:hover { color:#e8e6f5; }
 .slot.on > .cap { color:#7ea6ff; font-weight:700; }
 .slot > .fit { position:absolute; left:0; top:0; transform-origin:top left; }
-
-.frame {
-  position:relative; width:720px; height:1280px; overflow:hidden; border-radius:30px;
-  box-shadow:0 30px 80px rgba(0,0,0,.65);
-  background:var(--bg); color:var(--text);
-  font-family:var(--web-font); font-weight:var(--web-fw);
+/* a screen: an <iframe> on the stylesheets a build ships */
+iframe.prod {
+  display:block; width:720px; border:0; border-radius:30px;
+  box-shadow:0 30px 80px rgba(0,0,0,.65); background:#0a0a1c;
 }
+</style>
+<!-- the lab's own layout INSIDE a frame: where a screen's pieces stand when
+     they are shown out of their place (a card in the flow, a bar in a row).
+     Every frame reads this block back into its document. -->
+<style id="lab-css">
+html, body { background:#0a0a1c; }
+#frame { --scale:1; }
 .scene { position:absolute; inset:0; background-size:cover; background-position:center; }
-.scene::after { content:""; position:absolute; inset:0; background:rgba(4,4,12,.62); }
+.scene::after { content:""; position:absolute; inset:0; background:rgba(4,4,12,.55); }
 
-/* the sheet of buttons */
-.sp { position:absolute; inset:0; padding:48px 44px; display:flex; flex-direction:column; gap:30px; }
+/* the sheet of components */
+.sp { position:absolute; inset:0; z-index:1; padding:22px 40px; display:flex; flex-direction:column; gap:13px; }
 .sp-r { display:flex; gap:28px; }
-.sp-c { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:10px; }
-.sp-t { font:600 17px/1 -apple-system,sans-serif; color:var(--muted); }
+.sp-c { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:7px; }
+.sp-t { font:600 15px/1 -apple-system,sans-serif; color:#d6d9ee; white-space:nowrap; text-shadow:0 1px 2px #000; }
 .sp-b { display:flex; flex-wrap:wrap; align-items:center; gap:14px 16px; }
 .sp-b.eq { flex-wrap:nowrap; }
-.sp-b.eq > .btn { flex:1 1 0; min-width:0; padding:0 12px; }
+.sp-b.eq > .btn { flex:1 1 0; min-width:0; padding-left:12px; padding-right:12px; }
+.sp-r.auto { flex-wrap:wrap; }
+.sp-r.auto > .sp-c { flex:0 0 auto; }
+.lab-bets { width:100%; }
+.lab-rc { display:flex; align-items:center; gap:14px; height:66px; }
+.lab-rc .mt-x, .lab-rc .cx-arrow, .lab-rc .cx-f { position:relative; top:auto; left:auto; right:auto; flex:0 0 auto; }
+/* the casual front's way out, and a sheet's bar, in the flow */
+#cz-endacts.lab-acts { width:100%; margin:0; opacity:1; pointer-events:auto; transform:none; }
+.wv-bar.lab-bar { width:100%; padding:0; border:0; }
 
-/* =========================================================================
-   THE COMPONENT — what would move into motor.css (BUTTON)
+/* the two cards, one over the other instead of one at a time */
+.lab-stack { position:absolute; z-index:2; left:0; right:0; top:60px; display:flex; flex-direction:column; gap:52px; }
+.mt-modal.lab-card { position:relative; inset:auto; z-index:auto; width:100%; opacity:1; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
 
-   The style writes the --bt-* tokens on the frame; a kind of button writes
-   the --b-* ones; a skin decides how the two meet. The height is the unit:
-   radius, padding, icon, badge and reward are fractions of it, so the three
-   sizes are one object at three scales.
-   ========================================================================= */
-.btn {
-  --h:var(--bt-h); --fs:var(--bt-fs);
-  --lip:var(--b-lipnow, var(--bt-lip));
-  --b-a:var(--bt-ma); --b-b:var(--bt-mb); --b-ink:var(--bt-mink);
-  --b-fill:linear-gradient(180deg, var(--b-a), var(--b-b));
-  --b-halo:var(--b-a);
-  position:relative; box-sizing:border-box; flex:0 0 auto;
-  display:inline-flex; align-items:center; justify-content:center; gap:calc(var(--h) * .17);
-  height:var(--h); min-width:var(--h); padding:0 calc(var(--h) * .42);
-  border-radius:calc(var(--h) * var(--bt-rk));
-  border:var(--b-bw, var(--bt-bw)) solid var(--b-edge, transparent);
-  background:var(--b-fill) padding-box, var(--b-rim, var(--b-fill)) border-box;
-  color:var(--b-ink);
-  font-family:var(--web-font); font-weight:var(--web-fw); font-size:var(--fs);
-  letter-spacing:var(--bt-ls); line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;
-  text-shadow:var(--b-ts, none);
-  box-shadow:var(--b-depth, none);
-  cursor:pointer; -webkit-tap-highlight-color:transparent; outline:none;
-  transition:transform .09s ease, box-shadow .09s ease, filter .14s ease;
-}
-.btn:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
-/* the content paints above whatever a skin lays on the body (a gloss) */
-.btn > * { position:relative; z-index:1; }
+/* the sample of the "All styles" view */
+.lab-sample { position:absolute; z-index:1; left:0; right:0; top:112px; padding:0 26px; display:flex; flex-direction:column; gap:26px; }
+.lab-sample .sp-b { justify-content:center; flex-wrap:nowrap; gap:14px; }
+.lab-sample .czb { position:relative; }
 
-/* sizes */
-.btn-sm { --h:calc(var(--bt-h) * .74); --fs:calc(var(--bt-fs) * .78); }
-.btn-lg { --h:calc(var(--bt-h) * 1.22); --fs:calc(var(--bt-fs) * 1.18); }
-.btn-wide { display:flex; width:100%; }
-
-/* kinds */
-.btn-danger { --b-a:var(--danger); --b-b:var(--danger-deep); --b-ink:#fff; }
-.btn-pub    { --b-a:var(--bt-pa); --b-b:var(--bt-pb); --b-ink:var(--bt-pink); --h:calc(var(--bt-h) * 1.3); }
-/* an icon that is not the lit one is a dark plate: it is a control, not an offer */
-.btn.is-plate { --b-fill:var(--bt-sf); --b-rim:var(--bt-sf); --b-edge:var(--bt-se); --b-ink:var(--text); --b-halo:transparent; }
-
-/* the icon */
-.btn-icon { padding:0; width:var(--h); }
-.btn .b-ico { width:calc(var(--h) * .44); height:calc(var(--h) * .44); flex:0 0 auto; }
-.btn-icon .b-ico { width:calc(var(--h) * .48); height:calc(var(--h) * .48); }
-
-/* the ad: play · two lines · the reward */
-.btn-pub .b-ico { width:calc(var(--h) * .34); height:calc(var(--h) * .34); }
-.btn-txt { display:flex; flex-direction:column; align-items:flex-start; gap:calc(var(--h) * .06); flex:0 0 auto; }
-.btn-txt b { font-weight:inherit; }
-/* the sub line is READ, not shouted: normal case, lighter, under the verb */
-.btn-txt i { font-style:normal; font-size:.72em; letter-spacing:.5px; opacity:.82; }
-.btn-reward {
-  height:calc(var(--h) * .78); width:auto; flex:0 0 auto;
-  margin:calc(var(--h) * -.12) calc(var(--h) * -.1) calc(var(--h) * -.12) calc(var(--h) * .04);
-  transform:rotate(-6deg); filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));
-}
-
-/* the purchase: a word, then the badge — its shape is the style's */
-.btn-badge {
-  display:inline-flex; align-items:center; gap:calc(var(--h) * .07);
-  font-size:.86em; letter-spacing:.5px;
-}
-.btn-badge img { width:calc(var(--h) * .42); height:calc(var(--h) * .42); object-fit:contain; }
-/* pill: a sunken chip inside the button */
-.bd-pill .btn-badge {
-  padding:calc(var(--h) * .06) calc(var(--h) * .18) calc(var(--h) * .06) calc(var(--h) * .08);
-  border-radius:999px; background:rgba(0,0,0,.24);
-}
-/* tag: the button's own end, a darker segment behind a notch */
-.bd-tag .btn-badge {
-  align-self:stretch; margin-right:calc(var(--h) * -.42);
-  padding:0 calc(var(--h) * .26) 0 calc(var(--h) * .22);
-  border-radius:0 calc(var(--h) * var(--bt-rk)) calc(var(--h) * var(--bt-rk)) 0;
-  background:rgba(0,0,0,.26); box-shadow:inset 2px 0 0 rgba(0,0,0,.18), inset 4px 0 0 rgba(255,255,255,.14);
-}
-/* macaron: a medallion pinned on the right edge, the figure under the coin */
-.bd-macaron .btn-buy { padding-right:calc(var(--h) * .98); }
-.bd-macaron .btn-badge {
-  position:absolute; z-index:2; right:calc(var(--h) * -.18); top:50%;
-  width:calc(var(--h) * 1.02); height:calc(var(--h) * 1.02); margin-top:calc(var(--h) * -.51);
-  flex-direction:column; justify-content:center; gap:0;
-  border-radius:50%; font-size:.66em; color:#fff; text-shadow:0 2px 2px rgba(0,0,0,.5);
-  background:radial-gradient(circle at 50% 30%, #2a3358, #10142a 70%);
-  border:calc(var(--h) * .05) solid var(--gold);
-  box-shadow:0 4px 0 rgba(0,0,0,.35), 0 0 0 calc(var(--h) * .03) rgba(0,0,0,.5);
-  transform:rotate(8deg);
-}
-.bd-macaron .btn-badge img { width:calc(var(--h) * .44); height:calc(var(--h) * .44); margin-bottom:calc(var(--h) * -.02); }
-
-/* the switch — same material, never the fill of a button */
-.btn-switch {
-  --h:calc(var(--bt-h) * .66);
-  position:relative; flex:0 0 auto; width:calc(var(--h) * 1.9); height:var(--h);
-  border-radius:calc(var(--h) * var(--bt-rk) * 1.4);
-  border:2px solid var(--bt-se); background:var(--bt-sf); cursor:pointer;
-  transition:background .18s ease, border-color .18s ease, box-shadow .18s ease;
-}
-.btn-switch::before {
-  content:""; position:absolute; top:50%; left:calc(var(--h) * .1);
-  width:calc(var(--h) * .7); height:calc(var(--h) * .7); margin-top:calc(var(--h) * -.35);
-  border-radius:calc(var(--h) * .7 * var(--bt-rk) * 1.4);
-  background:var(--muted); box-shadow:0 2px 4px rgba(0,0,0,.4);
-  transition:transform .18s ease, background .18s ease;
-}
-.btn-switch[aria-pressed="true"] {
-  border-color:transparent; background:linear-gradient(180deg, var(--bt-ma), var(--bt-mb));
-  box-shadow:0 0 calc(var(--bt-glow) * .7) var(--bt-ma);
-}
-.btn-switch[aria-pressed="true"]::before { transform:translateX(calc(var(--h) * .92)); background:#fff; }
-.sk-stamp .btn-switch { border:3px solid #07070d; box-shadow:4px 5px 0 #07070d; }
-
-/* =========================================================================
-   SKINS — the material. A filled button (the button, danger, the ad, the
-   shiny icon) and a plate (an icon at rest) meet the frame differently.
-   FLAT is the base itself and adds nothing.
-   ========================================================================= */
-
-/* BEVEL — a lip under every button, and the filled ones glow */
-.sk-bevel .btn {
-  --b-depth:inset 0 2px 0 rgba(255,255,255,.4), 0 var(--lip) 0 rgba(0,0,0,.42), 0 0 var(--bt-glow) var(--b-halo);
-}
-.sk-bevel .btn.is-plate { --b-depth:inset 0 2px 0 rgba(255,255,255,.12), 0 var(--lip) 0 rgba(0,0,0,.45); }
-
-/* CANDY — a dark outline, a gloss on the top half, a lip */
-.sk-candy .btn {
-  --b-bw:calc(var(--bt-bw) + 1px); --b-edge:rgba(0,0,0,.58);
-  --b-ts:0 2px 0 rgba(0,0,0,.22);
-  --b-depth:inset 0 calc(var(--h) * -.1) 0 rgba(0,0,0,.18), 0 var(--lip) 0 rgba(0,0,0,.5), 0 0 var(--bt-glow) var(--b-halo);
-}
-.sk-candy .btn::before {
-  content:""; position:absolute; left:7%; right:7%; top:7%; height:42%; pointer-events:none;
-  border-radius:calc(var(--h) * var(--bt-rk) * .8) calc(var(--h) * var(--bt-rk) * .8) 40% 40% / calc(var(--h) * var(--bt-rk) * .8) calc(var(--h) * var(--bt-rk) * .8) 60% 60%;
-  background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.08));
-}
-.sk-candy .btn.is-plate::before { opacity:.25; }
-.sk-candy .btn-icon::before { left:14%; right:14%; }
-
-/* RIM — the card's own rim (motor.css, CARD) on every button */
-.sk-rim .btn {
-  --b-bw:max(3px, var(--bt-bw)); --b-edge:transparent;
-  --b-rim:linear-gradient(180deg, #fff, var(--b-b) 70%, rgba(0,0,0,.4));
-  --b-depth:inset 0 2px 0 rgba(255,255,255,.45), 0 8px 18px rgba(0,0,0,.45), 0 0 var(--bt-glow) var(--b-halo);
-}
-.sk-rim .btn.is-plate {
-  --b-fill:linear-gradient(180deg, #1a1f36, #0b0d18);
-  --b-rim:linear-gradient(180deg, var(--accent), var(--cta-b));
-  --b-depth:inset 0 2px 0 rgba(255,255,255,.08), 0 8px 18px rgba(0,0,0,.45);
-}
-
-/* NEON — a lit white edge, a glow the colour of the button */
-.sk-neon .btn {
-  --b-edge:rgba(255,255,255,.75); --b-rim:transparent;
-  --b-depth:0 0 var(--bt-glow) var(--b-halo), inset 0 0 calc(var(--h) * .2) rgba(255,255,255,.35);
-}
-.sk-neon .btn.is-plate {
-  --b-fill:rgba(4,6,16,.72); --b-edge:var(--accent); --b-ink:var(--accent);
-  --b-ts:0 0 12px currentColor;
-  --b-depth:0 0 calc(var(--bt-glow) * .8) rgba(var(--accent-rgb), .3), inset 0 0 calc(var(--h) * .25) rgba(var(--accent-rgb), .16);
-}
-
-/* GLASS — lit glass; the plate is frosted and lets the scene through */
-.sk-glass .btn {
-  --b-edge:rgba(255,255,255,.5); --b-rim:transparent;
-  --b-depth:inset 0 1px 0 rgba(255,255,255,.75), inset 0 calc(var(--h) * -.18) calc(var(--h) * .3) rgba(0,0,0,.14), 0 10px 24px rgba(0,0,0,.35);
-}
-.sk-glass .btn.is-plate {
-  --b-fill:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
-  --b-edge:rgba(255,255,255,.3);
-  --b-depth:inset 0 1px 0 rgba(255,255,255,.5), 0 10px 24px rgba(0,0,0,.35);
-  -webkit-backdrop-filter:blur(10px) saturate(1.4); backdrop-filter:blur(10px) saturate(1.4);
-}
-
-/* GLOW — the playable's CTA, generalised: a white edge and a halo */
-.sk-glow .btn { --b-edge:rgba(255,255,255,.8); --b-rim:transparent; --b-depth:0 0 var(--bt-glow) var(--b-halo); }
-.sk-glow .btn.is-plate { --b-edge:rgba(255,255,255,.3); --b-depth:0 6px 16px rgba(0,0,0,.35); }
-
-/* STAMP — a hard black outline and a hard offset shadow, printed rather than lit */
-.sk-stamp .btn {
-  --b-bw:3px; --b-edge:#07070d; --b-rim:transparent;
-  --b-depth:inset 0 3px 0 rgba(255,255,255,.35), 5px 6px 0 #07070d;
-}
-.sk-stamp .btn.is-plate { --b-fill:#1b2033; --b-depth:inset 0 2px 0 rgba(255,255,255,.1), 5px 6px 0 #07070d; }
-
-/* ---- hover (a desk) and pressed (a finger, a click) --------------------- */
-.btn:hover, .btn.is-hover { filter:brightness(1.12); }
-.btn.is-plate:hover, .btn.is-plate.is-hover { --b-edge:var(--accent); }
-.pr-sink   .btn:not(:disabled):is(:active,.is-press) { --b-lipnow:calc(var(--bt-lip) * .25); transform:translateY(calc(var(--bt-lip) * .75 + 1px)); }
-.pr-squash .btn:not(:disabled):is(:active,.is-press) { transform:scale(1.04, .9); }
-.pr-scale  .btn:not(:disabled):is(:active,.is-press) { transform:scale(.94); }
-.pr-stamp  .btn:not(:disabled):is(:active,.is-press) { transform:translate(4px, 5px); --b-depth:inset 0 3px 0 rgba(255,255,255,.35), 1px 1px 0 #07070d; }
-
-/* ---- off --------------------------------------------------------------- */
-.btn:disabled {
-  --b-fill:linear-gradient(rgba(255,255,255,.08), rgba(255,255,255,.08)); --b-rim:var(--b-fill); --b-edge:rgba(255,255,255,.1);
-  --b-ink:rgba(255,255,255,.36); --b-halo:transparent; --b-ts:none;
-  cursor:not-allowed; filter:none; animation:none;
-}
-.sk-stamp .btn:disabled { --b-edge:#07070d; --b-fill:#2a2d3a; }
-.btn:disabled img { filter:grayscale(1) opacity(.5); }
-/* a purchase the wallet cannot pay: the badge goes out with the button — a
-   gold ring would still say "this one", and the ring is the price's */
-.btn:disabled .btn-badge { color:rgba(255,255,255,.4); text-shadow:none; }
-.bd-pill .btn:disabled .btn-badge, .bd-tag .btn:disabled .btn-badge { background:rgba(0,0,0,.18); box-shadow:none; }
-.bd-macaron .btn:disabled .btn-badge {
-  background:radial-gradient(circle at 50% 30%, #3a3e4c, #1d2029 70%);
-  border-color:rgba(255,255,255,.2);
-  box-shadow:0 3px 0 rgba(0,0,0,.3), 0 0 0 calc(var(--h) * .03) rgba(0,0,0,.4);
-}
-.btn:disabled::before, .btn:disabled::after { opacity:.1; animation:none; }
-
-/* ---- shiny: the one to press, and how it says so ------------------------ */
-/* sh-still: the shiny one wears its colour and nothing moves */
-.sh-breathe .btn-shiny { animation:b-breathe 2.4s ease-in-out infinite; }
-.sh-bob     .btn-shiny { animation:b-bob 1.6s ease-in-out infinite; }
-@keyframes b-breathe { 0%, 100% { scale:1; } 50% { scale:1.06; } }
-@keyframes b-bob     { 0%, 100% { translate:0 0; } 50% { translate:0 -7px; } }
-.sh-shine .btn-shiny::after {
-  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  background:linear-gradient(105deg, transparent 38%, rgba(255,255,255,.6) 50%, transparent 62%);
-  background-size:280% 100%; background-repeat:no-repeat;
-  animation:b-shine 2.4s ease-in-out infinite;
-}
-@keyframes b-shine { 0% { background-position:130% 0; } 55%, 100% { background-position:-30% 0; } }
-.sh-ring .btn-shiny::after {
-  content:""; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none;
-  border:3px solid var(--b-halo);
-  animation:b-ring 1.8s ease-out infinite;
-}
-@keyframes b-ring { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.2, 1.45); opacity:0; } }
-.sh-ring .btn-icon.btn-shiny::after { animation-name:b-ring-round; }
-@keyframes b-ring-round { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.4); opacity:0; } }
-
-/* measuring a label: the pseudo-elements and a macaron are not content */
+/* a label measured without what hangs off its button (fitButtons) */
 .b-fit::before, .b-fit::after { display:none !important; }
-.bd-macaron .b-fit > .btn-badge { display:none; }
-
-@media (prefers-reduced-motion: reduce) {
-  .btn-shiny, .btn-shiny::after { animation:none !important; }
-}
+.b-fit > .btn-badge { display:none; }
 </style>
 </head>
 <body>
 
 <div id="panel">
   <h1>Lab · buttons</h1>
-  <p class="hint">One button for every game: the button and its five states, three sizes, danger, the icon, the switch, the ad and the purchase. "Chosen" is what ships. Pick a style, then mix: every setting below starts from the style picked, and a change makes a Custom variant, shown first in "All".</p>
+  <p class="hint">One style, on every control of a build: the top bar, the home, a sheet, the cards, the shop, the round's foot bar. A screen is the build's own stylesheets under the build's own markup; a style is one generated patch over them. Arrow keys step through the styles.</p>
 
   <h2>Style</h2>
   <div class="styles" id="styles"></div>
 
-  <h2>Mix</h2>
-  <p id="mixnote"></p>
-  <div class="row"><div class="lbl">material</div><div class="seg" id="seg-skin"></div></div>
-  <div class="row"><div class="lbl">button colour</div><div class="seg" id="seg-main"></div></div>
-  <div class="row"><div class="lbl">ad colour</div><div class="seg" id="seg-pub"></div></div>
-  <div class="row"><div class="lbl">pressed</div><div class="seg" id="seg-press"></div></div>
-  <div class="row"><div class="lbl">shiny</div><div class="seg" id="seg-shiny"></div></div>
-  <div class="row"><div class="lbl">purchase badge</div><div class="seg" id="seg-badge"></div></div>
-
-  <h2>Metrics</h2>
-  <div id="ranges"></div>
-  <button class="pb ghost" id="reset">Back to the style</button>
-
-  <h2>Settings</h2>
-  <button class="pb" id="copy">Copy settings</button>
-  <textarea id="out" readonly></textarea>
+  <h2>This style</h2>
+  <div id="info"></div>
 
   <h2>Scene</h2>
   <div class="row"><div class="lbl">view</div><div class="seg" id="seg-view"></div></div>
+  <div class="row"><div class="lbl">screen</div><div class="seg" id="seg-screen"></div></div>
   <div class="row"><label for="game">game</label><select id="game"></select></div>
   <div class="row"><div class="lbl">language</div><div class="seg" id="seg-lang"></div></div>
+  <div class="row"><div class="lbl">production's blur</div><div class="seg" id="seg-glass"></div></div>
+
+  <h2>Patch</h2>
+  <button class="pb" id="copy">Copy CSS</button>
+  <textarea id="out" readonly></textarea>
 </div>
 
 <div id="stage">
   <div id="grid"></div>
-  <div id="stage-note">720×1280 design space</div>
+  <div id="stage-note"></div>
 </div>
 
 <script>
@@ -461,71 +259,28 @@ body {
     return out;
   }
 
-  /* ---- the fifteen palettes ---------------------------------------------
-     The SKIN's tokens (games/<slug>/skin.css), not the manifest's theme:
-     --cta-a / --cta-b / --cta-text are what every button paints with today.
-     A token a skin leaves out is the motor's default; accent2 is the
-     manifest's. */
+  /* ---- the games ----------------------------------------------------------
+     A frame takes a game's colours from its own skin.css, which it loads.
+     What the builder injects and a stylesheet cannot say is here, read off
+     the manifests by hand: the face (web.font) and the house each door of
+     the home wears (web.village: shop, album, map, ranking). */
   const FONTS = {
     orbitron: ['"Orbitron"', 800], exo2: ['"Exo 2"', 800], baloo2: ['"Baloo 2"', 800],
     bungee: ['"Bungee"', 400], bebasneue: ['"Bebas Neue"', 400], russoone: ['"Russo One"', 400]
   };
-  const MOTOR = { bg:"#0a0a1c", text:"#eafcff", muted:"#9fb0e0", accent:"#00e5ff", ctaA:"#4bf5ff", ctaB:"#00d0ff", ctaText:"#04040c", danger:"#ff2d55", gold:"#ffd43b" };
   const GAMES = {
-    arcider:    { font:"orbitron",  accent2:"#7a4dff", bg:"#05041a", text:"#eafcff", muted:"#95a6de", accent:"#35e8ff", ctaA:"#7cf9ff", ctaB:"#7a4dff", ctaText:"#03041a", danger:"#ff2d55" },
-    blight:     { font:"baloo2",    accent2:"#7048e8", bg:"#0a0e24", accent:"#3aa0ff", ctaA:"#ff8fab", ctaB:"#ff3d6b", ctaText:"#ffffff", danger:"#ff4d6d" },
-    bouncetry:  { font:"bungee",    accent2:"#2f86ff", bg:"#070a1e", accent:"#4bf5ff", ctaA:"#ffc061", ctaB:"#ff8a1a", ctaText:"#2a1400", danger:"#ff2d78" },
-    chainring:  { font:"exo2",      accent2:"#4263eb" },
-    echomaze:   { font:"orbitron",  accent2:"#4ade80", bg:"#04060f", accent:"#7ef9ff", ctaA:"#ff9ae8", ctaB:"#c026d3", ctaText:"#2b0033", danger:"#ff2d78" },
-    gearball:   { font:"russoone",  accent2:"#ffb44f", bg:"#0a0718", text:"#f0f4ff", muted:"#a99cc6", accent:"#7ef9ff", ctaA:"#ff9a44", ctaB:"#e0362c", ctaText:"#2c0900", danger:"#ff3d6e" },
-    marshmelt:  { font:"baloo2",    accent2:"#ff7a1a", bg:"#180a10", text:"#fff3e4", muted:"#c79f8a", accent:"#ff9d2e", ctaA:"#ffd166", ctaB:"#ff7a1a", ctaText:"#2a1000", danger:"#ff3b30", gold:"#ffd166" },
-    orbinity:   { font:"exo2",      accent2:"#6d5cff", bg:"#05061a", text:"#eaf6ff", muted:"#a9b3e8", accent:"#7cf5ff", ctaA:"#b39bff", ctaB:"#6d5cff", ctaText:"#0b0620", danger:"#ff4d6d" },
-    pawko:      { font:"baloo2",    accent2:"#ff4d6d", bg:"#2a0a14", accent:"#ffb830", ctaA:"#ffd166", ctaB:"#ff8c1a", ctaText:"#2a0a14", danger:"#ff4d6d", gold:"#ffcf5a" },
-    radiam:     { font:"russoone",  accent2:"#8b6cff", bg:"#070512", text:"#f4f0ff", muted:"#a293cf", accent:"#35e0ff", ctaA:"#ffcf4d", ctaB:"#ff8a1f", ctaText:"#2a1400", danger:"#ff3d6e" },
-    slipdeck:   { font:"bebasneue", accent2:"#3ddc97", bg:"#050d0a", text:"#f3fbf6", muted:"#8fb8a4", accent:"#f5c451", ctaA:"#ffe08a", ctaB:"#f0b429", ctaText:"#241703", danger:"#ff4a5e" },
-    spinshock:  { font:"bungee",    accent2:"#ff4fbe", bg:"#08081c", text:"#eafcff", muted:"#a3b2e6", accent:"#40ecff", ctaA:"#7ef4ff", ctaB:"#00bfff", ctaText:"#02121c", danger:"#ff2f6d" },
-    stratideck: { font:"russoone",  accent2:"#5aa9ff", bg:"#0a1026", text:"#f6f1e4", muted:"#a9b4d0", accent:"#f2c14e", ctaA:"#ffe08a", ctaB:"#e0a52a", ctaText:"#2a1a02", danger:"#e23b3b" },
-    triverse:   { font:"orbitron",  accent2:"#ff5ad4", bg:"#04050f", text:"#eaf4ff", muted:"#93a4d8", accent:"#3ce0ff", ctaA:"#8ffff2", ctaB:"#2f9cff", ctaText:"#01121d", danger:"#ff2d55" },
-    vipera:     { font:"baloo2",    accent2:"#12b86a", bg:"#03110c", text:"#eafff2", muted:"#8dc4a8", accent:"#4dff9b", ctaA:"#c6ff6b", ctaB:"#12b86a", ctaText:"#04220f", danger:"#ff2d55" }
+    arcider:       ["orbitron",  "01 05 03 06"], blight:      ["baloo2",    "01 05 03 06"],
+    bouncetry:     ["bungee",    "01 05 03 06"], bridgessa:   ["baloo2",    "02 03 01 04"],
+    chainring:     ["exo2",      "01 05 03 02"], echomaze:    ["orbitron",  "01 05 03 06"],
+    foldiers:      ["baloo2",    "01 04 03 02"], gearball:    ["russoone",  "01 05 03 02"],
+    gelatile:      ["baloo2",    "01 04 03 02"], grudgeon:    ["bebasneue", "03 04 01 05"],
+    holepocalypse: ["russoone",  "01 05 03 02"], marshmelt:   ["baloo2",    "01 05 03 06"],
+    orbinity:      ["exo2",      "01 05 03 02"], parrynormal: ["bungee",    "01 05 03 02"],
+    pawko:         ["baloo2",    "01 05 03 06"], radiam:      ["russoone",  "01 05 03 06"],
+    slipdeck:      ["bebasneue", "01 05 03 02"], spinshock:   ["bungee",    "01 05 03 06"],
+    stratideck:    ["russoone",  "04 02 06 01"], triverse:    ["orbitron",  "01 05 03 02"],
+    vipera:        ["baloo2",    "01 05 03 06"]
   };
-
-  /* ---- colour arithmetic (the lab computes; a port writes tokens) ------- */
-  const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-  const toHex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
-  const mix = (a, b, t) => { const x = hex(a), y = hex(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
-  const lum = (h) => { const [r, g, b] = hex(h).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
-  const inkOn = (h) => lum(h) > .33 ? mix(h, "#000000", .86) : "#ffffff";
-  const rgb = (h) => hex(h).join(",");
-
-  /* the colour a style paints a button with, out of the game's palette */
-  function paint(kind, g) {
-    switch (kind) {
-      case "accent":  return [mix(g.accent, "#ffffff", .3), g.accent, inkOn(g.accent)];
-      case "accent2": return [mix(g.accent2, "#ffffff", .3), g.accent2, inkOn(mix(g.accent2, "#ffffff", .15))];
-      case "gold":    return ["#ffe680", "#f0b429", "#2a1a02"];
-      case "green":   return ["#9dff7a", "#22c55e", "#03280f"];
-      default:        return [g.ctaA, g.ctaB, g.ctaText];            /* cta */
-    }
-  }
-
-  /* ---- the ten styles ----------------------------------------------------
-     A style is a complete look and nothing on it is a knob: the material
-     (skin), the shape (rk, the radius as a fraction of the height), the
-     colour of the button and of the ad, the press, how the shiny one moves,
-     the purchase badge, and five numbers. */
-  const STYLES = [
-    { name:"Chosen", note:"what ships — Jelly, mixed flat (motor.css, BUTTON)", skin:"flat", rk:.5, main:"cta", pub:"cta", press:"squash", shiny:"ring", badge:"macaron", bw:3, lip:6, glow:14, h:74, fs:28, ls:1.5 },
-    { name:"Bevel",  note:"the machine's DRAW, made the rule",   skin:"bevel", rk:.3,  main:"cta",    pub:"gold",    press:"sink",   shiny:"shine",   badge:"pill",    bw:2, lip:6,  glow:22, h:72, fs:28, ls:2 },
-    { name:"Candy",  note:"outline, gloss, lip — casual store",  skin:"candy", rk:.32, main:"cta",    pub:"green",   press:"sink",   shiny:"shine",   badge:"macaron", bw:3, lip:8,  glow:0,  h:74, fs:28, ls:1.5 },
-    { name:"Jelly",  note:"candy in a pill, gold, it bounces",   skin:"candy", rk:.5,  main:"gold",   pub:"green",   press:"squash", shiny:"breathe", badge:"macaron", bw:3, lip:6,  glow:14, h:74, fs:28, ls:1.5 },
-    { name:"Rim",    note:"the card's rim on every button",      skin:"rim",   rk:.3,  main:"cta",    pub:"gold",    press:"scale",  shiny:"ring",    badge:"tag",     bw:3, lip:0,  glow:16, h:72, fs:28, ls:2 },
-    { name:"Flat",   note:"one plate, no depth",                 skin:"flat",  rk:.2,  main:"accent", pub:"gold",    press:"scale",  shiny:"breathe", badge:"pill",    bw:0, lip:0,  glow:0,  h:70, fs:27, ls:2 },
-    { name:"Neon",   note:"a lit edge, the accent glows",        skin:"neon",  rk:.5,  main:"accent", pub:"accent2", press:"scale",  shiny:"ring",    badge:"pill",    bw:2, lip:0,  glow:26, h:70, fs:27, ls:2.5 },
-    { name:"Glass",  note:"lit glass, the scene through it",     skin:"glass", rk:.5,  main:"cta",    pub:"gold",    press:"squash", shiny:"shine",   badge:"pill",    bw:1, lip:0,  glow:0,  h:72, fs:28, ls:2 },
-    { name:"Glow",   note:"the playable's CTA, generalised",     skin:"glow",  rk:.5,  main:"cta",    pub:"gold",    press:"scale",  shiny:"breathe", badge:"pill",    bw:2, lip:0,  glow:22, h:72, fs:28, ls:1 },
-    { name:"Arcade", note:"square, a deep lip, it hops",         skin:"bevel", rk:.14, main:"gold",   pub:"green",   press:"sink",   shiny:"bob",     badge:"tag",     bw:0, lip:10, glow:10, h:74, fs:28, ls:3 },
-    { name:"Stamp",  note:"black outline, hard shadow, printed", skin:"stamp", rk:.22, main:"cta",    pub:"gold",    press:"stamp",  shiny:"shine",   badge:"tag",     bw:3, lip:0,  glow:0,  h:72, fs:28, ls:1.5 }
-  ];
 
   /* ---- art ---------------------------------------------------------------- */
   const ART = "../assets/image/";
@@ -534,15 +289,27 @@ body {
   const img = (name, cls) => '<img class="' + (cls || "") + '" src="' + shell(name) + '" alt="">';
 
   /* the shell's own pictograms (packages/webshell/menu.js, ICON) */
-  const SVG = {
-    play:  '<polygon points="6 3 20 12 6 21 6 3"/>',
-    reset: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
-    map:   '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
-    gear:  '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'
+  const PIC = {
+    play:  ['2.4', '<polygon points="6 3 20 12 6 21 6 3"/>'],
+    reset: ['2.4', '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'],
+    map:   ['2.4', '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>'],
+    gear:  ['2', '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'],
+    home:  ['2', '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
+    help:  ['2', '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'],
+    book:  ['2', '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>'],
+    menu:  ['2.4', '<path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/>'],
+    next:  ['2.6', '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'],
+    plus:  ['3.4', '<path d="M12 5v14M5 12h14"/>'],
+    cross: ['3.2', '<path d="M6 6l12 12M18 6L6 18"/>'],
+    sound: ['2', '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>'],
+    zap:   ['2', '<path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/>'],
+    flag:  ['2', '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>'],
+    check: ['2.6', '<path d="M20 6 9 17l-5-5"/>']
   };
-  const svg = (k) => '<svg class="b-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + SVG[k] + "</svg>";
+  const pic = (k, cls) => '<svg' + (cls ? ' class="' + cls + '"' : "") + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' +
+    PIC[k][0] + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PIC[k][1] + "</svg>";
 
-  /* ---- the component, as the shell would call it ------------------------ */
+  /* ---- the component, as the shell calls it ------------------------------ */
   function btn(o) {
     const cls = ["btn"];
     if (o.kind) cls.push("btn-" + o.kind);
@@ -550,218 +317,777 @@ body {
     if (o.wide) cls.push("btn-wide");
     if (o.shiny) cls.push("btn-shiny");
     if (o.force) cls.push("is-" + o.force);
-    if (o.kind === "icon" && !o.shiny) cls.push("is-plate");
+    if (o.plate) cls.push("btn-plate");
+    if (o.soft) cls.push("is-off");
+    if (o.cls) cls.push(o.cls);
     let h;
-    if (o.kind === "icon") h = svg(o.icon);
+    if (o.kind === "icon") h = pic(o.icon, "ico");
     else if (o.kind === "pub") {
-      h = svg("play") + '<span class="btn-txt"><b>' + upper(o.label) + "</b><i>" + o.sub + "</i></span>" + img(o.reward, "btn-reward");
+      h = pic("play", "ico") + '<span class="btn-txt"><b>' + upper(o.label) + "</b><i>" + o.sub + "</i></span>" + img(o.reward, "btn-reward");
     } else if (o.kind === "buy") {
-      h = "<span>" + upper(o.label) + '</span><span class="btn-badge">' + img(o.cur) + o.price + "</span>";
-    } else h = "<span>" + upper(o.label) + "</span>";
-    return '<button class="' + cls.join(" ") + '"' + (o.off ? " disabled" : "") + ">" + h + "</button>";
+      h = "<span>" + upper(o.label) + '</span><span class="btn-badge">' + img(o.cur, "ico art-i") + o.price + "</span>";
+    } else h = (o.icon ? pic(o.icon, "ico") : "") + "<span>" + upper(o.label) + "</span>";
+    return '<button class="' + cls.join(" ") + '"' + (o.off ? " disabled" : "") +
+      (o.pressed != null ? ' aria-pressed="' + o.pressed + '"' : "") + ">" + h + "</button>";
   }
   const sw = (on) => '<button class="btn-switch"' + (on ? ' aria-pressed="true"' : "") + "></button>";
+  /* the casual front's button (packages/front-casual/core.js, `button`) */
+  const czbIco = (icon, r1, r2) => '<button class="czb czb-ico czb-glass" type="button" style="--r1:' + r1 + "; --r2:" + r2 + ';">' +
+    '<span class="czb-face"><span class="czb-ic">' + pic(icon, "ico") + "</span></span></button>";
+  const czbPlay = (icon, word, sub, solid) => '<button class="czb czb-play is-play" type="button"><span class="czb-face">' +
+    '<span class="czb-ic' + (solid ? " solid" : "") + '">' + pic(icon, "ico") + '</span><span class="czb-tx"><b>' + upper(word) + "</b>" +
+    (sub ? "<i>" + upper(sub) + "</i>" : "<i hidden></i>") + '</span><span class="czb-glint"></span></span></button>';
+  const door = (role, art, label, pos, r1, r2, badge, alt, house) =>
+    '<button class="czb czb-sq' + (alt ? " alt" : "") + '" type="button" data-role="' + role + '" style="--r1:' + r1 + "; --r2:" + r2 + ";" + (pos || "") + '">' +
+    '<span class="czb-face"><span class="czb-ic' + (house ? " house" : "") + '"><img src="' + art + '" alt="" draggable="false"></span>' +
+    (badge ? '<span class="czb-badge">' + badge + "</span>" : "") + "</span>" +
+    '<span class="czb-lb">' + upper(label) + "</span></button>";
 
-  /* ---- the sheet: the list, and nothing else ---------------------------- */
   let L = "fr";
   const t = (fr, en) => L === "fr" ? fr : en;
-  const col = (cap, html, eq) => '<div class="sp-c"><div class="sp-t">' + cap + '</div><div class="sp-b' + (eq ? " eq" : "") + '">' + html + "</div></div>";
+  const col = (cap, html, eq, flex) => '<div class="sp-c"' + (flex ? ' style="flex-grow:' + flex + '"' : "") + '><div class="sp-t">' + cap + '</div><div class="sp-b' + (eq ? " eq" : "") + '">' + html + "</div></div>";
   const row = (...cols) => '<div class="sp-r">' + cols.join("") + "</div>";
+  const scene = (g) => '<div class="scene" style="background-image:url(' + embed(g, "background-home") + ')"></div>';
 
-  function sheet(g) {
-    const ok = t("Valider", "OK");
-    const pubSub = t("Voir une pub", "Watch an ad");
-    return '<div class="scene" style="background-image:url(' + embed(g, "background-home") + ')"></div><div class="sp">' +
-      row(col("Button — rest · hover (desk) · pressed (touch) · shiny · off",
-        btn({ label:ok }) + btn({ label:ok, force:"hover" }) + btn({ label:ok, force:"press" }) +
-        btn({ label:ok, shiny:true }) + btn({ label:ok, off:true }), true)) +
-      row(col("Size — small · medium · large",
-        btn({ size:"sm", label:t("Jouer", "Play") }) + btn({ label:t("Jouer", "Play") }) + btn({ size:"lg", label:t("Jouer", "Play") }))) +
-      row(col("Danger", btn({ kind:"danger", label:t("Quitter", "Leave") })),
-          col("Switch — off · on", sw(false) + sw(true))) +
-      row(col("Icon — small · large · large shiny",
-        btn({ kind:"icon", size:"sm", icon:"gear" }) + btn({ kind:"icon", size:"lg", icon:"map" }) +
-        btn({ kind:"icon", size:"lg", icon:"reset", shiny:true }))) +
-      row(col("Ad — play · the line · watch an ad · the reward",
-        btn({ kind:"pub", wide:true, label:t("Multiplier tes pièces", "Multiply your coins"), sub:pubSub, reward:"mult-5" }) +
-        btn({ kind:"pub", label:t("Ouvrir", "Open"), sub:pubSub, reward:"gift-close-01" }) +
-        btn({ kind:"pub", label:t("Un ticket", "One ticket"), sub:pubSub, reward:"ticket" }))) +
-      row(col("Purchase — a word · a badge with the currency",
-        btn({ kind:"buy", label:t("Acheter", "Buy"), cur:"coin", price:"60" }) +
-        btn({ kind:"buy", label:t("Tirer", "Draw"), cur:"ticket", price:"3" }) +
-        btn({ kind:"buy", label:t("Acheter", "Buy"), cur:"coin", price:"900", off:true }))) +
+  /* =========================================================================
+     THE SCREENS — the markup of a build, read off one (vipera, 720 px) and
+     trimmed to what shows. The classes and the nesting are the build's; the
+     pictures are the files the build embeds.
+     ========================================================================= */
+
+  /* THE TOP BAR — the shell's wallet band as meta.js builds it and the casual
+     front re-dresses it (topbar.js) */
+  function band() {
+    const sh = (n, cls) => '<img class="' + cls + '" src="' + shell(n) + '" alt="">';
+    const plus = '<span class="cz-plus" aria-hidden="true">' + pic("plus") + "</span>";
+    return '<div id="web-hud" class="on hud-full"><div class="mt-band full">' +
+      '<button class="mt-chip home door">' + pic("home", "mt-ci") + "</button>" +
+      '<div class="mt-band-lv"><button class="mt-lv door">' + sh("xp", "mt-lvi art-i") +
+        '<span class="lbl" data-n="3" style="--cz-lvk:1">' + upper("Lv 3") + '</span><span class="bar"><u style="width:42%"></u></span></button></div>' +
+      '<div class="mt-band-chips"><div class="mt-wallet full split"><div class="mt-chips">' +
+        '<button class="mt-chip coins door cz-hp">' + sh("coin", "mt-ci art-i") + "<b>1 240</b>" + plus + "</button>" +
+        '<button class="cz-tk cz-hp" type="button"><span class="cz-tkp" aria-hidden="true">' + sh("ticket-super", "cz-tks") + sh("ticket", "cz-tki") +
+          '</span><b class="cz-tkn">3</b>' + plus + "</button>" +
+        '<button class="mt-chip collection door">' + sh("sticker", "mt-ci art-i") + '<b class="mt-cnt">3/20</b><i class="mt-badge"></i></button>' +
+      "</div></div></div>" +
+      '<div class="mt-band-star"><button class="mt-chip stars door">' + sh("star", "mt-ci art-i") + "<b>12/90</b></button></div>" +
+      '<button class="cz-gear" type="button">' + pic("gear", "ico") + "</button>" +
+    "</div></div>";
+  }
+
+  /* HOME — the casual front's home (front-casual/menu.js, layout "dock") */
+  function home(g) {
+    const d = GAMES[g][1].split(" ").map((n) => embed(g, "home" + n));
+    return band() +
+      '<div class="cz-view cz-lay-dock on" id="cz-menu" style="--cz-veil:0; --cz-k:1; z-index:34;">' +
+      '<div class="cz-scene" style="background-image:url(' + embed(g, "background-desk") + ')"></div><div class="cz-veil"></div><div class="cz-dockbg"></div>' +
+      '<div class="cz-col"><div class="cz-logo"><img src="' + embed(g, "title") + '" alt="" draggable="false"></div>' +
+      '<div class="cz-char"><img src="' + embed(g, "character-happy") + '" alt="" draggable="false"></div></div>' +
+      '<div class="cz-arc">' +
+        door("shop", d[0], t("Boutique", "Shop"), " left:32px; top:-115px;", "#ffd43b", "#f08c00", "", false, true) +
+        door("album", d[1], "Collection", " left:125px; top:-258px;", "#74c0fc", "#1c7ed6", "1", true, true) +
+        door("map", d[2], "Stages", " left:286px; top:-314px;", "#8ce99a", "#2b8a3e", "1", false, true) +
+        door("ranking", d[3], t("Classement", "Ranking"), " left:447px; top:-258px;", "#b197fc", "#6741d9", "", true, true) +
+        door("daily", shell("gift-close-01"), t("Cadeau du jour", "Daily gift"), " left:540px; top:-115px;", "#ff8787", "#e03131", "1", false, false) +
+      "</div>" +
+      czbPlay("play", t("Jouer", "Play"), "Stage 1", true).replace('type="button"', 'type="button" data-role="play"') +
       "</div>";
   }
 
-  /* ---- the mix: every field of a style is a setting ----------------------- */
-  const FIELDS = ["skin", "rk", "main", "pub", "press", "shiny", "badge", "bw", "lip", "glow", "h", "fs", "ls"];
-  const COLOURS = [["cta", "CTA (skin)"], ["accent", "Accent"], ["accent2", "Accent 2"], ["gold", "Gold"], ["green", "Green"]];
-  const MIX = {
-    skin:  [["bevel", "Bevel"], ["candy", "Candy"], ["rim", "Rim"], ["flat", "Flat"], ["neon", "Neon"], ["glass", "Glass"], ["glow", "Glow"], ["stamp", "Stamp"]],
-    main:  COLOURS,
-    pub:   COLOURS,
-    press: [["sink", "Sink"], ["squash", "Squash"], ["scale", "Scale"], ["stamp", "Stamp"]],
-    shiny: [["shine", "Shine"], ["ring", "Ring"], ["breathe", "Breathe"], ["bob", "Bob"], ["still", "Still"]],
-    badge: [["pill", "Pill"], ["macaron", "Macaron"], ["tag", "Tag"]]
-  };
-  const RANGES = [
-    ["rk",   "radius (× height)",  0, .5, .02, 2],
-    ["h",    "height (medium)",   56, 96, 2, 0],
-    ["fs",   "type size (medium)", 20, 40, 1, 0],
-    ["ls",   "letter spacing",     0,  6, .5, 1],
-    ["bw",   "edge",               0,  5, 1, 0],
-    ["lip",  "lip",                0, 14, 1, 0],
-    ["glow", "glow",               0, 48, 2, 0]
+  /* SHOP — a sheet (view.js, View.sheet) holding the shop (album.js) */
+  function shop(g) {
+    const buy = upper(t("Acheter", "Buy"));
+    const tile = (cls, name, art, tag, price, off) => '<section class="sh-tile ' + cls + (off ? " off" : "") + '" role="button">' +
+      '<div class="sh-pic"><span class="sh-glow"></span><img class="sh-i art-i" src="' + shell(art) + '" alt="">' + (tag ? '<b class="sh-tag">' + tag + "</b>" : "") + "</div>" +
+      '<h3 class="sh-h">' + upper(name) + '</h3><button class="btn btn-buy btn-sm btn-wide sh-buy"' + (off ? " disabled" : "") + "><span>" + buy +
+      '</span><span class="btn-badge"><img class="ico art-i" src="' + shell("coin") + '" alt="">' + price + "</span></button></section>";
+    const stock = (cls, art, n, x2) => '<span class="sh-sp ' + cls + (n ? "" : " zero") + '"><span class="sh-spi"><img class="mt-ci art-i" src="' + shell(art) + '" alt="">' +
+      (x2 ? "<i>×2</i>" : "") + "</span><b>" + n + "</b></span>";
+    const ctl = (k, cls) => '<button class="wv-ctl' + (cls ? " " + cls : "") + '" data-ctl="' + k + '">' + pic(k, "ico") + "</button>";
+    return band() + '<div class="wv-screen on" id="sh-screen" style="z-index:35;">' +
+      '<div class="wv-bg" style="background-image:url(' + embed(g, "background-desk") + '); background-size:cover;"></div>' +
+      '<div class="wv-sheet"><header class="wv-head"><h2 class="wv-title">' + upper(t("Boutique", "Shop")) + '</h2><p class="wv-sub" hidden></p>' +
+        '<div class="sh-stock">' + stock("ticket", "ticket", 3) + stock("super", "ticket-super", 0) + stock("coins", "coin", 1, true) + stock("xp", "xp", 0, true) + "</div></header>" +
+      '<div id="sh-body" class="wv-body"><div class="sh-grid">' +
+        tile("ticket", "Ticket", "ticket", "", "360") +
+        tile("super", "Super ticket", "ticket-super", "", "5 400", true) +
+        tile("gift", t("Cadeau mystère", "Mystery gift"), "gift-close-02", "?", "1 080") +
+        tile("xp", t("Pack d’xp", "Xp pack"), "xp", "+250", "30") +
+        tile("coins", t("Pièces doublées", "Double coins"), "coin", "×2", "70") +
+        tile("xp", t("Xp doublée", "Double xp"), "xp", "×2", "70") +
+      "</div></div>" +
+      '<nav class="wv-bar"><div class="wv-tabs"></div><div class="wv-ctls">' + ctl("map", "web-map") + ctl("help") + ctl("home", "cz-home") + "</div></nav>" +
+      "</div></div>";
+  }
+
+  /* CARDS — the options card and the leave card (menu.js), which a build
+     shows one at a time, over the round's foot bar (view.css, THE FOOT BAR) */
+  function cards(g) {
+    const wrow = (ico, label, ctl) => '<div class="web-row">' + pic(ico, "ico") + '<span class="lbl">' + label + "</span>" + ctl + "</div>";
+    const seg = '<div class="web-seg">' + btn({ size:"sm", label:"FR", plate:L !== "fr", pressed:L === "fr" }) +
+      btn({ size:"sm", label:"EN", plate:L !== "en", pressed:L === "en" }) + "</div>";
+    const card = (cls, title, body) => '<div class="wm-modal mt-modal web-card ' + cls + ' on lab-card"><div class="wm-card mt-card">' +
+      '<button type="button" class="mt-x">' + pic("cross") + '</button><h3 class="mt-h">' + upper(title) + '</h3>' +
+      '<div class="mt-body"><div class="web-pbody plain">' + body + "</div></div></div></div>";
+    const star = '<s class="on">' + img("star", "lv-sti art-i") + "</s>", star0 = "<s>" + img("star", "lv-sti art-i") + "</s>";
+    const ctl = (k, extra) => '<button class="btn btn-icon btn-sm web-ctl" ' + (extra ? 'data-extra="' : 'data-ctl="') + k + '">' + pic(k === "guide" ? "book" : k === "options" ? "gear" : k, "ico") + "</button>";
+    return scene(g) + '<div class="lab-stack">' +
+      card("options", "Options",
+        wrow("sound", t("Musique", "Music"), sw(true)) +
+        wrow("zap", t("Effets sonores", "Sound effects"), sw(false)) +
+        wrow("flag", t("Langue", "Language"), seg)) +
+      card("leave", t("Quitter ?", "Leave?"),
+        '<div class="web-note">' + t("La partie s’arrête ici et son score est perdu.", "The round ends here and its score is lost.") + "</div>" +
+        '<div class="web-actions col">' +
+          btn({ icon:"play", label:t("Reprendre", "Resume") }) +
+          btn({ icon:"reset", label:t("Rejouer", "Play again"), plate:true }) +
+          btn({ icon:"home", label:t("Accueil", "Home"), plate:true }) +
+          btn({ icon:"map", label:t("Carte", "Map"), plate:true }) +
+        "</div>") +
+      "</div>" +
+      '<div id="lv-hud" role="button"><div class="top"><b class="n">1</b><span class="st">' + star + star0 + star0 + '</span><i class="goal">100</i></div>' +
+        '<span class="bar"><u style="width:42%;"></u></span></div>' +
+      '<div id="web-ctls"><div class="web-ctl-extra">' + ctl("menu", true) + ctl("guide", true) + "</div>" + ctl("help") + ctl("options") + "</div>";
+  }
+
+  /* COMPONENTS — the list, held still */
+  function list(g) {
+    const ok = t("Valider", "OK"), play = t("Jouer", "Play");
+    const bets = [1, 2, 3, 4, 5].map((n) => btn({ size:"sm", label:String(n), plate:n > 1, cls:"al-bet" + (n > 3 ? " short" : ""), pressed:n === 1 })).join("");
+    const tab = (on, art, word, dot) => '<button class="wv-tab' + (on ? " on" : "") + '" aria-pressed="' + on + '">' + img(art, "wv-ti art-i") +
+      '<span class="wv-tl">' + upper(word) + "</span>" + (dot ? '<i class="cz-nd"></i>' : "") + "</button>";
+    const ctl = (k, cls) => '<button class="wv-ctl' + (cls ? " " + cls : "") + '" data-ctl="' + k + '">' + pic(k, "ico") + "</button>";
+    return scene(g) + '<div class="sp">' +
+      row(col('<span id="cap-states">Button — rest · hover (desk) · pressed · shiny · off</span>',
+        btn({ label:ok }) + btn({ label:ok, force:"hover" }) + btn({ label:ok, force:"press" }) +
+        btn({ label:ok, shiny:true }) + btn({ label:ok, off:true }), true)) +
+      row(col("Size — small · medium · large",
+            btn({ size:"sm", label:play }) + btn({ label:play }) + btn({ size:"lg", label:play }), false, 1.5),
+          col("Danger · off that still answers", btn({ kind:"danger", label:t("Quitter", "Leave") }) + btn({ label:ok, soft:true }), true)) +
+      row(col("The album's bets — 1 picked, 4 and 5 out of reach", '<div class="al-bets lab-bets">' + bets + "</div>")) +
+      '<div class="sp-r auto">' +
+        col("Switch", sw(false) + sw(true)) +
+        col("Icon — small · large · shiny", btn({ kind:"icon", size:"sm", icon:"gear" }) + btn({ kind:"icon", size:"lg", icon:"map" }) +
+          btn({ kind:"icon", size:"lg", icon:"reset", shiny:true })) +
+        col("Cross · arrow · filters",
+          '<div class="lab-rc"><button class="mt-x" type="button">' + pic("cross") + "</button>" +
+          '<button class="cx-arrow r" type="button">›</button>' +
+          '<button class="cx-f" type="button">' + pic("check", "cx-ci") + "<i>12</i></button>" +
+          '<button class="cx-f on" type="button">' + pic("check", "cx-ci") + "<i>7</i></button></div>") + "</div>" +
+      row(col("Ad — play · the line · watch an ad · the reward",
+        btn({ kind:"pub", wide:true, label:t("Multiplier tes pièces", "Multiply your coins"), sub:t("Voir une pub", "Watch an ad"), reward:"mult-5" }))) +
+      row(col("Purchase — a word · its price · one the wallet cannot pay",
+        btn({ kind:"buy", label:t("Tirer", "Draw"), cur:"ticket", price:"3" }) +
+        btn({ kind:"buy", label:t("Acheter", "Buy"), cur:"coin", price:"360" }) +
+        btn({ kind:"buy", label:t("Acheter", "Buy"), cur:"coin", price:"900", off:true }))) +
+      row(col("Casual front — the way out of a round: home · map · the way on",
+        '<div id="cz-endacts" class="show lab-acts">' + czbIco("home", "#adb5bd", "#495057") + czbIco("map", "#8ce99a", "#2b8a3e") +
+        czbPlay("next", t("Suivant", "Next")) + "</div>")) +
+      row(col("A sheet's bar — the page it is on · the others · the controls",
+        '<nav class="wv-bar tabbed many lab-bar"><div class="wv-tabs">' + tab(true, "ticket", "Machine") + tab(false, "image", t("Galerie", "Gallery"), true) + tab(false, "trophy", t("Tour", "Tower")) +
+        '</div><div class="wv-ctls">' + ctl("map", "web-map") + ctl("help") + ctl("home", "cz-home") + "</div></nav>")) +
+      "</div>";
+  }
+
+  /* THE SAMPLE of "All styles": the bar, a door and Play, the three words of a
+     card, a purchase and the small controls */
+  function sample(g) {
+    const d = GAMES[g][1].split(" ").map((n) => embed(g, "home" + n));
+    return scene(g) + band() + '<div class="lab-sample">' +
+      '<div class="sp-b">' + door("shop", d[0], t("Boutique", "Shop"), "", "#ffd43b", "#f08c00", "1", false, true) + czbPlay("play", t("Jouer", "Play"), "Stage 1", true) + "</div>" +
+      '<div class="sp-b eq">' + btn({ label:t("Valider", "OK") }) + btn({ icon:"reset", label:t("Rejouer", "Again"), plate:true }) + btn({ kind:"danger", label:t("Quitter", "Leave") }) + "</div>" +
+      '<div class="sp-b">' + btn({ kind:"buy", label:t("Tirer", "Draw"), cur:"ticket", price:"3" }) + sw(false) + sw(true) +
+        '<div class="lab-rc"><button class="mt-x" type="button">' + pic("cross") + "</button>" +
+        '<button class="cx-f on" type="button">' + pic("check", "cx-ci") + "<i>7</i></button></div>" +
+        btn({ kind:"icon", size:"sm", icon:"gear" }) + "</div>" +
+      "</div>";
+  }
+
+  const SCREENS = [
+    { key:"home",  name:"Home",       h:1280, html:home },
+    { key:"shop",  name:"Shop",       h:1280, html:shop },
+    { key:"cards", name:"Cards",      h:1280, html:cards },
+    { key:"list",  name:"Components", h:1280, html:list }
   ];
-  const NAMES = { skin:"material", rk:"radius", main:"button colour", pub:"ad colour", press:"press", shiny:"shiny",
-                  badge:"badge", bw:"edge", lip:"lip", glow:"glow", h:"height", fs:"type size", ls:"letter spacing" };
-  const pick = (o) => { const c = {}; FIELDS.forEach((k) => { c[k] = o[k]; }); return c; };
-  const isCustom = () => FIELDS.some((k) => P.cfg[k] !== STYLES[P.style][k]);
+  const SAMPLE = { key:"sample", name:"Sample", h:590, html:sample };
+
+  /* =========================================================================
+     EVERY CONTROL OF A BUILD — the list a style is written over.
+
+       k     N: neutral, a control among others · P: primary, the one to
+             press, what is picked, what is on
+       s     the control (what takes :active, .is-press)
+       part  the part of it that is painted, when it is not the control
+       h     its height — the unit every measure of a style is a fraction of
+       round a disc · tile: a square (a door)
+       lab   the nodes inside it that carry text with an ink of their own
+       ca cb ct   a primary's colour pair and the ink on it, when they are not
+             the SKIN's CTA (a .btn follows --b-a / --b-b, so danger is red)
+
+     The order matters where two entries match one node: the later wins.
+     The barracks' and the tower's round controls are in it by their role;
+     no screen of the board shows them.
+     ========================================================================= */
+  const BAR = "calc(76px * var(--czu, 1))";
+  const BTN = [" .btn-txt i", " .btn-badge"];
+  const CZ = [" .czb-tx", " .czb-lb", " .cz-n"];
+  const CTL = [
+    { k:"P", s:".btn:not(.btn-plate):not(.btn-icon)", h:"var(--h)", lab:BTN, ca:"var(--b-a)", cb:"var(--b-b)" },
+    { k:"P", s:".btn.btn-icon.btn-shiny", h:"var(--h)", round:1, ca:"var(--b-a)", cb:"var(--b-b)" },
+    { k:"N", s:".btn.btn-plate", h:"var(--h)", lab:BTN },
+    { k:"N", s:".btn.btn-icon:not(.btn-shiny)", h:"var(--h)", round:1 },
+    { k:"N", s:".mt-x", h:"64px", round:1 },
+    { k:"N", s:".mt-more", h:"56px", round:1 },
+    { k:"N", s:".cx-arrow", h:"64px", round:1 }, { k:"N", s:".ar-cx-arrow", h:"64px", round:1 },
+    { k:"N", s:".cx-f:not(.on)", h:"64px", round:1 }, { k:"P", s:".cx-f.on", h:"64px", round:1 },
+    { k:"N", s:".ar-cx-f:not(.on)", h:"64px", round:1 }, { k:"P", s:".ar-cx-f.on", h:"64px", round:1 },
+    { k:"N", s:".tw-view:not(.on)", h:"64px", round:1 }, { k:"P", s:".tw-view.on", h:"64px", round:1 },
+    { k:"N", s:"#web-hud .mt-chip.coins", h:BAR, lab:[" b"] },
+    { k:"N", s:"#web-hud .mt-chip.collection", h:BAR, lab:[" b"] },
+    { k:"N", s:"#web-hud .cz-tk", h:BAR, lab:[" .cz-tkn"] },
+    { k:"N", s:"#web-hud .cz-gear", h:BAR, round:1 },
+    { k:"N", s:"#web-hud .mt-chip.more", h:BAR, round:1 },
+    { k:"P", s:".cz-plus", h:"calc(40px * var(--czu, 1))", round:1 },
+    { k:"N", s:".wv-ctl", h:BAR, round:1 },
+    { k:"N", s:".wv-tab:not(.on)", h:BAR }, { k:"P", s:".wv-tab.on", h:BAR },
+    { k:"N", s:"#lv-hud", h:"62px", lab:[" .n", " .goal"] },
+    { k:"N", s:".mt-round-log .mt-chip.log", h:"62px", round:1 },
+    { k:"N", s:".cz-gpill", h:"var(--cz-gh)" },
+    { k:"N", s:".czb.czb-sq:not(.is-play):not(.is-lock)", part:" .czb-face", h:"var(--w)", tile:1, lab:CZ, cz:1 },
+    { k:"N", s:".czb.czb-ico:not(.is-play):not(.is-lock)", part:" .czb-face", h:"calc(76px * var(--cz-k, 1))", tile:1, lab:CZ, cz:1 },
+    { k:"N", s:".czb.czb-glass", part:" .czb-face", h:"var(--cz-gh)", round:1, lab:CZ, cz:1 },
+    { k:"N", s:".czb.czb-pill:not(.is-play):not(.is-lock)", part:" .czb-face", h:"92px", lab:CZ, cz:1 },
+    { k:"P", s:".czb.czb-sq.is-play", part:" .czb-face", h:"var(--w)", tile:1, lab:CZ, cz:1, ca:"var(--c1)", cb:"var(--c2)", ct:"var(--cz-pl-t)" },
+    { k:"P", s:".czb.czb-pill.is-play", part:" .czb-face", h:"92px", lab:CZ, cz:1, ca:"var(--c1)", cb:"var(--c2)", ct:"var(--cz-pl-t)" },
+    { k:"P", s:".czb.czb-play.is-play", part:" .czb-face", h:"132px", lab:CZ, cz:1, ca:"var(--c1)", cb:"var(--c2)", ct:"var(--cz-pl-t)" },
+    { k:"P", s:"#cz-endacts .czb.czb-play.is-play", part:" .czb-face", h:"var(--cz-bh)", lab:CZ, cz:1, ca:"var(--c1)", cb:"var(--c2)", ct:"var(--cz-pl-t)" },
+    { k:"P", s:"#cz-menu .czb.czb-play.is-play", part:" .czb-face", h:"216px", round:1, lab:CZ, cz:1, ca:"var(--c1)", cb:"var(--c2)", ct:"var(--cz-pl-t)" }
+  ];
+  /* what cannot act: the same in both families */
+  const OFF = [".btn:disabled", ".btn.is-off", ".czb.is-lock .czb-face"];
+  const OFF_LAB = [".btn:disabled .btn-txt i", ".btn:disabled .btn-badge", ".btn.is-off .btn-txt i", ".btn.is-off .btn-badge", ".czb.is-lock .czb-tx", ".czb.is-lock .cz-n"];
+  /* a pictogram inside a control */
+  const ICO = [".btn > svg", ".btn > .ico", ".mt-x svg", ".cx-f .cx-ci", ".czb-ic svg", ".cz-gear svg", ".wv-ctl svg", ".cz-plus svg", ".tw-vi"];
+
+  /* =========================================================================
+     THE STYLES — "Production" is the build as it is; each of the ten is the
+     values patch() writes over CTL.
+
+       rk     the radius of a bar, as a fraction of its height · tile: of a
+              door · round: of a disc ("50%", or "0" where nothing is round)
+       bw     the edge a purchase's price end stands inside, in px
+       lip    the room a door leaves under its face for what hangs there
+       all    declarations every control takes (its own measures, as custom
+              properties in fractions of --uh)
+       n p    neutral and primary: bg (a `background`), bd (a `border`), sh
+              (a `box-shadow`), c (the ink), t (what the ink wears), x (more)
+       off    what cannot act · press: the transform under a finger, and
+              the shadow that goes with it
+       badge  the price end of a purchase: its shade and its divider
+       track  the switch off · trackOn · bead (its ::before) · beadOn
+       tag    a count riding on a round control · ico: a pictogram's filter
+       css    rules of its own, %F being the frame
+     ========================================================================= */
+  const U = (k) => "calc(var(--uh) * " + k + ")";
+  const PLAIN = "-webkit-text-stroke:0; text-shadow:none";
+
+  /* Candy: a band of light over the top half */
+  const GLOSS = "linear-gradient(180deg, rgba(255,255,255,.44) 0, rgba(255,255,255,.14) 46%, rgba(255,255,255,0) 47%)";
+  /* Cartoon: a light line under the top edge, a shade over the bottom one */
+  const BEVEL = "inset 0 " + U(.05) + " 0 rgba(255,255,255,.34), inset 0 " + U(-.07) + " 0 rgba(0,0,0,.22)";
+  /* Clay: a soft light from the top left, a soft shade along the foot */
+  const PUFF = (a) => "radial-gradient(ellipse 72% 58% at 28% 10%, rgba(255,255,255," + a + "), rgba(255,255,255,0) 70%), linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(40,20,10,.15))";
+  /* Pixel: a one-step outline (four shadows of no blur leave the corners
+     notched), and a bevel of the same step */
+  const PX_OUT = "calc(var(--px) * -1) 0 0 var(--uk), var(--px) 0 0 var(--uk), 0 calc(var(--px) * -1) 0 var(--uk), 0 var(--px) 0 var(--uk)";
+  const PX_UP = "inset calc(var(--px) * -1) calc(var(--px) * -1) 0 rgba(0,0,0,.26), inset var(--px) var(--px) 0 rgba(255,255,255,.42)";
+  const PX_DOWN = "inset var(--px) var(--px) 0 rgba(0,0,0,.28), inset calc(var(--px) * -1) calc(var(--px) * -1) 0 rgba(255,255,255,.22)";
+  /* Blade: a parallelogram leaning 12 degrees, drawn by a gradient whose
+     stops ARE its two slanted sides (102deg; --us is where a side meets the
+     top edge). Two of them, the back one a lip's height lower: the front
+     face and the thickness under it. No clip: a badge may hang off it. */
+  const PARA = (c1, c2, mid) => "linear-gradient(102deg, rgba(0,0,0,0) calc(var(--us) - .6px), " + (mid || c1 + " calc(var(--us) + .6px), ") + c2 + " calc(100% - var(--us) - .6px), rgba(0,0,0,0) calc(100% - var(--us) + .6px))";
+  const FRONT = (g) => g + " 0 0 / 100% calc(100% - var(--ul)) no-repeat";
+  const BACK = (g) => g + " 0 100% / 100% calc(100% - var(--ul)) no-repeat";
+  const BLADE = (c1, c2, deep, mid) => FRONT(PARA(c1, c2, mid)) + ", " + BACK(PARA(deep, deep));
+  /* HUD: two opposite corners cut at 45 degrees (--uc along an edge, --uq
+     along the gradient), and the outline redrawn as six lines: the two cuts,
+     then the four sides, each stopping where its cut starts */
+  const CUT = (c1, c2) => "linear-gradient(135deg, rgba(0,0,0,0) calc(var(--uq) - .6px), " + c1 + " calc(var(--uq) + .6px), " + c2 + " calc(100% - var(--uq) - .6px), rgba(0,0,0,0) calc(100% - var(--uq) + .6px))";
+  const WIRE = (e) => [
+    "linear-gradient(135deg, rgba(0,0,0,0) calc(var(--uq) - .6px), " + e + " calc(var(--uq) + .4px), " + e + " calc(var(--uq) + 2.2px), rgba(0,0,0,0) calc(var(--uq) + 3.2px), rgba(0,0,0,0) calc(100% - var(--uq) - 3.2px), " + e + " calc(100% - var(--uq) - 2.2px), " + e + " calc(100% - var(--uq) - .4px), rgba(0,0,0,0) calc(100% - var(--uq) + .6px))",
+    "linear-gradient(" + e + ", " + e + ") 100% 0 / calc(100% - var(--uc)) 2px no-repeat",
+    "linear-gradient(" + e + ", " + e + ") 100% 0 / 2px calc(100% - var(--uc)) no-repeat",
+    "linear-gradient(" + e + ", " + e + ") 0 100% / calc(100% - var(--uc)) 2px no-repeat",
+    "linear-gradient(" + e + ", " + e + ") 0 100% / 2px calc(100% - var(--uc)) no-repeat"].join(", ");
+  const PANEL = "rgba(10,14,34,.8)";
+  /* Royal: the rim is a gradient in the border box, the fill in the padding
+     box — and two rings of no blur inside it */
+  const GOLD = "linear-gradient(180deg, #fff3c4, #e6b84a 42%, #96640f)";
+  const RINGS = (dark, line) => "inset 0 0 0 2px " + dark + ", inset 0 0 0 3.5px " + line;
+  /* Metal: brushed steel, five stops */
+  const STEEL = "linear-gradient(180deg, #f6f8fb 0, #cdd3de 36%, #98a1b3 52%, #bcc3d0 76%, #878fa2 100%)";
+
+  const STYLES = [
+    { name:"Production", prod:true, genre:"what ships", note:"one glass, coloured for the one to press",
+      cost:"a backdrop blur on a desk (none on a phone), one soft shadow and three gradients a control",
+      text:"The build as it is, with no patch: the reference the ten are judged against." },
+
+    { name:"Candy", genre:"casual · match-3", note:"a glossy sweet standing on a lip",
+      cost:"no blur · two gradients, two shadows of no blur",
+      text:"A rounded block with a band of light over its top half, standing on a lip of its own colour, darker. Neutral is white candy with a dark ink; the lip goes under the finger.",
+      rk:.34, tile:.26, round:"50%", bw:0, lip:"14px",
+      n:{ bg:GLOSS + ", linear-gradient(180deg, #ffffff, #dde5f7)", bd:"0", sh:"0 " + U(.09) + " 0 #95a2c8, 0 " + U(.13) + " 0 rgba(0,0,0,.3)", c:"#27305a", t:PLAIN, flat:"#eef2fb" },
+      p:{ bg:GLOSS + ", linear-gradient(180deg, var(--ca), var(--cb))", bd:"0", sh:"0 " + U(.09) + " 0 var(--cd), 0 " + U(.13) + " 0 rgba(0,0,0,.3)", c:"var(--ct)", t:"-webkit-text-stroke:0; text-shadow:0 .05em 0 rgba(255,255,255,.3)" },
+      off:{ bg:"linear-gradient(180deg, #c5cadb, #adb3c7)", sh:"0 " + U(.09) + " 0 #7f869f, 0 " + U(.13) + " 0 rgba(0,0,0,.3)", c:"#7a8099" },
+      press:{ tf:"translateY(" + U(.07) + ")", nsh:"0 " + U(.02) + " 0 #95a2c8, 0 " + U(.05) + " 0 rgba(0,0,0,.3)", psh:"0 " + U(.02) + " 0 var(--cd), 0 " + U(.05) + " 0 rgba(0,0,0,.3)" },
+      medalSh:"0 " + U(.09) + " 0 #95a2c8, 0 " + U(.13) + " 0 rgba(0,0,0,.3)",
+      badge:{ bg:"rgba(0,0,0,.12)", bd:"2px solid rgba(0,0,0,.16)" },
+      track:{ bg:"linear-gradient(180deg, #a9b2cd, #c4cbe0)", bd:"0", sh:"inset 0 3px 0 rgba(0,0,0,.2)" },
+      trackOn:{ bg:"linear-gradient(180deg, var(--cta-b), var(--cta-a))" },
+      bead:"background:#fff; box-shadow:0 3px 0 rgba(0,0,0,.28)" },
+
+    { name:"Cartoon", genre:"action · brawler", note:"a dark outline, a bevel, a hard shadow, a stroked ink",
+      cost:"no blur · one gradient, three shadows of no blur, a stroke on the label",
+      text:"Everything is outlined in one dark ink: the block, its label, its pictogram. A light line under the top edge and a shade over the bottom one make the bevel; a hard shadow of the same ink is the thickness. Neutral is a slate tinted by the game's accent.",
+      rk:.3, tile:.24, round:"50%", bw:4, lip:"10px", root:"--uk:#161831",
+      all:"--ubw:clamp(3px, " + U(.05) + ", 5px)",
+      n:{ bg:"linear-gradient(180deg, color-mix(in srgb, var(--accent) 34%, #4b5285), color-mix(in srgb, var(--accent) 18%, #2c315a))", bd:"var(--ubw) solid var(--uk)", sh:BEVEL + ", 0 " + U(.08) + " 0 var(--uk)", c:"#fff", t:"-webkit-text-stroke:.2em var(--uk); paint-order:stroke fill; text-shadow:0 .09em 0 var(--uk)", flat:"#343a68" },
+      p:{ bg:"linear-gradient(180deg, var(--ca), var(--cb))", bd:"var(--ubw) solid var(--uk)", sh:BEVEL + ", 0 " + U(.08) + " 0 var(--uk)", c:"#fff", t:"-webkit-text-stroke:.2em var(--uk); paint-order:stroke fill; text-shadow:0 .09em 0 var(--uk)" },
+      off:{ bg:"linear-gradient(180deg, #747892, #585c76)", sh:BEVEL + ", 0 " + U(.08) + " 0 var(--uk)", c:"#c9ccdc", t:"-webkit-text-stroke:.2em #40435c; paint-order:stroke fill; text-shadow:none" },
+      press:{ tf:"translateY(" + U(.06) + ")", nsh:BEVEL + ", 0 " + U(.02) + " 0 var(--uk)" },
+      medalSh:"0 0 0 4px var(--uk), 0 " + U(.1) + " 0 var(--uk)",
+      badge:{ bg:"rgba(0,0,0,.22)", bd:"var(--ubw) solid var(--uk)" },
+      track:{ bg:"#2c315a", bd:"4px solid var(--uk)", sh:"inset 0 3px 0 rgba(0,0,0,.3)" },
+      trackOn:{ bg:"linear-gradient(180deg, var(--cta-a), var(--cta-b))" },
+      bead:"background:#fff; box-shadow:0 0 0 3px var(--uk)",
+      tag:"background:#fff; border:3px solid var(--uk); color:var(--uk)",
+      ico:"filter:drop-shadow(0 0 1px #161831) drop-shadow(0 2px 0 #161831)",
+      css:"%F .czb-badge, %F .cz-gb, %F .cz-nd { border-color:#161831 !important; }" },
+
+    { name:"Flat", genre:"hyper-casual · minimal", note:"one solid colour, a pill, no depth at all",
+      cost:"the cheapest: one solid fill a control, no gradient, no shadow",
+      text:"A pill of one flat colour. Nothing is drawn but the fill: no edge, no light, no shadow. Neutral is white with a dark ink, primary is the game's colour; a press is a shrink.",
+      rk:.5, tile:.3, round:"50%", bw:0, lip:"0px",
+      n:{ bg:"#ffffff", bd:"0", sh:"none", c:"#1c2038", t:PLAIN, flat:"#ffffff" },
+      p:{ bg:"color-mix(in srgb, var(--ca) 45%, var(--cb))", bd:"0", sh:"none", c:"var(--ct)", t:PLAIN },
+      off:{ bg:"#aeb3c6", c:"#6b7089" },
+      press:{ tf:"scale(.93)" },
+      badge:{ bg:"rgba(0,0,0,.14)", bd:"0" },
+      track:{ bg:"#aeb3c6", bd:"0", sh:"none" },
+      trackOn:{ bg:"color-mix(in srgb, var(--cta-a) 45%, var(--cta-b))" },
+      bead:"background:#fff; box-shadow:none" },
+
+    { name:"Clay", genre:"cosy · kids", note:"puffy, matte, pastel, an ink of its own hue",
+      cost:"one soft shadow a control (what production pays) · three gradients",
+      text:"A soft, swollen shape: a light from the top left, a shade along the foot, both painted in the fill. The colour is the game's, washed toward white, and the ink is that same hue, dark — never black, never white. Neutral is cream. A press squashes it.",
+      rk:.46, tile:.34, round:"50%", bw:0, lip:"10px",
+      n:{ bg:PUFF(.75) + ", linear-gradient(180deg, #fbf4e8, #ecdfcb)", bd:"0", sh:"0 " + U(.08) + " " + U(.14) + " rgba(0,0,0,.32)", c:"#5b5070", t:PLAIN, flat:"#f3e9d8" },
+      p:{ bg:PUFF(.55) + ", linear-gradient(180deg, color-mix(in srgb, var(--ca) 64%, #fff), color-mix(in srgb, var(--cb) 70%, #fff))", bd:"0", sh:"0 " + U(.08) + " " + U(.14) + " rgba(0,0,0,.32)", c:"color-mix(in srgb, var(--cb) 40%, #1d1230)", t:PLAIN },
+      off:{ bg:"linear-gradient(180deg, #d6d2dc, #c2becb)", sh:"0 " + U(.05) + " " + U(.1) + " rgba(0,0,0,.2)", c:"#9590a4" },
+      press:{ tf:"scale(.93)", nsh:"0 " + U(.03) + " " + U(.06) + " rgba(0,0,0,.3)" },
+      medalSh:"0 " + U(.08) + " " + U(.14) + " rgba(0,0,0,.32)",
+      badge:{ bg:"rgba(255,255,255,.3)", bd:"2px solid rgba(0,0,0,.08)" },
+      track:{ bg:"linear-gradient(180deg, #cfc4b4, #e2d8c8)", bd:"0", sh:"inset 0 " + U(.06) + " " + U(.1) + " rgba(0,0,0,.22)" },
+      trackOn:{ bg:"linear-gradient(180deg, color-mix(in srgb, var(--cta-b) 70%, #fff), color-mix(in srgb, var(--cta-a) 64%, #fff))" },
+      bead:"background:radial-gradient(circle at 35% 30%, #fff, #e9e2d6); box-shadow:0 3px 5px rgba(0,0,0,.3)" },
+
+    { name:"Pixel", genre:"retro · arcade", note:"square, notched corners, two flat bands, a hard bevel",
+      cost:"no blur · one gradient of two flat bands, seven shadows of no blur",
+      text:"No curve anywhere: a square block whose outline is one step thick and leaves its four corners notched, two flat bands of colour, a bevel of the same step. Round controls are squares, the bead of the switch too. A press is one step down and the bevel turned over.",
+      rk:0, tile:0, round:"0", bw:0, lip:"12px", root:"--uk:#11121f",
+      all:"--px:clamp(3px, " + U(.05) + ", 6px)",
+      n:{ bg:"linear-gradient(180deg, #eceefa 50%, #cfd3e6 50%)", bd:"0", sh:PX_UP + ", " + PX_OUT + ", 0 calc(var(--px) * 2.6) 0 rgba(0,0,0,.4)", c:"#11121f", t:PLAIN, flat:"#dfe2f1" },
+      p:{ bg:"linear-gradient(180deg, var(--ca) 50%, var(--cb) 50%)", bd:"0", sh:PX_UP + ", " + PX_OUT + ", 0 calc(var(--px) * 2.6) 0 rgba(0,0,0,.4)", c:"var(--ct)", t:"-webkit-text-stroke:0; text-shadow:.07em .07em 0 rgba(255,255,255,.35)" },
+      off:{ bg:"linear-gradient(180deg, #9093a8 50%, #7b7e94 50%)", sh:PX_UP + ", " + PX_OUT + ", 0 calc(var(--px) * 2.6) 0 rgba(0,0,0,.4)", c:"#4b4e63" },
+      press:{ tf:"translateY(var(--px))", nsh:PX_DOWN + ", " + PX_OUT },
+      medalSh:PX_OUT,
+      badge:{ bg:"rgba(0,0,0,.16)", bd:"var(--px) solid var(--uk)" },
+      track:{ bg:"#565a72", bd:"0", sh:PX_OUT + ", inset 0 var(--px) 0 rgba(0,0,0,.3)" },
+      trackOn:{ bg:"linear-gradient(180deg, var(--cta-a) 50%, var(--cta-b) 50%)" },
+      bead:"background:#fff; box-shadow:inset -3px -3px 0 rgba(0,0,0,.25)",
+      tag:"background:#fff; border:3px solid var(--uk); color:var(--uk); border-radius:0",
+      css:"%F .czb-badge, %F .cz-gb, %F .cz-nd, %F .mt-badge { border-radius:0 !important; border-color:#11121f !important; }" },
+
+    { name:"Blade", genre:"racing · sport", note:"a parallelogram leaning forward, an italic ink",
+      cost:"no blur, no shadow · two gradients a control",
+      text:"Every control leans 12 degrees: a slanted block of the game's colour running from light to dark along its length, on a thickness of the same shape, with an italic ink. Neutral is a dark blade whose leading edge is a stripe of the accent. Round controls are small blades.",
+      rk:0, tile:0, round:"0", bw:0, lip:"8px",
+      all:"--ul:" + U(.07) + "; --us:calc((var(--uh) - var(--ul)) * .2079); font-style:italic; padding-bottom:var(--ul)",
+      n:{ bg:BLADE("", "#1f2340", "#0b0d1c", "var(--accent) calc(var(--us) + .6px), var(--accent) calc(var(--us) + " + U(.08) + "), #2d3254 calc(var(--us) + " + U(.08) + " + 1px), "), bd:"0", sh:"none", c:"#fff", t:PLAIN, flat:"#262b47" },
+      p:{ bg:BLADE("var(--ca)", "var(--cb)", "var(--cd)"), bd:"0", sh:"none", c:"var(--ct)", t:PLAIN },
+      off:{ bg:BLADE("#565a70", "#4b4f64", "#30334a"), c:"#a0a4ba" },
+      press:{ tf:"translateY(" + U(.045) + ")" },
+      badge:{ bg:FRONT(PARA("rgba(0,0,0,.2)", "rgba(0,0,0,.2)")), bd:"0" },
+      track:{ bg:BLADE("#3b4060", "#3b4060", "#0b0d1c"), bd:"0", sh:"none" },
+      trackOn:{ bg:BLADE("var(--cta-a)", "var(--cta-b)", "color-mix(in srgb, var(--cta-b) 62%, #000)") },
+      bead:"background:#fff; box-shadow:none; margin-top:calc(var(--h) * -.385); transform:skewX(-12deg)",
+      beadOn:"transform:translateX(calc(var(--h) * .92)) skewX(-12deg)",
+      tag:"background:#fff; border:0; color:#11121f; border-radius:0",
+      /* what leaves a shiny one is a blade too, and so is the level's medal */
+      css:"%F .czb-glint { display:none !important; } %F .czb-badge, %F .cz-gb { border-radius:4px !important; }" +
+          " @keyframes lab-ring-blade { 0% { transform:skewX(-12deg) scale(1); opacity:.9; } 100% { transform:skewX(-12deg) scale(1.2, 1.45); opacity:0; } }" +
+          " %F .btn-shiny::after, %F .czb-play.is-play .czb-face::after { left:calc(var(--us) * .5) !important; right:calc(var(--us) * .5) !important; bottom:var(--ul) !important; animation-name:lab-ring-blade !important; }" +
+          " %F #web-hud .mt-lv { transform:skewX(-12deg) !important; }" },
+
+    { name:"HUD", genre:"sci-fi · shooter", note:"two corners cut, a dark panel in a line of light",
+      cost:"no blur, no shadow · six thin gradients for a neutral, two for a primary",
+      text:"A panel with two opposite corners cut at 45 degrees. Neutral is a dark pane you still read the scene through, outlined by a thin line of the accent that follows the cuts; primary is the same shape filled with the game's colour. Round controls are cut squares.",
+      rk:0, tile:0, round:"0", bw:0, lip:"0px",
+      all:"--uc:" + U(.26) + "; --uq:" + U(.1838),
+      n:{ bg:WIRE("var(--accent)") + ", " + CUT(PANEL, PANEL), bd:"0", sh:"none", c:"#fff", t:PLAIN, flat:"rgba(10,14,34,.9)" },
+      p:{ bg:"linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,.55)) 100% 0 / calc(100% - var(--uc)) 3px no-repeat, " + CUT("var(--ca)", "var(--cb)"), bd:"0", sh:"none", c:"var(--ct)", t:PLAIN },
+      off:{ bg:WIRE("rgba(255,255,255,.25)") + ", " + CUT("rgba(10,14,34,.5)", "rgba(10,14,34,.5)"), c:"rgba(255,255,255,.42)" },
+      press:{ tf:"scale(.95)" },
+      badge:{ bg:"linear-gradient(135deg, rgba(0,0,0,.2) calc(100% - var(--uq) - .6px), rgba(0,0,0,0) calc(100% - var(--uq) + .6px))", bd:"2px solid color-mix(in srgb, currentColor 30%, transparent)" },
+      track:{ bg:WIRE("var(--accent)") + ", " + CUT(PANEL, PANEL), bd:"0", sh:"none" },
+      trackOn:{ bg:CUT("var(--cta-a)", "var(--cta-b)") },
+      bead:"background:#fff; box-shadow:none; clip-path:polygon(30% 0, 100% 0, 100% 70%, 70% 100%, 0 100%, 0 30%)",
+      beadOn:"background:var(--cta-text)",
+      tag:"background:var(--accent); border:0; color:#0a0e22; border-radius:0",
+      /* the ring a shiny one sends out is cut at the same two corners */
+      css:"%F .czb-glint { display:none !important; } %F .czb-badge, %F .cz-gb { border-radius:3px !important; }" +
+          " %F .btn-shiny::after, %F .czb-play.is-play .czb-face::after { clip-path:polygon(var(--uc) 0, 100% 0, 100% calc(100% - var(--uc)), calc(100% - var(--uc)) 100%, 0 100%, 0 var(--uc)) !important; }" +
+          " %F #web-hud .mt-lv, %F #web-hud .mt-lv::before { clip-path:polygon(26% 0, 100% 0, 100% 74%, 74% 100%, 0 100%, 0 26%) !important; }" },
+
+    { name:"Royal", genre:"rpg · fantasy · cards", note:"a jewel in a rim of gold, two rings inside it",
+      cost:"no blur · two gradients (the fill, the rim), three shadows of no blur",
+      text:"A deep fill set in a rim of gold: the rim is a gradient of its own, and two thin rings run inside it, one dark, one light. Neutral is a night blue with a cream ink, primary a jewel of the game's colour.",
+      rk:.22, tile:.2, round:"50%", bw:3, lip:"10px",
+      n:{ bg:"linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, #2e3568), color-mix(in srgb, var(--accent) 8%, #161a3c)) padding-box, " + GOLD + " border-box", bd:"3px solid transparent", sh:RINGS("rgba(8,10,28,.85)", "rgba(255,220,130,.5)") + ", 0 " + U(.07) + " 0 rgba(0,0,0,.45)", c:"#ffe9b0", t:"-webkit-text-stroke:0; text-shadow:0 .08em 0 rgba(0,0,0,.65)", flat:"#1f2450" },
+      p:{ bg:"linear-gradient(180deg, color-mix(in srgb, var(--ca) 82%, #fff), var(--cb) 55%, var(--cd)) padding-box, " + GOLD + " border-box", bd:"3px solid transparent", sh:RINGS("rgba(8,10,28,.55)", "rgba(255,255,255,.4)") + ", 0 " + U(.07) + " 0 rgba(0,0,0,.45)", c:"var(--ct)", t:"-webkit-text-stroke:0; text-shadow:0 .06em 0 rgba(255,255,255,.3)" },
+      off:{ bg:"linear-gradient(180deg, #4d5068, #3a3d53) padding-box, linear-gradient(180deg, #c3c4d0, #6f7184) border-box", sh:"inset 0 0 0 2px rgba(8,10,28,.5), 0 " + U(.07) + " 0 rgba(0,0,0,.45)", c:"#a4a7bc" },
+      press:{ tf:"translateY(" + U(.05) + ")", nsh:RINGS("rgba(8,10,28,.85)", "rgba(255,220,130,.5)") + ", 0 " + U(.02) + " 0 rgba(0,0,0,.45)", psh:RINGS("rgba(8,10,28,.55)", "rgba(255,255,255,.4)") + ", 0 " + U(.02) + " 0 rgba(0,0,0,.45)" },
+      medalSh:"0 0 0 3px #e6b84a, 0 " + U(.1) + " 0 rgba(0,0,0,.45)",
+      badge:{ bg:"rgba(0,0,0,.24)", bd:"2px solid rgba(255,220,130,.6)" },
+      track:{ bg:"linear-gradient(180deg, #12152f, #262b58) padding-box, " + GOLD + " border-box", bd:"3px solid transparent", sh:"inset 0 3px 0 rgba(0,0,0,.4)" },
+      trackOn:{ bg:"linear-gradient(180deg, var(--cta-b), var(--cta-a)) padding-box, " + GOLD + " border-box" },
+      bead:"background:" + GOLD + "; box-shadow:0 2px 0 rgba(0,0,0,.45)",
+      tag:"background:#161a3c; border:2px solid #e6b84a; color:#ffe9b0",
+      ico:"filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))",
+      css:"%F .czb-badge, %F .cz-gb { border-color:#ffe9b0 !important; }" },
+
+    { name:"Stitch", genre:"craft · cosy · paper", note:"a patch of felt, sewn on with a dashed seam",
+      cost:"no blur · one gradient, one shadow of no blur, one dashed outline",
+      text:"A matte patch with a seam running inside its edge, in dashes: the seam is the look. Neutral is a felt tinted by the game's accent with a white thread, primary the game's colour sewn in the colour of its ink; the divider of a price is a seam too. A press tilts it.",
+      rk:.3, tile:.26, round:"50%", bw:0, lip:"10px",
+      all:"outline-style:dashed; outline-width:clamp(2px, " + U(.03) + ", 3px); outline-offset:max(" + U(-.13) + ", -14px)",
+      n:{ bg:"linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, #454c74), color-mix(in srgb, var(--accent) 22%, #353b60))", bd:"0", sh:"0 " + U(.06) + " 0 rgba(0,0,0,.34)", c:"#fff", t:"-webkit-text-stroke:0; text-shadow:0 .07em 0 rgba(0,0,0,.35)", flat:"#3d446b", x:"outline-color:rgba(255,255,255,.7)" },
+      p:{ bg:"linear-gradient(180deg, color-mix(in srgb, var(--ca) 70%, var(--cb)), var(--cb))", bd:"0", sh:"0 " + U(.06) + " 0 rgba(0,0,0,.34)", c:"var(--ct)", t:PLAIN, x:"outline-color:color-mix(in srgb, var(--ct) 62%, transparent)" },
+      off:{ bg:"linear-gradient(180deg, #62657a, #54576b)", sh:"0 " + U(.06) + " 0 rgba(0,0,0,.34)", c:"#a6a9bc", x:"outline-color:rgba(255,255,255,.22)" },
+      press:{ tf:"scale(.95) rotate(-1.5deg)" },
+      medalSh:"0 " + U(.06) + " 0 rgba(0,0,0,.34)",
+      badge:{ bg:"rgba(0,0,0,.14)", bd:"2px dashed color-mix(in srgb, currentColor 55%, transparent)" },
+      track:{ bg:"#2b304f", bd:"0", sh:"inset 0 3px 0 rgba(0,0,0,.3)", x:"outline-color:rgba(255,255,255,.5)" },
+      trackOn:{ bg:"linear-gradient(180deg, var(--cta-b), var(--cta-a))" },
+      bead:"background:#fff; box-shadow:0 2px 0 rgba(0,0,0,.3)",
+      css:"%F .cz-plus { outline-style:none !important; }" },
+
+    { name:"Metal", genre:"strategy · war", note:"brushed steel, enamel set in a steel frame, an engraved ink",
+      cost:"no blur · one gradient of five stops (two for a primary), three shadows of no blur",
+      text:"Plates of brushed steel with tight corners: a light line along the top, a dark one along the foot, an ink engraved into it. Primary is an enamel of the game's colour set inside a steel frame. The switch is a recessed slot with a steel bead.",
+      rk:.16, tile:.14, round:"50%", bw:6, lip:"10px",
+      n:{ bg:STEEL, bd:"2px solid #454b5e", sh:"inset 0 2px 0 rgba(255,255,255,.8), inset 0 -2px 0 rgba(0,0,0,.22), 0 " + U(.06) + " 0 #262a38", c:"#20263a", t:"-webkit-text-stroke:0; text-shadow:0 1px 0 rgba(255,255,255,.65)", flat:"#c3c9d6" },
+      p:{ bg:"linear-gradient(180deg, color-mix(in srgb, var(--ca) 78%, #fff), var(--cb) 52%, var(--cd)) padding-box, " + STEEL + " border-box", bd:"clamp(4px, " + U(.075) + ", 8px) solid transparent", sh:"inset 0 0 0 1.5px rgba(0,0,0,.5), 0 0 0 2px #454b5e, 0 " + U(.06) + " 0 2px #262a38", c:"var(--ct)", t:"-webkit-text-stroke:0; text-shadow:0 1px 0 rgba(255,255,255,.3)" },
+      off:{ bg:"linear-gradient(180deg, #8f94a3, #727786)", bd:"2px solid #4c5060", sh:"0 " + U(.06) + " 0 #262a38", c:"#50556a" },
+      press:{ tf:"translateY(" + U(.045) + ")", nsh:"inset 0 2px 0 rgba(255,255,255,.8), inset 0 -2px 0 rgba(0,0,0,.22), 0 " + U(.015) + " 0 #262a38", psh:"inset 0 0 0 1.5px rgba(0,0,0,.5), 0 0 0 2px #454b5e, 0 " + U(.015) + " 0 2px #262a38" },
+      medalSh:"0 0 0 2px #454b5e, 0 " + U(.08) + " 0 2px #262a38",
+      badge:{ bg:"rgba(0,0,0,.16)", bd:"2px solid rgba(0,0,0,.35)" },
+      track:{ bg:"linear-gradient(180deg, #2d3242, #4d5367)", bd:"2px solid #262a38", sh:"inset 0 3px 0 rgba(0,0,0,.4)" },
+      trackOn:{ bg:"linear-gradient(180deg, var(--cta-b), var(--cta-a))" },
+      bead:"background:" + STEEL + "; box-shadow:0 2px 0 rgba(0,0,0,.45), inset 0 1px 0 #fff",
+      tag:"background:#20263a; border:2px solid #cdd3de; color:#fff" }
+  ];
+
+  /* =========================================================================
+     THE PATCH — a style written over the list.
+     Every rule is `html body #frame :where(<selectors>) { … !important }`:
+     one weight for all of them, so the order below is the cascade.
+     ========================================================================= */
+  const F = "html body #frame";
+  const W = (list) => F + " :where(" + list.join(", ") + ")";
+  const imp = (decl) => decl.split(";").map((s) => s.trim()).filter(Boolean)
+    .map((s) => /!important$/.test(s) ? s : s + " !important").join("; ") + ";";
+  /* one paint over the whole box, border included, unless the fill names its
+     own boxes (a rim in the border box) */
+  const bgd = (bg) => "background:" + bg + (/-box/.test(bg) ? "" : "; background-origin:border-box; background-clip:border-box") + "; background-repeat:no-repeat";
+  const paint = (e) => e.s + (e.part || "");
+
+  function patch(st) {
+    if (st.prod) return "";
+    const out = [];
+    const rule = (list, decl, pseudo) => { if (list.length && decl) out.push(W(list) + (pseudo || "") + " { " + imp(decl) + " }"); };
+    const of = (k) => CTL.filter((e) => e.k === k);
+    const labs = (list) => list.flatMap((e) => (e.lab || []).map((l) => paint(e) + l));
+    const pressed = (list) => list.flatMap((e) => [e.s + ":active" + (e.part || ""), e.s + ".is-press" + (e.part || "")]);
+    const grp = (o) => bgd(o.bg) + "; border:" + o.bd + "; box-shadow:" + o.sh + "; color:" + o.c + "; " + o.t + (o.x ? "; " + o.x : "");
+    const ink = (o) => "color:" + o.c + "; " + o.t;
+    const N = of("N"), P = of("P");
+    const SW = ".btn-switch", SWON = '.btn-switch[aria-pressed="true"]', MEDAL = "#web-hud .mt-lv";
+
+    out.push("/* " + st.name + " — " + st.note + " */");
+    if (st.root) out.push(F + " { " + st.root + "; }");
+
+    out.push("/* the unit, and a primary's colours */");
+    CTL.forEach((e) => out.push(W([paint(e)]) + " { --uh:" + e.h + ";" + (e.k === "P"
+      ? " --ca:" + (e.ca || "var(--cta-a)") + "; --cb:" + (e.cb || "var(--cta-b)") + "; --ct:" + (e.ct || "var(--cta-text)") + "; --cd:color-mix(in srgb, var(--cb) 62%, #000);" : "") + " }"));
+    out.push(W([".btn.btn-danger"]) + " { --ct:#fff; }");
+    out.push(W([SW]) + " { --uh:var(--h); }");
+    out.push(W([MEDAL]) + " { --uh:" + BAR + "; }");
+
+    out.push("/* the shape */");
+    const every = CTL.map(paint).concat([SW]);
+    rule(every, "border-radius:calc(var(--uh) * " + st.rk + "); -webkit-backdrop-filter:none; backdrop-filter:none" + (st.all ? "; " + st.all : ""));
+    rule(CTL.filter((e) => e.tile).map(paint), "border-radius:calc(var(--uh) * " + st.tile + ")");
+    rule(CTL.filter((e) => e.round).map(paint), "border-radius:" + st.round);
+    rule([SW], "border-radius:" + (st.round === "50%" ? "calc(var(--uh) * .5)" : "0"));
+    rule([".czb"], "--lip:" + st.lip);
+
+    out.push("/* neutral */");
+    rule(N.map(paint), grp(st.n));
+    rule(labs(N), ink(st.n));
+    rule(N.filter((e) => e.cz).map((e) => e.s), "--ink:" + st.n.c + "; --lsh:rgba(0,0,0,0)");
+    out.push("/* primary */");
+    rule(P.map(paint), grp(st.p));
+    rule(labs(P), ink(st.p));
+    rule(P.filter((e) => e.cz).map((e) => e.s), "--ink:" + st.p.c + "; --lsh:rgba(0,0,0,0)");
+
+    out.push("/* off */");
+    const off = Object.assign({ bd:st.n.bd, sh:"none", t:PLAIN }, st.off);
+    rule(OFF, grp(off));
+    rule(OFF_LAB, ink(off));
+    rule([".czb.is-lock"], "--ink:" + off.c);
+
+    out.push("/* under a finger */");
+    const pr = st.press;
+    rule(pressed(N), "transform:" + pr.tf + (pr.nsh ? "; box-shadow:" + pr.nsh : ""));
+    rule(pressed(P), "transform:" + pr.tf + (pr.psh || pr.nsh ? "; box-shadow:" + (pr.psh || pr.nsh) : ""));
+
+    out.push("/* the price end of a purchase */");
+    const r = st.rk ? "max(0px, calc(var(--h) * " + st.rk + " - " + st.bw + "px))" : "0";
+    rule([".btn-badge"], "border-radius:0 " + r + " " + r + " 0; " + bgd(st.badge.bg) + "; border-left:" + st.badge.bd + "; color:inherit");
+
+    out.push("/* the switch */");
+    rule([SW], bgd(st.track.bg) + "; border:" + st.track.bd + "; box-shadow:" + st.track.sh + (st.track.x ? "; " + st.track.x : ""));
+    rule([SWON], bgd(st.trackOn.bg) + (st.trackOn.sh ? "; box-shadow:" + st.trackOn.sh : ""));
+    rule([SW], "border-radius:" + st.round + "; " + st.bead, "::before");
+    if (st.beadOn) rule([SWON], st.beadOn, "::before");
+
+    out.push("/* the level's medal: its ring stays the xp, its disc is the neutral */");
+    rule([MEDAL], "border-radius:" + st.round + "; box-shadow:" + (st.medalSh || "none") + "; -webkit-backdrop-filter:none; backdrop-filter:none");
+    rule([MEDAL], "background:" + st.n.flat + "; border-radius:" + st.round + "; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none", "::before");
+    rule([MEDAL + " .lbl"], ink(st.n), "::after");
+
+    out.push("/* what rides on a control */");
+    rule([".cx-f i", ".ar-cx-f i"], "-webkit-backdrop-filter:none; backdrop-filter:none; text-shadow:none; -webkit-text-stroke:0; " +
+      (st.tag || "background:#fff; border:2px solid rgba(0,0,0,.2); color:#1b1e33"));
+    rule(ICO, st.ico || "filter:none");
+    rule([".czb-glint"], "-webkit-mask-image:none; mask-image:none; border-radius:inherit");
+    /* the home's Play paints its glass on a layer of its own (menu.css) */
+    rule(["#cz-menu .czb-play.is-play .czb-face"], "display:none", "::before");
+
+    if (st.css) out.push("/* its own */", st.css.replace(/%F/g, F));
+    return out.join("\n");
+  }
+
+  /* =========================================================================
+     A FRAME — the document that loads what a build ships
+     ========================================================================= */
+  /* the stylesheets of a web build, in the build's own order (tools/build/
+     build.mjs: the motor, the frame, the SKIN, the web shell, the front) */
+  const PROD_CSS = (g) => [
+    "packages/shell/motor.css", "packages/shell/screenfx.css", "packages/frame-web/frame.css",
+    "games/" + g + "/skin.css"
+  ].concat(["view", "menu", "levels", "meta", "tower", "army", "codex", "loadout", "guide", "village", "dev"]
+    .map((n) => "packages/webshell/" + n + ".css"))
+   .concat(["kit", "topbar", "menu", "toy", "stages", "board", "end"]
+    .map((n) => "packages/front-casual/" + n + ".css"));
+  /* a phone pays no backdrop blur (view.css, NO BACKDROP BLUR ON A PHONE): the
+     media query that says so cannot be met on a desk, so the lab takes the
+     blur off by hand — it only changes Production, the ten have none */
+  const NOBLUR = "* { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }";
+
+  /* `--czu`, `--cz-rad`, `--wh-band` and `--foot-k` are what the shell and the
+     front write on #frame at runtime, as measured in a build at 720 px; the
+     classes are the casual front's own, in the look every game ships. */
+  function frameDoc(g, st, sc) {
+    const f = FONTS[GAMES[g][0]];
+    return '<!DOCTYPE html><html lang="' + L + '" class="is-desk"><head><meta charset="utf-8">' +
+      "<style>" + $("font-css").textContent + "</style>" +
+      PROD_CSS(g).map((href) => '<link rel="stylesheet" href="../' + href + '">').join("") +
+      "<style>" + $("lab-css").textContent +
+      ":root { --web-font:" + f[0] + ",sans-serif; --web-fw:" + f[1] + "; --frame-h:" + sc.h + "px; }</style>" +
+      '<style id="lab-patch">' + patch(st) + "</style>" +
+      '<style id="lab-blur">' + (P.glass === "phone" ? NOBLUR : "") + "</style></head><body>" +
+      '<div id="frame" class="cz cz-mt-glass cz-cl-tint cz-idle" style="--cz-rad:0.3; --czu:0.84; --wh-band:72px; --foot-k:1.084;">' +
+      sc.html(g) + "</div></body></html>";
+  }
+
+  /* HOVER AND PRESSED, HELD — the stylesheets' own :hover and :active rules
+     for a button, cloned onto .is-hover / .is-press so the two states can
+     stand still on the Components screen (a style's own press rule already
+     names .is-press). Read through the CSSOM, which a file:// page is
+     refused: there the states are only live. A media query is walked whatever
+     it asks — (hover:hover) is where the motor keeps its hover. */
+  function forceStates(doc) {
+    const out = [];
+    const walk = (rules) => {
+      for (const r of rules) {
+        const sel = r.selectorText;
+        if (!sel) { if (r.cssRules) walk(r.cssRules); continue; }
+        if (sel.indexOf(".btn") < 0 || sel.indexOf(":where(") >= 0 || !/:hover|:active/.test(sel)) continue;
+        out.push(sel.replace(/:hover/g, ".is-hover").replace(/:active/g, ".is-press") + " { " + r.style.cssText + " }");
+      }
+    };
+    try { for (const sheet of doc.styleSheets) walk(sheet.cssRules); } catch (e) { return false; }
+    const st = doc.createElement("style");
+    st.textContent = out.join("\n");
+    doc.head.insertBefore(st, doc.getElementById("lab-patch"));
+    return true;
+  }
+
+  /* ONE LINE, MEASURED — a label that does not fit its button is written
+     smaller, as view.js does for the shell's own. What is measured is what
+     the button holds against the room its paddings leave: a centred label
+     runs over both paddings before the box itself reports an overflow. */
+  function fitButtons(doc) {
+    const view = doc.defaultView;
+    doc.querySelectorAll(".btn").forEach((b) => {
+      b.style.removeProperty("--fs");
+      b.classList.add("b-fit");
+      const cs = view.getComputedStyle(b);
+      let s = parseFloat(cs.fontSize);
+      const kids = Array.from(b.children).filter((c) => !c.classList.contains("btn-badge"));
+      const tx = b.querySelector(".btn-txt");
+      const over = () => {
+        const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const need = kids.reduce((w, c) => w + c.getBoundingClientRect().width, 0) + (parseFloat(cs.columnGap) || 0) * Math.max(0, kids.length - 1);
+        return need > room + 1 || b.scrollWidth > b.clientWidth + 1 || (tx && tx.scrollWidth > tx.clientWidth + 1);
+      };
+      while (over() && s > 14) { s -= 1; b.style.setProperty("--fs", s + "px"); }
+      b.classList.remove("b-fit");
+    });
+  }
+
+  /* `inert`: in "All styles" a click on a frame opens its style, so the
+     document inside must not take the pointer */
+  function makeFrame(st, sc, inert) {
+    const f = document.createElement("iframe");
+    f.className = "prod";
+    f.title = st.name + " — " + sc.name;
+    f.dataset.sc = sc.name;
+    f.style.height = sc.h + "px";
+    if (inert) f.style.pointerEvents = "none";
+    f.srcdoc = frameDoc(P.game, st, sc);
+    f.addEventListener("load", () => {
+      const d = f.contentDocument;
+      if (!d || !d.getElementById("frame")) return;
+      if (!forceStates(d)) {
+        const cap = d.getElementById("cap-states");
+        if (cap) cap.textContent = "Button — hover and pressed are held only through make lab (not over file://)";
+      }
+      fitButtons(d);
+      if (d.fonts) d.fonts.ready.then(() => fitButtons(d));
+    });
+    return f;
+  }
 
   /* ---- state -------------------------------------------------------------- */
-  const BASE = { view:"gallery", style:0, game:"pawko", lang:"fr" };
-  const OPT = { view:[["single", "One look"], ["gallery", "All"]], lang:[["fr", "FR"], ["en", "EN"]] };
-  const KEY = "lab-button";
+  const OPT = {
+    view:   [["board", "Board · one style"], ["all", "All styles"]],
+    screen: [["all", "All"]].concat(SCREENS.map((s) => [s.key, s.name])),
+    lang:   [["fr", "FR"], ["en", "EN"]],
+    glass:  [["desk", "Desk · blurred"], ["phone", "Phone · none"]]
+  };
+  const BASE = { view:"board", screen:"all", style:0, game:"vipera", lang:"fr", glass:"desk" };
+  const KEY = "lab-button-2";
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { /* private window */ }
-  const P = { view:saved.view === "single" ? "single" : "gallery", style:STYLES[saved.style] ? +saved.style : 0,
-              game:GAMES[saved.game] ? saved.game : BASE.game, lang:saved.lang === "en" ? "en" : "fr" };
-  P.cfg = Object.assign(pick(STYLES[P.style]), saved.cfg ? pick(saved.cfg) : {});
-  FIELDS.forEach((k) => { if (P.cfg[k] == null) P.cfg[k] = STYLES[P.style][k]; });
-  /* `#view=single&style=3&skin=candy&badge=tag&game=vipera` — one state
-     without the panel, for a headless capture or a link to a variant. A
-     `style` loads first, the fields named after it mix into it. Not saved. */
-  const HASH = new URLSearchParams(location.hash.slice(1));
-  let fromHash = false;
-  if (HASH.has("style") && STYLES[+HASH.get("style")]) { P.style = +HASH.get("style"); P.cfg = pick(STYLES[P.style]); fromHash = true; }
-  HASH.forEach((v, k) => {
-    if (k === "style") return;
-    fromHash = true;
-    if (k in BASE) P[k] = v;
-    else if (FIELDS.includes(k)) P.cfg[k] = typeof STYLES[0][k] === "number" ? +v : v;
-  });
+  const P = Object.assign({}, BASE);
+  const take = (src) => {
+    Object.keys(OPT).forEach((k) => { if (OPT[k].some(([v]) => v === src[k])) P[k] = src[k]; });
+    if (STYLES[+src.style] && src.style !== "" && src.style != null) P.style = +src.style;
+    if (GAMES[src.game]) P.game = src.game;
+  };
+  take(saved);
+  /* `#style=3&view=board&screen=home&game=vipera&lang=en` — a state without
+     the panel, for a headless capture or a link. Not saved. */
+  const HASH = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  const fromHash = Object.keys(HASH).length > 0;
+  take(HASH);
   const save = () => { if (fromHash) return; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* ignore */ } };
 
   /* ---- panel ------------------------------------------------------------- */
-  function loadStyle(i) { P.style = i; P.cfg = pick(STYLES[i]); }
   STYLES.forEach((st, i) => {
     const b = document.createElement("button");
-    b.innerHTML = (i + 1) + " · " + st.name + "<small>" + st.note + "</small>";
-    b.addEventListener("click", () => {
-      if (i !== P.style || isCustom()) {
-        if (isCustom() && !confirm("Replace the Custom variant with " + st.name + "?")) return;
-        loadStyle(i);
-      }
-      sync(); render();
-    });
+    b.innerHTML = (i ? i + " · " : "") + st.name + "<small>" + st.genre + " — " + st.note + "</small>";
+    b.addEventListener("click", () => setStyle(i));
     $("styles").appendChild(b);
   });
   Object.keys(OPT).forEach((key) => {
     OPT[key].forEach(([v, label]) => {
       const b = document.createElement("button");
       b.textContent = label; b.dataset.v = v;
-      b.addEventListener("click", () => { P[key] = v; sync(); render(); });
+      b.addEventListener("click", () => {
+        P[key] = v; sync();
+        /* the blur is one stylesheet of each frame: written in place */
+        if (key === "glass") frames().forEach((f) => { const n = f.contentDocument && f.contentDocument.getElementById("lab-blur"); if (n) n.textContent = v === "phone" ? NOBLUR : ""; });
+        else render();
+      });
       $("seg-" + key).appendChild(b);
     });
-  });
-  Object.keys(MIX).forEach((key) => {
-    MIX[key].forEach(([v, label]) => {
-      const b = document.createElement("button");
-      b.textContent = label; b.dataset.v = v;
-      b.addEventListener("click", () => { P.cfg[key] = v; sync(); render(); });
-      $("seg-" + key).appendChild(b);
-    });
-  });
-  RANGES.forEach(([k, label, min, max, step, digits]) => {
-    const r0 = document.createElement("div");
-    r0.className = "row";
-    r0.innerHTML = "<label>" + label + ' <b id="v-' + k + '"></b></label>' +
-      '<input type="range" id="r-' + k + '" min="' + min + '" max="' + max + '" step="' + step + '">';
-    $("ranges").appendChild(r0);
-    const r = r0.querySelector("input");
-    r.dataset.digits = digits;
-    /* a drag rewrites the tokens in place, so nothing restarts its animation */
-    r.addEventListener("input", () => { P.cfg[k] = +r.value; sync(); restyle(); });
-    r.addEventListener("change", render);
   });
   Object.keys(GAMES).forEach((g) => { $("game").add(new Option(g, g)); });
   $("game").addEventListener("change", (e) => { P.game = e.target.value; sync(); render(); });
-  $("reset").addEventListener("click", () => { loadStyle(P.style); sync(); render(); });
   $("copy").addEventListener("click", () => {
     const tx = $("out");
     tx.select();
     (navigator.clipboard ? navigator.clipboard.writeText(tx.value) : Promise.reject()).catch(() => document.execCommand("copy"));
   });
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    setStyle((P.style + d + STYLES.length) % STYLES.length);
+  });
+
+  const frames = () => Array.from(document.querySelectorAll("#grid iframe.prod"));
+
+  /* A style is one stylesheet of each frame: on the board it is swapped in
+     place, so stepping through the styles reloads nothing. */
+  function setStyle(i) {
+    P.style = i;
+    sync();
+    if (P.view !== "board") { render(); return; }
+    const css = patch(STYLES[i]);
+    frames().forEach((f) => {
+      const d = f.contentDocument, n = d && d.getElementById("lab-patch");
+      if (!n) return;
+      n.textContent = css;
+      f.title = STYLES[i].name + " — " + f.dataset.sc;
+      fitButtons(d);
+    });
+    note();
+  }
 
   function sync() {
-    const mod = isCustom();
-    $("styles").querySelectorAll("button").forEach((b, i) => {
-      b.classList.toggle("on", i === P.style);
-      b.classList.toggle("mod", i === P.style && mod);
-    });
+    const st = STYLES[P.style];
+    $("styles").querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === P.style));
     Object.keys(OPT).forEach((k) => $("seg-" + k).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === P[k])));
-    Object.keys(MIX).forEach((k) => $("seg-" + k).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === P.cfg[k])));
-    RANGES.forEach(([k]) => {
-      $("r-" + k).value = P.cfg[k];
-      $("v-" + k).textContent = (+P.cfg[k]).toFixed(+$("r-" + k).dataset.digits);
-    });
-    const base = STYLES[P.style];
-    const diff = FIELDS.filter((k) => P.cfg[k] !== base[k]);
-    $("mixnote").innerHTML = diff.length
-      ? "<b>Custom</b> — " + base.name + " with its " + diff.map((k) => NAMES[k]).join(", ") + " changed"
-      : "Exactly " + base.name + ". Change anything to make a Custom variant.";
-    $("reset").disabled = !diff.length;
-    $("reset").textContent = "Back to " + base.name;
     $("game").value = P.game;
-    $("out").value = JSON.stringify(Object.assign({ from:base.name }, P.cfg), null, 2);
+    $("info").innerHTML = "<p>" + st.text + "</p><p><b>Cost</b> — " + st.cost + ".</p>";
+    $("out").value = st.prod ? "/* Production: no patch. */" : patch(st);
+    $("copy").disabled = !!st.prod;
     save();
   }
 
-  /* ---- one frame, in one look ------------------------------------------- */
-  function tokens(s) {
-    const g = Object.assign({}, MOTOR, GAMES[P.game]), f = FONTS[g.font];
-    const m = paint(s.main, g), p = paint(s.pub, g);
-    const v = {
-      "--bg": g.bg, "--text": g.text, "--muted": g.muted, "--accent": g.accent, "--accent-rgb": rgb(g.accent),
-      "--cta-b": g.ctaB, "--gold": g.gold, "--danger": g.danger, "--danger-deep": mix(g.danger, "#000000", .45),
-      "--web-font": f[0] + ",sans-serif", "--web-fw": f[1],
-      "--bt-h": s.h + "px", "--bt-fs": s.fs + "px", "--bt-ls": s.ls + "px", "--bt-bw": s.bw + "px",
-      "--bt-lip": s.lip + "px", "--bt-glow": s.glow + "px", "--bt-rk": s.rk,
-      "--bt-ma": m[0], "--bt-mb": m[1], "--bt-mink": m[2],
-      "--bt-pa": p[0], "--bt-pb": p[1], "--bt-pink": p[2],
-      "--bt-sf": "linear-gradient(rgba(6,8,18,.5), rgba(6,8,18,.5))", "--bt-se": "rgba(255,255,255,.16)"
-    };
-    return Object.keys(v).map((k) => k + ":" + v[k]).join(";");
-  }
-  const lookClass = (s) => ["frame", "sk-" + s.skin, "pr-" + s.press, "sh-" + s.shiny, "bd-" + s.badge].join(" ");
-
-  function frame(s) {
-    const fr = document.createElement("div");
-    fr.className = lookClass(s);
-    fr.style.cssText = tokens(s);
-    fr.innerHTML = sheet(P.game);
-    return fr;
-  }
-
-  /* a range only moves tokens: the custom frame is rewritten in place */
-  function restyle() {
-    document.querySelectorAll("#grid .frame.is-cfg").forEach((f) => {
-      f.className = lookClass(P.cfg) + " is-cfg";
-      f.style.cssText = tokens(P.cfg);
-      fitButtons(f);
-    });
-  }
-
-  /* ONE LINE, MEASURED — a label that does not fit its button is written
-     smaller; a port does this in view.js, like the card title */
-  function fitButtons(root) {
-    root.querySelectorAll(".btn").forEach((b) => {
-      b.style.removeProperty("--fs");
-      b.classList.add("b-fit");
-      let s = parseFloat(getComputedStyle(b).fontSize);
-      while (b.scrollWidth > b.clientWidth + 1 && s > 14) { s -= 1; b.style.setProperty("--fs", s + "px"); }
-      b.classList.remove("b-fit");
-    });
+  function note() {
+    const st = STYLES[P.style];
+    $("stage-note").textContent = P.view === "all"
+      ? "one sample a style · click one to open it on the board"
+      : (P.style ? P.style + " · " : "") + st.name + " · " + P.game + " · the build's own stylesheets" + (st.prod ? "" : " + this style's patch") +
+        " · hover and press the controls · ← → for the next style";
   }
 
   /* ---- the stage ---------------------------------------------------------- */
@@ -769,58 +1095,42 @@ body {
     L = P.lang;
     const grid = $("grid");
     grid.innerHTML = "";
-    const mod = isCustom();
-    /* a slot is a look and a name; "cfg" is the panel's own, the one the
-       sliders move — in the gallery it is shown only once it is a variant */
-    const slots = P.view === "single"
-      ? [{ look:P.cfg, cfg:true, name:mod ? "Custom · from " + STYLES[P.style].name : STYLES[P.style].name }]
-      : (mod ? [{ look:P.cfg, cfg:true, name:"Custom · from " + STYLES[P.style].name }] : [])
-          .concat(STYLES.map((st, i) => ({ look:st, i, name:(i + 1) + " · " + st.name, cfg:!mod && i === P.style })));
-    const W = grid.clientWidth - 40, H = grid.clientHeight - 64;
-    let sc = 0;
-    if (slots.length === 1) sc = Math.min(W / 720, H / 1280);
-    else for (let c = 1; c <= slots.length; c++) {
+    const all = P.view === "all";
+    const slots = all
+      ? STYLES.map((st, i) => ({ st, sc:SAMPLE, name:(i ? i + " · " : "") + st.name, on:i === P.style, pick:() => { P.style = i; P.view = "board"; sync(); render(); } }))
+      : SCREENS.filter((s) => P.screen === "all" || s.key === P.screen).map((sc) => ({ st:STYLES[P.style], sc, name:sc.name,
+          pick:() => { P.screen = P.screen === "all" ? sc.key : "all"; sync(); render(); } }));
+    const h = slots[0].sc.h;
+    const Wd = grid.clientWidth - 40, Hd = grid.clientHeight - 68;
+    let k = 0;
+    for (let c = 1; c <= slots.length; c++) {
       const rows = Math.ceil(slots.length / c);
-      sc = Math.max(sc, Math.min((W - (c - 1) * 18) / c / 720, (H - (rows - 1) * 34) / rows / 1280));
+      k = Math.max(k, Math.min((Wd - (c - 1) * 18) / c / 720, (Hd - (rows - 1) * 38) / rows / h));
     }
     slots.forEach((sl) => {
       const slot = document.createElement("div");
-      slot.className = "slot" + (slots.length > 1 && sl.cfg ? " on" : "");
-      slot.style.width = 720 * sc + "px";
-      slot.style.height = 1280 * sc + "px";
+      slot.className = "slot" + (sl.on ? " on" : "");
+      slot.style.width = 720 * k + "px";
+      slot.style.height = h * k + "px";
       const fit = document.createElement("div");
       fit.className = "fit";
-      fit.style.transform = "scale(" + sc + ")";
-      const fr = frame(sl.look);
-      if (sl.cfg) fr.classList.add("is-cfg");
-      fit.appendChild(fr);
+      fit.style.transform = "scale(" + k + ")";
+      fit.appendChild(makeFrame(sl.st, sl.sc, all));
       slot.appendChild(fit);
-      if (slots.length > 1) {
-        const cap = document.createElement("div");
-        cap.className = "cap";
-        cap.textContent = sl.name;
-        slot.appendChild(cap);
-        slot.style.cursor = "pointer";
-        slot.addEventListener("click", () => {
-          if (sl.i != null && (sl.i !== P.style || mod)) {
-            if (mod && !confirm("Replace the Custom variant with " + STYLES[sl.i].name + "?")) return;
-            loadStyle(sl.i);
-          }
-          P.view = "single"; sync(); render();
-        });
-      }
+      const cap = document.createElement("button");
+      cap.className = "cap";
+      cap.textContent = sl.name + (all ? "" : slots.length > 1 ? " · open alone" : " · back to the four");
+      cap.addEventListener("click", (e) => { e.stopPropagation(); sl.pick(); });
+      slot.appendChild(cap);
+      if (all) { slot.style.cursor = "pointer"; slot.addEventListener("click", sl.pick); }
       grid.appendChild(slot);
-      fitButtons(fr);
     });
-    $("stage-note").textContent = slots.length > 1
-      ? "720×1280 design space · click a look to open it alone"
-      : "720×1280 design space · " + slots[0].name + " · hover and press the buttons";
+    note();
   }
 
   window.addEventListener("resize", render);
   sync();
   render();
-  if (document.fonts) document.fonts.ready.then(render);
 })();
 </script>
 </body>

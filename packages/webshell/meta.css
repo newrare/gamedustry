@@ -179,9 +179,11 @@
 
 /* THE GAME'S PAINTINGS IN A FRAME, cut into puzzle pieces (album.js, section
    5b). The frame is gold because it is the house's colour for something
-   kept; the pieces still missing are dark and not black, so the painting
-   shows faintly through them. Sizes are the design space's: a portrait
-   painting at 9:16, the desk's scene at 16:9. */
+   kept. A piece still missing is the EMPTY TRAY, opaque: nothing of the
+   painting is seen through it, and it is a hatched slate rather than a dark
+   veil so it reads as empty beside a dark painting too. The owned pieces
+   stand off it on a light rim over a shadow. Sizes are the design space's:
+   a portrait painting at 9:16, the desk's scene at 16:9. */
 #al-pg-gallery { align-items:center; gap:14px; padding-bottom:10px; }
 .gl-frame {
   position:relative; flex:0 0 auto; width:315px; height:560px;
@@ -190,16 +192,35 @@
              inset 0 0 0 2px rgba(255,255,255,.25);
 }
 .gl-frame.wide { width:620px; height:349px; }
-.gl-frame.full { cursor:pointer; }
+/* THE FRAME OPENS, finished or not, onto the viewer (album.js, section 5c),
+   and the mark in its corner is what says so */
+.gl-frame { cursor:pointer; }
+.gl-zoom {
+  position:absolute; right:10px; bottom:10px; z-index:1;
+  display:flex; width:46px; height:46px; align-items:center; justify-content:center;
+  border-radius:50%; background:rgba(0,0,0,.62); color:var(--text);
+  pointer-events:none;
+}
+.gl-zi { width:24px; height:24px; }
 .gl-svg { display:block; width:100%; height:100%; }
 .gl-seam { fill:none; stroke:rgba(0,0,0,.3); stroke-width:2; }
-.gl-hole {
-  fill:#0b0d16; fill-opacity:.88;
-  stroke:rgba(255,255,255,.16); stroke-width:2; stroke-linejoin:round;
+/* the tray's two tones (the hatch is a pattern of the SVG, album.js) and the
+   cut drawn on it; the fill of a hole is that pattern, set on the node */
+.gl-tray { fill:#232733; }
+.gl-hatch { fill:#2c3140; }
+.gl-grid {
+  fill:none; stroke:rgba(255,255,255,.13); stroke-width:2.5; stroke-linejoin:round;
+}
+/* where an owned piece meets the tray */
+.gl-rim-sh {
+  fill:none; stroke:rgba(0,0,0,.6); stroke-width:14; stroke-linejoin:round; stroke-linecap:round;
+}
+.gl-rim {
+  fill:none; stroke:rgba(255,255,255,.9); stroke-width:5; stroke-linejoin:round; stroke-linecap:round;
 }
 /* the piece just bought fades in where it belongs, its outline flashing */
 .gl-hole.go { animation:gl-go .7s ease-out forwards; }
-@keyframes gl-go { to { fill-opacity:0; stroke-opacity:0; } }
+@keyframes gl-go { to { fill-opacity:0; } }
 .gl-flash {
   fill:none; stroke:#fff; stroke-width:8; stroke-linejoin:round;
   animation:gl-flash .9s ease-out forwards;
@@ -248,14 +269,90 @@
 .gl-mki { width:24px; height:24px; }
 .gl-mk.ok .gl-mki { width:18px; height:18px; }
 
-/* a finished painting at full size, in its card */
+/* a painting at the size of the frame, on its page of the viewer (album.js,
+   section 5c): the page sizes it from the room the frame leaves */
 .gl-big {
-  width:400px; height:711px; margin:0 auto; overflow:hidden;
+  flex:0 0 auto; overflow:hidden;
   border:6px solid var(--gold); border-radius:12px; background:#000;
+  box-shadow:0 18px 44px rgba(0,0,0,.6);
 }
-.gl-big.wide { width:600px; height:338px; }
 /* finished, it is a painting again: no seam left on it */
-.gl-big .gl-seam { display:none; }
+.gl-big.full .gl-seam { display:none; }
+
+/* ---- the viewer ----------------------------------------------------------- */
+
+/* ONE PICTURE AT THE SIZE OF THE FRAME, the next a swipe away (album.js,
+   section 5c). The modal's own box with no card in it: the pages stand side
+   by side on a track, one line over them says where the player is, the cross
+   stands in the top-right corner as on a card, and the foot carries the two
+   arrows — at the foot and not on the picture's flanks, so a painting may
+   run to the gutter. The veil
+   is the deep one (view.css): what is under it is the album, another wall of
+   pictures. */
+.mt-modal.al-view {
+  display:block; padding:0; overflow:hidden; cursor:pointer;
+  background:var(--web-veil-deep);
+  touch-action:none; -webkit-user-select:none; user-select:none;
+}
+.mt-modal.al-view.drag { cursor:grabbing; }
+.vw-track {
+  position:absolute; top:0; left:0; width:100%; height:100%;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1); will-change:transform;
+}
+.vw-slide {
+  position:absolute; top:0; width:100%; height:100%;
+  padding:calc(var(--inset-top) + 96px) 0 calc(var(--inset-bottom) + 122px);
+}
+.vw-in {
+  width:100%; height:100%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px;
+}
+/* a picture under a mouse would be dragged out of the page as a file */
+.al-view img { pointer-events:none; -webkit-user-drag:none; }
+.vw-head {
+  position:absolute; left:0; right:0; top:calc(var(--inset-top) + 40px); z-index:2;
+  text-align:center; pointer-events:none; white-space:nowrap;
+  font-size:22px; letter-spacing:3px; line-height:1.2;
+  font-weight:var(--web-fw, 900); font-variant-numeric:tabular-nums;
+  color:var(--text); text-shadow:0 2px 10px rgba(0,0,0,.9);
+}
+.vw-foot {
+  position:absolute; left:26px; right:26px; bottom:calc(var(--inset-bottom) + 26px); z-index:2;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+/* an arrow with nowhere to go keeps its place and leaves the screen */
+.vw-arrow:disabled { opacity:0; pointer-events:none; }
+@media (prefers-reduced-motion: reduce) {
+  .vw-track { transition:none; }
+  .al-view .mt-rw.shiny { animation:none; }
+}
+
+/* a sticker's page: the picture, its name, its rank and where it comes from.
+   The picture does not pop — a page turned is not a prize handed over. */
+.al-view .mt-rw { position:relative; flex:0 0 auto; animation:none; }
+.al-view .mt-rw.shiny { animation:mt-foil 2.6s ease-in-out infinite; }
+/* every sticker at the size of its page: the cuts are not one size, and one
+   left at its own would be a small picture on a screen made to show it */
+.al-view .mt-rw-img { width:100%; height:100%; object-fit:contain; }
+.vw-name {
+  margin:0; max-width:640px; text-align:center;
+  font-size:46px; letter-spacing:2px; line-height:1.1;
+  font-weight:var(--web-fw, 900);
+  color:var(--accent);
+  text-shadow:0 0 24px currentColor, 0 3px 12px rgba(0,0,0,.9);
+}
+.al-view .mt-rw-src { max-width:620px; }
+/* how many, on the picture's top-left corner: the card's own tag (motor.css,
+   .mt-pin), and on the side it stands on — the right is the cross's */
+.vw-pin {
+  position:absolute; top:6px; left:6px; z-index:3;
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:8px 20px; border-radius:999px;
+  background:#0b0e1a; border:3px solid var(--accent);
+  box-shadow:0 6px 18px rgba(0,0,0,.6);
+  color:var(--text); font-size:30px; line-height:1; font-style:normal;
+  font-weight:var(--web-fw, 900); font-variant-numeric:tabular-nums; white-space:nowrap;
+}
 
 /* ---- the shelves ---------------------------------------------------------- */
 
@@ -480,14 +577,6 @@
 /* the body is the sheet's scroller: nothing in it may be squeezed to fit */
 #sh-body > * { flex-shrink:0; }
 
-.sh-card {
-  display:flex; align-items:center; gap:18px;
-  padding:22px; border-radius:24px;
-  background:rgba(0,0,0,.66); border:1px solid var(--panel-line);
-  box-shadow:0 18px 50px rgba(0,0,0,.5);
-}
-.sh-card.col { flex-direction:column; align-items:stretch; gap:14px; }
-
 /* THE SHELF IS A GRID OF TILES, two columns: a shelf of six is read across
    as well as down, and a tile the height of its piece has no hole in it.
    Every tile is one column — the piece on its own light, the name, the
@@ -580,8 +669,10 @@
    its right and on the same baseline — a child of `#lv-hud`, so it goes where
    the pill goes. Second from the left of the foot bar (view.css, THE FOOT
    BAR), in every game: no game moves it. The pill takes no tap; this does. */
+/* `left` and `bottom` are read off the pill's PADDING box, which stops 2 px
+   short of its edge: + 2 is that border, then the row's one gap. */
 .mt-round-log {
-  position:absolute; left:calc(100% + 12px); bottom:-2px;
+  position:absolute; left:calc(100% + 2px + var(--foot-gap, 14px)); bottom:-2px;
   display:flex; pointer-events:auto;
 }
 .mt-round-log[hidden] { display:none; }
@@ -636,16 +727,16 @@
    reason to go and earn them. */
 .sh-tile.off .sh-pic { filter:saturate(.35); opacity:.7; }
 
-/* The missed day, full width over the grid: a day of the road rather than a
-   product, with the road's own face on the left. */
-.sh-card.sh-catch { --tone:var(--accent); gap:20px; align-items:center; padding:14px 22px; }
-.sh-catch .sh-pic { width:104px; height:104px; }
-.sh-catch .sh-pic > :not(.sh-glow) { position:relative; max-width:88px; max-height:88px; }
-.sh-catch .sh-body { gap:4px; }
-.sh-body {
-  flex:1; min-width:0; align-self:stretch;
-  display:flex; flex-direction:column; align-items:flex-start; gap:10px;
-}
+/* THE MISSED DAY IS A TILE, LYING DOWN across both columns (album.js,
+   paintShop): the shelf's own dress, piece, tag, name and price, in a row
+   where the six under it are a column. The price is exactly as wide as a
+   column's and stands over the right one (half the row, less the gutter and
+   a tile's padding and border); the piece and the name are centred in what
+   is left, over the left one. A name too long for it takes a second line. */
+.sh-tile.wide { grid-column:1 / -1; flex-direction:row; gap:0; padding-top:14px; text-align:left; }
+.sh-tile.wide .sh-pic { margin-left:auto; }
+.sh-tile.wide .sh-h { margin:0 auto 0 30px; min-width:0; }
+.sh-tile.wide .sh-buy { flex:0 0 calc(50% - 21px); align-self:center; margin-top:0; }
 .sh-buy { flex:0 0 auto; align-self:flex-end; margin-top:auto; }
 .sh-note {
   margin:0; font-size:22px; line-height:1.35;
@@ -705,6 +796,8 @@
   to   { transform:scale(1) rotate(0); opacity:1; }
 }
 .mt-rw-img { max-width:100%; max-height:100%; filter:drop-shadow(0 10px 22px rgba(0,0,0,.6)); }
+/* a brick of the tower (tower.js) is wide and flat: it keeps clear of the ring */
+.mt-rw-img.brick { max-width:86%; }
 .mt-rw.ghost .mt-rw-img { filter:brightness(0) invert(1) opacity(.26); }
 .mt-rw.shiny {
   border-radius:24px;
@@ -1209,15 +1302,18 @@
    effects are the same shape of thing: nodes the card is built with, animated
    by this file, and no frame loop for a card that lives two seconds. */
 
-.mt-modal.sticker .mt-card { position:relative; overflow:hidden; }
-/* ...except the detail card, which has no ceremony to contain and a chip that
-   hangs off its corner. */
-.mt-modal.sticker.detail .mt-card { overflow:visible; }
+/* THE CARD ITSELF CLIPS NOTHING: the ceremony's own layer (`.al-fx`, below)
+   is what is cut to the card's shape. A card that clips has to pull its cross
+   INSIDE the corner, where it lands on a title measured to the card's full
+   width — so no card clips, and the cross is astride the corner on this one
+   as on every other (packages/shell/motor.css, `.mt-x`). */
+.mt-modal.sticker .mt-card { position:relative; }
 /* The ceremony is painted UNDER everything the card writes; the children have
    to be positioned to sit over a positioned layer at all. The corner tag
-   (`.mt-pin`) is left out because it places ITSELF on the card's corner, and
-   this rule is four classes deep — it would win and park it in the column. */
-.mt-modal.sticker .mt-card > *:not(.al-fx):not(.mt-pin) { position:relative; z-index:2; }
+   (`.mt-pin`) and the cross (`.mt-x`) are left out because they place
+   THEMSELVES on the card's corners, and this rule is four classes deep — it
+   would win and park them in the column. */
+.mt-modal.sticker .mt-card > *:not(.al-fx):not(.mt-pin):not(.mt-x) { position:relative; z-index:2; }
 .al-fx {
   position:absolute; inset:0; z-index:0; overflow:hidden;
   border-radius:inherit; pointer-events:none;
@@ -1301,14 +1397,6 @@
 /* a double keeps its picture, at the size the badge would have given it, and
    nothing around it: the badge is what says "prize" */
 .mt-modal.sticker.seen .mt-rw { width:236px; height:236px; }
-
-/* ---- the detail card ---------------------------------------------------- */
-
-/* THE CARD IS EVERY CARD. It wore its rank's colour poured down it, a rim of
-   that colour and a white title, and it was the one card of the shell with a
-   look of its own; the rank is the pill under the picture, and the card is
-   the motor's (packages/shell/motor.css, CARD). */
-.mt-modal.sticker.detail .mt-card { cursor:pointer; }
 
 /* ---- the ad placeholder ------------------------------------------------- */
 

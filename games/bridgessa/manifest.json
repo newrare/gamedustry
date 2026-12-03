@@ -1,7 +1,7 @@
 {
   "slug": "bridgessa",
   "title": "Bridgessa",
-  "version": "0.7.27",
+  "version": "0.8.0",
   "tagline": "Play both hands and win the tricks your contract asks for",
   "order": 170,
   "draft": false,
@@ -388,7 +388,6 @@
           "New rule": "Nouvelle règle",
           "Trumps": "Atouts",
           "On this deal {s} are trumps.": "L'atout est {s} pour cette donne.",
-          "Tap to continue": "Touche pour continuer",
           "Ruffed!": "Coupé !",
           "Finesse!": "Impasse !",
           "That's better!": "C'est mieux !",
@@ -519,7 +518,6 @@
           "Favours": "Faveurs",
           "New": "Nouveau",
           "Out of lives": "Plus de vies",
-          "Tap outside to close": "Touche à côté pour fermer",
           "Pick a favour": "Choisis une Faveur",
           "Too many favours": "Trop de Faveurs",
           "Replace which favour?": "Quelle Faveur remplacer ?",
@@ -831,8 +829,8 @@
   },
   "android": {
     "appId": "com.newrare.bridgessa",
-    "versionName": "0.7.27",
-    "versionCode": 2,
+    "versionName": "0.8.0",
+    "versionCode": 3,
     "ads": {
       "rewarded": false,
       "interstitial": false

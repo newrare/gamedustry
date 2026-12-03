@@ -31,13 +31,14 @@
 #   make guides [GAME=<slug>]  re-read the site's guide pages out of the games, words AND pictures
 #   make android GAME=<slug>   the signed .aab for the Play Console
 #   make ng      zip the 13 for a Newgrounds submission
+#   make gamepix GAME=<slug>   the zip to upload on GamePix (their SDK wired in)
 #
 # Written for GNU Make 3.81, which is what macOS ships: no .ONESHELL, so every
 # recipe line is its own shell.
 
 MD := docs/ README.md CLAUDE.md TODO.md
 
-.PHONY: help check test push itch site serve preview lab studio store events sfx kit models text village stickers listings play meta shots map guides ng android
+.PHONY: help check test push itch site serve preview lab studio store events sfx kit models text village stickers listings play meta shots map guides ng android gamepix
 
 # Matched, not a line range: adding a target used to mean editing a `sed` range
 # here too, and forgetting silently truncated this list.
@@ -239,3 +240,17 @@ ng:
 	  ( cd $$d && zip -q -X -FS ../../newgrounds/$$slug.zip index.html ); \
 	done
 	@ls -l dist/newgrounds/*.zip | awk '{printf "  %5.0f KB  %s\n", $$5/1024, $$9}'
+
+# GamePix takes one game at a time, as a zip with index.html at its TOP level,
+# so it is zipped from inside its own folder like Newgrounds'. Unlike that one
+# the build is the portal's own: packages/platform/gamepix.js is section 4, and
+# their SDK is loaded from their host by a <script> in the <head> — the one
+# external request any build of this repo makes. Test it over http before the
+# upload, where the SDK simulates the Player:
+#   cd dist/gamepix/<slug> && python3 -m http.server 8098
+#   http://localhost:8098/index.html?gpx_inspector=1
+gamepix:
+	@test -n "$(GAME)" || { echo "usage: make gamepix GAME=<slug>"; exit 1; }
+	node tools/build/build.mjs --target=web --dest=gamepix --game=$(GAME)
+	cd dist/gamepix/$(GAME) && zip -q -X -FS ../$(GAME).zip index.html
+	@ls -l dist/gamepix/$(GAME).zip | awk '{printf "  %5.0f KB  %s\n", $$5/1024, $$9}'

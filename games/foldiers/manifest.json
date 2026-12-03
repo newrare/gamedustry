@@ -1,7 +1,7 @@
 {
   "slug": "foldiers",
   "title": "Foldiers",
-  "version": "1.8.6",
+  "version": "1.9.0",
   "tagline": "Give your troops their orders before the turn ends and conquer the board",
   "order": 180,
   "draft": false,
@@ -516,6 +516,7 @@
         }
       ]
     },
+    "home": "village",
     "village": {
       "ground": "backgroundHome",
       "houses": [
@@ -1109,8 +1110,8 @@
   },
   "android": {
     "appId": "com.newrare.foldiers",
-    "versionName": "1.8.6",
-    "versionCode": 1,
+    "versionName": "1.9.0",
+    "versionCode": 2,
     "ads": {
       "rewarded": false,
       "interstitial": false

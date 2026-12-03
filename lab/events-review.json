@@ -569,14 +569,18 @@
       "what": "Sound.clip L1013 missRing()",
       "kit": "ef5f91ee5d"
     },
-    "1cb28e2f2734": {
-      "at": "2026-11-06",
-      "what": "Pop.show L1010 popRing()"
+    "244d50be5f8c": {
+      "at": "2026-11-19",
+      "what": "Pop.show L1095 popRing()"
     },
     "2c9aed08817f": {
       "at": "2026-10-13",
       "what": "Sound.clip L974 onDown()",
       "kit": "ef5f91ee5d"
+    },
+    "3e72f5ddf864": {
+      "at": "2026-11-19",
+      "what": "Pop.show L1020 hold()"
     },
     "4fa96c5f147e": {
       "at": "2026-10-13",
@@ -616,46 +620,37 @@
       "what": "Sound.clip L735 rewindFx()",
       "kit": "ea0269112a"
     },
-    "b1c8c99ac961": {
-      "at": "2026-10-23",
-      "what": "Pop.show L937 hold()"
+    "bf16f378b08c": {
+      "at": "2026-11-19",
+      "what": "Pop.show L1047 release()"
     },
     "c44b70dcbccf": {
       "at": "2026-11-06",
       "what": "Pop.text L1013 popRing()"
-    },
-    "c596400dbb14": {
-      "at": "2026-10-13",
-      "what": "Sound.clip L925 triggerChain()",
-      "kit": "3d2ece8316"
     },
     "cffeb26fe2a8": {
       "at": "2026-10-13",
       "what": "Sound.clip L789 bounce()",
       "kit": "80f0c8fc0c"
     },
-    "deea7665b770": {
-      "at": "2026-10-13",
-      "what": "Pop.show L831 release()"
+    "dc17f0bca7a5": {
+      "at": "2026-11-19",
+      "what": "Sound.clip L1603 counterBreak()",
+      "kit": "0e6ce147ce"
     },
     "e79bec111e36": {
       "at": "2026-10-20",
       "what": "Sound.clip L1120 spoil()",
       "kit": "0e6ce147ce"
     },
-    "f726fee03f52": {
-      "at": "2026-10-13",
-      "what": "Pop.show L922 triggerChain()"
+    "ed137825c37d": {
+      "at": "2026-11-19",
+      "what": "Pop.text L1131 triggerChain()"
     },
     "f8d42f6dedc8": {
       "at": "2026-10-13",
       "what": "Sound.clip L1032 popRing()",
       "kit": "aa3b84c574"
-    },
-    "fa1c5ddb49a9": {
-      "at": "2026-10-13",
-      "what": "Sound.clip L841 spawnDoom()",
-      "kit": "26b338fe5e"
     }
   },
   "echomaze": {
@@ -3107,18 +3102,13 @@
   },
   "shell": {
     "shell-03774aa865": {
-      "at": "2026-10-13",
-      "what": "Sound.ui meta.js:1675 step()",
-      "kit": "8bf1987ab7"
-    },
-    "shell-10f4fed860": {
-      "at": "2026-10-13",
-      "what": "Sound.ui meta.js:2857 pickStage()",
+      "at": "2026-11-19",
+      "what": "Sound.ui meta.js:1824 step()",
       "kit": "8bf1987ab7"
     },
     "shell-130be1fa3f": {
-      "at": "2026-10-13",
-      "what": "Sound.ui meta.js:2680 stickerCard()",
+      "at": "2026-11-19",
+      "what": "Sound.ui meta.js:2841 stickerCard()",
       "kit": "8bf1987ab7"
     },
     "shell-1fda8ed251": {
@@ -3136,9 +3126,19 @@
       "what": "Sound.ui shell.js:1848 play()",
       "kit": "6fed8b983a"
     },
+    "shell-3d85da0b20": {
+      "at": "2026-11-19",
+      "what": "Sound.ui meta.js:2135 pick()",
+      "kit": "8bf1987ab7"
+    },
+    "shell-3d85da0b20#2": {
+      "at": "2026-11-19",
+      "what": "Sound.ui meta.js:3035 pick()",
+      "kit": "8bf1987ab7"
+    },
     "shell-4a63324fa8": {
-      "at": "2026-10-13",
-      "what": "Sound.ui levels.js:978 winBeat()",
+      "at": "2026-11-19",
+      "what": "Sound.ui levels.js:1063 winBeat()",
       "kit": "8bf1987ab7"
     },
     "shell-4db8669203": {
@@ -3182,8 +3182,8 @@
       "kit": "f6a01b0716"
     },
     "shell-babe4918e6": {
-      "at": "2026-10-13",
-      "what": "Sound.ui levels.js:1012 playOn()",
+      "at": "2026-11-19",
+      "what": "Sound.ui levels.js:1093 playOn()",
       "kit": "8bf1987ab7"
     },
     "shell-c2867c0318": {
@@ -3192,8 +3192,8 @@
       "kit": "012ce20557"
     },
     "shell-c925bf427f": {
-      "at": "2026-10-13",
-      "what": "Sound.ui meta.js:2978 cerOffer()",
+      "at": "2026-11-19",
+      "what": "Sound.ui meta.js:3183 cerOffer()",
       "kit": "8bf1987ab7"
     },
     "shell-e551cf7504": {
@@ -3202,13 +3202,8 @@
       "kit": "43bfc25813"
     },
     "shell-e6d8784162": {
-      "at": "2026-10-13",
-      "what": "Sound.ui meta.js:2034 reveal()",
-      "kit": "8bf1987ab7"
-    },
-    "shell-efc1df73ab": {
-      "at": "2026-10-13",
-      "what": "Sound.ui meta.js:1955 gift()",
+      "at": "2026-11-19",
+      "what": "Sound.ui meta.js:2216 reveal()",
       "kit": "8bf1987ab7"
     },
     "shell-f2c3bd7bfa": {

@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Forge tower</title>
+<meta name="lab-group" content="tests">
+<meta name="lab-game" content="all">
+<link rel="stylesheet" href="mobile-kit.css">
+<style>
+/* ===========================================================================
+   LAB — FORGE TOWER. What the coins are for once the album is full: a forge
+   turns them into bricks, and the bricks are stacked BY HAND into the tallest
+   tower that stands. The mechanic was tried bare in prototype/forge-tower.html;
+   this page asks the next question — does it look like the game it is in?
+
+   Every game of the catalogue, each in its own look (paper, jelly, lacquer and
+   stone, brass, neon, lava, jungle…), each with:
+     - its own world behind the tower, painted from the SIDE like the bricks
+       (lab/forge-tower/<slug>/bg, cut-bg.mjs): the ground at the foot of the
+       plinth, the scenery on both sides, a layer of clouds, and a sky the
+       page carries on upward as the tower climbs, with the shared clouds
+       passing in front. The game's own top-down scenes (assets/image/embed)
+       are one switch away, for comparison;
+     - its own PLINTH, painted the same way (cut-plinth.mjs), its flat top on
+       the line the physics stands on;
+     - its own BRICKS: one painted sheet a game (lab/forge-tower/<slug>/, cut
+       by cut-bricks.mjs), four rows — rough, cut, polished, slippery. The
+       polygon the physics collides with is read off each brick's own pixels,
+       so what is seen is what stacks;
+     - its own FORGE (cut-forge.mjs), standing on the dock's left corner: a
+       hopper on top, a mouth on its right side;
+     - the mobile kit's frame, top bar and buttons (mobile-kit.css / .js) in
+       the game's palette and face, so the screen wears any of the kit's looks.
+
+   The rules: feed the forge coins or a ticket and it throws out ONE brick,
+   whose kind nobody knows before it is out — rough, cut or polished, a ticket
+   forging better than coins; it lands in the basket; carry it onto the plinth
+   with a finger or the mouse — held by its centre it keeps its angle, held by
+   a corner it hangs from it; any brick of the tower is taken the same way; a
+   brick that falls goes back to the basket; nothing glues the tower, and the
+   height counts once everything holds still. This is what ships on every
+   game whose set is published (packages/webshell/tower.js).
+
+   Nothing ships from here. `#game=gelatile&look=candy&demo=9` opens a state
+   with nine bricks already stacked, for a headless shot; `&tier=2` stacks
+   polished bricks only, which is how a tall tower is shot.
+   =========================================================================== */
+
+.frame.ft { cursor:grab; touch-action:none; }
+.frame.ft.holding { cursor:grabbing; }
+.ft .scene { transform-origin:50% 100%; transform:scale(1.12); will-change:transform; }
+.ft-sky {
+  position:absolute; inset:0; pointer-events:none; opacity:0;
+  background:linear-gradient(180deg, #05040f 0, color-mix(in srgb, var(--accent2) 38%, #05040f) 62%, color-mix(in srgb, var(--accent2) 30%, transparent) 100%);
+}
+.ft-bg {
+  position:absolute; left:0; width:720px; bottom:240px; height:7000px; pointer-events:none; will-change:transform;
+  background-repeat:no-repeat; background-position:center bottom; background-size:720px auto, 100% 100%;
+}
+.ft-veil {
+  position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg, rgba(2,2,10,calc(var(--veil) * 1.2)) 0, rgba(2,2,10,calc(var(--veil) * .3)) 22%, rgba(2,2,10,calc(var(--veil) * .3)) 100%);
+}
+.ft-cv { position:absolute; left:0; top:0; width:720px; height:1280px; pointer-events:none; }
+.ft-world { z-index:2; }
+.ft-over { z-index:9; }
+
+/* ---- the readout: the height is the title of this screen ---------------- */
+.ft-h { position:absolute; z-index:6; left:30px; top:calc(var(--it) + 98px); pointer-events:none; }
+.ft-h small { display:block; font-size:22px; letter-spacing:3px; opacity:.85; text-shadow:0 2px 0 rgba(0,0,0,.5); }
+.ft-h b {
+  display:block; margin-top:2px; font-weight:inherit; font-size:76px; line-height:1; white-space:nowrap;
+  text-shadow:0 5px 0 rgba(0,0,0,.45); font-variant-numeric:tabular-nums; transition:opacity .25s;
+}
+.ft-h.moving b { opacity:.5; }
+.ft-rec {
+  position:absolute; z-index:6; right:26px; top:calc(var(--it) + 104px); pointer-events:none;
+  display:flex; align-items:center; gap:8px; height:52px; padding:0 18px 0 8px; border-radius:26px;
+  background:rgba(8,8,20,.82); border:2px solid rgba(255,212,59,.5);
+  color:var(--gold); font-size:24px; font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.ft-rec img { width:38px; height:38px; object-fit:contain; }
+.ft-rec.pulse { animation:ft-pulse .6s cubic-bezier(.2,1.6,.4,1); }
+@keyframes ft-pulse { 0% { transform:scale(1); } 40% { transform:scale(1.22); } 100% { transform:scale(1); } }
+.ft-hint {
+  position:absolute; z-index:6; left:60px; right:60px; top:560px; text-align:center; pointer-events:none;
+  font-size:30px; line-height:1.25; text-shadow:0 3px 0 rgba(0,0,0,.55); transition:opacity .3s;
+}
+.ft-hint:empty { opacity:0; }
+
+/* ---- the tools, on the right flank of the play area --------------------- */
+.ft-tools { position:absolute; z-index:6; right:22px; bottom:306px; display:flex; flex-direction:column; gap:22px; }
+.ft-tag {
+  position:absolute; left:50%; bottom:-8px; transform:translateX(-50%); z-index:3;
+  display:flex; align-items:center; gap:3px; height:30px; padding:0 9px 0 4px; border-radius:15px;
+  background:#10132c; border:2px solid var(--gold); color:#fff; font-size:20px; white-space:nowrap;
+}
+.ft-tag img { width:22px; height:22px; }
+.is-lock .ft-tag { border-color:#5c6480; color:rgba(255,255,255,.6); }
+
+/* ---- the dock: the basket over the forge --------------------------------- */
+.ft-dock {
+  position:absolute; z-index:5; left:0; right:0; bottom:0; height:284px;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--accent2) 14%, #0e0e22), #07070f);
+  border-top:3px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  border-radius:34px 34px 0 0; box-shadow:0 -12px 30px rgba(0,0,0,.45);
+}
+.ft-basket {
+  position:absolute; left:20px; right:20px; top:16px; height:112px; border-radius:24px;
+  background:rgba(255,255,255,.06); border:2px dashed rgba(255,255,255,.22);
+}
+.ft-lbl {
+  position:absolute; left:50%; top:-15px; transform:translateX(-50%); height:28px; padding:0 14px; border-radius:14px;
+  display:flex; align-items:center; background:#10132c; border:2px solid rgba(255,255,255,.22);
+  font-size:20px; letter-spacing:1.5px; white-space:nowrap; color:#e8e6f5;
+}
+.ft-arrow { position:absolute; top:30px; --k:.62; }
+.ft-arrow.prev { left:6px; } .ft-arrow.next { right:6px; }
+/* the game's own forge, standing on the dock's left corner (cut-forge.mjs) */
+.ft-fimg { position:absolute; z-index:4; left:10px; bottom:276px; width:156px; height:auto; pointer-events:none; filter:drop-shadow(0 6px 5px rgba(0,0,0,.45)); }
+.ft-forge { position:absolute; left:20px; right:20px; top:142px; display:flex; justify-content:space-between; }
+.mb-forge { --lip:9px; }
+/* two ways to feed the forge, and a "?" where the brick would be */
+.ft-forge .mb-forge .mb-face { width:330px; grid-template-columns:96px 1fr; }
+.ft-q {
+  grid-row:1 / 3; width:96px; height:58px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  border:3px dashed currentColor; font-size:36px; line-height:1; opacity:.75;
+}
+.mb-forge .mb-face {
+  width:218px; height:106px; --rr:calc(106px * var(--rad)); padding:0 8px;
+  display:grid; grid-template-columns:74px 1fr; grid-template-rows:1fr 1fr; column-gap:6px; align-items:center; justify-items:start;
+}
+.mb-forge .ft-bimg { grid-row:1 / 3; width:74px; height:56px; object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
+.mb-forge .mb-lb { align-self:end; font-size:var(--ft-lb, 21px); letter-spacing:0; text-align:left; text-shadow:0 2px 0 var(--lsh); white-space:nowrap; }
+.mb-forge .ft-price { align-self:start; display:flex; align-items:center; gap:4px; font-size:24px; font-variant-numeric:tabular-nums; text-shadow:0 2px 0 var(--lsh); }
+.mb-forge .ft-price img { width:28px; height:28px; }
+#panel .pair { display:flex; gap:6px; }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Forge tower</h1>
+  <p class="hint">Coins become bricks, bricks become the tallest tower that stands. Take a brick out of the basket and carry it onto the plinth: by its centre it keeps its angle, by a corner it hangs. Every game has its own scene, its own painted bricks and its own plinth.</p>
+
+  <div class="row"><label for="game">Game</label><select id="game"></select></div>
+  <div class="row"><label>Language</label><div class="seg" data-k="lang" data-opts="en:EN,fr:FR"></div></div>
+  <div class="pair"><button class="pbtn" id="fill">Fill the basket</button><button class="pbtn ghost" id="reset">Reset the tower</button></div>
+
+  <h2>Scene</h2>
+  <div class="row"><label>Backdrop</label><div class="seg" data-k="scene" data-opts="profile:Profile,background-phone:Round,background-home:Village"></div></div>
+  <div class="row" data-range="fall" data-label="Profile: how fast the scene falls away" data-min="0.1" data-max="1" data-step="0.05"></div>
+  <div class="row" data-range="veil" data-label="Veil" data-min="0" data-max="0.8" data-step="0.05"></div>
+  <div class="row chk" data-check="clouds" data-label="Clouds on the way up"></div>
+  <div class="row chk" data-check="outlines" data-label="Show what the physics collides with"></div>
+  <div class="row chk" data-check="notch" data-label="Device insets (notch)"></div>
+
+  <h2>The forge</h2>
+  <div class="row" data-range="pCoin" data-label="A brick forged with coins (coins)" data-min="5" data-max="100" data-step="5"></div>
+  <div class="row" data-range="coinCut" data-label="Coins: comes out cut (%)" data-min="0" data-max="100" data-step="5"></div>
+  <div class="row" data-range="coinPolished" data-label="Coins: comes out polished (%)" data-min="0" data-max="100" data-step="5"></div>
+  <div class="row" data-range="ticketCut" data-label="Ticket: comes out cut (%)" data-min="0" data-max="100" data-step="5"></div>
+  <div class="row" data-range="ticketPolished" data-label="Ticket: comes out polished (%)" data-min="0" data-max="100" data-step="5"></div>
+  <div class="row" data-range="slipRough" data-label="Rough comes out slippery (%)" data-min="0" data-max="60" data-step="5"></div>
+  <div class="row" data-range="slipCut" data-label="Cut comes out slippery (%)" data-min="0" data-max="60" data-step="5"></div>
+
+  <h2>The hand</h2>
+  <div class="row" data-range="grabHz" data-label="How fast the brick follows" data-min="2" data-max="12" data-step="0.5"></div>
+  <div class="row" data-range="grabForce" data-label="Strength (weights of the brick)" data-min="3" data-max="30" data-step="1"></div>
+  <div class="row" data-range="heldDamp" data-label="How quickly it stops swinging" data-min="0" data-max="14" data-step="1"></div>
+
+  <div id="look"></div>
+
+  <h2>Hand over</h2>
+  <button class="pbtn ghost" id="copy">Copy settings</button>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<div id="stage">
+  <div id="grid"></div>
+  <div id="stage-note">Drag a brick out of the basket · take any loose brick of the tower · the "+" on the coins stands in for a round played</div>
+</div>
+
+<script src="mobile-kit.js"></script>
+<script>
+/* One folder a game, lab/forge-tower/<slug>/: a game is in this lab once its
+   sheet and its plinth are cut (cut-bricks.mjs, cut-plinth.mjs). A game with
+   no folder yet only leaves a 404 in the console, and so does one with no
+   forge (cut-forge.mjs): its dock then stands without one. */
+Object.keys(MK.GAMES).forEach(function (g) {
+  document.write('<script src="forge-tower/' + g + '/bricks.js"><\/script><script src="forge-tower/' + g + '/plinth.js"><\/script><script src="forge-tower/' + g + '/bg.js"><\/script><script src="forge-tower/' + g + '/forge.js"><\/script>');
+});
+</script>
+<script>
+(function () {
+  "use strict";
+  const $ = MK.$, upper = MK.upper;
+  const BR = window.FORGE_BRICKS || {}, PL = window.FORGE_PLINTH || {}, BG = window.FORGE_BG || {}, FG = window.FORGE_FORGE || {};
+
+  const P = MK.state("lab:forge-tower", {
+    scene:"profile", fall:0.35, veil:0.35, clouds:true, outlines:false,
+    pCoin:15, coinCut:35, coinPolished:10, ticketCut:40, ticketPolished:50, slipRough:25, slipCut:10,
+    grabHz:6, grabForce:10, heldDamp:6
+  });
+  if (!BR[P.game]) P.game = "foldiers";
+
+  /* ---- words ----------------------------------------------------------- */
+  const T = {
+    height:   { en:"Height", fr:"Hauteur" },
+    basket:   { en:"Basket", fr:"Panier" },
+    forge:    { en:"Forge", fr:"Forger" },
+    forgeIt:  { en:"Feed the forge to get a brick", fr:"Alimente la forge pour obtenir une brique" },
+    carryIt:  { en:"Carry a brick onto the plinth", fr:"Porte une brique sur le socle" },
+    tiers:    [{ en:"Rough", fr:"Brute" }, { en:"Cut", fr:"Taillée" }, { en:"Polished", fr:"Polie" }]
+  };
+  const t = (o) => o[P.lang === "fr" ? "fr" : "en"];
+  const metres = (h) => { const s = (h / PX_PER_M).toFixed(2); return (P.lang === "fr" ? s.replace(".", ",") : s) + " m"; };
+
+  /* ---- the world's numbers (design px, seconds) ------------------------ */
+  const W = 720, H = 1280;
+  const GROUND_SY = 880, PANEL_Y = 996;
+  const SLOTS = 5, SLOT_W = 112, SLOT_X = 80, SLOT_Y = 1012, SLOT_H = 112, THUMB = 0.5;
+  const GRAVITY = 1800, SUBSTEPS = 4, ITER = 10, SLOP = 0.6, BETA = 0.2, ANG_DAMP = 0.6;
+  const BRICK_W = 175;              /* what the middle brick of a sheet measures in the world */
+  const FRICTION = [0.8, 0.75, 0.7], SLIP_FRICTION = 0.12;
+  const PEDESTAL_W = 380;
+  const CENTER_SNAP = 28, PICK_SLACK = 18, THROW_MAX = 900;
+  const SETTLE_V = 6, SETTLE_W = 0.06, SETTLE_TIME = 0.6;
+  const PX_PER_M = 100, COIN_GIFT = 100;
+  const TIER_KEYS = ["rough", "cut", "polished"];
+  const FUEL_C = { coins:["#ffe680", "#f59f00"], ticket:["#8fd0ff", "#1c7ed6"] };
+  /* the plinth takes the game's second colour, unless that colour fights its scene */
+  const PLINTH = { grudgeon:"#6a2030" };
+  /* a game whose round has one scene a band has no plain background-phone:
+     the tower stands on the first of them, not on the village's ground */
+  const ROUND = { blight:"background-phone-01", marshmelt:"background-phone-01", pawko:"background-phone-01", radiam:"background-phone-01",
+    stratideck:"background-phone-01", echomaze:"background-phone-blue", spinshock:"background-phone-purple" };
+  /* the three wide faces need a smaller word on the forge's buttons */
+  const LABEL = { bungee:18, orbitron:18, russoone:19 };
+
+  /* ---- the bricks of each game: the polygon in world px, the picture --- */
+  Object.keys(BR).forEach((g) => {
+    const list = BR[g];
+    const ws = BRICK_W / list.map((e) => e.w).sort((a, b) => a - b)[list.length >> 1];
+    list.forEach((e) => {
+      let a = 0, cx = 0, cy = 0;
+      e.hull.forEach((p, i) => {
+        const q = e.hull[(i + 1) % e.hull.length], c = p[0] * q[1] - p[1] * q[0];
+        a += c; cx += (p[0] + q[0]) * c; cy += (p[1] + q[1]) * c;
+      });
+      e.cx = cx / (3 * a); e.cy = cy / (3 * a); e.ws = ws;
+      e.local = e.hull.map((p) => ({ x:(p[0] - e.cx) * ws, y:(p[1] - e.cy) * ws }));
+      e.url = "forge-tower/" + g + "/" + e.file;
+    });
+  });
+  const pics = {};
+  function pic(url) {
+    if (!pics[url]) { pics[url] = new Image(); pics[url].src = url; }
+    return pics[url];
+  }
+  const CLOUDS = ["flat-01", "haze-03", "flat-04", "big-02", "haze-06", "flat-06", "big-05"].map((n) => "../assets/image/object/game-cloud-" + n + ".png");
+
+  /* ---- state ------------------------------------------------------------ */
+  let bodies = [], arbiters = {}, nextId = 1;
+  let basket = [], basketPage = 0, grab = null;
+  let coins = 300, tickets = 3, height = 0, record = 0, settled = true, settleT = 0;
+  let camY = 0, viewAll = false, clock = 0, worldGame = "";
+  let ctxW = null, ctxO = null, ui = null, shown = {};
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  /* ======================================================================
+     THE PHYSICS — convex polygons, sequential impulses, warm started. The
+     prototype's, unchanged but for the bricks' shapes coming from a sheet.
+     ====================================================================== */
+  function massOf(local) {
+    let a = 0, cx = 0, cy = 0, inertia = 0;
+    const n = local.length;
+    for (let i = 0; i < n; i++) {
+      const p = local[i], q = local[(i + 1) % n], c = p.x * q.y - p.y * q.x;
+      a += c; cx += (p.x + q.x) * c; cy += (p.y + q.y) * c;
+    }
+    cx /= 3 * a; cy /= 3 * a;
+    for (let i = 0; i < n; i++) { local[i].x -= cx; local[i].y -= cy; }
+    for (let i = 0; i < n; i++) {
+      const p = local[i], q = local[(i + 1) % n], c = Math.abs(p.x * q.y - p.y * q.x);
+      inertia += c * (p.x * p.x + p.y * p.y + p.x * q.x + p.y * q.y + q.x * q.x + q.y * q.y);
+    }
+    return { m:Math.abs(a) / 2 * 0.001, i:inertia / 12 * 0.001 };
+  }
+
+  /* a brick out of the forge: one of the sheet's cuts, mirrored or not */
+  function forgeShape(tier) {
+    const slip = Math.random() * 100 < [P.slipRough, P.slipCut, 0][tier];
+    const pool = BR[P.game].filter((e) => e.tier === (slip ? "slippery" : TIER_KEYS[tier]));
+    const e = pool[Math.floor(Math.random() * pool.length)], flip = Math.random() < 0.5;
+    return { e, flip, tier, slip, born:clock, local:e.local.map((p) => ({ x:flip ? -p.x : p.x, y:p.y })) };
+  }
+  /* what the forge makes of a payment: rough unless the draw says better */
+  function rollTier(fuel) {
+    const cut = fuel === "ticket" ? P.ticketCut : P.coinCut, pol = fuel === "ticket" ? P.ticketPolished : P.coinPolished;
+    const r = Math.random() * 100;
+    return r < pol ? 2 : r < pol + cut ? 1 : 0;
+  }
+
+  function makeBody(shape, x, y, a, fixed) {
+    const local = shape.local.map((p) => ({ x:p.x, y:p.y })), mp = massOf(local);
+    const b = {
+      id:nextId++, x, y, a, vx:0, vy:0, w:0, local, n:local.length, wv:[], wn:[],
+      im:fixed ? 0 : 1 / mp.m, ii:fixed ? 0 : 1 / mp.i,
+      fr:shape.slip ? SLIP_FRICTION : FRICTION[shape.tier] || 0.75,
+      shape, fixed:!!fixed, pedestal:false, ghost:false, minx:0, maxx:0, miny:0, maxy:0
+    };
+    for (let i = 0; i < b.n; i++) { b.wv.push({ x:0, y:0 }); b.wn.push({ x:0, y:0 }); }
+    place(b);
+    return b;
+  }
+
+  function place(b) {
+    const c = Math.cos(b.a), s = Math.sin(b.a), n = b.n;
+    b.minx = b.miny = 1e9; b.maxx = b.maxy = -1e9;
+    for (let i = 0; i < n; i++) {
+      const p = b.local[i], v = b.wv[i];
+      v.x = b.x + c * p.x - s * p.y; v.y = b.y + s * p.x + c * p.y;
+      if (v.x < b.minx) b.minx = v.x; if (v.x > b.maxx) b.maxx = v.x;
+      if (v.y < b.miny) b.miny = v.y; if (v.y > b.maxy) b.maxy = v.y;
+    }
+    for (let i = 0; i < n; i++) {
+      const v1 = b.wv[i], v2 = b.wv[(i + 1) % n];
+      const ex = v2.x - v1.x, ey = v2.y - v1.y, l = Math.sqrt(ex * ex + ey * ey) || 1;
+      let nx = ey / l, ny = -ex / l;
+      if (nx * (v1.x - b.x) + ny * (v1.y - b.y) < 0) { nx = -nx; ny = -ny; }
+      b.wn[i].x = nx; b.wn[i].y = ny;
+    }
+  }
+
+  function maxSep(A, B) {
+    let best = -1e9, bi = 0;
+    for (let i = 0; i < A.n; i++) {
+      const n = A.wn[i], v = A.wv[i];
+      let m = 1e9;
+      for (let j = 0; j < B.n; j++) {
+        const d = n.x * (B.wv[j].x - v.x) + n.y * (B.wv[j].y - v.y);
+        if (d < m) m = d;
+      }
+      if (m > best) { best = m; bi = i; }
+    }
+    return { sep:best, edge:bi };
+  }
+
+  /* contacts between A and B; the normal points from A to B */
+  function collide(A, B) {
+    const sa = maxSep(A, B); if (sa.sep > 0) return null;
+    const sb = maxSep(B, A); if (sb.sep > 0) return null;
+    let ref = A, inc = B, e = sa.edge, flip = false;
+    if (sb.sep > sa.sep + 0.5) { ref = B; inc = A; e = sb.edge; flip = true; }
+    const n = ref.wn[e], v1 = ref.wv[e], v2 = ref.wv[(e + 1) % ref.n];
+    let mi = 0, md = 1e9;
+    for (let i = 0; i < inc.n; i++) {
+      const d = inc.wn[i].x * n.x + inc.wn[i].y * n.y;
+      if (d < md) { md = d; mi = i; }
+    }
+    const p1 = inc.wv[mi], p2 = inc.wv[(mi + 1) % inc.n];
+    let tx = v2.x - v1.x, ty = v2.y - v1.y;
+    const tl = Math.sqrt(tx * tx + ty * ty) || 1;
+    tx /= tl; ty /= tl;
+    const lo = tx * v1.x + ty * v1.y, hi = tx * v2.x + ty * v2.y;
+    const d1 = tx * p1.x + ty * p1.y, d2 = tx * p2.x + ty * p2.y;
+    if ((d1 < lo && d2 < lo) || (d1 > hi && d2 > hi)) return null;
+    const out = [];
+    [[p1.x, p1.y, d1], [p2.x, p2.y, d2]].forEach((end, k) => {
+      let px = end[0], py = end[1];
+      if (end[2] < lo || end[2] > hi) {
+        const u = ((end[2] < lo ? lo : hi) - d1) / ((d2 - d1) || 1e-9);
+        px = p1.x + (p2.x - p1.x) * u; py = p1.y + (p2.y - p1.y) * u;
+      }
+      const sep = n.x * (px - v1.x) + n.y * (py - v1.y);
+      if (sep <= 0) out.push({ px, py, nx:flip ? -n.x : n.x, ny:flip ? -n.y : n.y, sep, id:(flip ? 100000 : 0) + e * 1000 + mi * 10 + k, Pn:0, Pt:0 });
+    });
+    return out.length ? out : null;
+  }
+
+  /* the hold: a soft spring between the finger and a point of the brick */
+  function grabPre(dt) {
+    const g = grab, b = g.b, c = Math.cos(b.a), s = Math.sin(b.a);
+    g.rx = c * g.lx - s * g.ly; g.ry = s * g.lx + c * g.ly;
+    const m = 1 / b.im, om = 2 * Math.PI * P.grabHz, d = 2 * m * om, k = m * om * om;
+    g.gamma = 1 / (dt * (d + dt * k));
+    const beta = dt * k * g.gamma;
+    const k11 = b.im + b.ii * g.ry * g.ry + g.gamma, k12 = -b.ii * g.rx * g.ry, k22 = b.im + b.ii * g.rx * g.rx + g.gamma;
+    const det = k11 * k22 - k12 * k12;
+    g.i11 = k22 / det; g.i12 = -k12 / det; g.i22 = k11 / det;
+    g.cx = (b.x + g.rx - g.tx) * beta; g.cy = (b.y + g.ry - g.ty) * beta;
+    g.max = P.grabForce * m * GRAVITY * dt;
+    b.w *= Math.max(0, 1 - P.heldDamp * dt);
+    b.vx += b.im * g.ix; b.vy += b.im * g.iy; b.w += b.ii * (g.rx * g.iy - g.ry * g.ix);
+  }
+  function grabSolve() {
+    const g = grab, b = g.b;
+    const bx = -(b.vx - b.w * g.ry + g.cx + g.gamma * g.ix), by = -(b.vy + b.w * g.rx + g.cy + g.gamma * g.iy);
+    const ox = g.ix, oy = g.iy;
+    g.ix += g.i11 * bx + g.i12 * by; g.iy += g.i12 * bx + g.i22 * by;
+    const l = Math.sqrt(g.ix * g.ix + g.iy * g.iy);
+    if (l > g.max) { g.ix *= g.max / l; g.iy *= g.max / l; }
+    const jx = g.ix - ox, jy = g.iy - oy;
+    b.vx += b.im * jx; b.vy += b.im * jy; b.w += b.ii * (g.rx * jy - g.ry * jx);
+  }
+
+  function impulse(A, B, c, Px, Py) {
+    A.vx -= A.im * Px; A.vy -= A.im * Py; A.w -= A.ii * (c.r1x * Py - c.r1y * Px);
+    B.vx += B.im * Px; B.vy += B.im * Py; B.w += B.ii * (c.r2x * Py - c.r2y * Px);
+  }
+
+  function step(dt) {
+    bodies.forEach((b) => { if (b.im) { b.vy += GRAVITY * dt; b.w *= 1 - ANG_DAMP * dt; } });
+    const seen = {}, list = [];
+    for (let i = 0; i < bodies.length; i++) {
+      const A = bodies[i];
+      if (A.ghost) continue;
+      for (let j = i + 1; j < bodies.length; j++) {
+        const B = bodies[j];
+        if (B.ghost || (!A.im && !B.im)) continue;
+        if (A.maxx < B.minx || B.maxx < A.minx || A.maxy < B.miny || B.maxy < A.miny) continue;
+        const cs = collide(A, B);
+        if (!cs) continue;
+        const key = A.id + ":" + B.id;
+        let arb = arbiters[key];
+        if (arb) {
+          cs.forEach((c) => arb.cs.forEach((old) => { if (old.id === c.id) { c.Pn = old.Pn; c.Pt = old.Pt; } }));
+          arb.cs = cs;
+        } else arb = arbiters[key] = { A, B, cs, fr:Math.sqrt(A.fr * B.fr) };
+        seen[key] = 1;
+      }
+    }
+    Object.keys(arbiters).forEach((key) => { if (seen[key]) list.push(arbiters[key]); else delete arbiters[key]; });
+
+    const invDt = 1 / dt;
+    list.forEach((arb) => {
+      const A = arb.A, B = arb.B;
+      arb.cs.forEach((c) => {
+        c.r1x = c.px - A.x; c.r1y = c.py - A.y; c.r2x = c.px - B.x; c.r2y = c.py - B.y;
+        const tx = c.ny, ty = -c.nx;
+        const rn1 = c.r1x * c.nx + c.r1y * c.ny, rn2 = c.r2x * c.nx + c.r2y * c.ny;
+        const rt1 = c.r1x * tx + c.r1y * ty, rt2 = c.r2x * tx + c.r2y * ty;
+        const q1 = c.r1x * c.r1x + c.r1y * c.r1y, q2 = c.r2x * c.r2x + c.r2y * c.r2y;
+        c.mn = 1 / (A.im + B.im + A.ii * (q1 - rn1 * rn1) + B.ii * (q2 - rn2 * rn2));
+        c.mt = 1 / (A.im + B.im + A.ii * (q1 - rt1 * rt1) + B.ii * (q2 - rt2 * rt2));
+        c.bias = Math.min(300, -BETA * invDt * Math.min(0, c.sep + SLOP));
+        impulse(A, B, c, c.Pn * c.nx + c.Pt * tx, c.Pn * c.ny + c.Pt * ty);
+      });
+    });
+    if (grab) grabPre(dt);
+    for (let it = 0; it < ITER; it++) {
+      if (grab) grabSolve();
+      for (let i = 0; i < list.length; i++) {
+        const arb = list[i], A = arb.A, B = arb.B;
+        for (let k = 0; k < arb.cs.length; k++) {
+          const c = arb.cs[k];
+          let dvx = B.vx - B.w * c.r2y - A.vx + A.w * c.r1y, dvy = B.vy + B.w * c.r2x - A.vy - A.w * c.r1x;
+          let dPn = c.mn * (-(dvx * c.nx + dvy * c.ny) + c.bias);
+          const Pn0 = c.Pn; c.Pn = Math.max(Pn0 + dPn, 0); dPn = c.Pn - Pn0;
+          impulse(A, B, c, dPn * c.nx, dPn * c.ny);
+          const ux = c.ny, uy = -c.nx;
+          dvx = B.vx - B.w * c.r2y - A.vx + A.w * c.r1y; dvy = B.vy + B.w * c.r2x - A.vy - A.w * c.r1x;
+          let dPt = c.mt * -(dvx * ux + dvy * uy);
+          const maxPt = arb.fr * c.Pn, Pt0 = c.Pt;
+          c.Pt = Math.max(-maxPt, Math.min(maxPt, Pt0 + dPt)); dPt = c.Pt - Pt0;
+          impulse(A, B, c, dPt * ux, dPt * uy);
+        }
+      }
+    }
+    bodies.forEach((b) => {
+      if (!b.im) return;
+      b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+      place(b);
+    });
+  }
+
+  /* ======================================================================
+     THE RULES
+     ====================================================================== */
+  function towerTop() {
+    let top = 0;
+    bodies.forEach((b) => { if (!b.pedestal && !b.ghost && !(grab && grab.b === b) && b.miny < top) top = b.miny; });
+    return top;
+  }
+  const looseCount = () => bodies.filter((b) => b.im).length;
+
+  function toBasket(b) {
+    const i = bodies.indexOf(b);
+    if (i >= 0) bodies.splice(i, 1);
+    b.shape.born = clock;
+    basket.push(b.shape);
+  }
+
+  function tick() {
+    clock += 1 / 60;
+    if (grab) {
+      const b = grab.b;
+      grab.tx = wx(grab.sx); grab.ty = wy(grab.sy);
+      settled = false; settleT = 0;
+      /* a brick out of the basket is a ghost until it has room to exist, and
+         it only looks for that room above the plinth: turned solid on its way
+         up, it would be caught under the slab */
+      if (b.ghost && b.maxy < 0 && !bodies.some((o) => o !== b && !o.ghost && collide(b, o))) b.ghost = false;
+    }
+    if (settled) return;
+    for (let i = 0; i < SUBSTEPS; i++) step(1 / 60 / SUBSTEPS);
+    for (let i = bodies.length - 1; i >= 0; i--) {
+      const b = bodies[i];
+      if (b.im && b.y > 600 && !(grab && grab.b === b)) toBasket(b);
+    }
+    let loose = 0, quiet = true;
+    bodies.forEach((b) => {
+      if (!b.im) return;
+      loose++;
+      if (b.vx * b.vx + b.vy * b.vy > SETTLE_V * SETTLE_V || Math.abs(b.w) > SETTLE_W) quiet = false;
+    });
+    settleT = quiet ? settleT + 1 / 60 : 0;
+    if (!grab && (settleT >= SETTLE_TIME || !loose)) {
+      settled = true;
+      bodies.forEach((b) => { b.vx = b.vy = b.w = 0; });
+      height = 0 - towerTop();
+      if (height > record + 0.5) { record = height; if (ui) { ui.rec.classList.remove("pulse"); void ui.rec.offsetWidth; ui.rec.classList.add("pulse"); } }
+    }
+  }
+
+  function resetWorld() {
+    bodies = []; arbiters = {}; basket = []; basketPage = 0; grab = null;
+    height = 0; record = 0; settled = true; camY = 0;
+    const l = [{ x:-PEDESTAL_W / 2, y:-35 }, { x:PEDESTAL_W / 2, y:-35 }, { x:PEDESTAL_W / 2, y:35 }, { x:-PEDESTAL_W / 2, y:35 }];
+    const ped = makeBody({ local:l, tier:1 }, 0, 35, 0, true);
+    ped.pedestal = true;
+    bodies.push(ped);
+    worldGame = P.game;
+  }
+
+  /* The forge is fed and throws one brick into the basket. What kind is
+     drawn here, after the payment: nothing on screen says it beforehand. */
+  function forge(fuel) {
+    if (fuel === "ticket") { if (tickets < 1) return; tickets--; }
+    else { if (coins < P.pCoin) return; coins -= P.pCoin; }
+    give(rollTier(fuel));
+  }
+  /* a brick of a known tier, for nothing: the panel's and the demo's */
+  function give(tier) {
+    basket.push(forgeShape(tier));
+    basketPage = Math.floor((basket.length - 1) / SLOTS);
+  }
+
+  /* ---- the hand ---------------------------------------------------------- */
+  const zoom = () => (viewAll ? Math.min(1, 680 / (Math.max(height, -towerTop()) + 320)) : 1);
+  const sx = (x) => W / 2 + x * zoom();
+  const sy = (y) => GROUND_SY + (y - (viewAll ? 0 : camY)) * zoom();
+  const wx = (px) => (px - W / 2) / zoom();
+  const wy = (py) => (py - GROUND_SY) / zoom() + (viewAll ? 0 : camY);
+
+  function inside(local, x, y) {
+    let sign = 0;
+    for (let i = 0; i < local.length; i++) {
+      const p = local[i], q = local[(i + 1) % local.length];
+      const c = (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x);
+      if (c !== 0) { if (sign && (c > 0) !== (sign > 0)) return false; sign = c; }
+    }
+    return true;
+  }
+  function pick(x, y) {
+    let best = null, bm = PICK_SLACK / zoom();
+    for (let i = bodies.length - 1; i >= 0; i--) {
+      const b = bodies[i];
+      if (!b.im) continue;
+      let m = -1e9;
+      for (let j = 0; j < b.n; j++) m = Math.max(m, b.wn[j].x * (x - b.wv[j].x) + b.wn[j].y * (y - b.wv[j].y));
+      if (m < bm) { bm = m; best = b; }
+    }
+    return best;
+  }
+  function hold(b, lx, ly, px, py) {
+    if (Math.sqrt(lx * lx + ly * ly) < CENTER_SNAP) { lx = 0; ly = 0; }
+    grab = { b, lx, ly, sx:px, sy:py, tx:wx(px), ty:wy(py), ix:0, iy:0, rx:0, ry:0 };
+    settled = false; settleT = 0;
+  }
+  function pDown(px, py) {
+    if (grab) return;
+    /* out of the basket, held by the point of the thumbnail that was pressed */
+    if (py >= SLOT_Y && py <= SLOT_Y + SLOT_H && px >= SLOT_X && px < SLOT_X + SLOTS * SLOT_W) {
+      const slot = Math.floor((px - SLOT_X) / SLOT_W), idx = basketPage * SLOTS + slot;
+      if (!basket[idx]) return;
+      const s = basket.splice(idx, 1)[0];
+      let lx = (px - (SLOT_X + slot * SLOT_W + SLOT_W / 2)) / THUMB, ly = (py - (SLOT_Y + SLOT_H / 2)) / THUMB;
+      if (!inside(s.local, lx, ly)) { lx = 0; ly = 0; }
+      const b = makeBody(s, wx(px) - lx, wy(py) - ly, 0, false);
+      b.ghost = true;
+      bodies.push(b);
+      hold(b, lx, ly, px, py);
+      return;
+    }
+    if (py >= PANEL_Y) return;
+    const x = wx(px), y = wy(py), b = pick(x, y);
+    if (!b) return;
+    const c = Math.cos(b.a), s = Math.sin(b.a), dx = x - b.x, dy = y - b.y;
+    hold(b, c * dx + s * dy, -s * dx + c * dy, px, py);
+  }
+  function pUp() {
+    if (!grab) return;
+    const b = grab.b;
+    if (b.ghost || grab.sy >= PANEL_Y) toBasket(b);
+    else {
+      const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+      if (v > THROW_MAX) { b.vx *= THROW_MAX / v; b.vy *= THROW_MAX / v; }
+      b.w = Math.max(-6, Math.min(6, b.w));
+    }
+    grab = null; settled = false; settleT = 0;
+  }
+
+  /* ======================================================================
+     THE PICTURE
+     ====================================================================== */
+  function drawBrick(c, shape, X, Y, a, k, alpha) {
+    const e = shape.e, m = e.ws * k, im = pic(e.url);
+    c.save();
+    c.translate(X, Y); c.rotate(a);
+    c.globalAlpha = alpha;
+    if (im.complete && im.naturalWidth) {
+      if (shape.flip) c.scale(-1, 1);
+      c.drawImage(im, -e.cx * m, -e.cy * m, e.w * m, e.h * m);
+    } else {
+      c.beginPath();
+      shape.local.forEach((p, i) => (i ? c.lineTo(p.x * k, p.y * k) : c.moveTo(p.x * k, p.y * k)));
+      c.closePath(); c.fillStyle = "rgba(255,255,255,.35)"; c.fill();
+    }
+    c.restore();
+  }
+  function tracePoly(c, b) {
+    c.beginPath();
+    b.wv.forEach((v, i) => (i ? c.lineTo(sx(v.x), sy(v.y)) : c.moveTo(sx(v.x), sy(v.y))));
+    c.closePath();
+  }
+
+  function drawWorld(c) {
+    const G = MK.GAMES[P.game], k = zoom(), pc = PLINTH[P.game] || G.b, font = (px) => MK.FONTS[G.f][1] + " " + px + "px " + MK.FONTS[G.f][0] + ", sans-serif";
+    c.clearRect(0, 0, W, H);
+
+    /* the clouds, on their own altitudes, drifting */
+    if (P.clouds) {
+      CLOUDS.forEach((url, i) => {
+        const im = pic(url);
+        if (!im.complete || !im.naturalWidth) return;
+        const cw = 430 * k, ch = cw * im.naturalHeight / im.naturalWidth;
+        const y = sy(-(1350 + i * 610 + (i * 137) % 230));
+        if (y < -ch || y > PANEL_Y) return;
+        const span = W + cw, x = ((i * 263 + clock * (7 + (i % 3) * 4) * (i % 2 ? 1 : -1)) % span + span) % span - cw;
+        c.globalAlpha = 0.8; c.drawImage(im, x, y - ch / 2, cw, ch); c.globalAlpha = 1;
+      });
+    }
+
+    /* the ruler: one tick a metre */
+    c.font = font(20); c.textAlign = "left"; c.textBaseline = "middle";
+    const every = k < 0.5 ? 5 : 1, topM = Math.ceil((Math.max(record, height) + 1000) / PX_PER_M);
+    for (let m = every; m <= topM; m += every) {
+      const y = sy(-m * PX_PER_M);
+      if (y < 210 || y > GROUND_SY) continue;
+      c.fillStyle = "rgba(255,255,255,.4)"; c.fillRect(0, y - 1, m % 5 ? 14 : 26, 2);
+      if (m % 5 === 0 || k >= 0.9) { c.fillStyle = "rgba(255,255,255,.6)"; c.fillText(m + " m", 32, y); }
+    }
+    /* the record */
+    if (record > 0) {
+      const y = sy(-record);
+      if (y > 200 && y < GROUND_SY) {
+        c.strokeStyle = "#ffd43b"; c.lineWidth = 3; c.setLineDash([12, 10]);
+        c.beginPath(); c.moveTo(96, y); c.lineTo(W - 110, y); c.stroke(); c.setLineDash([]);
+      }
+    }
+
+    /* the plinth: the game's painted one, its flat top on the line the physics
+       stands on and its column carried down to the dock — or, for a game with
+       none, a slab in the game's own colours */
+    const pl = PL[P.game], pim = pl && pic("forge-tower/" + P.game + "/" + (pl.file || "plinth.png"));
+    if (pim && pim.complete && pim.naturalWidth) {
+      const m = PEDESTAL_W / (pl.x1 - pl.x0) * k, X = sx(0) - (pl.x0 + pl.x1) / 2 * m, Y = sy(0) - pl.top * m;
+      c.drawImage(pim, X, Y, pl.w * m, pl.h * m);
+      const foot = Y + pl.h * m;
+      if (foot < PANEL_Y + 4) c.drawImage(pim, 0, pl.h - 8, pl.w, 4, X, foot - 1, pl.w * m, PANEL_Y + 6 - foot);
+    } else {
+      const px0 = sx(-PEDESTAL_W / 2), pw = PEDESTAL_W * k, py0 = sy(0);
+      const col = c.createLinearGradient(0, py0, 0, py0 + 400 * k);
+      col.addColorStop(0, MK.mix(pc, "#000000", 0.55)); col.addColorStop(1, MK.mix(pc, "#000000", 0.85));
+      c.fillStyle = col; c.fillRect(px0 + 46 * k, py0 + 40 * k, pw - 92 * k, 700);
+      const slab = c.createLinearGradient(0, py0, 0, py0 + 70 * k);
+      slab.addColorStop(0, MK.mix(pc, "#ffffff", 0.22)); slab.addColorStop(1, MK.mix(pc, "#000000", 0.5));
+      c.fillStyle = slab;
+      c.beginPath(); c.roundRect(px0, py0, pw, 70 * k, [4 * k, 4 * k, 22 * k, 22 * k]); c.fill();
+      c.fillStyle = G.a; c.fillRect(px0, py0, pw, 6 * k);
+      c.fillStyle = "rgba(255,255,255,.14)"; c.fillRect(px0 + 16 * k, py0 + 18 * k, pw - 32 * k, 5 * k);
+    }
+
+    /* the bricks */
+    bodies.forEach((b) => {
+      if (b.pedestal || (grab && grab.b === b)) return;
+      drawBrick(c, b.shape, sx(b.x), sy(b.y), b.a, k, 1);
+    });
+    if (P.outlines) {
+      c.lineWidth = 2;
+      bodies.forEach((b) => { tracePoly(c, b); c.strokeStyle = b.fixed ? "#ffd43b" : "#00ff9d"; c.stroke(); });
+    }
+  }
+
+  function drawOver(c) {
+    const k = zoom();
+    c.clearRect(0, 0, W, H);
+    for (let i = 0; i < SLOTS; i++) {
+      const s = basket[basketPage * SLOTS + i];
+      if (!s) continue;
+      const age = Math.min(1, (clock - s.born) / 0.25), pop = 1 + 0.35 * Math.sin(age * Math.PI) * (1 - age);
+      drawBrick(c, s, SLOT_X + i * SLOT_W + SLOT_W / 2, SLOT_Y + SLOT_H / 2, 0, THUMB * (0.4 + 0.6 * age) * pop, 1);
+    }
+    if (grab) {
+      const b = grab.b;
+      drawBrick(c, b.shape, sx(b.x), sy(b.y), b.a, k * 1.03, b.ghost ? 0.6 : 1);
+      if (P.outlines) { tracePoly(c, b); c.lineWidth = 2; c.strokeStyle = "#ff5ad4"; c.stroke(); }
+      c.fillStyle = "#fff"; c.strokeStyle = "rgba(0,0,0,.5)"; c.lineWidth = 2;
+      c.beginPath(); c.arc(sx(b.x + grab.rx), sy(b.y + grab.ry), 7, 0, 6.3); c.fill(); c.stroke();
+    }
+  }
+
+  /* what the frame writes in words and figures, rewritten only when it moves */
+  function put(key, node, value) { if (shown[key] !== value) { shown[key] = value; node.textContent = value; } }
+  function flag(key, node, cls, on) { if (shown[key] !== on) { shown[key] = on; node.classList.toggle(cls, on); } }
+  function drawUI() {
+    if (!ui) return;
+    const pages = Math.max(1, Math.ceil(basket.length / SLOTS));
+    if (basketPage >= pages) basketPage = pages - 1;
+    put("coins", ui.coins, MK.num(coins));
+    put("height", ui.height, metres(settled ? height : Math.max(0, -towerTop())));
+    put("record", ui.record, metres(record));
+    put("basket", ui.basket, upper(t(T.basket)) + (basket.length ? " · " + basket.length : ""));
+    put("tickets", ui.tickets, String(tickets));
+    put("hint", ui.hint, bodies.length > 1 || grab ? "" : basket.length ? t(T.carryIt) : t(T.forgeIt));
+    flag("moving", ui.h, "moving", !settled);
+    flag("holding", ui.frame, "holding", !!grab);
+    flag("pv", ui.prev, "is-lock", basketPage <= 0);
+    flag("nx", ui.next, "is-lock", basketPage >= pages - 1);
+    put("p0", ui.price, MK.num(P.pCoin));
+    flag("f0", ui.forge[0], "is-lock", coins < P.pCoin);
+    flag("f1", ui.forge[1], "is-lock", tickets < 1);
+    /* behind the tower: the profile falls away at its own pace under a sky
+       that goes on; a top-down scene only slides a little and gives way to
+       the night */
+    const alt = viewAll ? Math.max(height, -towerTop()) : -camY;
+    if (ui.bg) {
+      const fall = Math.round(Math.max(0, Math.min(SKY_H - SKY_REST - 60, (viewAll ? 0 : -camY) * P.fall)));
+      if (shown.fall !== fall) { shown.fall = fall; ui.bg.style.transform = "translateY(" + fall + "px)"; }
+      return;
+    }
+    const sky = Math.round(Math.max(0, Math.min(0.88, (alt - 500) / 3600)) * 100) / 100;
+    if (shown.sky !== sky) { shown.sky = sky; ui.sky.style.opacity = sky; }
+    const slide = Math.round(Math.max(0, Math.min(70, alt * 0.035)));
+    if (shown.slide !== slide && ui.scene) { shown.slide = slide; ui.scene.style.transform = "translateY(" + slide + "px) scale(1.12)"; }
+  }
+
+  /* ======================================================================
+     THE FRAME — the kit's, with the tower's own parts in it
+     ====================================================================== */
+  /* THE PROFILE BACKDROP: the game's world painted from the side, its ground at
+     the foot of the plinth. It falls away slower than the tower climbs, and the
+     sky goes on above it — from the flat colour the picture ends on, to a deep
+     blue, to the night — so there is always something behind a tall tower. */
+  const profile = () => P.scene === "profile" && BG[P.game];
+  const SKY_H = 7000, SKY_REST = 1040;      /* the layer's height, and where its foot stands at rest */
+  function profileHTML() {
+    const b = BG[P.game];
+    return '<div class="ft-bg" style="background-image:url(forge-tower/' + P.game + "/" + b.file + "),linear-gradient(to top," +
+      b.top + " 0," + b.top + " " + b.h + "px," + MK.mix(b.top, "#16226a", 0.6) + " " + (b.h + 1700) + "px,#05040f " + (b.h + 4200) + 'px)"></div>';
+  }
+
+  function frameHTML() {
+    MK.begin();
+    const G = MK.GAMES[P.game], tool = [MK.mix(G.b, "#ffffff", 0.3), MK.mix(G.b, "#000000", 0.3)];
+    /* the two ways to feed the forge. A "?" where the brick would be: what
+       comes out is not known before it is out */
+    const forgeBtn = (fuel, piece) => MK.btn({
+      kind:"forge", inside:true, role:"forge-" + fuel, label:t(T.forge), c:FUEL_C[fuel],
+      pre:'<span class="ft-q">?</span>',
+      post:'<span class="ft-price">' + MK.img(MK.shell(piece)) + "<b>" + (fuel === "ticket" ? "1" : "") + "</b></span>"
+    });
+    return MK.frame("ft",
+      (profile() ? profileHTML() : MK.scene(P.scene === "profile" || P.scene === "background-phone" ? ROUND[P.game] || "background-phone" : P.scene)) + '<div class="ft-sky"></div><div class="ft-veil"></div>' +
+      '<canvas class="ft-cv ft-world"></canvas>' +
+      '<div class="mm-top"><span class="mm-gear" data-role="home">' + MK.svg("house") + '</span><span style="flex:1"></span>' +
+        '<div class="mm-cur">' + MK.img(MK.shell("ticket")) + '<span data-ft="tickets"></span><span class="mm-plus" data-role="tickets">' + MK.svg("plus") + "</span></div>" +
+        '<div class="mm-cur">' + MK.img(MK.shell("coin")) + '<span data-ft="coins"></span><span class="mm-plus" data-role="coins">' + MK.svg("plus") + "</span></div></div>" +
+      '<div class="ft-h"><small>' + upper(t(T.height)) + '</small><b data-ft="height"></b></div>' +
+      '<div class="ft-rec">' + MK.img(MK.shell("trophy")) + '<span data-ft="record"></span></div>' +
+      '<div class="ft-hint" data-ft="hint"></div>' +
+      '<div class="ft-tools">' +
+        MK.btn({ kind:"ico", role:"view", icon:MK.svg("map"), c:tool }) +
+      "</div>" +
+      (FG[P.game] ? '<img class="ft-fimg" alt="" src="forge-tower/' + P.game + "/" + FG[P.game].file + '">' : "") +
+      '<div class="ft-dock"><div class="ft-basket"><span class="ft-lbl" data-ft="basket"></span>' +
+        MK.btn({ kind:"ico", role:"bprev", icon:MK.svg("prev"), c:tool, cls:"ft-arrow prev" }) +
+        MK.btn({ kind:"ico", role:"bnext", icon:MK.svg("next"), c:tool, cls:"ft-arrow next" }) +
+        '</div><div class="ft-forge">' + forgeBtn("coins", "coin") + forgeBtn("ticket", "ticket") + "</div></div>" +
+      '<canvas class="ft-cv ft-over"></canvas>',
+      null, "--veil:" + P.veil + ";--ft-lb:" + (LABEL[G.f] || 21) + "px");
+  }
+
+  function render() {
+    if (worldGame !== P.game) resetWorld();
+    const grid = MK.stage([{ html:frameHTML() }]), fr = grid.querySelector(".frame");
+    fr.classList.remove("enter");            /* a knob moved: the screen is redrawn, not entered again */
+    const q = Math.min(2, Math.max(1, fr.getBoundingClientRect().width / W * (window.devicePixelRatio || 1)));
+    const cvs = fr.querySelectorAll("canvas");
+    [0, 1].forEach((i) => { cvs[i].width = Math.round(W * q); cvs[i].height = Math.round(H * q); });
+    ctxW = cvs[0].getContext("2d"); ctxO = cvs[1].getContext("2d");
+    ctxW.setTransform(q, 0, 0, q, 0, 0); ctxO.setTransform(q, 0, 0, q, 0, 0);
+    const d = (k) => fr.querySelector('[data-ft="' + k + '"]'), r = (k) => fr.querySelector('[data-role="' + k + '"]');
+    ui = {
+      frame:fr, coins:d("coins"), height:d("height"), record:d("record"), basket:d("basket"), tickets:d("tickets"), hint:d("hint"),
+      h:fr.querySelector(".ft-h"), rec:fr.querySelector(".ft-rec"), sky:fr.querySelector(".ft-sky"), scene:fr.querySelector(".scene"), bg:fr.querySelector(".ft-bg"),
+      prev:r("bprev"), next:r("bnext"),
+      forge:[r("forge-coins"), r("forge-ticket")], price:r("forge-coins").querySelector(".ft-price b")
+    };
+    shown = {};
+    drawUI();
+  }
+
+  /* ---- input: one pointer, a finger or the mouse, on whatever frame is up - */
+  const grid = $("grid");
+  let pointer = null;
+  const toDesign = (e) => {
+    const r = ui.frame.getBoundingClientRect();
+    return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+  };
+  grid.addEventListener("pointerdown", (e) => {
+    if (!ui || pointer !== null || !e.target.closest(".frame") || e.target.closest("[data-role]")) return;
+    const p = toDesign(e);
+    pDown(p[0], p[1]);
+    if (grab) { pointer = e.pointerId; grid.setPointerCapture(e.pointerId); e.preventDefault(); }
+  });
+  grid.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== pointer || !grab) return;
+    const p = toDesign(e); grab.sx = p[0]; grab.sy = p[1];
+  });
+  const release = (e) => { if (e.pointerId === pointer) { pointer = null; pUp(); } };
+  grid.addEventListener("pointerup", release);
+  grid.addEventListener("pointercancel", release);
+  grid.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-role]");
+    if (!b) return;
+    const role = b.dataset.role;
+    if (role.indexOf("forge-") === 0) forge(role.slice(6));
+    else if (role === "tickets") tickets++;
+    else if (role === "view") viewAll = !viewAll;
+    else if (role === "coins") coins += COIN_GIFT;
+    else if (role === "bprev") basketPage = Math.max(0, basketPage - 1);
+    else if (role === "bnext") basketPage++;
+  });
+
+  /* ---- the panel --------------------------------------------------------- */
+  MK.panel({
+    render,
+    change:() => { if (!BR[P.game]) P.game = "foldiers"; },
+    sync:() => MK.out(["scene", "fall", "veil", "clouds", "pCoin", "coinCut", "coinPolished", "ticketCut", "ticketPolished", "slipRough", "slipCut", "grabHz", "grabForce", "heldDamp"])
+  });
+  MK.fold({ open:["Scene"] });
+  /* the picker lists the games whose bricks are cut, and no other */
+  Array.from($("game").options).forEach((o) => { if (!BR[o.value]) o.remove(); });
+  $("game").value = P.game;
+  $("fill").addEventListener("click", () => { for (let i = 0; i < 7; i++) give(i % 3); });
+  $("reset").addEventListener("click", () => { const c = coins; resetWorld(); coins = c; });
+
+  /* #demo=9: nine bricks already stacked and a few in the basket, for a shot */
+  const demo = /[#&]demo=(\d+)/.exec(location.hash);
+  const demoTier = /[#&]tier=(\d)/.exec(location.hash);       /* &tier=2: polished only, for a tall one */
+  if (demo) {
+    coins = 1240;
+    for (let i = 0; i < +demo[1]; i++) {
+      give(demoTier ? +demoTier[1] : i % 4 === 3 ? 0 : 1 + (i % 2));
+      const s = basket.pop(), b = makeBody(s, rnd(-14, 14), 0, 0, false);
+      b.y = towerTop() - 20 - (b.maxy - b.y); place(b);
+      bodies.push(b); settled = false; settleT = 0;
+      for (let g = 0; !settled && g < 1500; g++) tick();
+    }
+    for (let i = 0; i < 4; i++) give(i % 3);
+    basket.forEach((s) => { s.born = -1; });
+  }
+
+  let last = 0, acc = 0;
+  function frame(now) {
+    acc += Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    while (acc >= 1 / 60) { tick(); acc -= 1 / 60; }
+    if (ctxW) {
+      const top = towerTop(), look = grab && !viewAll ? Math.min(top, grab.b.y) : top;
+      camY += (Math.min(0, Math.max(look, top - 500) + 550) - camY) * 0.12;
+      drawWorld(ctxW); drawOver(ctxO); drawUI();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* what a test drives the page with, in design px */
+  window.__forgeTower = { down:pDown, move:(x, y) => { if (grab) { grab.sx = x; grab.sy = y; } }, up:pUp, forge,
+    state:() => ({ bodies, basket, grab, height, record, settled, coins }) };
+})();
+</script>
+</body>
+</html>

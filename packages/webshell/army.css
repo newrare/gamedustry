@@ -232,11 +232,11 @@
   position:absolute; right:-10px; top:-10px; z-index:35;
   width:46px; height:46px; border-radius:50%; padding:0;
   display:flex; align-items:center; justify-content:center;
-  background:radial-gradient(circle at 50% 32%, #34406a, #0c1122 74%);
-  border:3px solid var(--gold, #d9a441); color:#f6e6b4;
-  box-shadow:0 4px 10px rgba(0,0,0,.6);
+  /* the glass of every button (motor.css, BUTTON — --glass-*) */
+  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh); color:#fff;
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
 }
-.ar-file-btn .ar-ci { width:24px; height:24px; }
+.ar-file-btn .ar-ci { width:24px; height:24px; filter:var(--glass-ico); }
 .ar-file-btn:active { transform:scale(.92); }
 
 /* THE FORMATION — the deck tab (army.js, paintRoster): every slot the battle
@@ -309,15 +309,15 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
 .ar-g {
   appearance:none; -webkit-appearance:none; cursor:pointer;
   width:48px; height:48px; border-radius:50%; padding:0;
-  background:radial-gradient(circle at 50% 32%, #34406a, #0c1122 74%);
-  border:2px solid rgba(255,255,255,.18); color:#f6e6b4;
-  font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-size:21px;
+  background:var(--glass-plate); border:2px solid var(--glass-bd); color:#fff;
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-size:21px; text-shadow:var(--glass-ink);
   transition:transform .15s ease;
 }
 .ar-g.none { opacity:.3; cursor:default; }
 .ar-g.all  { font-size:26px; line-height:1; }
-.ar-g.on { border-color:var(--accent); color:var(--accent); transform:scale(1.12);
-           box-shadow:0 0 0 2px var(--accent), 0 0 16px rgba(242,193,78,.45); }
+/* the grade picked: the coloured glass (motor.css, --glass-pick) */
+.ar-g.on { background:var(--glass-pick); box-shadow:var(--glass-pick-sh); transform:scale(1.12); }
 /* the reserve itself: tokens five a row, and the one region of the card
    that scrolls. The CARD's height is fixed (army.js, PICK_H), and the grid
    takes what the strip leaves of it — the badges hang over each token's
@@ -351,7 +351,8 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
 .ar-army-b {
   appearance:none; -webkit-appearance:none; cursor:pointer;
   flex:1; min-width:0; height:80px; border-radius:18px; text-align:left; padding:8px 10px 0;
-  background:rgba(6,9,26,.62); border:2px solid rgba(255,255,255,.12);
+  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh);
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
   display:flex; flex-direction:column; --c:#5aa9ff;
   font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); color:var(--text);
 }
@@ -363,7 +364,13 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
 .ar-army-b b i { font-style:normal; font-size:18px; color:var(--muted); }
 .ar-army-b em { display:block; height:7px; margin-top:5px; border-radius:4px; background:rgba(255,255,255,.1); overflow:hidden; }
 .ar-army-b em u { display:block; height:100%; background:var(--c); }
-.ar-army-b.on { border-color:var(--c); background:linear-gradient(180deg, color-mix(in srgb, var(--c) 24%, transparent), rgba(6,9,26,.62)); }
+/* the army on screen: the coloured glass, in the army's own colour */
+.ar-army-b.on {
+  border-color:var(--glass-bd);
+  background:var(--glass-gloss), linear-gradient(180deg,
+    color-mix(in srgb, var(--c) var(--glass-tint-a), transparent), color-mix(in srgb, var(--c) var(--glass-tint), transparent));
+  box-shadow:inset 0 -8px 18px color-mix(in srgb, var(--c) var(--glass-tint-glow), transparent), var(--glass-sh);
+}
 .ar-army-b.on b { color:var(--c); }
 
 /* the carousel bleeds to the sheet's edges (.wv-body pads 26 px) */
@@ -382,9 +389,11 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
 .ar-cx-arrow {
   appearance:none; -webkit-appearance:none; cursor:pointer;
   position:absolute; top:200px; z-index:200; width:64px; height:64px; border-radius:50%; padding:0;
-  background:rgba(6,9,26,.78); border:2px solid rgba(242,193,78,.55); color:var(--accent);
-  font-size:34px; line-height:1;
+  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh); color:#fff;
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  font-size:34px; line-height:1; text-shadow:var(--glass-ink);
 }
+.ar-cx-arrow:active { transform:translateY(3px) scale(.96); }
 .ar-cx-arrow.l { left:16px; }
 .ar-cx-arrow.r { right:16px; }
 .ar-cx-none { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:24px; color:var(--muted); }
@@ -407,22 +416,21 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
   appearance:none; -webkit-appearance:none; cursor:pointer;
   position:relative; top:-32px; width:64px; height:64px; border-radius:50%; padding:0;
   display:flex; align-items:center; justify-content:center;
-  background:radial-gradient(circle at 50% 32%, #34406a, #0c1122 74%);
-  border:3px solid rgba(255,255,255,.2); color:var(--muted);
-  box-shadow:0 6px 14px rgba(0,0,0,.55);
+  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh); color:#fff;
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
   transition:transform .15s ease;
 }
-.ar-cx-f .ar-ci { width:28px; height:28px; }
+.ar-cx-f .ar-ci { width:28px; height:28px; filter:var(--glass-ico); }
 .ar-cx-f i {
   position:absolute; right:-10px; top:-8px; min-width:30px; height:24px; padding:0 6px;
-  border-radius:12px; background:#0a1026; border:2px solid rgba(255,255,255,.2);
-  font-style:normal; font-size:18px; line-height:20px; color:var(--muted);
+  border-radius:12px; background:rgba(255,255,255,.26); border:2px solid var(--glass-bd);
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  font-style:normal; font-size:18px; line-height:20px; color:#fff; text-shadow:var(--glass-ink);
   font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900);
   font-variant-numeric:tabular-nums;
 }
-.ar-cx-f.on { border-color:var(--accent); color:var(--accent); transform:scale(1.1);
-              box-shadow:0 0 0 2px var(--accent), 0 0 18px rgba(242,193,78,.45), 0 6px 14px rgba(0,0,0,.55); }
-.ar-cx-f.on i { border-color:var(--accent); color:var(--accent); }
+/* the filter that is on: what is picked is the coloured glass (motor.css) */
+.ar-cx-f.on { background:var(--glass-pick); box-shadow:var(--glass-pick-sh), var(--glass-sh); transform:scale(1.1); }
 .ar-cx-f:active { transform:scale(.94); }
 /* the name wears the rarity's colour, as the card's rim does */
 .ar-cx-name { font-size:36px; line-height:1.05; color:var(--ar, var(--text)); }
@@ -1378,3 +1386,8 @@ button.ar-row.locked { width:100%; text-align:left; }
 /* THE SIX MISSION SLOTS are one height whatever state each is in, so a slot
    changing state never moves the rows under it. */
 .ar-list.ar-mslots > * { min-height:112px; margin:0; }
+
+/* no backdrop blur on a phone (view.css) */
+@media (hover: none) and (pointer: coarse) {
+  .ar-file-btn, .ar-g, .ar-army-b, .ar-cx-arrow, .ar-cx-f, .ar-cx-f i { -webkit-backdrop-filter:none; backdrop-filter:none; }
+}

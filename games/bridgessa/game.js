@@ -1097,7 +1097,7 @@
       lay.className = "bs-tip";
       mc.className = "mt-card bs-tc";
       if (t.col) mc.style.setProperty("--tc", t.col);
-      mc.innerHTML = '<p class="mt-eyebrow"></p><h2 class="mt-h wrap"></h2><div class="mt-body"></div><p class="mt-tap"></p>';
+      mc.innerHTML = '<p class="mt-eyebrow"></p><h2 class="mt-h wrap"></h2><div class="mt-body"></div>';
       if (t.node) {                              // a postcard is its own heading
         mc.classList.add("bs-tpost");
         mc.removeChild(mc.querySelector(".mt-eyebrow")); mc.removeChild(mc.querySelector(".mt-h"));
@@ -1106,7 +1106,7 @@
         mc.querySelector(".mt-eyebrow").textContent = upper(t.eye);
         mc.querySelector(".mt-h").textContent = upper(t.title);
       }
-      mc.querySelector(".mt-tap").textContent = upper(Lang.t(t.buttons ? "Tap outside to close" : "Tap to continue"));
+      Cross.add(mc, function () { closeTip(); });          // the way out: the motor's cross, top-right
       for (i = 0; i < t.lines.length; i++) {
         p = document.createElement("p"); p.textContent = t.lines[i];
         if (t.status && i === t.lines.length - 1) p.className = "bs-status";
@@ -1120,7 +1120,8 @@
       lay.appendChild(mc);
       frame.appendChild(lay);
       tipOpen = { node:lay, at:Date.now() };
-      lay.addEventListener("pointerdown", function (e) { e.stopPropagation(); closeTip(); });
+      /* the cross and the veil around the card put it away, the card does not */
+      lay.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (!mc.contains(e.target)) closeTip(); });
       requestAnimationFrame(function () { lay.classList.add("on"); });
       Sound.cue("tip", 0.35, 1, 620, 0.06, "triangle");
       Music.duck(0.45, 0.3);

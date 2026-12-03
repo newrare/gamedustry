@@ -67,7 +67,7 @@ and not a view because it is opened over a round as often as over a menu — a
 tap on an element of the table is mid-round by definition — and a card is what
 stands over a round and pauses it. It keeps one fixed height so turning a page
 never moves it, and its previous / contents / next are controls, so a tap on
-them turns the page and a tap anywhere else puts it away, like any card.
+them turns the page; its cross or the veil around it puts it away, like any card.
 
 **The barracks' four are views and the prisoner is a card, and the rule is the
 one above rather than a judgement**: a deck being composed, a list of wounds and
@@ -88,6 +88,15 @@ entries are hidden and not dropped, because `#btn-start` is the node the shell
 binds the village to; the SPACE key opens it too, and `View.go` peels back to a
 view already standing rather than stacking a second one, so the key and the
 timer cannot disagree.
+
+**Where the front's home wears the logotype, there is no title screen at all.**
+A front that publishes `__FRONT__.splash === false` (the casual front, whose
+menu carries the drawn title — [docs/FRONTS.md](FRONTS.md)) made the splash the
+same picture twice, two seconds apart. The shell then opens the home the moment
+the motor reaches `intro`, and again on every arrival on `intro` that leaves
+nothing standing (`menu.js`, `direct` / `openDirect`); the title screen stays
+built and cloaked (`web-direct`), and the home is the bottom of the stack:
+ESCAPE is swallowed on it rather than peeling it off (`View.root`).
 
 **And there is somebody standing on it.** One of the game's painted
 characters — the happy or the neutral one — is drawn in the MIDDLE of that
@@ -176,20 +185,36 @@ the motor ducks it itself, so a gift card closing over it used to hand the playe
 a bed at full volume under a screen still being read. When the count reaches
 zero the floor is read off the motor's state rather than assumed.
 
-**The way out of a card.** Its last line, and ESCAPE. Every card is the motor's
-one component (`packages/shell/motor.css`, CARD — chosen in `lab/modal.html`):
-an optional tag on the corner, an optional eyebrow never in the title's colour,
-the title in the accent, the body, and a **tap line that is mandatory** — it says what
-the tap does ("Tap to close", "Tap a box", "Tap to collect"). `Modal.open` builds those slots itself from `eyebrow`, `title`,
-`badge` and `tap`, so a caller writes the body and nothing else, and
-`handle.set({...})` rewrites them. There is no cross: it was a second answer to
-the question the line already answers, and before it a back arrow, which said
-"back" about a card that came from nowhere. A card is dismissed, not navigated
-— by a tap anywhere (`dismiss: true`, the default: the scrim, the card and the
-tap line itself, everything but a control, which answers for itself — options,
-help and leaving a round included), or by the choice it asks for
-(`dismiss: false`). Whatever the line says a tap does, a tap on the card, around
-it or on the line does it.
+**The way out of a card.** The cross on its top-right corner, and ESCAPE.
+Every card is the motor's one component (`packages/shell/motor.css`, CARD —
+chosen in `lab/modal.html`): **the cross on the top-right corner, which is
+reserved for it**, an optional tag on the top-left one, an optional eyebrow
+never in the title's colour, the title in the accent, the body, and — only for
+a card whose tap does something else than close — a **tap line** that says
+what the tap does ("Tap a box", "Tap to collect"). `Modal.open` builds those
+slots itself from `eyebrow`, `title`, `badge`, `tap` and `cross`, so a caller
+writes the body and nothing else, and `handle.set({...})` rewrites them.
+
+There are two kinds of card, and one rule reads a tap for both (`way`,
+view.js, which a card that puts itself away asks through `__MODAL__.way`):
+
+| the card                                     | it wears                        | what puts it away                                      |
+| -------------------------------------------- | ------------------------------- | ------------------------------------------------------ |
+| can simply be put away (no `tap`)            | the cross, no line              | the cross, the veil around the card, ESCAPE            |
+| its tap is an action (`tap: "Tap a box"`)    | the line, no cross              | what the line says, by a tap anywhere but on a control |
+| an instruction AND a way out (`cross: true`) | both                            | the cross, the veil, ESCAPE — the line only instructs  |
+| has no plate (`bare: true`)                  | the cross in the frame's corner | the cross, or a tap anywhere but on a control          |
+
+A tap ON a card that wears the cross does nothing: a thumb scrolling a page,
+missing a switch or reading a list must not close what it is reading. The
+phrase "tap to close" is written nowhere — on a phone it was a line of small
+type at the foot of the card, and the corner is where a thumb looks. Nothing
+else stands on that corner: a count is on the top-left one, and the decor
+piece of the options, help and leave cards never takes the top-right spot. A
+card is dismissed, not navigated, or it is answered by the choice it asks for
+(`dismiss: false`). A game's own card over its round asks the motor for the
+same cross (`Cross.add(card, fn)`, `Cross.corner(layer, fn)` for a card with
+no plate), so the two can never be told apart.
 
 **The corner controls — the round's foot bar.** Options, help, the guide and
 the way out, at the right end of the bar whose left end is the level pill and
@@ -202,7 +227,7 @@ corner nobody is looking at. In a round there is nothing else at all, which is
 the whole difference between a playable — where the round IS the ad — and a game
 the player owns. The way out wears the MENU pictogram and opens the leave card: RESUME
 first, then three exits — play again, home, the map — that each throw the run
-away; its tap line gives the round back too.
+away; its cross gives the round back too.
 
 **With one branch, and a VILLAGE is what added it.** A village is a view whose
 content is six buildings, because six is what an image model returns on one
@@ -413,7 +438,10 @@ And a card:
 ```js
 MD.open({
   kind: "whatever",      // a class on the box, and what Modal.top() reports
-  dismiss: false,        // a tap anywhere — false when the card asks something
+  dismiss: false,        // a tap puts it away — false when the card asks something
+  tap: "Tap a box",      // optional: what a tap DOES; left out, the card wears the cross
+  cross: true,           // optional: the cross as well as a tap line that only instructs
+  bare: true,            // optional: no plate — the cross stands in the frame's corner
   esc: true,             // the key; defaults to `dismiss`
   bed: true,             // whether it ducks the music
   height: 880,           // optional, design px — left out, the card is the
@@ -445,12 +473,22 @@ ______________________________________________________________________
 | `window.__VIEW__`            | `define · go · back · home · floor · escape · top · depth · isOpen · onChange · hudMount · hudShow · hudHide · corner · lift · sheet · ground` |
 | `window.__MODAL__`           | `open · closeTop · any · top · count`                                                                                                          |
 | `tools/test/views.mjs`       | the contract, asserted in a real build (`make test`)                                                                                           |
+| `packages/webshell/doors.js` | `window.__DOORS__`: what waits behind a door, its word and its tap, for whichever front draws the home                                         |
+| `packages/front-casual/`     | the CASUAL front, every game's, a package of its own: see [FRONTS.md](FRONTS.md)                                                               |
 
 **The class names of a card are unchanged.** A modal is `wm-modal` AND
 `mt-modal`, its card is `wm-card` AND `mt-card`: the first pair is what
 `view.css` styles, the second is what every rule already written against the
 meta layer's cards still finds. Renaming them would have been a hundred
 selectors of churn for nothing on screen.
+
+**A second front is the same views, drawn differently.** A game on another
+front ([FRONTS.md](FRONTS.md)) defines the view `village` itself and hands the
+view `map` another body through `levels.js`'s `skin` — it adds no view and no
+card, so the stack, ESCAPE and every door between screens are the ones described
+above. Every game loads with the casual front; `make test GAME=vipera` runs
+this contract on it, and `make test GAME=stratideck` on the painted hub kept
+as the home under it (`web.home: "village"`).
 
 **The motor knows nothing about any of it.** Everything is read through
 `window.__WEB__`, the same plain list of references the menu and the map use. A

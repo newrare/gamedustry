@@ -1,0 +1,69 @@
+{
+  "look": {
+    "material": "glass",
+    "colors": "tint",
+    "playc": "skin",
+    "radius": 0.3,
+    "idle": true
+  },
+  "bar": {
+    "style": "glass",
+    "size": 0.84,
+    "plus": true,
+    "items": [
+      "lv",
+      "coin",
+      "ticket",
+      "sticker",
+      "gear"
+    ]
+  },
+  "menu": {
+    "layout": "dock",
+    "icons": "houses",
+    "size": 1,
+    "labels": true,
+    "badges": true,
+    "sub": true,
+    "bg": "desk",
+    "veil": 0,
+    "logo": true,
+    "hero": true
+  },
+  "stages": {
+    "layout": "board",
+    "marker": true,
+    "seed": 42,
+    "parallax": 0.4,
+    "clouds": true,
+    "fogCover": true,
+    "floats": true,
+    "board": {
+      "intro": true,
+      "tap": "ask",
+      "trip": true,
+      "hint": "clear",
+      "plain": "pulse",
+      "fx": "own",
+      "camera": "follow",
+      "speed": 1,
+      "fog": 2
+    }
+  },
+  "end": {
+    "layout": "card",
+    "titles": "none",
+    "record": true,
+    "recShape": "stamp",
+    "recPlace": "left",
+    "rows": true,
+    "meter": false,
+    "wallet": true,
+    "fly": true,
+    "rays": true,
+    "confetti": true,
+    "arch": true,
+    "bg": "home",
+    "veil": 0.7
+  }
+}

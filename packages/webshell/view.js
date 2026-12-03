@@ -172,24 +172,23 @@
      found all the same. */
   var CONTROL = "button, a, input, select, textarea, label";
 
-  /* THE LAST LINE OF EVERY CARD. A card has no cross (packages/shell/
-     motor.css, CARD): it says what the tap does, and when the caller has
-     nothing more precise to say it is this one. */
+  /* THE NAME OF THE CROSS, for a reader that cannot see it. A card that can
+     simply be put away wears the cross on its top-right corner (packages/
+     shell/motor.css, CARD) and writes no line about it. */
   var STRINGS = {
-    en: { tapClose: "Tap to close", more: "More below" },
-    fr: { tapClose: "Touche pour fermer", more: "La suite en dessous" }
+    en: { close: "Close", more: "More below" },
+    fr: { close: "Fermer", more: "La suite en dessous" }
   };
   W.Desk.table(STRINGS);       // a desk says "click" where a finger says "tap" (engine, Desk)
   var LANG = "en";
   function tapCopy(key) { return (STRINGS[LANG] || STRINGS.en)[key]; }
 
-  /* THE SIX SLOTS (motor.css, CARD): the tag, the eyebrow, the title, the
-     body the caller fills, the tap line. The first three and the last are
-     written HERE, in this order, so no card can put its title under its
-     content or forget the line that says how it goes away. `undefined`
-     leaves a slot as it is, `null` or "" takes it off. A string is written
-     as text and shouted through the motor's `upper`; a node is taken as it
-     is. */
+  /* THE SLOTS (motor.css, CARD): the cross, the tag, the eyebrow, the title,
+     the body the caller fills, the tap line. All but the body are written
+     HERE, in this order, so no card can put its title under its content or
+     stand with no way to go away. `undefined` leaves a slot as it is, `null`
+     or "" takes it off. A string is written as text and shouted through the
+     motor's `upper`; a node is taken as it is. */
   function child(card, cls) {
     for (var c = card.firstChild; c; c = c.nextSibling) {
       if (c.classList && c.classList.contains(cls)) return c;
@@ -219,6 +218,17 @@
     return n;
   }
 
+  /* THE CROSS OR THE LINE. A card with no tap line wears the cross; a card
+     with one does not, unless it asks for both (`cross: true`: a line that
+     is an instruction, "Tap a day", on a card that can still be put away). */
+  function setCross(h, on) {
+    /* a card with no plate has no corner: the frame's (`bare`, below) */
+    var host = h.bare ? h.box : h.card, n = child(host, "mt-x");
+    if (!on) { if (n) host.removeChild(n); return; }
+    if (!n) n = h.bare ? W.Cross.corner(host) : W.Cross.add(host);
+    n.setAttribute("aria-label", tapCopy("close"));
+  }
+
   function setSlots(h, s) {
     var card = h.card;
     if (!card || !s) return;
@@ -229,6 +239,8 @@
     slot(card, "mt-h", "h3", s.title, before(function () { return body; }));
     slot(card, "mt-eyebrow", "div", s.eyebrow, before(titleOrBody));
     slot(card, "mt-tap", "p", s.tap, function (n) { card.appendChild(n); });
+    if (s.cross !== undefined) setCross(h, !!s.cross);
+    else if (s.tap !== undefined) setCross(h, !s.tap);
     requestAnimationFrame(function () { fitTitles(h.box); });
   }
 
@@ -237,11 +249,21 @@
                  what the stylesheets dress, and what `Modal.top()` reports.
        eyebrow   the line over the title                         (optional)
        title     the title
-       badge     the tag on the corner, a number                 (optional)
-       tap       the last line, what a tap does. Every card carries one:
-                 left out, it is "Tap to close"; a card whose tap does
-                 something else says its own ("Tap a box", "Tap to collect").
-                 All four are rewritten later with `handle.set({...})`.
+       badge     the tag on the top-left corner, a number         (optional)
+       tap       the last line, what a tap does — for a card whose tap does
+                 something else than close ("Tap a box", "Tap to collect").
+                 Left out, the card writes no line and wears THE CROSS on
+                 its top-right corner instead: the cross and the veil around
+                 the card put it away, the card itself does not.
+       cross     true for a card that carries a tap line AND can be put
+                 away (the line is an instruction: "Tap a day"); false for a
+                 card with neither. Left out, it follows `tap` as above.
+                 All five are rewritten later with `handle.set({...})`.
+       bare      true for a card with NO PLATE — one object standing on the
+                 veil (the codex's card, an officer's file). Nobody can see
+                 where such a card ends, so its cross stands in the frame's
+                 top-right corner and a tap anywhere but on a control puts
+                 it away.
        fill      fill(body, close, handle) — the caller writes the card's
                  BODY, which is the one thing a card does not share with the
                  next. `handle.body` is the same node; `handle.card` is the
@@ -253,18 +275,18 @@
                  body takes the room the slots leave and scrolls inside it.
        card      false for a caller that wants the scrim and nothing else
                  (the gift ceremony deals its own three boxes over the frame).
-       dismiss   true (the default) when a TAP ANYWHERE puts it away — the
-                 scrim, the card, the tap line itself — except on a control
-                 (`CONTROL` below), which answers for itself. There was an
-                 "outside" mode that only listened to the scrim, for the cards
-                 with switches on them, and it read as a broken card: the line
-                 said "tap" and the card under the finger did nothing. false
-                 for a card that asks a question: a tap must never stand in
-                 for a choice.
+       dismiss   true (the default) when a TAP puts it away: on the cross or
+                 on the veil around the card for a card that wears the cross,
+                 anywhere for a card that carries a tap line instead — never
+                 on a control (`CONTROL` below), which answers for itself
+                 (`way`, below). false for a card that asks a question: a tap
+                 must never stand in for a choice.
        esc       whether ESCAPE closes it. It defaults to `dismiss` and is
                  named apart because the two are not the same question: the
-                 options card is not dismissed by a tap and IS closed by the
-                 key, while the three gift boxes answer to neither.
+                 loadout is not dismissed by a tap and IS closed by the key
+                 — and by its cross, which on such a card is the key's twin —
+                 while the three gift boxes answer to neither (a tap beside
+                 them opens one of them instead: meta.js, `besideTap`).
        onHide    the moment it starts to go, while its node is still in the
                  document. A caller that has to take something BACK out of the
                  card uses this one: the help card borrows the motor's demo
@@ -295,6 +317,7 @@
       card: card,
       body: body,
       dismiss: mode,
+      bare: !!spec.bare,
       esc: spec.esc != null ? !!spec.esc : spec.dismiss !== false,
       close: function () { shut(handle); },
       set: function (s) { setSlots(handle, s); }
@@ -302,7 +325,8 @@
 
     setSlots(handle, {
       eyebrow: spec.eyebrow, title: spec.title, badge: spec.badge,
-      tap: spec.tap !== undefined ? spec.tap : tapCopy("tapClose")
+      tap: spec.tap !== undefined ? spec.tap : null,
+      cross: spec.cross
     });
 
     if (spec.fill) spec.fill(body || box, handle.close, handle);
@@ -327,16 +351,17 @@
     }
     if (card) handle.more = moreCue(card);
 
-    if (handle.dismiss) {
-      box.addEventListener("click", function (e) {
-        /* A control answers for itself — on the card, or standing on the
-           scrim (the wipe under the options, which asks twice and would
-           otherwise close the card on the first). Everything else — the
-           scrim, the card, its tap line — is the way out. */
-        if (e.target.closest && e.target.closest(CONTROL)) return;
-        handle.close();
-      });
-    }
+    box.addEventListener("click", function (e) {
+      if (handle.dismiss) {
+        if (way(e, box)) handle.close();
+        return;
+      }
+      /* A card no tap dismisses but ESCAPE closes (the loadout, the album's
+         viewer): its cross is the key's twin. A card closed to both that
+         puts itself away (meta.js, `tapOut`) reads its own cross through
+         `way`, since what it does on the way out is its own. */
+      if (handle.esc && e.target.closest && e.target.closest(".mt-x")) handle.close();
+    });
 
     handle.onHide = spec.onHide || null;
     handle.onClose = spec.onClose || null;
@@ -345,8 +370,35 @@
     return handle;
   }
 
+  /* IS THIS TAP THE WAY OUT? One rule for every card, whoever listens — the
+     modal itself for a card it dismisses, or a card that puts itself away
+     and has something to do on the way (a reward to pay, a page to turn).
+
+     A control answers for itself, on the card or standing on the veil (the
+     wipe under the options, which asks twice and would otherwise close the
+     card on the first) — `closest` still walks a target its own handler has
+     just detached. The cross is the way out by definition. Then, a card that
+     WEARS the cross is put away by it and by the veil around the card, and a
+     tap on the card itself does nothing: a thumb scrolling a page, missing
+     a switch or reading a list must not close what it is reading. A card
+     with no cross carries a line that says what a tap does, and there a tap
+     anywhere does it. */
+  function way(e, box) {
+    var t = e.target;
+    if (!t || !t.closest) return true;
+    if (t.closest(".mt-x")) return true;
+    if (t.closest(CONTROL)) return false;
+    var card = child(box, "mt-card");
+    /* no card, a card with a tap line, or a card with no plate (its cross
+       is the frame's, not its own): anywhere */
+    if (!card || !child(card, "mt-x")) return true;
+    /* on the card — or on a node the card has just repainted under the
+       finger, which is no longer anywhere and was on the card */
+    return !card.contains(t) && box.contains(t);
+  }
+
   /* THERE IS MORE BELOW. A card whose body scrolls showed nothing of it: the
-     last line sat flush on the tap line and read as the end of the card. So
+     last line sat flush on the card's foot and read as the end of the card. So
      every card watches its own scrolling part — the body of a card of a
      fixed height, the rows of a panel, anything marked `data-scroll` — and
      while there is still something under the fold it wears a chevron that
@@ -663,6 +715,13 @@
 
   function setBase(name) { base = name || null; }
 
+  /* THE BASE VIEW AS THE BOTTOM OF THE STACK. Where the title screen is never
+     shown (menu.js, `direct`) there is nothing under the home to come back
+     to, so ESCAPE stops ON it: the key is swallowed rather than peeling the
+     one view the player lives on off a screen they were never shown. */
+  var rooted = false;
+  function setRoot(on) { rooted = !!on; }
+
   function home() {
     if (!base) { clear(); return; }
     var at = stack.indexOf(base);
@@ -698,11 +757,13 @@
     var m = modals[modals.length - 1];
     if (m) {
       /* A card that answers to no key still SWALLOWS it: the three gift boxes
-         are a choice, and a choice has no default — least of all one the
-         screen underneath would act on. */
+         are a choice a key does not make — least of all one the screen
+         underneath would act on. (A TAP beside them opens one: meta.js,
+         `besideTap`.) */
       if (m.esc) m.close();
       return true;
     }
+    if (rooted && base && stack.length === 1 && stack[0] === base) return true;
     if (stack.length) return back();
     return false;
   }
@@ -793,11 +854,17 @@
      view.css). It is measured ONCE, before any round: `Layout.foot` is where a
      game's instruments stop, and it moves with the bar's height, so it is
      settled before a world is laid out on it rather than under one. The pill
-     is counted at its least width (236) with its "!" (12 + 62) whether or not
-     a notice has shown it yet. */
+     is counted at its least width (236) with its "!" (gap + 62) whether or
+     not a notice has shown it yet.
+
+     ONE HEIGHT, ONE GAP, THE WHOLE WIDTH. Every element of the row is FOOT_H
+     tall and FOOT_GAP from its neighbour (`--foot-gap`, view.css), and the
+     pill is the spring: `layFoot` gives it the width the others leave, so the
+     row ends on both margins whatever is in it — four controls or three, the
+     "!" up or not yet. */
   var footK = 0;
-  var FOOT_PAD = 26, FOOT_H = 62, FOOT_BREATH = 12, FOOT_GAP = 24;
-  var PILL_MIN = 236 + 12 + 62;
+  var FOOT_PAD = 26, FOOT_H = 62, FOOT_BREATH = 12, FOOT_GAP = 14;
+  var PILL_W = 236, PILL_MIN = PILL_W + FOOT_GAP + FOOT_H;
   function fitFoot() {
     if (footK || !ctlBar) return;
     var was = ctlBar.hidden;
@@ -813,15 +880,18 @@
        are added as the round starts (cornerExtra), after this has run: they
        are counted here at the size of the buttons already in the row. */
     var extras = ctlExtra && ctlExtra.children.length ? 0 : (window.__GUIDE__ ? 2 : 1);
-    if (extras) right += extras * btnW + (extras - 1) * 14;
+    if (extras) right += extras * btnW + (extras - 1) * FOOT_GAP;
     // the pill is the level layer's, and it stands on every round of a game
     // that declares levels — read off the manifest, not off a node built later
     var C = W.CONFIG || {};
     var left = C.web && C.web.levels ? PILL_MIN : 0;
     var view = W.view || { w: 720 };
-    footK = rowScale(view.w - 2 * FOOT_PAD - (left ? FOOT_GAP : 0), left + right);
+    /* the gap between the pill's group and the controls is the row's own,
+       scaled with it; the scale is kept at the three decimals the style
+       sheet is handed, so the pill's width is worked out on the same number */
+    footK = +rowScale(view.w - 2 * FOOT_PAD, left + right + (left ? FOOT_GAP : 0)).toFixed(3);
     var f = frame();
-    if (f) f.style.setProperty("--foot-k", footK.toFixed(3));
+    if (f) f.style.setProperty("--foot-k", String(footK));
     var foot = Math.round(FOOT_PAD + FOOT_H * footK + FOOT_BREATH);
     var lay = (W.CONFIG && W.CONFIG.layout) || {};
     if (lay.footHeight && lay.footHeight !== foot) {
@@ -830,6 +900,26 @@
          onResize is called with it: nothing is laid on it yet */
       try { window.dispatchEvent(new Event("resize")); } catch (e) {}
     }
+    layFoot();
+  }
+
+  /* THE PILL TAKES WHAT THE ROW LEAVES. Read in the bar's own px, before its
+     scale: the frame's width between the two margins, less the controls as
+     they stand, less the "!" once a notice has put it up, less one gap for
+     each. Called whenever one of those changes — the round's controls going
+     in, the "!" showing (meta.js) — and it only ever moves the pill's right
+     edge: `--foot-k`, and `Layout.foot` with it, are settled before a round
+     and stay put. */
+  function layFoot() {
+    var f = frame();
+    if (!f || !footK || !ctlBar || ctlBar.hidden) return;
+    var right = ctlBar.offsetWidth;
+    if (!right) return;
+    var log = document.querySelector("#lv-hud .mt-round-log");
+    var view = W.view || { w: 720 };
+    var room = (view.w - 2 * FOOT_PAD) / footK - right - FOOT_GAP;
+    if (log && !log.hidden) room -= FOOT_H + FOOT_GAP;
+    f.style.setProperty("--foot-pill", Math.max(PILL_W, Math.floor(room * 10) / 10) + "px");
   }
 
   function buildHud() {
@@ -937,6 +1027,7 @@
       b.addEventListener("click", item.on);
       ctlExtra.appendChild(b);
     }
+    layFoot();
   }
 
   /* Frame-wide, because the pair is drawn twice: once in this corner, and
@@ -1006,6 +1097,7 @@
     for (var i = 0; i < all.length; i++) {
       all[i].hidden = onView && ctlNames.indexOf(all[i].getAttribute("data-ctl")) < 0;
     }
+    layFoot();
   }
 
   /* ── 6b. the sheet ────────────────────────────────────────────────────── */
@@ -1049,8 +1141,10 @@
       /* STRETCHED AS THE VILLAGE IS, never cropped: on a tall phone the hub
          is stretched to the frame (village.css, #vg-ground), and a room laid
          on a `cover` of it showed a zoomed copy of the place the player had
-         just left. At 1280 the two are the same picture. */
-      bg.style.backgroundSize = "100% 100%";
+         just left. At 1280 the two are the same picture. A home that lays
+         its scene another way says so (`groundFit`): the room wears the
+         ground exactly as the home does, whichever front drew it. */
+      bg.style.backgroundSize = VG.groundFit || "100% 100%";
       return;
     }
     var art = W.Art ? W.Art.src(W.Art.sceneKey()) : null;
@@ -1179,8 +1273,11 @@
   }
 
   function tabButton(S, item, pick) {
+    /* `pic` is a tab's own picture, as markup carrying `.wv-ti` — for a page
+       whose pictogram is neither a stroke nor a piece of the shell (the
+       tower's stack of the game's own bricks) */
     var b = el("button", "wv-tab",
-      (API ? API.icon(item.icon, "wv-ti") : "") + '<span class="wv-tl">' + W.upper(item.label) + "</span>");
+      (item.pic || (API ? API.icon(item.icon, "wv-ti") : "")) + '<span class="wv-tl">' + W.upper(item.label) + "</span>");
     b.setAttribute("aria-pressed", "false");
     b.addEventListener("click", function () { pick(item.key); });
     S.btn[item.key] = b;
@@ -1206,6 +1303,9 @@
 
   function syncBar(S) {
     S.nav.classList.toggle("tabbed", S.order.length > 1);
+    /* three pages or more: a front whose tabs are a row of pills has no room
+       for every word, and keeps the lit one's (front-casual/topbar.css) */
+    S.nav.classList.toggle("many", S.order.length > 2);
   }
 
   /* Whether a view stands in a sheet — what the band asks before it drops its
@@ -1406,6 +1506,7 @@
     back: back,
     home: home,
     base: setBase,
+    root: setRoot,
     clear: clear,
     floor: floor,
     escape: escape,
@@ -1428,7 +1529,8 @@
     cornerExtra: cornerExtra,
     cornerLabels: cornerLabels,
     cornerOnView: cornerOnView,
-    cornerSync: syncCorner
+    cornerSync: syncCorner,
+    footFit: layFoot
   };
 
   window.__MODAL__ = {
@@ -1439,8 +1541,11 @@
     count: function () { return modals.length; },
     /* Is the round frozen behind a card? (section 1b) */
     held: function () { return holds > 0; },
-    /* the language of the two default tap lines; menu.js calls it with the
-       rest of the shell */
+    /* Is this tap the way out of the card in `box`? (`way`, section 1) —
+       for a card that puts itself away. */
+    way: way,
+    /* the language of the cross's name and of the "more below" cue; menu.js
+       calls it with the rest of the shell */
     setLang: function (code) { if (STRINGS[code]) LANG = code; },
     /* For a caller that rewrites a title outside the card's own children. */
     fit: function (h) { if (h && h.box) fitTitles(h.box); }

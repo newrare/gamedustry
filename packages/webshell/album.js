@@ -31,6 +31,11 @@
                      the climb (section 5b, and meta.js section 4b). It is
                      what the coins are for once the machine has nothing left
                      to give.
+    THE TOWER        the album's third tab, on every game whose tower art
+                     is published (`web.meta.tower`, set by the builder): a forge that turns coins or a ticket
+                     into a brick nobody knows the shape of before it is out,
+                     and a tower stacked by hand. Its page is its own module
+                     (packages/webshell/tower.js); this file gives it the tab.
     THE SHOP         a grid of six tiles bought with coins — the ticket, the
                      super ticket, the mystery gift, the xp pack and the two
                      boosts — plus a missed day of the daily road while it can
@@ -85,7 +90,8 @@
       galPaint: "Painting {n}/{t}", galName: "Painting {n}",
       buyPiece: "Buy a piece",
       galAhead: "Win stars on the map to bring the price down.",
-      galFull: "Every painting is complete."
+      galFull: "Every painting is complete.",
+      viewPrev: "Previous", viewNext: "Next", viewOpen: "View full screen"
     },
     fr: {
       album: "Stickers", shop: "Boutique",
@@ -112,7 +118,8 @@
       galPaint: "Tableau {n}/{t}", galName: "Tableau {n}",
       buyPiece: "Acheter une pièce",
       galAhead: "Gagne des étoiles sur la carte pour faire baisser le prix.",
-      galFull: "Tous les tableaux sont complets."
+      galFull: "Tous les tableaux sont complets.",
+      viewPrev: "Précédent", viewNext: "Suivant", viewOpen: "Voir en plein écran"
     }
   };
   W.Desk.table(STRINGS);       // a desk says "click" where a finger says "tap" (engine, Desk)
@@ -127,7 +134,7 @@
     "again", "buyTitle", "superTitle", "giftTitle", "xpTitle",
     "coinBoostTitle", "xpBoostTitle",
     "fromMap", "fromMachine",
-    "toMap", "toMachine", "galPaint", "buyPiece"
+    "toMap", "toMachine", "galPaint", "buyPiece", "viewTap"
   ];
   (function () {
     function shout(v) {
@@ -194,21 +201,34 @@
       pgGallery = buildGallery();
       scroll.appendChild(pgGallery);
     }
+    /* THE TOWER IS THE THIRD (packages/webshell/tower.js), for a game that
+       declares it: the page is the tower's own, this room only lends it the
+       sheet, the tab and the pills of its header. */
+    if (TW && TW.active()) {
+      pgTower = TW.build({ el: el, icon: icon, stock: function (list) { paintStock(alStock, list); } });
+      TW.setLang(LANG);
+      scroll.appendChild(pgTower);
+    }
 
     S = VW.sheet({ id: "al-screen", body: scroll });
     box = S.box;
     S.tab = "machine";
-    if (pgGallery) S.pages(albumTabs(), pickTab);
+    if (pgGallery || pgTower) S.pages(albumTabs(), pickTab);
     S.setHead(T.album, "");
     alStock = el("div", "sh-stock");
     S.head.appendChild(alStock);
   }
 
-  var pgMachine = null, pgGallery = null;
+  var TW = window.__TOWER__ || null;
+  var stockFor = "";                    // the page the header's pills were last built for
+  var pgMachine = null, pgGallery = null, pgTower = null;
+  var wantTab = null;                   // the page the next opening lands on (`openTab`)
 
   function albumTabs() {
-    return [{ key: "machine", label: T.machineTab, icon: "ticket" },
-            { key: "gallery", label: T.galleryTab, icon: "image" }];
+    var list = [{ key: "machine", label: T.machineTab, icon: "ticket" }];
+    if (pgGallery) list.push({ key: "gallery", label: T.galleryTab, icon: "image" });
+    if (pgTower) list.push({ key: "tower", label: TW.tab(), icon: "layers", pic: TW.tabIcon() });
+    return list;
   }
 
   /* A page change waits for a draw in flight: the reveal opens on the ball's
@@ -225,13 +245,28 @@
      put to sleep — a canvas nobody is looking at draws nothing. */
   function paintPage() {
     var gal = !!pgGallery && S.tab === "gallery";
-    pgMachine.style.display = gal ? "none" : "";
-    if (pgGallery) {
-      pgGallery.style.display = gal ? "" : "none";
+    var tow = !!pgTower && S.tab === "tower";
+    /* the header's pills are written in place (paintStock), so two pages
+       holding the same number of them would keep each other's pictograms */
+    if (alStock && stockFor !== S.tab) { alStock.innerHTML = ""; stockFor = S.tab; }
+    pgMachine.style.display = gal || tow ? "none" : "";
+    if (pgGallery) pgGallery.style.display = gal ? "" : "none";
+    if (pgTower) {
+      pgTower.style.display = tow ? "" : "none";
+      /* the tower's page fills the body and does not scroll: a brick is
+         dragged across it (tower.css) */
+      scroll.classList.toggle("al-still", tow);
+      if (!tow) TW.sleep();
+    }
+    if (pgGallery || pgTower) {
       S.relabel(albumTabs());
       S.light(S.tab);
     }
-    if (gal) {
+    if (tow) {
+      Machine.sleep();
+      S.setHead(TW.title(), "");
+      TW.show();
+    } else if (gal) {
       Machine.sleep();
       S.setHead(T.galleryTitle, "");
       paintGallery();
@@ -815,8 +850,9 @@
      NEITHER CLOSES ITSELF. The double used to burn out after two seconds,
      which put a clock on a picture the player might want to look at and made
      the card race the hand reaching for it; the hand cancelled the clock,
-     which is a rule nobody can see. A card is dismissed by a tap anywhere on
-     the screen, like every other card of this layer, and it waits.
+     which is a rule nobody can see. A card is put away by its cross or by a
+     tap on the veil around it, like every other card of this layer, and it
+     waits.
 
      ONE CONTROL, AND ONLY WHEN IT CAN BE USED: DRAW AGAIN, wearing the ticket
      and what a pull costs. A player with fewer tickets than the bet gets no
@@ -865,8 +901,9 @@
        it and a real control must never be what a thumb lands on by missing —
        the tap-out below is the one that knows to spare it. */
     /* The title is the card's own slot, gold like every card's — the plated
-       NEW tag it used to wear was a second kind of heading on one card. The
-       tap line is the default one: a tap anywhere but DRAW AGAIN closes it. */
+       NEW tag it used to wear was a second kind of heading on one card. It
+       carries no tap line, so it wears the cross: the cross and the veil
+       around the card put it away. */
     var h = MD.open({
       kind: "sticker " + (isNew ? "fresh" : "seen"), dismiss: false, esc: false,
       title: isNew ? T.newSticker : T.dupe
@@ -912,9 +949,10 @@
        motor's burst draws on the END SCREEN's canvas, which is not over this
        one. The sunburst and the shockwave are the celebration. */
 
-    /* A tap anywhere puts it away — everywhere but on DRAW AGAIN, which is a
-       real control and must never be what a thumb lands on by missing. ENTER,
-       SPACE and ESCAPE do the same for a keyboard. */
+    /* The cross and the veil around the card put it away (view.js, `way`) —
+       never DRAW AGAIN, which is a real control and must never be what a
+       thumb lands on by missing. ENTER, SPACE and ESCAPE do the same for a
+       keyboard. */
     MT.tapOut(modal, function () { shut(); });
     var unkey = MT.keyOut(function () { shut(); });
 
@@ -1049,50 +1087,66 @@
       var nodes = sh.row.querySelectorAll(".al-tile");
       for (k = 0; k < nodes.length; k++) {
         nodes[k].addEventListener("click", (function (node) {
-          return function () { detail(+node.getAttribute("data-n")); };
+          return function () { viewSticker(+node.getAttribute("data-n")); };
         })(nodes[k]));
       }
     }
   }
 
-  /* ONE STICKER, AND NOTHING TO DECIDE. It is a card the player opened to LOOK
+  /* ONE STICKER, AND NOTHING TO DECIDE. It is a page the player opened to LOOK
      at something: the picture at size, what rank it is, where it comes from,
-     and how many they have in the corner. It carried a SELL and a KEEP button,
-     and both were wrong here — KEEP decided nothing (it was a close button
-     wearing a verb), and SELL turned a page of the collection into a till. The
-     shop is where doubles are traded, in one gesture, and the reveal card still
-     offers the one that just landed.
+     and how many they have in its corner. It carried a SELL and a KEEP button
+     once, and both were wrong here — KEEP decided nothing (it was a close
+     button wearing a verb), and SELL turned a page of the collection into a
+     till. The shop is where doubles are traded, in one gesture, and the reveal
+     card still offers the one that just landed.
 
-     So the whole card is the dismiss: a tap anywhere closes it. With no button
-     left there is no other target to miss, and the card is the size of the
-     frame's middle.
+     IT IS A PAGE OF THE VIEWER (section 5c) and no longer a card of its own:
+     the album is twenty of these, and a card that showed one made the player
+     close it and aim at the next tile to see the next. The pages are in the
+     order of the shelves, commons first, so a swipe walks the album the way
+     it is laid out under the veil.
 
-     An unowned one shows the same card with the silhouette and the one line
-     that says how it is got — which is the only place in this layer the
-     milestones are explained to the player. */
-  function detail(n) {
+     An unowned one is the same page with the silhouette, the three marks for
+     the name it does not have yet, and the one line that says how it is got
+     — which is the only place in this layer the milestones are explained to
+     the player. */
+  function stickerOrder() {
+    var out = [], r, k;
+    for (r = 0; r < 4; r++) for (k = 0; k < TIERS[r].length; k++) out.push(TIERS[r][k]);
+    return out;
+  }
+
+  function stickerSlide(n, box, room) {
     var have = MT.count(n), rar = MT.rarityOf(n);
-    /* HOW MANY, in the corner and as a number alone — the card's tag. "OWNED
-       x3" spelled out under the picture read as a caption and pushed the card
-       taller.
-       NOT YET IS NOT A TITLE. A card whose picture is already a silhouette does
-       not need a sentence at the top saying so: the three marks ARE the name it
-       does not have, they are what the tile under it reads, and the line under
-       the picture is where "how do I get it" is answered. */
-    var h = MD.open({
-      kind: "sticker detail r" + rar, dismiss: true,
-      badge: have ? "x" + have : undefined,
-      title: have ? MT.name(n) : T.unknown
-    });
-    var card = h.body;
-    card.appendChild(el("div", "mt-rw" + (have ? (MT.shiny(n) ? " shiny" : "") : " ghost"),
-      '<img class="mt-rw-img" src="' + MT.art(n) + '" alt="">'));
-    card.appendChild(el("div", "mt-rw-rar r" + rar, MT.rarityName(n)));
+    /* the picture takes what the frame leaves once the three lines under it
+       are counted, and never more than the 400 px box a sticker is cut to
+       (tools/lab/encode-art.mjs, STICKER): past it, it is the same pixels
+       stretched */
+    var side = Math.round(Math.max(220, Math.min(400, room.w - 120, room.h - 250)));
+    var pic = el("div", "mt-rw" + (have ? (MT.shiny(n) ? " shiny" : "") : " ghost"),
+      '<img class="mt-rw-img" src="' + MT.art(n) + '" alt="">' +
+      (have ? '<i class="vw-pin">x' + have + "</i>" : ""));
+    pic.style.width = pic.style.height = side + "px";
+    box.appendChild(pic);
+    var nm = el("h3", "vw-name");
+    nm.textContent = have ? up(MT.name(n)) : T.unknown;
+    box.appendChild(nm);
+    box.appendChild(el("div", "mt-rw-rar r" + rar, MT.rarityName(n)));
     /* PAST TENSE FOR WHAT IS OWNED, IMPERATIVE FOR WHAT IS NOT: one line, and
        it either says what the player DID or what they have to go and do. */
-    card.appendChild(el("div", "mt-rw-src", MT.isMilestone(n)
+    box.appendChild(el("div", "mt-rw-src", MT.isMilestone(n)
       ? (MT.milestoneLabel(n, !have) || (have ? T.fromMap : T.toMap))
       : (have ? T.fromMachine : T.toMachine)));
+  }
+
+  function viewSticker(n) {
+    var list = stickerOrder(), at = list.indexOf(n);
+    viewer({
+      kind: "vw-st", count: list.length, start: at < 0 ? 0 : at,
+      label: function (i) { return (i + 1) + "/" + list.length; },
+      slide: function (i, box, room) { stickerSlide(list[i], box, room); }
+    });
   }
 
   /* ── 5b. the gallery ──────────────────────────────────────────────────── */
@@ -1193,10 +1247,7 @@
       thumbs: el("div", "gl-thumbs")
     };
     gal.buy.addEventListener("click", onBuyPiece);
-    gal.frame.addEventListener("click", function () {
-      var list = MT.gallery(), i = shownIndex();
-      if (ownIn(list[i]) === list[i].n) viewPainting(i);
-    });
+    gal.frame.addEventListener("click", function () { viewPainting(shownIndex()); });
     pg.appendChild(gal.frame);
     pg.appendChild(gal.cap);
     pg.appendChild(gal.buy);
@@ -1251,17 +1302,25 @@
              " C" + at(0.70, 1) + " " + at(0.58, 0) + " " + at(0.64, 0) +
              " L" + f1(bx) + " " + f1(by);
     }
-    var cells = [], seams = "";
+    /* Every inner seam is kept with the two cells it parts (`a`, `b`): what
+       a seam is drawn as depends on which of them is owned (`paintingSvg`). */
+    var cells = [], edges = [];
     for (row = 0; row < p.rows; row++) {
       for (c = 0; c < p.cols; c++) {
-        var x0 = c * cw, y0 = row * ch, x1 = x0 + cw, y1 = y0 + ch;
+        var x0 = c * cw, y0 = row * ch, x1 = x0 + cw, y1 = y0 + ch, at = row * p.cols + c;
         cells.push("M" + f1(x0) + " " + f1(y0) +
           edge(x0, y0, x1, y0, row === 0 ? 0 : hz[row][c]) +
           edge(x1, y0, x1, y1, c === p.cols - 1 ? 0 : vt[row][c + 1]) +
           edge(x1, y1, x0, y1, row === p.rows - 1 ? 0 : -hz[row + 1][c]) +
           edge(x0, y1, x0, y0, c === 0 ? 0 : -vt[row][c]) + "Z");
-        if (row > 0) seams += "M" + f1(x0) + " " + f1(y0) + edge(x0, y0, x1, y0, hz[row][c]);
-        if (c > 0) seams += "M" + f1(x0) + " " + f1(y0) + edge(x0, y0, x0, y1, vt[row][c]);
+        if (row > 0) {
+          edges.push({ a: at - p.cols, b: at,
+            d: "M" + f1(x0) + " " + f1(y0) + edge(x0, y0, x1, y0, hz[row][c]) });
+        }
+        if (c > 0) {
+          edges.push({ a: at - 1, b: at,
+            d: "M" + f1(x0) + " " + f1(y0) + edge(x0, y0, x0, y1, vt[row][c]) });
+        }
       }
     }
     var order = [];
@@ -1270,19 +1329,35 @@
       var j = Math.floor(r() * (i + 1)), t = order[i];
       order[i] = order[j]; order[j] = t;
     }
-    return (shapes[p.key] = { w: w, h: h, cells: cells, seams: seams, order: order });
+    return (shapes[p.key] = { w: w, h: h, cells: cells, edges: edges, order: order });
   }
 
   /* The painting as an SVG: the picture (the character on the game's scene,
-     where it is one), the seams over it, and a dark piece over every cell
-     not owned yet — dark and not black, so the painting shows faintly through
-     what is missing. `fresh` is the cell just bought: its piece is drawn
-     once more, fading, with a flash on its outline. */
+     where it is one) and, over every cell not owned yet, the EMPTY TRAY —
+     opaque, so nothing of the painting is seen where a piece is missing: a
+     piece that shows through its own hole has nothing left to hand over.
+     The tray is a hatched slate and not a dark veil, because half of the
+     paintings are dark themselves and a dark hole beside a dark piece is no
+     difference at all. Every seam then says what it parts: two pieces owned
+     (a thin dark joint), two missing (the cut drawn faintly on the tray, the
+     shape of what is coming) or one of each — the RIM, a light edge over a
+     shadow, which is what lifts the owned pieces off the tray.
+     `fresh` is the cell just bought: its piece of tray is drawn once more,
+     fading, with a flash on its outline. */
+  var glSeq = 0;
   function paintingSvg(p, owned, fresh) {
     var sh = shapeOf(p), have = {}, i;
     for (i = 0; i < owned; i++) have[sh.order[i]] = true;
+    /* the hatch is a paint server and needs an id; one per SVG, since the
+       page holds a dozen of them and a hidden one resolves to nothing */
+    var hid = "gl-h" + (++glSeq), hs = sh.w > sh.h ? 34 : 28;
+    var tray = 'fill="url(#' + hid + ')"';
     var html = '<svg class="gl-svg" viewBox="0 0 ' + sh.w + " " + sh.h +
       '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<defs><pattern id="' + hid + '" width="' + hs + '" height="' + hs +
+      '" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+      '<rect class="gl-tray" width="' + hs + '" height="' + hs + '"/>' +
+      '<rect class="gl-hatch" width="' + f1(hs * 0.36) + '" height="' + hs + '"/></pattern></defs>' +
       '<image href="' + (p.groundSrc || p.src) + '" x="0" y="0" width="' + sh.w + '" height="' + sh.h +
       '" preserveAspectRatio="xMidYMid slice"/>';
     /* the character in front of the scene, its VISIBLE body centred on
@@ -1294,11 +1369,21 @@
           '" width="' + f1(cp.w) + '" height="' + f1(cp.h) + '" preserveAspectRatio="none"/>';
       }
     }
-    html += '<path class="gl-seam" d="' + sh.seams + '"/>';
-    for (i = 0; i < p.n; i++) {
-      if (have[i] && i !== fresh) continue;
-      html += '<path class="gl-hole' + (i === fresh ? " go" : "") + '" d="' + sh.cells[i] + '"/>';
+    var seam = "", grid = "", rim = "", holes = "";
+    for (i = 0; i < sh.edges.length; i++) {
+      var e = sh.edges[i], oa = !!have[e.a], ob = !!have[e.b];
+      if (oa && ob) seam += e.d;
+      else if (!oa && !ob) grid += e.d;
+      else rim += e.d;
     }
+    /* ONE path for every missing cell: filled as a union, so no hairline of
+       the painting is left along the edge two neighbours share */
+    for (i = 0; i < p.n; i++) if (!have[i]) holes += sh.cells[i];
+    if (seam) html += '<path class="gl-seam" d="' + seam + '"/>';
+    if (holes) html += '<path class="gl-hole" ' + tray + ' d="' + holes + '"/>';
+    if (fresh >= 0) html += '<path class="gl-hole go" ' + tray + ' d="' + sh.cells[fresh] + '"/>';
+    if (grid) html += '<path class="gl-grid" d="' + grid + '"/>';
+    if (rim) html += '<path class="gl-rim-sh" d="' + rim + '"/><path class="gl-rim" d="' + rim + '"/>';
     if (fresh >= 0) html += '<path class="gl-flash" d="' + sh.cells[fresh] + '"/>';
     return html + "</svg>";
   }
@@ -1329,8 +1414,9 @@
     }
     gal.frame.className = "gl-frame" + (p.wide ? " wide" : "") + (have === p.n ? " full" : "") +
       (galDone === sel && now - galDoneAt < GAL_DONE_MS ? " done" : "");
-    gal.frame.innerHTML = paintingSvg(p, have, fresh);
-    gal.frame.setAttribute("aria-label", fill(T.galName, { n: sel + 1 }));
+    /* the corner mark says the frame opens: the viewer (section 5c) */
+    gal.frame.innerHTML = paintingSvg(p, have, fresh) + '<i class="gl-zoom">' + icon("expand", "gl-zi") + "</i>";
+    gal.frame.setAttribute("aria-label", fill(T.galName, { n: sel + 1 }) + " · " + T.viewOpen);
     gal.cap.textContent = fill(T.galPaint, { n: sel + 1, t: list.length }) + " · " + have + "/" + p.n;
 
     /* The price, or the line that says there is nothing left to buy. */
@@ -1396,17 +1482,223 @@
     paintGallery();
   }
 
-  /* A FINISHED PAINTING, AT FULL SIZE, with nothing over it: the reward for
-     the pieces is to look at it. Put away by a tap anywhere. */
-  function viewPainting(i) {
-    var p = MT.gallery()[i];
-    MD.open({
-      kind: "gl-view" + (p.wide ? " wide" : ""), dismiss: true,
-      eyebrow: T.galleryTitle, title: fill(T.galName, { n: i + 1 }),
-      fill: function (body) {
-        body.appendChild(el("div", "gl-big" + (p.wide ? " wide" : ""), paintingSvg(p, p.n, -1)));
+  /* A PAINTING AT THE SIZE OF THE FRAME, finished or not: the reward for the
+     pieces is to look at it, and one still being filled is looked at with its
+     holes. Every painting REACHED is a page of the viewer (section 5c) — the
+     ones the pieces have not got to yet stay under their padlock on the page
+     below, since a locked painting at full size would be the painting shown
+     through its pieces. Closing it leaves the gallery on the painting that
+     was last looked at. */
+  function paintingSlide(i, box, room) {
+    var p = MT.gallery()[i], have = ownIn(p), w, h;
+    if (p.wide) { w = Math.min(room.w - 40, room.h * 16 / 9); h = w * 9 / 16; }
+    else { h = Math.min(room.h, (room.w - 40) * 16 / 9); w = h * 9 / 16; }
+    var big = el("div", "gl-big" + (p.wide ? " wide" : "") + (have === p.n ? " full" : ""),
+      paintingSvg(p, have, -1));
+    big.style.width = Math.round(w) + "px";
+    big.style.height = Math.round(h) + "px";
+    box.appendChild(big);
+  }
+
+  function viewPainting(at) {
+    var list = MT.gallery(), reached = galCurrent() + 1;
+    viewer({
+      kind: "vw-gl", count: reached, start: at,
+      label: function (i) {
+        return fill(T.galPaint, { n: i + 1, t: list.length }) + " · " + ownIn(list[i]) + "/" + list[i].n;
+      },
+      slide: paintingSlide,
+      onClose: function (i) {
+        if (i === shownIndex()) return;
+        galSel = i;
+        paintGallery();
       }
     });
+  }
+
+  /* ── 5c. the viewer ───────────────────────────────────────────────────── */
+
+  /* ONE THING AT A TIME, AT THE SIZE OF THE FRAME, AND THE NEXT ONE A SWIPE
+     AWAY. The album's two pages are lists of pictures — twenty stickers, the
+     game's paintings — and each was looked at through a card that showed ONE
+     and had to be closed before the next could be opened. This is the same
+     look with the list still under the finger: the pages stand side by side
+     on one track, a finger drags it and a release settles it on a page, and
+     on a desk the wheel, a mouse drag, the two arrows and ← → do the same.
+
+     IT IS A CARD OF THE SHELL (the modal, with no card drawn in it): the
+     veil, the pause, the door's sound and ESCAPE are the view system's. A tap
+     anywhere puts it away, as its last line says — except at the end of a
+     drag, which is a page turned and not a tap, so the tap is read here
+     rather than by the modal.
+
+     `spec`:
+       kind     a class on the box
+       count    how many pages
+       start    the page it opens on
+       label    label(i) — the one line over the page: where the player is
+       slide    slide(i, box, room) — fills page i; `room` is the box's size
+                in design px, so a page sizes its picture from the frame it
+                was given and not from a number picked for 1280
+       onClose  onClose(i) — the page it was closed on
+
+     A PAGE IS FILLED WHEN IT IS NEXT TO THE ONE ON SHOW and emptied two
+     pages away: a painting is an SVG around the picture's own bytes, and six
+     of them written at once is six copies of the artwork in the document. */
+  function viewer(spec) {
+    var n = spec.count, cur = Math.max(0, Math.min(n - 1, spec.start || 0));
+    var slides = [], filled = {}, i;
+    var h = MD.open({ kind: "al-view " + (spec.kind || ""), card: false, dismiss: false, esc: true, onHide: stop });
+    var box = h.box;
+
+    var track = el("div", "vw-track");
+    for (i = 0; i < n; i++) {
+      var sl = el("div", "vw-slide", '<div class="vw-in"></div>');
+      sl.style.left = (i * 100) + "%";
+      track.appendChild(sl);
+      slides.push(sl.firstChild);
+    }
+    var head = el("div", "vw-head");
+    var foot = el("div", "vw-foot");
+    var prev = el("button", "btn btn-icon vw-arrow", icon("chevronLeft"));
+    var next = el("button", "btn btn-icon vw-arrow", icon("chevronRight"));
+    prev.type = next.type = "button";
+    prev.setAttribute("aria-label", T.viewPrev);
+    next.setAttribute("aria-label", T.viewNext);
+    foot.appendChild(prev);
+    foot.appendChild(next);
+    box.appendChild(track);
+    box.appendChild(head);
+    box.appendChild(foot);
+    /* THE WAY OUT IS THE CARD'S OWN CROSS, in the corner a card wears it in
+       (motor.css, `.mt-x`): a screen with no card still closes from the
+       top-right. The modal reads it (view.js: a cross on a card ESCAPE
+       closes is the key's twin); a tap on the picture closes too, below. */
+    W.Cross.corner(box);
+
+    function fillNear() {
+      for (var j = 0; j < n; j++) {
+        var d = Math.abs(j - cur);
+        if (d <= 1 && !filled[j]) {
+          slides[j].innerHTML = "";
+          spec.slide(j, slides[j], { w: slides[j].offsetWidth, h: slides[j].offsetHeight });
+          filled[j] = true;
+        } else if (d > 2 && filled[j]) {
+          slides[j].innerHTML = "";
+          filled[j] = false;
+        }
+      }
+    }
+    /* the track is moved in pages, not in px: the frame is scaled to the
+       screen, and a percentage is the one unit that is right in both */
+    function place(pos, glide) {
+      track.style.transition = glide ? "" : "none";
+      track.style.transform = "translateX(" + (-pos * 100).toFixed(3) + "%)";
+    }
+    function chrome() {
+      head.textContent = spec.label(cur);
+      prev.disabled = cur === 0;
+      next.disabled = cur === n - 1;
+    }
+    function go(to) {
+      to = Math.max(0, Math.min(n - 1, to));
+      var turned = to !== cur;
+      cur = to;
+      fillNear();
+      place(cur, true);
+      chrome();
+      if (turned) W.Sound.ui("tick", 0.4);
+    }
+    prev.addEventListener("click", function () { go(cur - 1); });
+    next.addEventListener("click", function () { go(cur + 1); });
+
+    /* THE DRAG. The pointer is captured only once it has moved, so a tap is
+       still a tap; past either end the track follows at a third of the
+       finger, which says "nothing further" without a wall. A page turns on a
+       fifth of the frame, or on a flick. */
+    var x0 = null, t0 = 0, wide = 1, drag = false;
+    function rubber(p) { return p < 0 ? p * 0.3 : p > n - 1 ? n - 1 + (p - n + 1) * 0.3 : p; }
+    box.addEventListener("pointerdown", function (e) {
+      if (e.button || (e.target.closest && e.target.closest("button"))) return;
+      x0 = e.clientX; t0 = Date.now(); drag = false;
+      wide = box.getBoundingClientRect().width || 1;
+    });
+    box.addEventListener("pointermove", function (e) {
+      if (x0 == null) return;
+      /* a mouse let go outside the frame never said so */
+      if (e.pointerType === "mouse" && !e.buttons) { x0 = null; if (drag) go(cur); drag = false; return; }
+      var dx = e.clientX - x0;
+      if (!drag && Math.abs(dx) > 8) {
+        drag = true;
+        box.classList.add("drag");
+        try { box.setPointerCapture(e.pointerId); } catch (err) { /* a pointer already gone */ }
+      }
+      if (drag) place(rubber(cur - dx / wide), false);
+    });
+    function release(e) {
+      if (x0 == null) return;
+      var dx = e.clientX - x0, flick = Date.now() - t0 < 260 && Math.abs(dx) > 24;
+      x0 = null;
+      box.classList.remove("drag");
+      if (!drag) return;
+      go(cur + (Math.abs(dx) > wide * 0.2 || flick ? (dx < 0 ? 1 : -1) : 0));
+      /* the click that ends a drag is not the tap that closes */
+      setTimeout(function () { drag = false; }, 0);
+    }
+    box.addEventListener("pointerup", release);
+    box.addEventListener("pointercancel", release);
+    box.addEventListener("click", function (e) {
+      if (drag || (e.target.closest && e.target.closest("button"))) return;
+      h.close();
+    });
+
+    /* THE WHEEL, one page a notch. A trackpad sends a tail of small deltas
+       for a second after the fingers have left: a page turned is followed by
+       a rest, or one swipe would run through the album. */
+    var rolled = 0, sum = 0, last = 0;
+    box.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var now = Date.now(), d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (now - last > 200) sum = 0;
+      last = now;
+      if (now - rolled < 420) return;
+      sum += d;
+      if (Math.abs(sum) < 30) return;
+      rolled = now;
+      go(cur + (sum > 0 ? 1 : -1));
+      sum = 0;
+    }, { passive: false });
+
+    function onKey(e) {
+      if (MD.top() !== h.kind) return;            // another card stands over it
+      if (e.key === "ArrowLeft") { go(cur - 1); e.preventDefault(); }
+      else if (e.key === "ArrowRight") { go(cur + 1); e.preventDefault(); }
+    }
+    /* the frame resized under it: every page is sized from its room */
+    var again = 0;
+    function onResize() {
+      clearTimeout(again);
+      again = setTimeout(function () {
+        for (var j = 0; j < n; j++) { slides[j].innerHTML = ""; filled[j] = false; }
+        fillNear();
+      }, 120);
+    }
+    /* On `window`, in capture: the shell's own key handler stands there and
+       stops every key from travelling further while a card is up (menu.js,
+       bindKeys), so a listener on the document would never hear one. */
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onResize);
+    function stop() {
+      clearTimeout(again);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onResize);
+      if (spec.onClose) spec.onClose(cur);
+    }
+
+    place(cur, false);
+    fillNear();
+    chrome();
+    return h;
   }
 
   /* ── 6. the shop ──────────────────────────────────────────────────────── */
@@ -1482,7 +1774,7 @@
      The price is the button, and a dead button is the whole of "not enough
      coins": the wallet is one row above it (see the ticket's note below). */
   function tile(o) {
-    var t = el("section", "sh-tile " + o.tone);
+    var t = el("section", "sh-tile " + o.tone + (o.wide ? " wide" : ""));
     t.appendChild(piece(o));
     t.appendChild(el("h3", "sh-h", o.title));
     var b = buyButton(o, null);
@@ -1518,9 +1810,17 @@
      opens or throws lands on the shop and its band. */
   function buyButton(o, h) {
     var b = el("button", "btn btn-buy btn-sm btn-wide sh-buy",
-      "<span>" + T.buy + '</span><span class="btn-badge">' + icon("coin") + num(o.price) + "</span>");
+      "<span>" + (o.word || T.buy) + '</span><span class="btn-badge">' + icon("coin") + num(o.price) + "</span>");
     b.disabled = MT.coins() < o.price;
     b.addEventListener("click", function () {
+      /* A product that is somebody else's sale (`o.pay`: the daily road's
+         missed day) takes the coins and plays its payment itself. From the
+         product card it waits for that card to go, as the road's own does. */
+      if (o.pay) {
+        if (h) { h.close(); setTimeout(function () { if (o.pay()) paintShop(); }, 200); }
+        else if (o.pay()) paintShop();
+        return;
+      }
       /* THE RECT IS TAKEN BEFORE THE TRANSACTION. Paying moves the wallet,
          every wallet repaints its screen (`MT.onChange` below) and this very
          button is one of the nodes that repaint replaces — a detached node
@@ -1537,11 +1837,11 @@
   }
 
   /* ONE PRODUCT AT FULL SIZE: the piece, the name, the sentence the tile
-     leaves out, and the same price. Put away by a tap anywhere but the price. */
+     leaves out, and the same price. Put away by its cross or the veil around it. */
   function product(o) {
     MD.open({
       kind: "sh-product " + o.tone, dismiss: true,
-      eyebrow: T.shop, title: o.title,
+      eyebrow: o.eyebrow || T.shop, title: o.title,
       fill: function (body, close, h) {
         body.appendChild(piece(o));
         body.appendChild(el("p", "sh-note", o.note));
@@ -1567,33 +1867,33 @@
       { tone: "xp", pic: "xp", mul: "×2", n: held.xp, label: T.xpBoostTitle }
     ]);
 
+    var grid = el("div", "sh-grid");
+
     /* 0. A MISSED DAY, while it can still be caught up — the one thing on this
-       screen that goes away on its own, so it is the first thing on it. Full
-       width because it is not a product of the shelf: it is a day of the road,
-       with its own face and its own name. No missed day, no card. */
+       screen that goes away on its own, so it is the first thing on it. It is
+       A TILE OF THE SHELF like the six under it — the piece on its light, its
+       tag, its name, its price — lying down across both columns because it is
+       a day of the road and not a seventh product: the piece is what the day
+       pays, the tag is the day as the road numbers it, and the price stands
+       over the right column's own. Which day and what it pays, in words, is
+       the eyebrow of its product card, where every tile's sentence is read.
+       No missed day, no tile. */
     var miss = DL && DL.active() && DL.lastMissed ? DL.lastMissed() : 0;
     if (miss) {
-      var cPrice = DL.catchUpPrice(miss);
-      var cBox = el("section", "sh-card sh-catch");
-      cBox.appendChild(el("div", "sh-pic", '<span class="sh-glow"></span>' + DL.face(miss)));
-      var cCol = el("div", "sh-body");
-      cCol.appendChild(el("h3", "sh-h", DL.text("catchTitle")));
-      cCol.appendChild(el("p", "sh-note", DL.dayLabel(miss) + " · " + DL.kindWord(miss)));
-      var cb = el("button", "btn btn-buy btn-sm sh-buy",
-        "<span>" + DL.text("catchUp") + '</span><span class="btn-badge">' + icon("coin") + num(cPrice) + "</span>");
-      cb.disabled = MT.coins() < cPrice;
-      cb.addEventListener("click", function () {
+      var mKind = DL.kind(miss), mBox = mKind === "gift" ? DL.box(miss) : null;
+      grid.appendChild(tile({
+        wide: true, tone: mKind,
+        pic: mBox ? '<img class="sh-i art-i" alt="" src="' + mBox + '">'
+                  : icon(mKind === "coins" ? "coin" : mKind, "sh-i"),
+        tag: DL.dayTag(miss), title: DL.text("catchTitle"),
+        eyebrow: DL.dayLabel(miss) + " · " + DL.kindWord(miss), note: DL.text("catchNote"),
+        word: DL.text("catchUp"), price: DL.catchUpPrice(miss),
         /* The road pays it the way it pays today — the prize card, or the
            three boxes on a gift day — over this screen, whose band is where
            the reward lands. */
-        if (DL.recover(miss)) paintShop();
-      });
-      cCol.appendChild(cb);
-      cBox.appendChild(cCol);
-      shopBody.appendChild(cBox);
+        pay: function () { return DL.recover(miss); }
+      }));
     }
-
-    var grid = el("div", "sh-grid");
 
     /* 1. THE TICKET, AND THE TICKET IS THE SUBJECT: the first tile, the one
        the coins were always for. The sentence is turned right down: someone
@@ -1638,7 +1938,8 @@
     }));
 
     /* 2. THE MYSTERY GIFT — the three-box ceremony, bought. The boxes hold
-       tickets, xp or a sticker and never coins (`MT.mysteryReward`), and the
+       tickets, xp, a sticker or a tower's brick and never coins
+       (`MT.mysteryReward`), and the
        ad that multiplies a gift is not offered on one: the price is what was
        paid for it. The card opens over this screen, so what it pays flies
        into the band above. */
@@ -1767,12 +2068,19 @@
      screen rather than for these two (packages/webshell/view.js). */
   function showAlbum() {
     galSel = -1;                      // the gallery opens on the painting being filled
+    /* a door that names a page (the ranking's puzzle and tower figures) */
+    if (wantTab && ((wantTab === "gallery" && pgGallery) || (wantTab === "tower" && pgTower) || wantTab === "machine")) {
+      S.tab = wantTab;
+      scroll.scrollTop = 0;
+    }
+    wantTab = null;
     paintPage();
     MT.markSeen();
   }
 
   function hideAlbum() {
     Machine.sleep();                  // a machine nobody is looking at draws nothing
+    if (pgTower) TW.sleep();          // ...and a tower nobody is looking at is put to rest and saved
   }
 
   /* One repaint for the two screens whenever the wallet moves under them —
@@ -1833,6 +2141,12 @@
 
     setLang: setLang,
     open: function () { VW.go("sticker"); },
+    /* the album opened straight on one of its pages: machine, gallery, tower */
+    openTab: function (key) {
+      if (VW.isOpen("sticker") && S) { pickTab(key); return; }
+      wantTab = key;
+      VW.go("sticker");
+    },
     close: function () { if (VW.isOpen("sticker")) VW.back(); },
     isOpen: function () { return VW.isOpen("sticker"); },
     openShop: function () { VW.go("shop"); },
@@ -1844,6 +2158,7 @@
   function setLang(code) {
     LANG = STRINGS[code] ? code : "en";
     T = STRINGS[LANG];
+    if (TW && TW.active()) TW.setLang(LANG);
     if (built) {
       ctl.querySelector(".al-lbl").textContent = T.perDraw;
       paintPage();

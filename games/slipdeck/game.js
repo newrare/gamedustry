@@ -1166,9 +1166,9 @@
     }
 
     /* The card, on its veil. A card may carry BUTTONS — the chart of the
-       poker hands, + or × — and then a tap on a button acts and a tap
-       anywhere else puts the card away, which is what its tap line says.
-       A joker's own card is laid out apart (jokerShow). */
+       poker hands, + or × — and a tap on a button acts. The motor's cross on
+       its top-right corner and the veil around it put the card away; the
+       card itself does not. A joker's own card is laid out apart (jokerShow). */
     function nextTip() {
       var t = tipQueue.shift(), frame = document.getElementById("frame");
       if (!t || !frame) { tipOpen = null; return; }
@@ -1177,10 +1177,10 @@
       lay.className = "sd-tip";
       mc.className = "mt-card sd-tc" + (t.chart ? " sd-chart" : "");
       if (t.col) mc.style.setProperty("--tc", t.col);
-      mc.innerHTML = '<p class="mt-eyebrow"></p><h2 class="mt-h wrap"></h2><div class="mt-body"></div><p class="mt-tap"></p>';
+      mc.innerHTML = '<p class="mt-eyebrow"></p><h2 class="mt-h wrap"></h2><div class="mt-body"></div>';
       mc.querySelector(".mt-eyebrow").textContent = upper(t.eye);
       mc.querySelector(".mt-h").textContent = upper(t.title);
-      mc.querySelector(".mt-tap").textContent = upper(Lang.t(t.buttons ? "Tap outside to close" : "Tap to continue"));
+      Cross.add(mc, function () { closeTip(); });
       for (i = 0; i < t.lines.length; i++) {
         p = document.createElement("p"); p.textContent = t.lines[i];
         mc.querySelector(".mt-body").appendChild(p);
@@ -1199,7 +1199,7 @@
       lay.appendChild(mc);
       frame.appendChild(lay);
       tipOpen = { node:lay, at:Date.now() };
-      lay.addEventListener("pointerdown", function (e) { e.stopPropagation(); closeTip(); });
+      lay.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (!mc.contains(e.target)) closeTip(); });
       requestAnimationFrame(function () { lay.classList.add("on"); });
       Sound.cue("tip", 0.35, 1.1, 620, 0.06, "triangle");
       Music.duck(0.45, 0.3);
@@ -1210,7 +1210,7 @@
     function jokerShow(t, frame) {
       var lay = document.createElement("div"), box = document.createElement("div"), i, p;
       lay.className = "sd-tip sd-jtip";
-      box.className = "mt-card sd-jshow";            // a card with no chrome, like the pick's: its tap line is the motor's
+      box.className = "mt-card sd-jshow";            // a card with no plate, like the pick's: its cross is the frame's
       box.style.setProperty("--fx", Math.round(railX(t.from) - view.w / 2) + "px");
       box.style.setProperty("--fy", Math.round(L.railY + 44 - view.h / 2) + "px");
       box.appendChild(jokerNode(t.joker, { w:420 }));
@@ -1226,11 +1226,10 @@
         for (i = 0; i < t.buttons.length; i++) row.appendChild(tipButton(t.buttons[i]));
         box.appendChild(row);
       }
-      p = document.createElement("p");
-      p.className = "mt-tap";
-      p.textContent = upper(Lang.t("Tap to continue"));
-      box.appendChild(p);
       lay.appendChild(box);
+      /* no plate, so no corner of its own: the cross stands in the frame's,
+         and a tap anywhere but on a button still puts the card away */
+      Cross.corner(lay, function () { closeTip(); });
       frame.appendChild(lay);
       tipOpen = { node:lay, at:Date.now() };
       lay.addEventListener("pointerdown", function (e) { e.stopPropagation(); closeTip(); });

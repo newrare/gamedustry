@@ -189,6 +189,12 @@ to collect and no store graphics to redo per locale. Detail in
   traffic. SDK required, QA review, and **no outbound links, no ads of your
   own**: the target drops the site CTA and every cross-promo link, a build-time
   decision of the same kind as zeroing `ctaHeight` on web
+- [ ] MAIN — **GamePix: wait for the review of `foldiers`**, submitted on
+  2026-11-17 as a trial (`make gamepix GAME=foldiers`,
+  `packages/platform/gamepix.js`). If it is accepted, submit the 21 other
+  games the same way — one `make gamepix GAME=<slug>` and one form each —
+  then look at automating the updates, since every change to a game is a new
+  upload and a new review there
 - [ ] MAIN — **submit three games, not the whole catalogue.** Wait for the QA notes and
   apply them to the rest in one pass
 - [ ] MAIN — Poki is a goal, not a checkbox: curated, strict QA, sometimes

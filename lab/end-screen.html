@@ -6,6 +6,8 @@
 <title>Lab — Template end screen</title>
 <!-- Filed in the back office (make lab): tools | css | prototype, and the one game it is about, if any. -->
 <meta name="lab-group" content="tools">
+<!-- the mobile kit: the casual front's button and top bar (lab/mobile-kit.css) -->
+<link rel="stylesheet" href="mobile-kit.css">
 <style>
 /* ===========================================================================
    END SCREEN — the order, the timing, the placement and the effects of the
@@ -34,6 +36,18 @@
      - right  the SEQUENCE: a timeline of the beats, then each beat's own
               controls. A beat starts AFTER the end of the one above it or
               WITH its start, plus a delay that may be negative.
+
+   TWO FRONTS, ONE SEQUENCE. `Front` in the layout picks what the screen is
+   dressed as: the village's (the shell's own end screen) or the CASUAL one —
+   lab/mobile-end-screen.html, A · Ribbon card, as packages/front-casual/
+   end.{js,css} ships it: a ribbon, the character in the column, one card
+   behind the stars and the figures, the band's stars under the rows, three
+   small ways out and one big one, the mobile top bar. The casual front
+   re-dresses the motor's nodes and never re-times them, so the same beats
+   drive both, and the same nodes are restyled here. Its button and its top
+   bar are the mobile kit's (mobile-kit.css / mobile-kit.js), in any of its
+   twelve looks; Night is what triverse ships. Preset `H · Casual` is G's
+   sequence on that dress.
 
    Nothing here ships by itself. A change is ported by hand into shell.js,
    levels.js, meta.js and their stylesheets — `Copy settings` is the JSON of
@@ -102,14 +116,15 @@ details.grp > summary small { margin-left:auto; text-transform:none; letter-spac
 }
 .row.check > label { justify-content:flex-start; align-items:center; gap:8px; cursor:pointer; }
 .row.check input { accent-color:var(--ui-accent); }
-.seg { display:flex; margin-top:4px; border:1px solid var(--ui-field); border-radius:6px; overflow:hidden; }
+/* (gap, wrap, radius and the lit border undo what mobile-kit.css says of its own .seg) */
+.seg { display:flex; flex-wrap:nowrap; gap:0; margin-top:4px; border:1px solid var(--ui-field); border-radius:6px; overflow:hidden; }
 .seg button {
-  flex:1; padding:5px 4px; border:0; border-right:1px solid var(--ui-field);
+  flex:1; padding:5px 4px; border:0; border-right:1px solid var(--ui-field); border-radius:0;
   background:transparent; color:var(--ui-soft); font:inherit; font-weight:600; cursor:pointer;
 }
 .seg button:last-child { border-right:0; }
 .seg button:hover { color:var(--ui-ink); }
-.seg button.on { background:#1e2340; color:var(--ui-ink); }
+.seg button.on { background:#1e2340; color:var(--ui-ink); border-color:var(--ui-field); }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
 
 .btnrow { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
@@ -347,7 +362,7 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
 .chip.lv .xp { flex:1; height:12px; border-radius:6px; background:rgba(255,255,255,.12); overflow:hidden; }
 .chip.lv .xp i { display:block; height:100%; width:42%; background:linear-gradient(90deg, var(--accent2), var(--accent)); }
 .chip.co { color:var(--gold); }
-.chip.co.bump { animation:bump .18s ease; }
+.chip.co.bump, [data-coin].bump { animation:bump .18s ease; }
 @keyframes bump { 50% { transform:scale(1.12); } }
 
 /* the outro: the round, held in slow motion (levels.js 5c) */
@@ -385,6 +400,148 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
 .fx-vig { position:absolute; inset:0; box-shadow:inset 0 0 260px 80px rgba(0,0,0,.85); }
 
 #offline { position:absolute; inset:0; display:none; }
+
+/* ===========================================================================
+   THE CASUAL FRONT — the same nodes, re-dressed as lab/mobile-end-screen.html
+   A · Ribbon card (packages/front-casual/end.css is what ships). Everything
+   here hangs off #frame.fr-casual; the shell's dress is untouched.
+   =========================================================================== */
+.b-char, .b-meter, #e-card, #cz-rays { display:none; }
+#frame.fr-casual .b-char, #frame.fr-casual .b-meter, #frame.fr-casual #e-card { display:block; }
+
+/* the ground: the painting under one veil, rays behind a win, red behind a loss */
+#frame.fr-casual #bg::after { background:radial-gradient(ellipse 95% 62% at 50% 36%, rgba(4,4,16,calc(var(--veil) * .5)), rgba(4,4,16,calc(var(--veil) * 1.2))); }
+#frame.fr-casual.cz-bad #bg::after { background:radial-gradient(ellipse 95% 62% at 50% 38%, rgba(18,2,6,calc(var(--veil) * .7)), rgba(86,6,16,calc(var(--veil) * 1.25))); }
+#cz-rays {
+  position:absolute; left:50%; top:34%; width:1800px; height:1800px; margin:-900px 0 0 -900px; pointer-events:none;
+  background:repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--pl-a) 36%, transparent) 0deg 9deg, transparent 9deg 18deg);
+  -webkit-mask:radial-gradient(circle, #000 0, rgba(0,0,0,.55) 28%, transparent 60%);
+          mask:radial-gradient(circle, #000 0, rgba(0,0,0,.55) 28%, transparent 60%);
+  animation:cz-spin 60s linear infinite;
+}
+#frame.fr-casual.cz-win.cz-rays-on #cz-rays { display:block; }
+@keyframes cz-spin { to { rotate:360deg; } }
+
+/* the column: under the top bar, down to the margin, every block in it */
+#frame.fr-casual #col { padding:96px 0 30px; justify-content:flex-start; align-items:stretch; }
+#frame.fr-casual #stack { position:relative; width:100%; height:100%; max-width:none; }
+#frame.fr-casual .blk { flex:0 0 auto; }
+
+/* the title: a ribbon in the colour of Play, red on a loss. The block is the
+   ribbon's wrapper — it carries the tails and is what the beat animates, so
+   the tails land with the ribbon and sit behind it. */
+#frame.fr-casual .b-title { position:relative; width:auto; align-self:center; }
+#frame.fr-casual .b-title::before, #frame.fr-casual .b-title::after {
+  content:""; position:absolute; top:20px; width:86px; height:100%;
+  background:color-mix(in srgb, var(--rb) 62%, #000);
+}
+#frame.fr-casual .b-title::before { left:-52px; clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 30% 50%); }
+#frame.fr-casual .b-title::after { right:-52px; clip-path:polygon(0 0, 100% 0, 70% 50%, 100% 100%, 0 100%); }
+#frame.fr-casual { --ra:var(--pl-a); --rb:var(--pl-b); }
+#frame.fr-casual.cz-bad { --ra:#ff8a8a; --rb:#d92a3e; }
+#frame.fr-casual #e-title, #frame.fr-casual #e-title.win, #frame.fr-casual #e-title.perfect {
+  position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
+  height:98px; min-width:420px; padding:0 44px; border-radius:16px;
+  font-weight:inherit; line-height:1; letter-spacing:2px;
+  background:linear-gradient(180deg, var(--ra), var(--rb)); color:var(--pl-t); text-shadow:0 2px 0 var(--pl-sh);
+  border:3px solid color-mix(in srgb, var(--ra) 55%, #fff);
+  box-shadow:0 9px 0 color-mix(in srgb, var(--rb) 55%, #000), 0 20px 24px rgba(0,0,0,.4);
+}
+#frame.fr-casual.cz-bad #e-title { color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.4); }
+
+/* the character: IN the column, between the ribbon and the card — or, with
+   no room left for it, behind the column (ch-back) as the motor stands it */
+#frame.fr-casual .b-char { position:relative; flex:1 1 0; min-height:0; width:100%; pointer-events:none; }
+#frame.fr-casual .b-char #e-char {
+  position:absolute; left:50%; bottom:0; width:540px; height:100%; margin-left:-270px;
+  object-fit:contain; object-position:50% 100%; filter:drop-shadow(0 14px 18px rgba(0,0,0,.5));
+  animation:cz-bob 3s ease-in-out infinite;
+}
+@keyframes cz-bob { 0%,100% { translate:0 0; } 50% { translate:0 -10px; } }
+#frame.fr-casual.cz-behind .b-stars { margin-top:26px; }
+
+/* THE CARD: one panel behind the figures, measured off them (fitCard) */
+#e-card {
+  position:absolute; z-index:-1; left:46px; width:628px; border-radius:40px;
+  background:rgba(14,16,38,.95); border:3px solid rgba(255,255,255,.2);
+  box-shadow:0 12px 0 rgba(0,0,0,.35), 0 30px 50px rgba(0,0,0,.45);
+}
+
+/* the stars: on the top edge of the card, in an arch */
+#frame.fr-casual .b-stars { position:relative; z-index:3; margin:-40px 0 -96px; }
+#frame.fr-casual #e-stars { gap:4px; align-items:flex-end; }
+#frame.fr-casual .st img { filter:drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
+#frame.fr-casual .st.dim img { filter:grayscale(1) brightness(.38) opacity(.85); }
+#frame.fr-casual .st:nth-child(3) { top:0; }
+#frame.fr-casual:not(.cz-arch) .st:nth-child(3) { width:var(--st1); height:var(--st1); }
+#frame.cz-arch .st:nth-child(1) { rotate:-14deg; translate:8px 0; }
+#frame.cz-arch .st:nth-child(2) { rotate:14deg; translate:-8px 0; }
+
+/* the figures, inside the card */
+#frame.fr-casual .b-score, #frame.fr-casual .b-rows, #frame.fr-casual .b-gain, #frame.fr-casual .b-meter { width:560px; align-self:center; }
+#frame.fr-casual .b-score { margin-top:108px; }
+#frame.fr-casual #e-lbl { font-size:22px; line-height:1; letter-spacing:5px; color:var(--gold); }
+#frame.fr-casual #e-score { margin-top:6px; line-height:1.05; color:#fff; text-shadow:0 5px 0 rgba(0,0,0,.45); }
+#frame.fr-casual #e-score .keep { color:#fff; }
+#frame.fr-casual #e-score .cut { opacity:.42; }
+#frame.cz-record #e-lbl { visibility:hidden; }
+/* a record beaten: a tag in place of the word over the score */
+#e-rec {
+  display:none; position:absolute; left:50%; top:92px; translate:-50% 0; rotate:-3deg;
+  padding:7px 16px; border-radius:12px; white-space:nowrap;
+  font-size:20px; letter-spacing:1px; color:#3d2200;
+  background:linear-gradient(180deg,#ffe680,#ff9d00); border:3px solid #fff; box-shadow:0 4px 0 rgba(0,0,0,.35);
+}
+#frame.cz-record #e-rec { display:block; }
+
+/* a receipt: the label, a dotted leader, the figure */
+#frame.fr-casual .b-rows { margin-top:10px; }
+#e-rows.rs-leader { gap:0; }
+.rs-leader .er { justify-content:flex-start; align-items:baseline; gap:0; padding:5px 0; font-size:24px; font-weight:inherit; }
+.rs-leader .er .l { flex:1 1 auto; display:flex; align-items:baseline; gap:10px; letter-spacing:1px; color:#c3c7e0; }
+.rs-leader .er .l::after { content:""; flex:1 1 auto; min-width:16px; margin-right:10px; border-bottom:3px dotted rgba(255,255,255,.22); transform:translateY(-6px); }
+.rs-leader .er .v { font-size:28px; color:#fff; }
+.rs-leader .er.gold .v, .rs-leader .er.accent .v { color:var(--gold); }
+
+/* what the round paid, under the rows */
+#frame.fr-casual .b-gain { margin-top:6px; height:58px; }
+#frame.fr-casual #e-gain { font-weight:inherit; }
+#frame.fr-casual #e-gain.kept { color:var(--gold); }
+#frame.fr-casual #e-gain.kept .gp.base, #frame.fr-casual #e-gain.kept .gp.mul { font-size:26px; color:var(--gold); }
+#frame.fr-casual #e-gain.kept .gp.sum { font-size:36px; color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.4); }
+#frame.fr-casual #e-gain.kept img { width:30px; height:30px; }
+#frame.fr-casual #e-gain.kept .lvtag { padding:1px 10px; border-width:2px; }
+
+/* where the band stands: its stars, and what filling it is worth */
+#frame.fr-casual .b-meter { margin-top:10px; }
+#e-meter { display:flex; align-items:center; gap:14px; padding:10px 16px; border-radius:22px; background:rgba(255,255,255,.08); }
+#e-meter img { flex:0 0 62px; width:62px; height:62px; margin:-6px 0; object-fit:contain; }
+#e-meter .tx { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:6px; text-align:left; }
+#e-meter .tx span { font:500 22px/1.15 var(--sys); color:#c3c7e0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#e-meter .bar { height:18px; border-radius:9px; overflow:hidden; background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.25); }
+#e-meter .bar s { display:block; height:100%; background:linear-gradient(180deg,#ffe066,#f59f00); }
+#e-meter b { flex:0 0 auto; font-weight:inherit; font-size:26px; color:#fff; font-variant-numeric:tabular-nums; }
+
+/* the offer: an ad button says what it gives, then what it costs */
+#frame.fr-casual .b-offer { margin-top:44px; min-height:0; }
+#frame .mb.is-ad { --c1:#d0b3ff; --c2:#7a3fe0; --ink:#fff; --lsh:rgba(0,0,0,.35); --nl:#d0b3ff; }
+#frame .mb.is-ad .mb-lb { font-size:26px; }
+#frame .mb.is-ad .plate { width:auto; height:76px; margin:-12px -14px -12px 0; filter:drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
+.cz-sub { margin-top:calc(var(--lip) + 4px); font-size:20px; letter-spacing:1px; color:rgba(255,255,255,.88); text-shadow:0 2px 0 rgba(0,0,0,.6); }
+
+/* the way on: three small ways out and ONE big button */
+#frame.fr-casual .b-buttons { margin-top:44px; padding:0 26px; }
+#frame.fr-casual.cz-offer .b-buttons { margin-top:20px; }
+#frame.fr-casual #e-acts { width:100%; gap:14px; align-items:center; }
+#frame.fr-casual #e-acts .mb-ico { --k:1.22; }
+#frame.fr-casual #e-acts .mb-play { flex:1 1 0; min-width:0; align-items:stretch; }
+#frame.fr-casual #e-acts .mb-play .mb-face { width:auto; height:124px; padding:0 14px; gap:16px; }
+#frame.fr-casual #e-acts .mb-play .mb-ic { width:50px; height:50px; }
+#frame.fr-casual #e-acts .mb-tx b { font-size:46px; letter-spacing:1px; }
+#frame.fr-casual #e-acts .mb-tx i { font-size:20px; letter-spacing:1px; }
+
+/* the top bar: the mobile kit's, up over the whole screen */
+#frame.fr-casual #band { padding:0; height:110px; display:block; transform:none; }
 </style>
 </head>
 <body>
@@ -415,13 +572,17 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     <div id="frame">
       <div id="world">
         <div id="bg"></div>
+        <div id="cz-rays"></div>
         <canvas class="fx" id="fx-back" width="720" height="1280"></canvas>
         <div id="fxd-back"></div>
         <div id="charw"><img id="e-char" alt=""></div>
         <div id="col"><div id="stack">
+          <div id="e-card"><span id="e-rec"></span></div>
           <div class="blk b-title" data-b="title"><div id="e-title"></div></div>
+          <div class="blk b-char" data-b="char"></div>
           <div class="blk b-score" data-b="score"><div id="e-lbl"></div><div id="e-score">0</div></div>
           <div class="blk b-gain" data-b="gain"><div id="e-gain"></div></div>
+          <div class="blk b-meter" data-b="meter"><div id="e-meter"></div></div>
           <div class="blk b-stars" data-b="stars"><div id="e-stars">
             <div class="st" id="st-1"><img alt=""></div><div class="st" id="st-2"><img alt=""></div><div class="st" id="st-3"><img alt=""></div>
             <div id="e-pick"></div>
@@ -446,6 +607,7 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
   <div id="ctl-seq"></div>
 </aside>
 
+<script src="mobile-kit.js"></script>
 <script>
 /* ===========================================================================
    Plain ES6 — a lab page runs in the author's browser, not in a WebView.
@@ -505,6 +667,13 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     triverse:      { accent:"#3ce0ff", accent2:"#ff5ad4", font:"orbitron"  },
     vipera:        { accent:"#4dff9b", accent2:"#12b86a", font:"baloo2"    }
   };
+  /* the games the mobile kit knows and this table does not */
+  const MK = window.MK;
+  Object.keys(MK.GAMES).forEach(function (k) {
+    const G = MK.GAMES[k];
+    if (!GAMES[k]) GAMES[k] = { accent:G.a, accent2:G.b, font:G.f };
+  });
+  MK.state("lab:end-screen-kit", {});
   const ART = "../assets/image/";
   const embed = (g, name) => ART + "embed/" + g + "-" + name + ".webp";
   const shellArt = (name) => ART + "shell/" + name + ".webp";
@@ -523,10 +692,17 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
   const TEXT = {
     en: { scores:"Scores", over:"Game over", label:"Final score", lv:"Lv", pick:"Pick one",
           mul:"Multiply your coins", gift:"Open a gift", ad:"watch an ad",
-          outro:["Round outro", "slow motion"] },
+          outro:["Round outro", "slow motion"],
+          /* the casual front's own (packages/front-casual/core.js, levels.js) */
+          perfect:"Perfect!", clear:"Level complete", score:"Score", record:"New record",
+          next:"Next", replay:"Replay", level:"Level",
+          starsLeft:"{n} more stars in this world", starLeft:"1 more star in this world", worldFull:"Every star of this world" },
     fr: { scores:"Scores", over:"Game over", label:"Score final", lv:"Nv", pick:"Choisis-en un",
           mul:"Multiplie tes pièces", gift:"Ouvre un cadeau", ad:"regarder une pub",
-          outro:["Fin de manche", "ralenti"] }
+          outro:["Fin de manche", "ralenti"],
+          perfect:"Parfait !", clear:"Stage terminé", score:"Score", record:"Nouveau record",
+          next:"Suivant", replay:"Rejouer", level:"Stage",
+          starsLeft:"Encore {n} étoiles dans ce monde", starLeft:"Encore 1 étoile dans ce monde", worldFull:"Toutes les étoiles de ce monde" }
   };
   const ROWS = [
     { en:"Best chain",    fr:"Meilleure chaîne", v:18 },
@@ -577,7 +753,15 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
       return Object.assign({ on:true, mode:"after", delay:0, dur:400, stagger:0, anim:"fade" }, b);
     });
   }
+  /* The casual front's knobs: what triverse's manifest holds under
+     web.casual.end, and the button look it ships (web.casual.look, which is
+     the mobile kit's Night). The casual column is the shipped one, in a fixed
+     order: the stack order and the shell's placement knobs do not apply. */
+  const CZ_BASE = { titles:"mobile", record:true, meter:true, rays:true, arch:true, bg:"home", veil:0.7, look:"night" };
+  const CZ_ORDER = ["title", "char", "stars", "score", "rows", "gain", "meter", "offer", "buttons"];
+  const STAGE = 13;
   const BASE_LAYOUT = {
+    front:"shell", cz:CZ_BASE,
     anchor:"center", align:"center", panel:"none", gap:1, width:520, titleSize:96, scoreSize:150,
     label:true, stars:"tuck", rows:"plates", char:"settle", buttons:"flow", band:"auto",
     order:["title", "score", "gain", "stars", "rows", "offer", "buttons"]
@@ -715,6 +899,25 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
         { id:"offer", mode:"with", dur:500, anim:"drop" },
         { id:"ceremony", mode:"with", dur:500, pick:1000, wayOut:"prize" },
         { id:"buttons", mode:"with", dur:100, stagger:100, anim:"rise" }
+      ]) },
+    { name:"H · Casual",
+      note:"The casual front (packages/front-casual, triverse) on G's beats: lab/mobile-end-screen.html A · Ribbon card — a ribbon, the character, a card under the stars, one big way on.",
+      layout:Object.assign({}, BASE_LAYOUT, { front:"casual", titleSize:84, scoreSize:136, label:false, stars:"big", rows:"receipt", char:"back", gap:.85,
+        order:["title", "score", "gain", "stars", "offer", "rows", "buttons"] }),
+      fx:fx({ land:{ kind:"punch", k:1 }, star:{ kind:"glitter", k:1 }, three:{ kind:"confetti", k:1 },
+              box:{ kind:"confetti", k:1 }, loss:{ kind:"rain", k:1 } }),
+      beats:beats([
+        { id:"outro", dur:500 },
+        { id:"char", dur:1000, anim:"rise" },
+        { id:"title", dur:550, anim:"drop" },
+        { id:"score", mode:"with", delay:100, dur:910, anim:"pop" },
+        { id:"gain", dur:500, stagger:500, anim:"lift" },
+        { id:"stars", mode:"with", dur:500, stagger:500, anim:"pop", empty:true },
+        { id:"rows", mode:"with", dur:500, stagger:500, anim:"slide-left" },
+        { id:"coins", dur:1000 },
+        { id:"offer", mode:"with", dur:500, anim:"drop" },
+        { id:"ceremony", mode:"with", dur:500, pick:1000, wayOut:"prize" },
+        { id:"buttons", mode:"with", dur:100, stagger:100, anim:"rise" }
       ]) }
   ];
 
@@ -740,6 +943,10 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     base.sc = Object.assign(base.sc, o.sc || {});
     base.outroAuto = !!o.outroAuto;
     base.layout = Object.assign(base.layout, o.layout || {});
+    /* settings saved before the casual front existed */
+    base.layout.front = base.layout.front === "casual" ? "casual" : "shell";
+    base.layout.cz = Object.assign({}, CZ_BASE, base.layout.cz || {});
+    if (!MK.LOOKS[base.layout.cz.look]) base.layout.cz.look = CZ_BASE.look;
     Object.keys(o.fx || {}).forEach(function (k) { base.fx[k] = o.fx[k]; });
     if (Array.isArray(o.beats) && o.beats.length === base.beats.length) base.beats = o.beats;
     /* settings saved before a field existed */
@@ -845,8 +1052,10 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     return embed(S.sc.game, st >= 3 ? "character-happy" : st >= 1 ? "character-neutral" : "character-sad");
   }
 
+  const casual = () => S.layout.front === "casual";
+
   function dress() {
-    const sc = S.sc, L = S.layout, g = GAMES[sc.game], f = FONTS[g.font];
+    const sc = S.sc, L = S.layout, g = GAMES[sc.game], f = FONTS[g.font], cz = casual(), C = L.cz;
     frame.style.setProperty("--accent", g.accent);
     frame.style.setProperty("--accent2", g.accent2);
     frame.style.setProperty("--font", f[0] + ", system-ui, sans-serif");
@@ -855,36 +1064,44 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     frame.style.setProperty("--colw", L.width + "px");
     frame.style.setProperty("--tsz", L.titleSize + "px");
     frame.style.setProperty("--ssz", L.scoreSize + "px");
-    const SZ = { tuck:[116, 176], row:[116, 176], small:[64, 92], big:[140, 210] }[L.stars];
+    const SZ = cz ? [140, 180] : { tuck:[116, 176], row:[116, 176], small:[64, 92], big:[140, 210] }[L.stars];
     frame.style.setProperty("--st1", SZ[0] + "px");
     frame.style.setProperty("--st2", SZ[1] + "px");
     const gi = L.order.indexOf("gain"), si = L.order.indexOf("stars");
     const tuck = L.stars === "tuck" ? (sc.gain && gi >= 0 && gi === si - 1 ? 22 : -26) : L.stars === "small" ? 14 : 24;
     frame.style.setProperty("--smt", (tuck * (tuck > 0 ? L.gap : 1)) + "px");
 
-    frame.className = ["an-" + L.anchor, "al-" + L.align, "pn-" + L.panel, "ch-" + L.char, "bt-" + L.buttons,
+    frame.className = cz ? czClasses() : ["an-" + L.anchor, "al-" + L.align, "pn-" + L.panel, "ch-" + L.char, "bt-" + L.buttons,
                        "bd-" + L.band, "sr-" + L.stars, L.label ? "" : "no-lbl"].join(" ");
-    L.order.forEach(function (id, i) { frame.querySelector('[data-b="' + id + '"]').style.order = i; });
+    (cz ? CZ_ORDER : L.order).forEach(function (id, i) { frame.querySelector('[data-b="' + id + '"]').style.order = i; });
 
     const bg = $("bg");
-    bg.style.backgroundImage = "linear-gradient(transparent, transparent), url(" + embed(sc.game, "background-phone") + ")," +
+    bg.style.backgroundImage = "linear-gradient(transparent, transparent), " +
+      (cz && C.bg !== "phone" ? "url(" + embed(sc.game, "background-" + C.bg) + ")," : "") +
+      "url(" + embed(sc.game, "background-phone") + ")," +
       "radial-gradient(120% 80% at 50% 30%, " + g.accent2 + "55, #05060f)";
     bg.style.backgroundSize = "cover";
 
+    /* the character stands in the corner on the shell's screen, IN the
+       column on the casual one (czPlace moves it back behind when the column
+       leaves it no room) */
     const img = $("e-char");
     img.src = face();
     img.onerror = function () { img.removeAttribute("src"); };
+    (cz ? frame.querySelector(".b-char") : $("charw")).appendChild(img);
 
     // title
     const title = $("e-title");
-    title.textContent = upper(sc.stars >= 1 ? T().scores : T().over);
+    title.textContent = upper(cz ? czTitle() : sc.stars >= 1 ? T().scores : T().over);
     title.className = sc.stars >= 3 ? "perfect" : sc.stars >= 1 ? "win" : "";
-    $("e-lbl").textContent = upper(T().label);
+    $("e-lbl").textContent = upper(cz ? T().score : T().label);
     /* The display strings are scaled DOWN to their room, as the motor's Fit
-       does: a face changes every width. */
-    fit(title, L.titleSize);
+       does: a face changes every width. The ribbon and the card leave less
+       room than the bare frame (packages/front-casual/end.js, Fit.room). */
+    fit(title, cz ? 50 : L.titleSize, cz ? 590 : 0);
     $("e-score").textContent = fmt(sc.score);
-    fit($("e-score"), L.scoreSize);
+    fit($("e-score"), cz ? 104 : L.scoreSize, cz ? 560 : 0);
+    $("e-rec").textContent = upper(T().record);
 
     // stars
     for (let i = 1; i <= 3; i++) $("st-" + i).querySelector("img").src = shellArt("star");
@@ -892,7 +1109,7 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
 
     // rows
     const rows = $("e-rows");
-    rows.className = "rs-" + L.rows;
+    rows.className = "rs-" + (cz ? "leader" : L.rows);
     rows.innerHTML = ROWS.slice(0, sc.rows).map(function (r, i) {
       const grade = i === 0 ? (sc.stars >= 3 ? " gold" : " accent") : "";
       return '<div class="er' + grade + '" id="er-' + i + '"><span class="l">' + upper(r[sc.lang]) +
@@ -903,37 +1120,125 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     // conversion line
     frame.querySelector(".b-gain").style.display = sc.gain ? "" : "none";
 
+    // the band's stars, under the rows (casual only, and on a won round)
+    const meterOn = cz && C.meter && sc.stars >= 1;
+    frame.querySelector(".b-meter").style.display = meterOn ? "" : "none";
+    if (meterOn) {
+      const have = Math.min(18, 11 + sc.stars), left = 18 - have;
+      const line = left <= 0 ? T().worldFull : left === 1 ? T().starLeft : T().starsLeft.replace("{n}", left);
+      $("e-meter").innerHTML = '<img src="' + shellArt("sticker") + '" alt=""><span class="tx"><span>' + line +
+        '</span><span class="bar"><s style="width:' + Math.round(have / 18 * 100) + '%"></s></span></span><b>' + have + "/18</b>";
+    }
+
     // offer
     const offer = $("e-offer");
     if (sc.stars >= 1) {
       const mul = sc.first && sc.stars === 3;
-      offer.innerHTML = '<button class="btn btn-pub">' + svg("play") + '<span class="t"><b>' + upper(mul ? T().mul : T().gift) +
-        "</b><i>" + T().ad + "</i></span>" +
-        '<img class="rw" src="' + shellArt(mul ? "mult-5" : "gift-close-02") + '" alt=""></button>';
+      if (cz) {
+        offer.innerHTML = MK.btn({ kind:"pill", cls:"is-ad", role:"ad", icon:MK.svg("film"), label:mul ? T().mul : T().gift, inside:true,
+          post:MK.img(shellArt(mul ? "mult-5" : "gift-close-02"), "plate"), after:'<span class="cz-sub">' + T().ad + "</span>" });
+      } else {
+        offer.innerHTML = '<button class="btn btn-pub">' + svg("play") + '<span class="t"><b>' + upper(mul ? T().mul : T().gift) +
+          "</b><i>" + T().ad + "</i></span>" +
+          '<img class="rw" src="' + shellArt(mul ? "mult-5" : "gift-close-02") + '" alt=""></button>';
+      }
     } else offer.innerHTML = "";
     frame.querySelector(".b-offer").style.display = sc.stars >= 1 ? "" : "none";
 
-    // the way out: home · map · replay · next, the round deciding which shines
+    // the way out
     const st = sc.stars;
-    const mapTone = st >= 3 ? "btn-shiny" : st >= 1 ? "" : "btn-plate btn-dim";
-    const repTone = st >= 3 ? "btn-plate btn-dim" : st >= 1 ? "" : "btn-shiny";
-    $("e-acts").innerHTML =
-      '<button class="btn btn-icon btn-plate" data-i="0">' + svg("home") + "</button>" +
-      '<button class="btn btn-icon ' + (mapTone || "btn-plate") + '" data-i="1">' + svg("map") + "</button>" +
-      '<button class="btn btn-icon ' + (repTone || "btn-plate") + '" data-i="2">' + svg("reset") + "</button>" +
-      (st >= 1 ? '<button class="btn btn-icon" data-i="3">' + svg("next") + "</button>" : "");
+    if (cz) {
+      /* three small ways out and ONE big button: the next level where there
+         is one, the level again where there is not (front-casual/end.js) */
+      const GREY = ["#adb5bd", "#495057"], GREEN = ["#8ce99a", "#2b8a3e"], BLUE = ["#74c0fc", "#1c7ed6"];
+      const ico = (role, glyph, c) => MK.btn({ kind:"ico", role:role, icon:MK.svg(glyph), c:c });
+      $("e-acts").innerHTML = ico("home", "house", GREY) + ico("map", "map", GREEN) +
+        (st >= 1 ? ico("replay", "replay", BLUE) +
+          MK.play({ role:"next", label:T().next, sub:T().level + " " + (STAGE + 1) })
+          : MK.play({ role:"next", label:T().replay, sub:T().level + " " + STAGE, icon:MK.svg("replay") }));
+    } else {
+      /* home · map · replay · next, the round deciding which shines */
+      const mapTone = st >= 3 ? "btn-shiny" : st >= 1 ? "" : "btn-plate btn-dim";
+      const repTone = st >= 3 ? "btn-plate btn-dim" : st >= 1 ? "" : "btn-shiny";
+      $("e-acts").innerHTML =
+        '<button class="btn btn-icon btn-plate" data-i="0">' + svg("home") + "</button>" +
+        '<button class="btn btn-icon ' + (mapTone || "btn-plate") + '" data-i="1">' + svg("map") + "</button>" +
+        '<button class="btn btn-icon ' + (repTone || "btn-plate") + '" data-i="2">' + svg("reset") + "</button>" +
+        (st >= 1 ? '<button class="btn btn-icon" data-i="3">' + svg("next") + "</button>" : "");
+    }
 
-    // the wallet band
-    $("band").innerHTML =
-      '<div class="chip">' + svg("home") + "</div>" +
-      '<div class="chip lv">' + T().lv + " " + sc.level + '<span class="xp"><i></i></span></div>' +
-      '<div class="chip co"><img src="' + shellArt("coin") + '" alt=""><span id="wallet">1 240</span></div>' +
-      '<div class="chip"><img src="' + shellArt("star") + '" alt="">24/90</div>';
+    // the wallet band: the shell's, or the mobile top bar
+    const band = $("band");
+    if (cz) {
+      band.innerHTML = MK.topBar("pills");
+      const w = band.querySelector('[data-wallet="coin"]');
+      w.id = "wallet"; w.parentNode.setAttribute("data-coin", "");
+    } else {
+      band.innerHTML =
+        '<div class="chip">' + svg("home") + "</div>" +
+        '<div class="chip lv">' + T().lv + " " + sc.level + '<span class="xp"><i></i></span></div>' +
+        '<div class="chip co" data-coin><img src="' + shellArt("coin") + '" alt=""><span id="wallet">1 240</span></div>' +
+        '<div class="chip"><img src="' + shellArt("star") + '" alt="">24/90</div>';
+    }
+    if (cz) czPlace();
   }
 
-  function fit(node, size) {
+  /* The casual dress: the mobile kit's button look (its material and colour
+     classes, its tokens) read off MK.frame, plus what the round says. */
+  function czClasses() {
+    const sc = S.sc, C = S.layout.cz;
+    MK.P.game = sc.game; MK.P.lang = sc.lang; MK.P.notch = false; MK.P.idle = true;
+    MK.begin();
+    const tpl = document.createElement("template");
+    tpl.innerHTML = MK.frame("", "", MK.LOOKS[C.look] || MK.LOOKS.night);
+    const d = tpl.content.firstElementChild;
+    for (let i = 0; i < d.style.length; i++) frame.style.setProperty(d.style[i], d.style.getPropertyValue(d.style[i]));
+    frame.style.setProperty("--veil", C.veil);
+    return Array.from(d.classList).filter(function (c) { return c !== "enter" && c !== "ins"; }).concat([
+      "fr-casual", sc.stars >= 1 ? "cz-win" : "cz-bad", C.arch ? "cz-arch" : "", C.rays ? "cz-rays-on" : "",
+      C.record && sc.stars >= 1 ? "cz-record" : "", sc.stars >= 1 ? "cz-offer" : ""
+    ]).join(" ");
+  }
+  function czTitle() {
+    const st = S.sc.stars;
+    if (st === 0) return T().over;
+    if (S.layout.cz.titles === "shell") return T().scores;
+    return st === 3 ? T().perfect : T().clear;
+  }
+  /* NO ROOM LEFT FOR THE CHARACTER — a long column — and it goes back behind
+     the column, big and faint, as the motor stands it. Then the card. */
+  function czPlace() {
+    const blk = frame.querySelector(".b-char"), img = $("e-char");
+    frame.classList.remove("cz-behind", "ch-back");
+    blk.appendChild(img);
+    if (blk.offsetHeight < 170) { frame.classList.add("cz-behind", "ch-back"); $("charw").appendChild(img); }
+    fitCard();
+  }
+  /* THE CARD, measured off the figures: from the stars' foot (108 px over
+     the score's label) to 22 px under the last figure. offsetTop is the
+     layout's, in design px, and no entrance moves it. */
+  function fitCard() {
+    if (!casual()) return;
+    const sb = frame.querySelector(".b-score");
+    const last = ["meter", "gain", "rows"].map(function (id) { return frame.querySelector(".b-" + id); })
+      .filter(function (n) { return n.style.display !== "none"; })[0] || sb;
+    const top = sb.offsetTop - 108, bottom = last.offsetTop + last.offsetHeight + 22;
+    $("e-card").style.top = top + "px";
+    $("e-card").style.height = Math.max(0, bottom - top) + "px";
+  }
+  /* what an entrance plays on: the ribbon is its block, tails and all */
+  const titleEl = () => casual() ? frame.querySelector(".b-title") : $("e-title");
+  const czNodes = () => [$("e-card"), $("e-rec"), $("e-meter"), $("cz-rays")];
+  /* the centre of a node in design px, walked up the layout to the frame */
+  function spot(n) {
+    let x = n.offsetWidth / 2, y = n.offsetHeight / 2;
+    for (let p = n; p && p !== frame; p = p.offsetParent) { x += p.offsetLeft; y += p.offsetTop; }
+    return { x:x, y:y };
+  }
+
+  function fit(node, size, room) {
     node.style.fontSize = size + "px";
-    const room = S.layout.panel === "none" ? 624 : $("stack").clientWidth - 60;
+    room = room || (S.layout.panel === "none" ? 624 : $("stack").clientWidth - 60);
     if (node.scrollWidth > room) node.style.fontSize = Math.floor(size * room / node.scrollWidth) + "px";
   }
 
@@ -1030,16 +1335,17 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     dress();
     const L = S.layout;
     stopAll();
-    ["e-title", "e-char", "e-lbl", "e-score", "e-offer"].forEach(function (id) { hideAt($(id), "fade"); });
+    [titleEl(), $("e-char"), $("e-lbl"), $("e-score"), $("e-offer")].concat(casual() ? czNodes() : [])
+      .forEach(function (n) { hideAt(n, "fade"); });
     $("e-score").textContent = "0";
     split = false;
     $("e-gain").innerHTML = "";
     for (let i = 1; i <= 3; i++) { const s = $("st-" + i); s.className = "st"; hideAt(s, "fade"); }
     hideAt($("e-pick"), "fade");
     frame.querySelectorAll(".er").forEach(function (n) { hideAt(n, "fade"); });
-    frame.querySelectorAll("#e-acts .btn").forEach(function (n) { hideAt(n, "fade"); });
+    frame.querySelectorAll("#e-acts > *").forEach(function (n) { hideAt(n, "fade"); });
     $("bg").classList.remove("gloom");
-    if (L.char === "settle") $("charw").style.transform = "scale(1)";
+    if (L.char === "settle" && !casual()) $("charw").style.transform = "scale(1)";
     else $("charw").style.transform = "";
   }
 
@@ -1061,10 +1367,13 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     later(function () {
       if (sc.stars === 0) slotFx("loss", center($("e-title")));
       Fx.ambient(S.fx.ambient);
+      /* the casual card and its rays are there when the screen opens, under
+         every figure the beats then land (front-casual/end.js, onState) */
+      if (casual()) { play($("e-card"), "rise", 400); play($("cz-rays"), "fade", 600); }
     }, screenAt);
 
     // the character settles from its entrance to the way out (shell.js)
-    if (S.layout.char === "settle" && by.char) {
+    if (S.layout.char === "settle" && !casual() && by.char) {
       const from = by.char.start, to = by.buttons ? Math.max(by.buttons.start, from + 400) : from + 2000;
       later(function () {
         $("charw").animate([{ transform:"scale(1)" }, { transform:"scale(.5)" }],
@@ -1085,10 +1394,11 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
         { duration:Math.max(1, e.end / SPEED), fill:"both" });
       if (st >= 3) sound("reward", .8); else if (st === 0) sound("fail", .7);
     },
-    title: function (e) { play($("e-title"), e.b.anim, e.b.dur); },
+    title: function (e) { play(titleEl(), e.b.anim, e.b.dur); },
     char: function (e) { play($("e-char"), e.b.anim, e.b.dur); },
     score: function (e) {
       play($("e-lbl"), "fade", 300);
+      if (casual()) play($("e-rec"), "pop", 350);
       play($("e-score"), e.b.anim, Math.min(450, e.b.dur));
       slotFx("show", center($("e-score")));
       const target = S.sc.score, el = $("e-score");
@@ -1176,9 +1486,7 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
       for (let i = 0; i < N; i++) {
         later(function () {
           /* the chip where it WILL be: offsets ignore the band's slide */
-          const a = center(fromEl), ci = band.querySelector(".chip.co img"), ch = ci.parentNode;
-          const b = { x:band.offsetLeft + ch.offsetLeft + ci.offsetLeft + ci.offsetWidth / 2,
-                      y:band.offsetTop + ch.offsetTop + ci.offsetTop + ci.offsetHeight / 2 };
+          const a = center(fromEl), b = spot(band.querySelector("[data-coin] img"));
           const c = document.createElement("img");
           c.className = "coin-fly"; c.src = shellArt("coin");
           $("world").appendChild(c);
@@ -1192,7 +1500,7 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
           ], { duration:FLY / SPEED, easing:"cubic-bezier(.4,0,.6,1)", fill:"both" }).onfinish = function () {
             c.remove();
             wallet.textContent = fmt(w0 + sum * (i + 1) / N);
-            const chip = band.querySelector(".chip.co");
+            const chip = band.querySelector("[data-coin]");
             chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump");
             if (i % 3 === 0 || i === N - 1) sound("coin", .45, 1 + i * .02);
             if (i === N - 1) {
@@ -1250,7 +1558,9 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     },
     offer: function (e) { play($("e-offer"), e.b.anim, e.b.dur); },
     buttons: function (e) {
-      frame.querySelectorAll("#e-acts .btn").forEach(function (n, i) {
+      /* the casual meter lands with the way out (front-casual/end.js, sync) */
+      if (casual()) play($("e-meter"), "rise", 350);
+      frame.querySelectorAll("#e-acts > *").forEach(function (n, i) {
         const at = e.b.lead ? (i ? e.b.stagger : 0) : i * e.b.stagger;
         later(function () { play(n, e.b.anim, e.b.dur); if (i === 0) sound("tap", .35); }, at);
       });
@@ -1272,7 +1582,7 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
   function finalState() {
     prime();
     const sc = S.sc;
-    frame.querySelectorAll("#e-title, #e-char, #e-lbl, #e-score, #e-offer, .er, #e-acts .btn, .st").forEach(function (n) {
+    frame.querySelectorAll(".b-title, #e-title, #e-char, #e-lbl, #e-score, #e-offer, .er, #e-acts > *, .st, #e-card, #e-rec, #e-meter, #cz-rays").forEach(function (n) {
       n.getAnimations().forEach(function (a) { a.cancel(); });
     });
     $("e-score").textContent = fmt(sc.score);
@@ -1286,7 +1596,7 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
       $("e-gain").classList.add("kept");
       $("wallet").textContent = fmt(1240 + Math.floor(sc.score / 100) * sc.level);
     }
-    if (S.layout.char === "settle") $("charw").style.transform = "scale(.5)";
+    if (S.layout.char === "settle" && !casual()) $("charw").style.transform = "scale(.5)";
     if (sc.stars === 0 && S.fx.loss.kind === "gloom") $("bg").classList.add("gloom");
     if (S.fx.ambient.kind !== "none") Fx.ambient(S.fx.ambient);
     playhead = -1; drawGantt();
@@ -1673,6 +1983,8 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
     check(g1, "Sound (house kit)", () => sc.sound, (v) => { sc.sound = v; });
 
     const g2 = group(host, "Layout", true);
+    seg(g2, "Front", { shell:"Village (shell)", casual:"Casual (mobile)" }, () => L.front, (v) => { L.front = v; buildLeft(); }, "look");
+    if (L.front === "casual") { buildCasual(g2); buildFx(host); return; }
     seg(g2, "Anchor", { top:"Top", center:"Centre", bottom:"Bottom" }, () => L.anchor, (v) => { L.anchor = v; }, "look");
     seg(g2, "Column", { center:"Centre", right:"Right" }, () => L.align, (v) => { L.align = v; }, "look");
     seg(g2, "Behind it", { none:"Nothing", card:"Card", glass:"Glass" }, () => L.panel, (v) => { L.panel = v; }, "look");
@@ -1702,6 +2014,25 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
       });
     })();
 
+    buildFx(host);
+  }
+  /* The casual front's own knobs (web.casual.end in a manifest), and the
+     mobile kit's button look. Its column is the shipped one: the shell's
+     placement knobs above do not apply to it. */
+  function buildCasual(host) {
+    const C = S.layout.cz;
+    const looks = {}; Object.keys(MK.LOOKS).forEach(function (k) { looks[k] = MK.LOOKS[k].label + " — " + MK.LOOKS[k].small; });
+    select(host, "Button look (the mobile kit's; triverse ships Night)", looks, () => C.look, (v) => { C.look = v; }, "look");
+    seg(host, "Title", { mobile:"Level complete", shell:"Scores (the shell's)" }, () => C.titles, (v) => { C.titles = v; }, "look");
+    check(host, "A new record (the tag over the score)", () => C.record, (v) => { C.record = v; }, "look");
+    check(host, "The world's stars, under the rows", () => C.meter, (v) => { C.meter = v; }, "look");
+    check(host, "Rays behind a win", () => C.rays, (v) => { C.rays = v; }, "look");
+    check(host, "Stars in an arch (the middle one bigger)", () => C.arch, (v) => { C.arch = v; }, "look");
+    seg(host, "Backdrop", { phone:"Round", home:"Village", desk:"Desk" }, () => C.bg, (v) => { C.bg = v; }, "look");
+    range(host, "Veil", () => C.veil, (v) => { C.veil = v; }, 0, .9, .05, "", "look");
+    host.appendChild(el("p", "hint", "lab/mobile-end-screen.html, A · Ribbon card, as packages/front-casual/end.{js,css} ships it. The same nodes are re-dressed, so the sequence on the right times it exactly as it times the shell's screen."));
+  }
+  function buildFx(host) {
     const g3 = group(host, "Effects", true, "on a moment of the screen");
     Object.keys(SLOTS).forEach(function (slot) {
       const f = S.fx[slot];
@@ -1792,6 +2123,8 @@ canvas.fx { position:absolute; left:0; top:0; width:720px; height:1280px; pointe
   buildPresets(); buildLeft(); buildSeq();
   fitFrame(); dress(); drawGantt();
   finalState();
+  /* the faces change every height: the casual card is measured again once they are in */
+  if (document.fonts) document.fonts.ready.then(function () { if (casual()) czPlace(); });
 })();
 </script>
 </body>

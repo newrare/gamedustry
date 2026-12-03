@@ -174,7 +174,7 @@
       stickersEntry: "Album",
       album: "Stickers", shop: "Shop", map: "Levels", home: "Home", scores: "Leaderboard",
       more: "More",
-      notices: "Notifications", noticesNote: "The latest first",
+      notices: "Notifications",
       justNow: "Just now", minAgo: "{n} min ago", hourAgo: "{n} h ago",
       owned: "{n}/{t}", newSticker: "New sticker!", dupe: "Double",
       gotCoins: "+{n} coins", gotTickets: "+{n} ticket", gotTicketsN: "+{n} tickets",
@@ -208,7 +208,7 @@
       stickersEntry: "Album",
       album: "Stickers", shop: "Boutique", map: "Stages", home: "Accueil", scores: "Classement",
       more: "Plus",
-      notices: "Notifications", noticesNote: "Les plus récentes en premier",
+      notices: "Notifications",
       justNow: "À l’instant", minAgo: "Il y a {n} min", hourAgo: "Il y a {n} h",
       owned: "{n}/{t}", newSticker: "Nouveau sticker !", dupe: "Doublon",
       gotCoins: "+{n} pièces", gotTickets: "+{n} ticket", gotTicketsN: "+{n} tickets",
@@ -245,6 +245,9 @@
      by the motor's `upper` (packages/engine), which also takes the accents
      off — a capital carries none in this house. */
   var up = W.upper;
+  /* A game with a TOWER (tower.js) keeps more than stickers behind that door:
+     the machine, the gallery and the tower. The door is then the collection. */
+  if (SPEC && SPEC.tower) { STRINGS.en.stickersEntry = "Collection"; STRINGS.fr.stickersEntry = "Collection"; }
   var CAPS = ["coins", "tickets", "level", "lvShort", "stickersEntry", "album", "notices",
     "shop", "newSticker", "dupe", "gotCoins", "gotTickets", "gotTicketsN",
     "gotXp", "levelUp", "pickOne", "bonusTitle", "boostMul", "boostMore",
@@ -949,10 +952,32 @@
 
   /* ── 6. rewards, as one value the whole layer passes around ───────────── */
 
-  /* { kind: "coins" | "ticket" | "sticker" | "xp", n } — one shape for the
-     daily strip, the gift boxes, the machine and the end screen, so granting,
-     wording and tripling are each written once. */
+  /* { kind: "coins" | "ticket" | "sticker" | "xp" | "brick", n } — one shape
+     for the daily strip, the gift boxes, the machine and the end screen, so
+     granting, wording and tripling are each written once. */
   function reward(kind, n) { return { kind: kind, n: n }; }
+
+  /* A BRICK FOR THE TOWER, on a game that has one (tower.js, loaded after
+     this file and asked at the moment of the roll). Like a sticker, its `n`
+     names WHICH one — a cut of the tower's sheet — and not how many, so it
+     is never multiplied and never written as a figure. It is a share of every
+     random gift — the map's chests, the daily road's gift days, the
+     three-star boxes, the shop's mystery gift — taken off the other outcomes
+     in proportion, and `web.meta.tower.giftShare` moves it. IT IS FORGED ON
+     WHAT ITS BOX IS WORTH, in tickets: half a ticket for a plain gift (whose
+     coins average half a ticket), one for a rich one, three for the shop's
+     mystery gift, which costs three. tower.js turns that into a load at the
+     rate a ticket is worth at the forge, capped at a full forge — the most
+     one brick takes — and `brickWorth` reads the same load back in coins. */
+  function towerOn() { var tw = window.__TOWER__; return !!(tw && tw.active() && tw.draw); }
+  var BRICK_SHARE = (SPEC && SPEC.tower && typeof SPEC.tower === "object" &&
+                     SPEC.tower.giftShare != null) ? SPEC.tower.giftShare : 0.15;
+  var BRICK_PLAIN = 0.5, BRICK_RICH = 1, BRICK_FULL = 99;        // tickets' worth; 99 is "a full forge"
+  function brickReward(tickets) { return reward("brick", window.__TOWER__.draw(tickets)); }
+  function brickWorth(tickets) { return window.__TOWER__.worth(tickets); }
+  function brickDue() { return towerOn() && Math.random() < BRICK_SHARE; }
+  /* a reward whose `n` names a piece rather than counts an amount */
+  function isPiece(rw) { return rw.kind === "sticker" || rw.kind === "brick"; }
 
   /* EVERY AMOUNT A GIFT HANDS OVER IS READ IN THIS GAME'S OWN UNITS: coins as
      a share of its ticket, xp as a share of the player's current level. They
@@ -975,6 +1000,7 @@
      it is the thing the whole layer is priced against, and the box that pays
      one is already the best box. tools/lab/sim-economy.mjs mirrors these. */
   function randomReward(rich) {
+    if (brickDue()) return brickReward(rich ? BRICK_RICH : BRICK_PLAIN);
     var r = Math.random();
     if (r < 0.34) return reward("coins", rich ? giftCoins(0.5, 1) : giftCoins(0.25, 0.75));
     if (r < 0.58) return reward("xp", rich ? giftXp(0.2, 0.35) : giftXp(0.1, 0.2));
@@ -996,7 +1022,9 @@
     return randomReward(g > 2);
   }
 
-  /* WHAT A MYSTERY GIFT'S BOX HOLDS — tickets, xp or a sticker, and never
+  /* WHAT A MYSTERY GIFT'S BOX HOLDS — tickets, xp, a sticker (or a brick, on
+     a game with a tower, forged on the three tickets the gift costs, once a
+     full forge is worth half of them), and never
      coins: a gift bought with coins that paid coins back would be a slot
      machine with a bow on it.
 
@@ -1009,6 +1037,14 @@
      that rate makes the xp not worth half a pack (a low ticket on a high
      level) the box pays tickets instead of a figure nobody would want. */
   function mysteryReward() {
+    /* A brick, where one is worth the gift: this box is PAID FOR, and a full
+       forge — the most one brick takes — costs eight rounds of coins where
+       the gift costs three tickets. Under half the price it is left out, the
+       same rule as the xp below (from level 12 on, with the default rates);
+       the free gifts hand bricks over at every level. */
+    if (towerOn() && brickWorth(GIFT_PRICE / TICKET_PRICE) >= GIFT_PRICE / 2 && brickDue()) {
+      return brickReward(GIFT_PRICE / TICKET_PRICE);
+    }
     var r = Math.random();
     if (r < 0.3) {
       var worth = XP_PACK * GIFT_PRICE / xpPrice();
@@ -1040,6 +1076,8 @@
     var rich = (mult || 1) > 1;
     var v = 0.34 * (rich ? 0.75 : 0.5) * TICKET_PRICE + 0.24 * xpWorth((rich ? 0.275 : 0.15) * need) +
             0.24 * TICKET_PRICE + 0.18 * TICKET_PRICE;
+    /* a brick is worth the coins that would forge its load (tower.js) */
+    if (towerOn()) v = (1 - BRICK_SHARE) * v + BRICK_SHARE * brickWorth(rich ? BRICK_RICH : BRICK_PLAIN);
     return v * (mult || 1);
   }
   function catchUpPrice(kind, day, mult) {
@@ -1055,6 +1093,7 @@
 
   function multiply(rw, k) {
     if (rw.kind === "sticker") return reward("sticker", roll());   // a second draw, not a triple copy
+    if (rw.kind === "brick") return brickReward(BRICK_FULL);        // one more, as a full forge
     return reward(rw.kind, rw.n * k);
   }
 
@@ -1064,17 +1103,22 @@
     if (rw.kind === "super") { addSupers(rw.n); return; }
     if (rw.kind === "xp") { addXp(rw.n); return; }
     if (rw.kind === "sticker") give(rw.n);
+    if (rw.kind === "brick" && towerOn()) window.__TOWER__.give(rw.n);
   }
 
   function rewardLabel(rw) {
     if (rw.kind === "coins") return fill(T.gotCoins, { n: num(rw.n) });
     if (rw.kind === "ticket") return fill(rw.n > 1 ? T.gotTicketsN : T.gotTickets, { n: rw.n });
     if (rw.kind === "xp") return fill(T.gotXp, { n: num(rw.n) });
+    if (rw.kind === "brick") return towerOn() ? window.__TOWER__.label(rw.n) : "";
     return nameOf(rw.n);
   }
 
   function rewardArt(rw) {
     if (rw.kind === "sticker") return '<img class="mt-rw-img" src="' + artOf(rw.n) + '" alt="">';
+    if (rw.kind === "brick") {
+      return towerOn() ? '<img class="mt-rw-img brick" src="' + window.__TOWER__.src(rw.n) + '" alt="">' : "";
+    }
     /* A card hands over an AMOUNT, and the bag says so where one coin cannot:
        the wallet's chip counts coins, this is the pile that lands in it. The
        painted piece only exists in a build that carries the shell's artwork,
@@ -1091,6 +1135,18 @@
     if (!pic) pic = icon(name, "mt-rwi");
     return '<span class="mt-rw-ico ' + rw.kind + (painted ? " art" : "") + '">' +
            pic + '</span>';
+  }
+
+  /* THE BADGE'S COLOUR. A sticker wears its rarity; a brick its tier on the
+     same ladder — rough and slippery the common ring, cut the rare one,
+     polished the epic one — and an amount the colour its icon is drawn in. */
+  function toneOf(rw) {
+    if (rw.kind === "sticker") return "t" + rarityOf(rw.n);
+    if (rw.kind === "brick") {
+      var tier = towerOn() ? window.__TOWER__.tier(rw.n) : "";
+      return "brick t" + (tier === "polished" ? 3 : tier === "cut" ? 2 : 1);
+    }
+    return rw.kind;
   }
 
   /* ── 7. the chrome every screen of this layer shares ──────────────────── */
@@ -1671,7 +1727,7 @@
       var sign = n < 0 ? "-" : "+";
       var pic = icon(kind === "coins" ? "coin" : kind === "xp" ? "xp"
                      : kind === "super" ? "ticketSuper" : "ticket", "mt-ci");
-      var body = kind === "sticker" ? sign : sign + num(Math.abs(n)) + pic;
+      var body = kind === "sticker" || kind === "brick" ? sign : sign + num(Math.abs(n)) + pic;
       /* THE DIRECTION IS THE CHIP'S, not the sign's, for xp alone. Everywhere
          else a figure rises off the chip when it is earned and falls off it
          when it is spent; xp has no chip — it has a BAR, and the one place a
@@ -1760,7 +1816,7 @@
      dot already on it. */
   function flyReward(rect, rw, before, done) {
     fx({ rw: rw, from: rect, before: before,
-         tag: rw.kind !== "sticker", done: done });
+         tag: !isPiece(rw), done: done });
   }
 
   /* What it cost, leaving the wallet. `from`/`to` are handed in rather than
@@ -1896,19 +1952,43 @@
   /* WHY THIS SURVIVED THE VIEW SYSTEM. A modal declares `dismiss` and `esc`
      when it opens (packages/webshell/view.js), which is right for every card
      in this shell but one: the ceremony's card CHANGES CHARACTER halfway
-     through. Three boxes are a choice and answer to neither a tap nor a key;
-     the reward that replaces them has nothing left to decide and answers to
-     both. So the card opens closed to both and arms itself here, on the beat
-     it stops asking. */
+     through. Three boxes are a choice: a tap beside them opens one (see
+     `besideTap`) and never closes the card, and no key answers; the reward
+     that replaces them has nothing left to decide and is put away by a tap
+     or a key. So the card opens closed to both and arms itself here, on the
+     beat it stops asking. */
+  /* WHICH TAP COUNTS is the view system's one rule (view.js, `way`): never
+     a control; the cross and the veil around the card when the card wears
+     the cross; anywhere when it carries a line that says what a tap does. */
   function tapToDismiss(box, fn) {
     box.addEventListener("click", function (e) {
-      var n = e.target;
-      while (n && n !== box) {
-        if (n.tagName === "BUTTON" || n.tagName === "A") return;
-        n = n.parentNode;
-      }
+      if (!MD.way(e, box)) return;
       fn();
     });
+  }
+
+  /* A TAP BESIDE THE BOXES OPENS ONE OF THEM. The three boxes used to answer
+     to their own taps and to nothing else, and a player who tapped the card,
+     the scrim or the screen around them — which is how every other card in
+     this shell is answered — got no reply and took the game for stuck. So a
+     tap that lands on no box lets the game pick, at random among the three,
+     and a tap ON a box still opens that box and no other: a choice made is
+     never overridden, only a choice not made is made for the player.
+
+     `wait` keeps the first moments deaf, while the boxes are still landing:
+     the tap that opened the card, or a thumb drumming through the end
+     screen's reveal, must not be read as a pick of boxes nobody has seen.
+     A real control keeps its own click, as on every card (view.js, CONTROL).
+     Returns the unbind, which the pick calls. */
+  function besideTap(host, wait, fn) {
+    var from = Date.now() + wait;
+    function go(e) {
+      if (Date.now() < from) return;
+      if (e.target.closest && e.target.closest("button, a, input, select, textarea, label")) return;
+      fn();
+    }
+    host.addEventListener("click", go);
+    return function () { host.removeEventListener("click", go); };
   }
 
   /* THE KEYBOARD'S WAY OUT, now that the card has no button to focus. ENTER,
@@ -1980,8 +2060,9 @@
      (packages/webshell/view.js); `giftM` is its handle and `giftBox` is the
      node, which the two helpers above watch to know the card they were bound
      to is still the card on screen. Neither dismissed nor escaped while the
-     THREE BOXES are up — a choice has no default — and both are armed by the
-     reveal, which has nothing left to decide. */
+     THREE BOXES are up — a tap beside them opens one, it does not close the
+     card (`besideTap`) — and both are armed by the reveal, which has nothing
+     left to decide. */
   var giftM = null, giftBox = null;
 
   /* The painted boxes, injected by the builder for a game with `web.meta`
@@ -2073,7 +2154,11 @@
     var look = deal3(), faces = GIFT_ART ? deal3() : look;
 
     var row = el("div", "mt-gifts" + (GIFT_ART ? " art" : ""));
-    var open = false;
+    var open = false, picks = [];
+    /* A tap on the card or around it: the game picks a box for the player. */
+    var offBeside = besideTap(giftBox, 500, function () {
+      picks[Math.floor(Math.random() * picks.length)]();
+    });
     [0, 1, 2].forEach(function (i) {
       var b = el("button", "mt-gift g" + look[i], GIFT_ART
         ? '<span class="rays"></span><span class="flash"></span>' +
@@ -2085,9 +2170,10 @@
          Negative, so nothing waits to begin — CSS wraps it on the duration,
          which is why one value covers idles of 1.9 s, 2.6 s and 3.1 s. */
       b.style.animationDelay = (-3 * Math.random()).toFixed(2) + "s";
-      b.addEventListener("click", function () {
+      function pick() {
         if (open) return;
         open = true;
+        offBeside();
         row.classList.add("chosen");
         b.classList.add("open");
         /* THE LID COMES OFF, and on a painted box that is one swap of src and
@@ -2103,7 +2189,9 @@
         }, 180);
         W.Sound.ui("reward", 0.75);
         setTimeout(function () { reveal(hand, rewards[i], opts); }, 760);
-      });
+      }
+      picks.push(pick);
+      b.addEventListener("click", pick);
       row.appendChild(b);
     });
     card.appendChild(row);
@@ -2168,7 +2256,7 @@
        coins, the accent for a ticket, green for xp — the three the icons are
        already drawn in — and for a sticker the rarity the album prints under
        it. A fifth colour here would be a fifth thing to read. */
-    var tone = rw.kind === "sticker" ? "t" + rarityOf(rw.n) : rw.kind;
+    var tone = toneOf(rw);
     var art = el("div", "mt-rw" + (rw.kind === "sticker" && shiny(rw.n) ? " shiny" : ""), rewardArt(rw));
     var badge = el("div", "mt-badge-rw " + tone,
       '<span class="rays"></span><span class="ring"></span>');
@@ -2203,7 +2291,7 @@
          button that hands back a single sticker is a promise the card cannot
          keep, and it is the whole reason the number is drawn rather than
          implied. */
-      var isSticker = rw.kind === "sticker";
+      var isSticker = isPiece(rw);
       var plate = isSticker ? icon("sticker", "btn-reward") :
         (multArt(AD_MULT, "btn-reward") || '<b class="btn-reward mt-btn-x">\u00d7' + AD_MULT + "</b>");
       /* IT NAMES WHAT IS MULTIPLIED. "Win ×5" is a number with no noun on it —
@@ -2234,7 +2322,7 @@
              the gift grew: the heading is the same heading and the figure
              under the badge is just a bigger figure. Not over a sticker —
              that one was redrawn, not multiplied. */
-          var p5 = more.kind === "sticker" ? null : multArt(AD_MULT);
+          var p5 = isPiece(more) ? null : multArt(AD_MULT);
           if (p5) card.appendChild(el("div", "mt-mult-row", p5));
           var b3 = el("div", "mt-badge-rw t3", '<span class="rays"></span><span class="ring"></span>');
           b3.appendChild(el("div", "mt-rw", rewardArt(more)));
@@ -2281,8 +2369,8 @@
        says the ad can be walked past, and a line is not a control. */
     if (acts.firstChild) card.appendChild(acts);
     keyOut(take);
-    /* The reward is open: from here a tap anywhere collects it. Never during
-       the pick — three boxes are a choice, and a choice has no default. */
+    /* The reward is open: from here a tap anywhere collects it. During the
+       pick the same tap opened a box instead (`besideTap`). */
     if (giftBox) tapToDismiss(giftBox, take);
   }
 
@@ -2858,7 +2946,8 @@
        2. on the cascade's own beat, without a pause, the three stars BECOME
           the three boxes, each one bursting where it stood, and the rows give
           their room to one line: pick one. Nothing moves on until the player
-          does — a choice has no default and no timer;
+          does — no timer; a tap on a box opens that box, a tap anywhere else
+          on the screen lets the game open one (`besideTap`);
        3. the box picked opens on a burst of confetti, and the row of boxes is
           replaced by what the round paid — the box's reward in the middle,
           the map's stickers either side of it — while the rows under it say
@@ -2959,7 +3048,11 @@
     var gifts = el("div", "mt-gifts mt-egifts" + (GIFT_ART ? " art" : ""));
     c.layer.appendChild(gifts);
     c.gifts = gifts;
-    var open = false;
+    var open = false, picks = [];
+    /* A tap beside the boxes, once they have landed: the game picks one. */
+    c.offBeside = besideTap($("screen-end"), 3 * CER_STAR_GAP + 500, function () {
+      if (picks.length) picks[Math.floor(Math.random() * picks.length)]();
+    });
     c.stars.forEach(function (sl, i) {
       var size = Math.round(sl.h * 1.18);
       var slot = el("div", "mt-eslot");
@@ -2978,10 +3071,11 @@
       b.type = "button";
       b.setAttribute("aria-label", T.pickOne);
       b.style.animationDelay = (-3 * Math.random()).toFixed(2) + "s";
-      b.addEventListener("click", function () {
+      function pick() {
         if (open || cer !== c) return;
         open = true;
         c.picked = i;
+        if (c.offBeside) { c.offBeside(); c.offBeside = null; }
         gifts.classList.add("chosen");
         b.classList.add("open");
         /* The box opens on confetti, where it stands (lab/end-screen.html). */
@@ -2995,7 +3089,9 @@
         }, 180);
         W.Sound.ui("reward", 0.75);
         setTimeout(function () { prizeStage(c, stars, c.rewards[i], i); }, CER_OPEN_MS);
-      });
+      }
+      picks.push(pick);
+      b.addEventListener("click", pick);
       slot.appendChild(b);
       gifts.appendChild(slot);
       setTimeout(function () { if (cer === c) W.Sound.ui("gain", 0.5, 0.92 + i * 0.12); }, at);
@@ -3038,7 +3134,7 @@
     list.forEach(function (it, j) {
       var x = mid.x + (j - (n - 1) / 2) * pitch;
       var size = Math.min(it.bonus ? 220 : 180, pitch * (it.bonus ? 1 : 0.86));
-      var tone = it.rw.kind === "sticker" ? "t" + rarityOf(it.rw.n) : it.rw.kind;
+      var tone = toneOf(it.rw);
       var node = el("div", "mt-eitem" + (it.bonus ? " bonus" : ""));
       node.style.left = x + "px";
       node.style.top = mid.y + "px";
@@ -3112,7 +3208,7 @@
   }
 
   function cerOffer(c, it) {
-    var rw = it.rw, isSticker = rw.kind === "sticker";
+    var rw = it.rw, isSticker = isPiece(rw);
     var plate = isSticker ? icon("sticker", "btn-reward") :
       (multArt(AD_MULT, "btn-reward") || '<b class="btn-reward mt-btn-x">\u00d7' + AD_MULT + "</b>");
     var what = rw.kind === "coins" ? T.mulCoins : rw.kind === "ticket" ? T.mulTicket : T.mulXp;
@@ -3137,6 +3233,7 @@
         var v = it.row.querySelector(".v");
         if (v) v.innerHTML = more.kind === "sticker"
           ? (count(more.n) === 1 ? T.isNew : T.dupe)
+          : more.kind === "brick" ? rewardLabel(more)
           : rewardLabel(reward(more.kind, rw.n + more.n));
         it.row.classList.add("boosted");
         W.Sound.ui("reward", 0.8);
@@ -3169,6 +3266,7 @@
     cer = null;
     if (!c) return;
     if (c.picking && c.rewards) grant(c.rewards[c.picked >= 0 ? c.picked : 0]);
+    if (c.offBeside) { c.offBeside(); c.offBeside = null; }
     if (c.layer && c.layer.parentNode) c.layer.parentNode.removeChild(c.layer);
     if (c.swap && c.swap.parentNode) c.swap.parentNode.removeChild(c.swap);
     for (var i = 0; i < c.stars.length; i++) c.stars[i].node.classList.remove("mt-out");
@@ -3337,7 +3435,12 @@
      `#lv-hud`): inside the pill's own box, so it stands second from the left
      of the round's foot bar and goes when the pill goes. Its card pauses the
      round, like every card over one. */
-  var logBoxes = [], logCard = null, logSeen = 0, roundLog = null;
+  var logBoxes = [], logCard = null, logSeen = 0, roundLog = null, logHooks = [];
+  /* What a FRONT stands at the foot of the card, under the list: a function
+     that returns a node, or nothing (`__META__.log.foot`). The shell puts
+     nothing there — its "!" is a chip of its own — but a front that carries
+     the log on another door owes the way to that door's own card. */
+  var logFoot = null;
 
   function logChip(cls) {
     var box = el("div", cls);
@@ -3363,8 +3466,13 @@
       if (!pill) return;
       if (!roundLog) roundLog = logChip("mt-round-log");
       if (roundLog.parentNode !== pill) pill.appendChild(roundLog);
+      footFit();
     });
   });
+
+  /* The "!" going up or down changes what the pill has left of the foot bar
+     (view.js, layFoot): one gap and one button's width. */
+  function footFit() { if (VW && VW.footFit) VW.footFit(); }
 
   function logList() {
     return W.Notify && W.Notify.history ? W.Notify.history() : [];
@@ -3380,7 +3488,18 @@
       logBoxes[i].firstChild.setAttribute("aria-label", T.notices);
       logBoxes[i].querySelector(".mt-badge").className = "mt-badge" + (fresh ? " on" : "");
     }
+    footFit();
     if (logCard) fillLog(logCard.body);
+    for (var h = 0; h < logHooks.length; h++) logHooks[h]();
+  }
+
+  /* How many notices were said since the log was last opened: a FRONT that
+     carries the log on another button than the "!" counts them on it
+     (packages/front-casual/topbar.js, the gear). */
+  function logUnseen() {
+    var list = logList(), n = 0;
+    while (n < list.length && list[n].at > logSeen) n++;
+    return n;
   }
 
   function ago(at) {
@@ -3420,6 +3539,8 @@
       ul.appendChild(li);
     }
     body.appendChild(ul);
+    var foot = logFoot && logFoot();
+    if (foot) body.appendChild(foot);
   }
 
   function logLink(id) {
@@ -3433,7 +3554,7 @@
     logSeen = list[0].at;
     paintLog();
     logCard = MD.open({
-      kind: "mt-logcard", eyebrow: T.noticesNote, title: T.notices,
+      kind: "mt-logcard", title: T.notices,
       fill: function (body) { fillLog(body); },
       onClose: function () { logCard = null; }
     });
@@ -3588,7 +3709,7 @@
     catchUpPrice: catchUpPrice,
     catchDays: function () { return CATCH_DAYS; },
     levelUp: levelUp,
-    reward: reward, randomReward: randomReward, grant: grant,
+    reward: reward, randomReward: randomReward, grant: grant, isPiece: isPiece,
     dayReward: dayReward,
     rewardLabel: rewardLabel, rewardArt: rewardArt,
 
@@ -3612,6 +3733,17 @@
     busy: function () { return !!giftBox; },
     markSeen: markSeen, bumpUnseen: bumpUnseen, unseen: unseen,
     onChange: function (fn) { hooks.push(fn); },
+    /* THE NOTICE LOG, for a front that opens it from its own button: how many
+       notices there are, how many are unread, the card, a hook called
+       whenever either figure may have moved, and what stands at the card's
+       foot (a function returning a node, asked every time the list is drawn). */
+    log: {
+      count: function () { return logList().length; },
+      unseen: logUnseen,
+      open: openLog,
+      onChange: function (fn) { logHooks.push(fn); },
+      foot: function (fn) { logFoot = fn; }
+    },
 
     /* The daily strip's own state, kept in this save rather than in a second
        one: it spends and pays the same wallet. */
@@ -3624,6 +3756,13 @@
        (packages/webshell/army.js). */
     army: function () { return save.ar || null; },
     setArmy: function (a) { save.ar = a; persist(); },
+
+    /* THE TOWER, in the same save for the same reason: its bricks are forged
+       with this wallet's coins and tickets (packages/webshell/tower.js). */
+    tower: function () { return save.tw || null; },
+    setTower: function (t) { save.tw = t; persist(); },
+    /* what a reference round pays at level 1: the unit a forged brick is priced in */
+    roundCoins: function () { return ROUND_COINS; },
 
     /* OPTIONS erases the whole save and this is its share of it: the wallet,
        the tickets, the collection, the milestones already paid and the daily

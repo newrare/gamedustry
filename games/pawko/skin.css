@@ -357,8 +357,8 @@
 
   /* ---- THE BIG CARD, over the round (game.js, openZoom) ---------------------
      The motor's CARD with no plate behind it: the card is the card, on a
-     veil. It takes no pointer — the next tap reaches the canvas, which puts
-     it away. */
+     veil, the motor's cross in the frame's top-right corner. It takes no
+     pointer — the next tap reaches the canvas, which puts it away. */
   #pk-zoom {
     position:absolute; inset:0; z-index:30; pointer-events:none;
     display:flex; align-items:center; justify-content:center; padding:0 50px;

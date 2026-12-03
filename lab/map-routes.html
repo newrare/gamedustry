@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Map routes</title>
+<!-- Filed in the back office (make lab): tools | css | tests, and the one game it is about, if any. -->
+<meta name="lab-group" content="tests">
+<meta name="lab-game" content="all">
+<style>
+/* ===========================================================================
+   MAP ROUTES — the shape of the level map's road, and what hides along it.
+
+   Nine routes on one engine, played in the lab: a level is "finished" from a
+   card with one to three stars, and the map answers. Nothing is dressed — no
+   ground, no islet, no cloud: this page is about the GRAPH (where the road
+   goes, where it forks, what it hides) and about what three stars set off on
+   the way back to the map. The scroll is vertical and nothing else.
+
+   One model for all eight (see `world()`):
+     node    a place: level, bonus level, chest, key, gate, portal, cave mouth,
+             rock, odd spot
+     edge    a way between two places: road, leap, bridge, vine, tunnel, warp
+     secret  a condition (three stars on these levels / these places done) and
+             what it reveals (nodes and edges born hidden), with the effect
+             that announces it
+     layer   0 is the surface, 1 is underground; the lantern swaps the view
+
+   Every string is in normal case and the frame shouts nothing, so the page
+   carries no copy of upper().
+   =========================================================================== */
+
+* { box-sizing:border-box; margin:0; padding:0; }
+body { min-height:100vh; display:flex; background:#0b0b12; color:#e8e6f5; font:600 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+
+/* ---------------------------------------------------------------------------
+   PANEL
+   --------------------------------------------------------------------------- */
+#panel { flex:0 0 320px; height:100vh; overflow-y:auto; padding:20px 18px 40px; background:#12121c; border-right:1px solid #23233a; }
+#panel h1 { font-size:16px; letter-spacing:1px; }
+#panel h2 { margin:20px 0 8px; font-size:12px; color:#7ea6ff; letter-spacing:.5px; }
+#panel p.hint { margin:6px 0 14px; font-weight:500; font-size:12px; color:#8b8ba7; }
+.row { margin-bottom:10px; }
+.row label { display:flex; justify-content:space-between; font-size:12px; color:#9c9cba; }
+.row label b { color:#e8e6f5; font-variant-numeric:tabular-nums; }
+.row input[type=range] { width:100%; margin-top:4px; accent-color:#7ea6ff; }
+.row select { width:100%; margin-top:4px; padding:6px 8px; background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; border-radius:6px; font:inherit; }
+.row.check label { justify-content:flex-start; gap:8px; align-items:center; cursor:pointer; }
+#panel button { width:100%; margin-top:6px; padding:8px 10px; background:#7ea6ff; color:#0b0b12; border:0; border-radius:8px; font:700 13px/1.2 inherit; cursor:pointer; }
+#panel button.alt { background:#23233a; color:#e8e6f5; }
+.two { display:flex; gap:6px; } .two button { flex:1; }
+#routes button { display:block; text-align:left; background:#191926; color:#e8e6f5; border:1px solid #2c2c47; font-weight:600; }
+#routes button.on { background:#22305c; border-color:#7ea6ff; }
+#about { font-weight:500; font-size:12px; color:#b6b6cf; }
+#about b { color:#e8e6f5; }
+#about ol { margin:6px 0 0 18px; } #about li { margin-bottom:4px; }
+#about li.got { color:#ffd76a; }
+details summary { cursor:pointer; color:#9c9cba; font-size:12px; margin-top:8px; }
+.legend { margin-top:10px; font-size:12px; font-weight:500; color:#9c9cba; }
+.legend i { display:inline-block; width:26px; height:0; border-top:4px solid; margin-right:6px; vertical-align:middle; }
+
+/* ---------------------------------------------------------------------------
+   STAGE — one played frame, or the eight routes side by side
+   --------------------------------------------------------------------------- */
+#stage { flex:1; height:100vh; overflow:auto; display:flex; justify-content:center; align-items:flex-start; padding:24px; background:#0b0b12; }
+.fit { position:relative; flex:none; }
+.frame { position:absolute; left:0; top:0; width:720px; height:1280px; transform-origin:0 0; overflow:hidden; border-radius:44px; background:#0f1324; box-shadow:0 0 0 10px #1c1c2b, 0 24px 60px rgba(0,0,0,.6); font:800 26px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#eef1ff; user-select:none; }
+.scroll { position:absolute; inset:0; overflow-x:hidden; overflow-y:auto; scrollbar-width:none; }
+.scroll::-webkit-scrollbar { display:none; }
+
+.world { position:relative; width:720px; transform-origin:0 0; background-color:#0f1324;
+  background-image:linear-gradient(rgba(126,166,255,.05) 2px, transparent 2px), linear-gradient(90deg, rgba(126,166,255,.05) 2px, transparent 2px); background-size:120px 120px; transition:background-color .4s; }
+.world.under { background-color:#16100b; }
+.roads { position:absolute; left:0; top:0; }
+.nodes, .fxl { position:absolute; inset:0; }
+.fxl { pointer-events:none; }
+.veil { position:absolute; inset:0; background:#04050c; opacity:0; transition:opacity .3s; pointer-events:none; }
+.veil.on { opacity:.55; }
+
+/* ---- the ways ---- */
+.roads path { fill:none; stroke-linecap:round; transition:opacity .4s; }
+.e-road { stroke:#273056; stroke-width:16; }
+.e-road.lit { stroke:#5468b4; }
+.e-leap { stroke:#5468b4; stroke-width:8; stroke-dasharray:1 22; }
+.e-leap.lit { stroke:#93a8f5; }
+.e-bridge { stroke:#b98a55; stroke-width:22; stroke-dasharray:8 7; stroke-linecap:butt !important; }
+.e-vine { stroke:#4fae6a; stroke-width:9; stroke-dasharray:16 9; }
+.e-tunnel { stroke:#6b4d32; stroke-width:26; }
+.e-tunnel.lit { stroke:#a47a4f; }
+.e-warp { stroke:#b48cff; stroke-width:4; stroke-dasharray:2 16; opacity:.55; }
+.e-gap { stroke:#8a4a3a; stroke-width:16; stroke-dasharray:1 30; }
+.roads .gold { stroke:#e9b63a; }
+.roads .dim { opacity:.13; }
+.roads .ghost { stroke:#ff5fd2; stroke-width:5; stroke-dasharray:5 11; stroke-linecap:round !important; opacity:.85; }
+.roads .ghost.ug { stroke:#ffa14f; }
+.roads .in { animation:fadein .5s .55s both; }
+.roads .ink { stroke:#fff3c4; stroke-width:9; stroke-dasharray:1; stroke-dashoffset:1; animation:ink .7s ease-out forwards, fadeout .5s .75s forwards; }
+@keyframes ink { to { stroke-dashoffset:0; } }
+@keyframes fadein { from { opacity:0; } }
+@keyframes fadeout { to { opacity:0; } }
+
+.zone { fill:rgba(126,166,255,.05); stroke:rgba(126,166,255,.14); stroke-width:3; transition:fill .6s, stroke .6s; }
+.zone.land { fill:rgba(126,166,255,.07); stroke:rgba(126,166,255,.2); stroke-dasharray:3 10; }
+.zone.tri { fill:transparent; stroke:none; }
+.zone.gold { fill:rgba(233,182,58,.2); stroke:rgba(233,182,58,.55); stroke-dasharray:none; }
+
+/* ---- the places ---- */
+.nd { position:absolute; display:grid; place-items:center; translate:-50% -50%; border:0; background:none; color:inherit; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:opacity .4s; }
+.nd svg { width:56%; height:56%; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.nd.in { animation:pop .55s .45s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes pop { from { scale:0; opacity:0; } }
+.nd.dim { opacity:.12; pointer-events:none; }
+.nd.nope { animation:nope .35s; }
+@keyframes nope { 25% { translate:calc(-50% - 9px) -50%; } 75% { translate:calc(-50% + 9px) -50%; } }
+
+.k-level, .k-bonus { width:78px; height:78px; border-radius:50%; background:#1a2040; box-shadow:inset 0 0 0 4px #2a3360; color:#55608f; font-size:30px; }
+.k-level.s-can, .k-bonus.s-can { background:#2a3d86; box-shadow:inset 0 0 0 4px #8fb0ff; color:#fff; }
+.k-level.s-done, .k-bonus.s-done { background:#3d5bd0; box-shadow:inset 0 0 0 4px #b9ccff; color:#fff; }
+.k-level.st3, .k-bonus.st3 { background:#e9b63a; box-shadow:inset 0 0 0 4px #ffe9a6; color:#3a2500; }
+.k-bonus { border-radius:22px; width:70px; height:70px; }
+.k-bonus:not(.st3):not(.ghost) { box-shadow:inset 0 0 0 4px #b48cff; }
+.s-can::after { content:""; position:absolute; inset:-9px; border-radius:inherit; border:4px solid #8fb0ff; opacity:0; animation:ringp 1.6s infinite; pointer-events:none; }
+@keyframes ringp { 0% { scale:.82; opacity:.9; } 100% { scale:1.2; opacity:0; } }
+.st { position:absolute; left:50%; bottom:-24px; display:flex; gap:2px; translate:-50% 0; }
+.st b, .need b { width:20px; height:20px; background:#3d4879; clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+.st b.on, .need b { background:#ffd76a; }
+.st b.new { animation:pop .4s cubic-bezier(.3,1.9,.5,1) both; }
+.sp { position:absolute; right:-6px; top:-8px; width:26px; height:26px; background:#ffe9a6; clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%); animation:twk 1.8s infinite; }
+.h-faint .sp { width:14px; height:14px; right:2px; top:0; opacity:.55; }
+.h-off .sp { display:none; }
+@keyframes twk { 50% { scale:.5; opacity:.4; } }
+.need { position:absolute; left:50%; top:-26px; translate:-50% 0; display:flex; align-items:center; gap:3px; padding:3px 9px; border-radius:14px; background:#0b0e1c; color:#ffd76a; font-size:20px; white-space:nowrap; }
+.need svg { width:20px; height:20px; }
+
+.k-dot { width:30px; height:30px; border-radius:50%; background:#273056; }
+.k-dot.s-done { background:#8fa0d8; }
+.k-dot.s-can::after, .k-dot.s-done::after { display:none; }
+.board .k-level { border-radius:18px; }
+.k-level.fort { width:86px; height:86px; border-radius:0; clip-path:polygon(0 20%,20% 20%,20% 0,40% 0,40% 20%,60% 20%,60% 0,80% 0,80% 20%,100% 20%,100% 100%,0 100%); background:#4a2030; color:#e79ab3; }
+.k-level.fort { padding-top:0; font-size:26px; }
+.k-level.fort > span:first-child { margin-top:4px; }
+.k-level.fort .st { bottom:6px; }
+.k-level.fort.s-can { background:#a2305a; color:#fff; }
+.k-level.fort.s-done { background:#3d5bd0; color:#fff; }
+.k-level.fort.st3 { background:#e9b63a; color:#3a2500; }
+.k-level.fort.s-can::after { display:none; }
+.need b.tw { background:#ff9fc0; clip-path:polygon(0 20%,20% 20%,20% 0,40% 0,40% 20%,60% 20%,60% 0,80% 0,80% 20%,100% 20%,100% 100%,0 100%); }
+.k-chest { width:66px; height:66px; border-radius:16px; background:#3a2c14; box-shadow:inset 0 0 0 4px #7a5d28; color:#b9945a; }
+.k-chest.big { width:92px; height:92px; border-radius:22px; }
+.k-chest.s-can { background:#8a5a12; box-shadow:inset 0 0 0 4px #ffd76a; color:#fff3c4; }
+.k-chest.s-done { background:#1d1a14; box-shadow:inset 0 0 0 3px #4a3d24; color:#5d5038; }
+.k-key { width:56px; height:56px; border-radius:50%; background:#12332f; box-shadow:inset 0 0 0 4px #2c6f66; color:#58a79c; }
+.k-key.s-can { background:#17645a; box-shadow:inset 0 0 0 4px #7ff0df; color:#eafffb; }
+.k-key.s-done { opacity:.25; }
+.k-gate { width:104px; height:56px; border-radius:14px; background:#2a1620; box-shadow:inset 0 0 0 4px #7c3550; color:#d9839f; }
+.k-gate.s-can { background:#7c2445; box-shadow:inset 0 0 0 4px #ff9fc0; color:#fff; }
+.k-gate.s-done { opacity:.3; scale:.75; }
+.k-gate svg { width:34px; height:34px; }
+.k-portal { width:80px; height:80px; border-radius:50%; background:#1c1436; box-shadow:inset 0 0 0 4px #5d3fb0; }
+.k-portal i { width:52px; height:52px; border-radius:50%; background:conic-gradient(#b48cff, transparent 35%, #7fd4ff 55%, transparent 85%, #b48cff); animation:spin 2.4s linear infinite; opacity:.5; }
+.k-portal.s-can i, .k-portal.s-done i { opacity:1; }
+.k-portal.s-done { box-shadow:inset 0 0 0 4px #b48cff; }
+@keyframes spin { to { rotate:360deg; } }
+.k-cave { width:88px; height:72px; border-radius:44px 44px 14px 14px; background:#3a2a1c; box-shadow:inset 0 0 0 5px #7a5a3a; }
+.k-cave i { width:44px; height:42px; margin-top:16px; border-radius:22px 22px 4px 4px; background:#0a0705; }
+.k-cave.s-can { box-shadow:inset 0 0 0 5px #e0a868; }
+.k-cave.s-done { box-shadow:inset 0 0 0 5px #b98a55; }
+.k-rock { width:74px; height:70px; background:#4a4f63; clip-path:polygon(22% 4%,70% 0,98% 34%,90% 82%,52% 100%,10% 86%,0 40%); color:#c9cde0; font-size:22px; }
+.k-rock.s-can { background:#7b829e; color:#fff; }
+.k-rock.s-done { opacity:.18; scale:.6; }
+.k-spot { width:70px; height:70px; color:#ffe9a6; }
+.k-spot svg { width:70%; height:70%; fill:currentColor; stroke:none; animation:twk 2.2s infinite; }
+.h-off .k-spot { opacity:.1; } .h-faint .k-spot { opacity:.4; }
+.nd.hit { animation:nope .25s; }
+.nd.mist { width:56px; height:56px; border-radius:50%; background:#161a30; color:#3a4370; font-size:26px; cursor:default; }
+
+/* a honeycomb: the places are cells that touch */
+.nd.hex { width:150px; height:172px; border-radius:0; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); box-shadow:none; }
+.nd.hex svg { width:40%; height:40%; }
+.nd.hex .st { bottom:30px; }
+.nd.hex .need { top:26px; background:none; }
+.nd.hex .sp { right:30px; top:36px; }
+.nd.hex.s-can::after { display:none; }
+.nd.hex.s-can { animation:glowp 1.6s infinite; }
+@keyframes glowp { 50% { filter:brightness(1.35); } }
+.nd.hex.k-rock { background:#4a4f63; } .nd.hex.k-chest { background:#3a2c14; } .nd.hex.k-key { background:#12332f; }
+.nd.hex.k-chest.s-can { background:#8a5a12; } .nd.hex.k-key.s-can { background:#17645a; } .nd.hex.k-rock.s-can { background:#7b829e; }
+.nd.hex.s-done:not(.k-level) { opacity:.35; scale:1; }
+.nd.hex.mist { background:#141830; }
+
+/* what the lab's x-ray shows of a thing still hidden */
+.nd.ghost { background:rgba(255,95,210,.12) !important; box-shadow:inset 0 0 0 3px #ff5fd2 !important; color:#ff9fe4 !important; clip-path:none; opacity:1 !important; scale:1 !important; }
+.nd.ghost.ug { background:rgba(255,161,79,.12) !important; box-shadow:inset 0 0 0 3px #ffa14f !important; color:#ffc998 !important; }
+.nd.ghost .st, .nd.ghost .sp, .nd.ghost::after { display:none; }
+
+.pawn { position:absolute; width:30px; height:38px; margin:-84px 0 0 -15px; background:#fff; clip-path:polygon(50% 100%,0 34%,8% 10%,50% 0,92% 10%,100% 34%); transition:left .45s, top .45s; animation:bob 1.2s infinite; pointer-events:none; }
+@keyframes bob { 50% { translate:0 -8px; } }
+
+/* ---- effects ---- */
+.fx { position:absolute; pointer-events:none; translate:-50% -50%; }
+.fx.ring { border:7px solid #ffd76a; border-radius:50%; }
+.fx.glow { border-radius:50%; background:radial-gradient(circle, rgba(255,236,170,.95), rgba(255,215,106,.35) 45%, rgba(255,215,106,0) 70%); }
+.fx.orb { width:40px; height:40px; border-radius:50%; background:#fff3c4; box-shadow:0 0 0 9px rgba(255,215,106,.35), 0 0 0 20px rgba(255,215,106,.14); }
+.fx.dust { width:46px; height:46px; border-radius:50%; background:#b9a78f; }
+.fx.hole { width:150px; height:100px; border-radius:50%; background:#050302; }
+.fx.swirl { width:260px; height:260px; border-radius:50%; background:conic-gradient(transparent, #b48cff 30%, transparent 45%, #7fd4ff 75%, transparent 90%); -webkit-mask:radial-gradient(circle, transparent 34%, #000 36%); mask:radial-gradient(circle, transparent 34%, #000 36%); }
+.fx.ray { width:130px; background:linear-gradient(to top, rgba(255,231,150,.95), rgba(255,231,150,0)); translate:-50% -100%; border-radius:65px 65px 0 0; }
+.fx.plank { width:44px; height:16px; background:#e0b074; border-radius:3px; }
+.fx.float { color:#ffe59a; font-size:30px; white-space:nowrap; text-shadow:0 3px 0 #0b0e1c; }
+svg.bolt { position:absolute; left:0; top:0; pointer-events:none; }
+svg.bolt polyline { fill:none; stroke:#fff; stroke-width:9; stroke-linejoin:bevel; }
+svg.bolt polyline.halo { stroke:#9fd0ff; stroke-width:30; opacity:.45; }
+
+/* ---- the frame's own chrome ---- */
+.bar { position:absolute; left:0; right:0; top:0; display:flex; gap:10px; align-items:center; padding:26px 26px 16px; background:linear-gradient(#0b0e1c 60%, rgba(11,14,28,0)); pointer-events:none; }
+.pill { display:flex; align-items:center; gap:7px; padding:9px 15px; border-radius:22px; background:#1a2040; font-size:22px; }
+.pill svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.pill b { width:24px; height:24px; background:#ffd76a; clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+.pill.btn { margin-left:auto; background:#7a5a3a; color:#fff3dc; pointer-events:auto; cursor:pointer; border:0; font:inherit; font-size:22px; }
+.pill.btn.on { background:#e0a868; color:#2a1808; }
+.say { position:absolute; left:50%; top:108px; max-width:620px; padding:14px 22px; border-radius:20px; background:#ffd76a; color:#2a1c00; font-size:24px; line-height:1.25; text-align:center; translate:-50% -20px; opacity:0; transition:opacity .25s, translate .25s; pointer-events:none; }
+.say.on { opacity:1; translate:-50% 0; }
+.say.soft { background:#1a2040; color:#c9d3ff; }
+.ping { position:absolute; left:50%; translate:-50% 0; padding:13px 22px; border-radius:22px; border:0; background:#ffd76a; color:#2a1c00; font:inherit; font-size:22px; cursor:pointer; display:none; animation:bobc 1s infinite; }
+@keyframes bobc { 50% { translate:-50% -8px; } }
+.ping.up { top:180px; display:block; } .ping.down { bottom:60px; display:block; }
+.flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+.curtain { position:absolute; inset:0; display:grid; place-items:center; background:#0b0e1c; font-size:44px; opacity:0; pointer-events:none; }
+.card { position:absolute; left:26px; right:26px; bottom:26px; padding:26px; border-radius:30px; background:#1a2040; box-shadow:0 0 0 4px #2a3360, 0 20px 50px rgba(0,0,0,.6); translate:0 120%; transition:translate .25s; }
+.card.on { translate:0 0; }
+.card h3 { font-size:32px; } .card p { margin:8px 0 18px; font-size:22px; font-weight:600; color:#9aa5d6; line-height:1.3; }
+.card .ch { display:flex; gap:12px; }
+.card button { flex:1; height:84px; border:0; border-radius:20px; background:#2a3d86; color:#fff; font:inherit; font-size:22px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:3px; }
+.card button b { width:28px; height:28px; background:#ffd76a; clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+.card button.fail { flex:.7; background:#3a2030; color:#e79ab3; }
+.card button.top { background:#8a5a12; }
+
+/* ---- the eight side by side ---- */
+#gallery { display:none; flex-wrap:wrap; gap:12px; align-items:flex-start; }
+body.all #gallery { display:flex; } body.all #single { display:none; }
+.mini { width:150px; padding:8px; border-radius:12px; background:#12121c; border:1px solid #23233a; cursor:pointer; }
+.mini:hover { border-color:#7ea6ff; }
+.mini h4 { font-size:13px; margin-bottom:6px; }
+.mini p { margin-top:8px; font-size:11px; font-weight:500; color:#8b8ba7; line-height:1.35; }
+.mw { display:block; position:relative; overflow:hidden; border-radius:6px; }
+.mw .world { position:absolute; left:0; top:0; }
+.mw .nd { pointer-events:none; animation:none !important; }
+.mw .nd::after, .mw .sp, .mw .st { display:none; }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Map routes</h1>
+  <p class="hint">Which shape of road, which secrets and which three-star events make the level map a game of its own. No decor: the graph only.</p>
+
+  <div class="two">
+    <button data-view="play">Play one</button>
+    <button data-view="all" class="alt">All routes</button>
+  </div>
+
+  <h2>Route</h2>
+  <div id="routes"></div>
+  <div class="row" style="margin-top:10px">
+    <label for="seed">Seed (mirror, small variations) <b id="seed-v">1</b></label>
+    <input id="seed" data-k="seed" type="range" min="1" max="12" value="1">
+  </div>
+  <div id="about"></div>
+  <div class="row check" style="margin-top:10px"><label><input type="checkbox" data-k="intro"> Fly over the map on arrival, far end first</label></div>
+  <button id="fly" class="alt">Fly over again</button>
+
+  <h2>Playing a level</h2>
+  <div class="row">
+    <label>A tap on a level</label>
+    <select data-k="tap">
+      <option value="ask">asks how it went</option>
+      <option value="1">finishes it with one star</option>
+      <option value="2">finishes it with two stars</option>
+      <option value="3">finishes it with three stars</option>
+    </select>
+  </div>
+  <div class="row check"><label><input type="checkbox" data-k="trip"> Leave the map and come back (a curtain)</label></div>
+  <div class="two">
+    <button id="step">Next step</button>
+    <button id="runall" class="alt">Play to the top</button>
+  </div>
+  <div class="two">
+    <button id="gold" class="alt">Three stars everywhere</button>
+    <button id="reset" class="alt">Reset</button>
+  </div>
+
+  <h2>Three stars</h2>
+  <div class="row">
+    <label>A level that holds a secret says so</label>
+    <select data-k="hint">
+      <option value="off">not at all</option>
+      <option value="faint">with a faint glint</option>
+      <option value="clear">with a clear spark</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>Three stars where nothing hides</label>
+    <select data-k="plain">
+      <option value="pulse">a gold pulse and a few coins</option>
+      <option value="none">nothing</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>The effect that announces a secret</label>
+    <select data-k="fx">
+      <option value="own">the secret's own</option>
+      <option value="wave">shockwave from the level</option>
+      <option value="beam">a light travelling there</option>
+      <option value="bolt">lightning</option>
+      <option value="collapse">the ground gives way</option>
+      <option value="rise">a column of light</option>
+      <option value="portal">a swirl</option>
+      <option value="bridge">planks laid one by one</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>A secret off screen</label>
+    <select data-k="camera">
+      <option value="follow">the map travels there and back</option>
+      <option value="stay">the map stays, a chip points to it</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="speed">Speed of the events <b id="speed-v">1</b></label>
+    <input id="speed" data-k="speed" type="range" min="0.5" max="2" step="0.25" value="1">
+  </div>
+
+  <h2>Seeing</h2>
+  <div class="row">
+    <label>Fog</label>
+    <select data-k="fog">
+      <option value="-1">the route's own</option>
+      <option value="0">none: the whole route shows</option>
+      <option value="1">one step ahead</option>
+      <option value="2">two steps ahead</option>
+    </select>
+  </div>
+  <div class="row check"><label><input type="checkbox" data-k="xray"> X-ray: show what is still hidden</label></div>
+  <div class="legend">
+    <div><i style="border-color:#5468b4"></i>road</div>
+    <div><i style="border-color:#93a8f5;border-top-style:dotted"></i>leap (no ground under it)</div>
+    <div><i style="border-color:#b98a55;border-top-style:dashed"></i>bridge built by an event</div>
+    <div><i style="border-color:#8a4a3a;border-top-style:dotted"></i>bridge that is down</div>
+    <div><i style="border-color:#4fae6a;border-top-style:dashed"></i>vine or secret lane</div>
+    <div><i style="border-color:#a47a4f"></i>tunnel (underground)</div>
+    <div><i style="border-color:#ff5fd2;border-top-style:dotted"></i>hidden, seen by the x-ray</div>
+    <div><i style="border-color:#ffa14f;border-top-style:dotted"></i>hidden and underground</div>
+  </div>
+  <button id="copy" class="alt" style="margin-top:14px">Copy settings</button>
+</div>
+
+<div id="stage">
+  <div id="single" class="fit">
+    <div class="frame">
+      <div class="scroll"><div class="world"><svg class="roads"></svg><div class="nodes"></div><div class="pawn"></div><div class="veil"></div><div class="fxl"></div></div></div>
+      <div class="bar"></div>
+      <div class="say"></div>
+      <button class="ping"></button>
+      <div class="flash"></div>
+      <div class="curtain"></div>
+      <div class="card"><h3></h3><p>How did it go?</p><div class="ch">
+        <button class="fail" data-st="0">Lost</button>
+        <button data-st="1"><b></b></button>
+        <button data-st="2"><b></b><b></b></button>
+        <button class="top" data-st="3"><b></b><b></b><b></b></button>
+      </div></div>
+    </div>
+  </div>
+  <div id="gallery"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms / P.speed));
+
+  const P = { route:"serpent", seed:1, view:"play", intro:true, tap:"ask", trip:true, hint:"faint", plain:"pulse", fx:"own", camera:"follow", speed:1, fog:-1, xray:false };
+
+  const IC = {
+    chest:'<svg viewBox="0 0 24 24"><path d="M3 10h18v9H3zM3 10c0-3 2-5 5-5h8c3 0 5 2 5 5M10.5 10h3v4h-3z"/></svg>',
+    key:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.5"/><path d="M11.5 11.5l9 9M16 16l3-3M19 19l2.5-2.5"/></svg>',
+    lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    spot:'<svg viewBox="0 0 24 24"><path d="M9 2l1.6 4.4L15 8l-4.4 1.6L9 14l-1.6-4.4L3 8l4.4-1.6zM17 12l1.1 2.9L21 16l-2.9 1.1L17 20l-1.1-2.9L13 16l2.9-1.1z"/></svg>'
+  };
+
+  /* =========================================================================
+     THE ROUTES — each builder lays places and ways in "climb" coordinates:
+     x across the 720 frame, u the height above the bottom of the map.
+     ========================================================================= */
+  const ROUTES = [
+    { key:"serpent", name:"A · Serpent", fog:0, note:"The classic winding road, as the baseline: every kind of secret hangs off it once." },
+    { key:"braid", name:"B · Braid", fog:0, note:"Two lanes that part and meet. One lane leads on; both, with three stars, throw a rung between them." },
+    { key:"tree", name:"C · Tree", fog:0, note:"A trunk and its branches. Keys sit at the end of the detours, the gates on the trunk ask for them." },
+    { key:"rings", name:"D · Rings", fog:0, note:"Six rings: go round either way, three levels of five lead on, the whole ring opens its heart." },
+    { key:"web", name:"E · Web", fog:1, note:"A lattice with no set order. Three three-star neighbours close a gold triangle, and some triangles hold a secret." },
+    { key:"comb", name:"F · Honeycomb", fog:1, note:"Cells in the fog. A cleared cell shows its neighbours, three stars show one ring farther." },
+    { key:"caves", name:"G · Caves", fog:0, note:"A switchback road over a second layer: caves cut under the bends and under the gates." },
+    { key:"isles", name:"H · Archipelago", fog:0, note:"Islands with no road between them: a leap behind a gate, and portals to islands off the route." },
+    { key:"board", name:"I · Board", fog:0, note:"A grid of roads read at a glance: junctions, levels that bar the way, a keep whose fall breaks a lock elsewhere, bridges down, doors, and more than one way through." }
+  ];
+
+  /* The boards of route I, drawn as they read: one character a place, one a
+     way between two places. Top line is the far end of the board.
+       S start   o junction   ^ way out   v way in
+       L level   F keep (its fall breaks the board's lock X)   B bonus level
+       H house (a chest)   T treasure   K key   D door (a key)   G gate (stars)
+       R rock   C curiosity (tapped three times)   P portal (two a board)
+       - |  road      = :  a bridge that is down
+     The VEIL has the same shape and says what three stars do: a capital on a
+     level (or a curiosity) names a group, and the same letter in lowercase
+     hides the place or the road under it — or, on a bridge that is down,
+     builds it. */
+  const BOARDS = [
+    ["o-L-o-^  ", "|   |    ", "L   X   H", "|   |   |", "o-L-o   F", "    |   |", "H-R-o-L-o", "    |    ", "    L    ", "    |    ", "L-o-o    ", "|   |    ", "B   S    "],
+    ["^-X-o   T", "    |   |", "F   L-o-D", "|   |    ", "P=o-o    ", "    |    ", "K-L-o-L-B", "    |    ", "P   R    ", "|   |    ", "L-o-o-L-H", "    |    ", "    v    "],
+    ["o-D-o-^  ", "|   |    ", "L   X   H", "|   |   |", "o   o   F", "|   |   |", "L-G-o   L", "|   |   |", "C   L-L-o", "|   |    ", "K-R-o-L-o", "    |   |", "    v   B"],
+    ["^-o-X-o  ", "  |   |  ", "H-L-o L-o", "    :   |", "F-o-o   L", "  |     |", "  L   T=o", "  |     |", "o-o-L-o-o", "|     |  ", "P   P-o  ", "      |  ", "      v  "],
+    ["    T    ", "    |    ", "o-L-F-L-o", "|   |   |", "L   B   L", "|   |   |", "o-D-o-G-o", "|       |", "L   K   R", "|   |   |", "o-L-o-L-o", "    |    ", "    v    "]
+  ];
+  const VEILS = [
+    ["         ", "         ", "         ", "         ", "         ", "         ", "         ", "         ", "         ", "         ", "A        ", "a        ", "a        "],
+    ["         ", "         ", "         ", "         ", " b       ", "         ", "  B      ", "         ", "         ", "         ", "         ", "         ", "         "],
+    ["         ", "         ", "         ", "         ", "         ", "         ", "         ", "c        ", "C        ", "c        ", "      D  ", "        d", "        d"],
+    ["         ", "         ", "         ", "    e    ", "        F", "         ", "  E    f ", "         ", "         ", "         ", "         ", "         ", "         "],
+    ["         ", "         ", "         ", "         ", "         ", "         ", "         ", "         ", "         ", "         ", "         ", "         ", "         "]
+  ];
+
+  const BUILD = {
+    serpent(c) {
+      const { N, E, S, run, cave, at, rnd } = c, ph = rnd() * 0.6, L = [];
+      for (let i = 0; i < 30; i++) L.push(N("level", 360 + 215 * Math.sin(i * 0.66 + ph), 250 + i * 128 + 70 * Math.floor(i / 6), { start:!i }));
+      const gates = { 5:9, 11:18, 17:27, 23:36 }, u = (i) => at(L[i]).u, off = (i, d) => at(L[i]).x + (at(L[i]).x > 360 ? -d : d);
+      for (let i = 0; i < 29; i++) {
+        const a = at(L[i]), b = at(L[i + 1]), mx = (a.x + b.x) / 2, mu = (a.u + b.u) / 2;
+        if (gates[i]) { const g = N("gate", mx, mu, { need:{ stars:gates[i] } }); E(L[i], g); E(g, L[i + 1]); }
+        else if (i === 21) { const r = N("rock", mx, mu, { hp:3 }); E(L[i], r); E(r, L[i + 1]); }
+        else E(L[i], L[i + 1]);
+      }
+      S("star3", L[2], run(L[2], [["chest", off(2, 235), u(2) + 25]]), "wave", "A path shows through the grass");
+      const far = run(L[4], [["chest", off(4, 235), u(4) + 20]]);
+      const sp = N("spot", off(7, 200), u(7) + 5, { hp:3 });
+      S("done", sp, run(L[7], [["bonus", off(7, 200), u(7) + 5], ["key", off(7, 285), u(7) + 120]]), "rise", "Something was hiding in there");
+      S("star3", L[9], cave(L[9], [off(9, 215), u(9) + 15], [["bonus", (off(9, 215) + off(13, 215)) / 2 + 40, (u(9) + u(13)) / 2]], [off(13, 215), u(13) - 15], L[13]), "collapse", "The ground gives way: a cave");
+      S("star3", [L[14], L[15]], { e:[E(L[15], L[18], { hid:true, k:"bridge" })] }, "bridge", "A bridge is thrown over the gate");
+      const sg = at(L[22]).x > 360 ? -1 : 1, x22 = at(L[22]).x, p1 = N("portal", off(16, 225), u(16) + 10, { hid:true }), p2 = N("portal", x22 + sg * 230, u(22) - 110, { hid:true });
+      at(p1).to = p2; at(p2).to = p1;
+      const isl = run(p2, [["bonus", x22 + sg * 270, u(22) + 15], ["chest", x22 + sg * 225, u(22) + 140]]);
+      S("star3", L[16], { n:[p1, p2].concat(isl.n), e:[E(L[16], p1, { hid:true }), E(p1, p2, { hid:true, k:"warp" })].concat(isl.e) }, "portal", "A portal opens beside the road");
+      S("star3", L[19], far, "bolt", "Lightning strikes far below");
+      S("star3", L[26], run(L[26], [["chest", off(26, 235), u(26) + 20]]), "rise", "A chest rises out of the ground");
+      S("star3", [L[27], L[28], L[29]], run(L[29], [["chest", 360, u(29) + 190, { big:true }]]), "beam", "The summit gives up its treasure");
+    },
+
+    braid(c) {
+      const { N, E, S, at } = c, X = [], A = [], B = [];
+      let u0 = 250, prev = null;
+      for (let s = 0; s < 6; s++, u0 += 470) {
+        const x = N("level", 360, u0, { start:!s, need:s === 2 ? { stars:9 } : s === 4 ? { stars:20 } : null });
+        if (prev) { E(prev[0], x); E(prev[1], x); }
+        const a1 = N("level", 212, u0 + 150), a2 = N("level", 200, u0 + 315), b1 = N("level", 508, u0 + 150), b2 = N("level", 520, u0 + 315);
+        E(x, a1); E(a1, a2); E(x, b1); E(b1, b2);
+        X.push(x); A.push([a1, a2]); B.push([b1, b2]); prev = [a2, b2];
+      }
+      const top = N("chest", 360, u0, { big:true }); E(prev[0], top); E(prev[1], top);
+      const rung = (s, row, kind) => { const a = A[s][row], b = B[s][row], m = N(kind, 360, at(a).u, { hid:true }); S("star3", [a, b], { n:[m], e:[E(a, m, { hid:true, k:"bridge" }), E(m, b, { hid:true, k:"bridge" })] }, "bridge", "A rung joins the two lanes"); };
+      rung(0, 0, "chest"); rung(1, 1, "key"); rung(3, 0, "chest"); rung(5, 1, "bonus");
+      const u2 = at(X[2]).u, g = N("gate", 84, u2 + 235, { need:{ keys:1 } }), ch = N("chest", 84, u2 + 365); E(A[2][0], g); E(g, ch);
+      const mid = N("bonus", 360, at(X[4]).u + 235, { hid:true });
+      S("star3", X[4], { n:[mid], e:[E(X[4], mid, { hid:true, k:"vine" }), E(mid, X[5], { hid:true, k:"vine" })] }, "beam", "A third lane runs straight up");
+      const sp = N("spot", 360, u2 + 235, { hp:3 }), p1 = N("portal", 360, u2 + 235, { hid:true }), p2 = N("portal", 360, at(X[5]).u + 150, { hid:true });
+      at(p1).to = p2; at(p2).to = p1;
+      S("done", sp, { n:[p1, p2], e:[E(X[2], p1, { hid:true }), E(p1, p2, { hid:true, k:"warp" }), E(p2, B[5][0], { hid:true })] }, "portal", "A portal was sleeping between the lanes");
+    },
+
+    tree(c) {
+      const { N, E, S, run, cave, at, rnd } = c, ph = rnd() * 3, T = [], BR = {}, U = (i) => 250 + i * 190, X0 = (i) => 360 + 24 * Math.sin(i * 1.3 + ph);
+      let side = -1, tips = 0;
+      for (let i = 0; i < 18; i++) {
+        T.push(N("level", X0(i), U(i), { start:!i }));
+        if (i % 3 === 1) {
+          const b1 = N("level", X0(i) + side * 170, U(i) + 95), b2 = N("level", X0(i) + side * 285, U(i) + 190), tip = N(tips++ % 2 ? "chest" : "key", X0(i) + side * 300, U(i) + 325);
+          E(T[i], b1); E(b1, b2); E(b2, tip); BR[i] = { b:[b1, b2], tip }; side = -side;
+        }
+      }
+      for (let i = 0; i < 17; i++) {
+        if (i === 5 || i === 11 || i === 15) { const g = N("gate", (X0(i) + X0(i + 1)) / 2, U(i) + 95, { need:{ keys:1 } }); E(T[i], g); E(g, T[i + 1]); }
+        else E(T[i], T[i + 1]);
+      }
+      const top = N("chest", 360, U(17) + 190, { big:true }); E(T[17], top);
+      S("star3", T[3], cave(T[3], [X0(3) - 140, U(3) + 45], [["bonus", 190, U(4) + 95]], [X0(6) - 140, U(6) + 50], T[6]), "collapse", "The trunk is hollow");
+      const sp = N("spot", X0(8) + 250, U(8) + 150, { hp:3 });
+      S("done", sp, run(T[8], [["bonus", X0(8) + 250, U(8) + 150], ["chest", X0(8) + 290, U(8) + 290]]), "rise", "A branch nobody had seen");
+      S("star3", BR[7].b, { e:[E(BR[7].tip, BR[13].b[1], { hid:true, k:"vine" })] }, "beam", "A liana drops from the canopy");
+      S("star3", T[14], run(T[14], [["chest", X0(14) + 165, U(14) + 50]]), "rise", "A nest full of coins");
+    },
+
+    rings(c) {
+      const { W, N, E, S, run, at } = c, RG = [], R = 165;
+      let prev = null;
+      for (let k = 0; k < 6; k++) {
+        const cx = k % 2 ? 440 : 280, cu = 340 + k * 600, L = [];
+        for (let j = 0; j < 5; j++) { const a = (-90 + j * 72) * Math.PI / 180; L.push(N("level", cx + R * Math.cos(a), cu + R * Math.sin(a), { start:!k && !j })); }
+        for (let j = 0; j < 5; j++) E(L[j], L[(j + 1) % 5], { c:62 });
+        if (prev != null) E(prev, L[0], { k:"leap" });
+        const heart = N("chest", cx, cu, k === 5 ? { need:{ keys:1 } } : null);
+        S("done", L, { e:[E(L[0], heart, { hid:true })] }, "beam", "The ring is whole: its heart opens");
+        W.zones.push({ shape:"circle", x:cx, u:cu, r:R - 46, of:L });
+        const nx = k < 5 ? (k % 2 ? 280 : 440) : 360;
+        prev = N(k < 5 ? "gate" : "chest", (cx + nx) / 2, cu + 318, k < 5 ? { need:{ stars:[5, 10, 16, 22, 28][k] } } : { big:true });
+        E(L[2], prev, { k:"leap" }); E(L[3], prev, { k:"leap" });
+        RG.push({ cx, cu, L });
+      }
+      let g = RG[0]; S("star3", g.L[1], run(g.L[1], [["chest", 612, g.cu - 70]]), "wave", "Something lies off the ring");
+      g = RG[1]; const g4 = RG[4], p1 = N("portal", 120, g.cu, { hid:true }), p2 = N("portal", 612, g4.cu + 30, { hid:true });
+      at(p1).to = p2; at(p2).to = p1;
+      S("star3", g.L, { n:[p1, p2], e:[E(g.L[4], p1, { hid:true }), E(p1, p2, { hid:true, k:"warp" }), E(p2, g4.L[1], { hid:true })] }, "portal", "A golden ring: a portal answers");
+      g = RG[2]; const bo = N("bonus", 602, g.cu + 60, { hid:true }), ch = N("chest", 640, g.cu + 205, { hid:true });
+      S("star3", [g.L[1], g.L[2]], { n:[bo, ch], e:[E(g.L[2], bo, { hid:true, k:"bridge" }), E(bo, ch, { hid:true })] }, "bridge", "A bridge to an islet off the ring");
+      g = RG[3]; const sp = N("spot", 114, g.cu - 40, { hp:3 });
+      S("done", sp, run(g.L[4], [["bonus", 114, g.cu - 40], ["key", 96, g.cu - 178]]), "rise", "Something was hiding in there");
+    },
+
+    web(c) {
+      const { W, N, E, S, at, rnd } = c, rows = [], tris = [];
+      for (let r = 0; r < 12; r++) rows.push((r % 2 ? [245, 475] : [130, 360, 590]).map((x, i) => N("level", x + (rnd() - 0.5) * 50, 250 + r * 215 + (rnd() - 0.5) * 50, { start:!r && i === 1 })));
+      const between = (list, a, b) => list.filter((m) => at(m).x > at(a).x && at(m).x < at(b).x)[0];
+      rows.forEach((row, r) => {
+        for (let i = 0; i + 1 < row.length; i++) E(row[i], row[i + 1]);
+        const up = rows[r + 1]; if (!up) return;
+        row.forEach((a) => up.forEach((b) => { if (Math.abs(at(a).x - at(b).x) < 190) E(a, b); }));
+        for (let i = 0; i + 1 < row.length; i++) { const m = between(up, row[i], row[i + 1]); if (m != null) tris.push([row[i], row[i + 1], m]); }
+        for (let i = 0; i + 1 < up.length; i++) { const m = between(row, up[i], up[i + 1]); if (m != null) tris.push([up[i], up[i + 1], m]); }
+      });
+      tris.forEach((t) => W.zones.push({ shape:"poly", tri:true, pts:t.map((i) => [at(i).x, at(i).u]), of:t }));
+      const heart = (t, kind, o) => { const x = t.reduce((s, i) => s + at(i).x, 0) / 3, u = t.reduce((s, i) => s + at(i).u, 0) / 3, n = N(kind, x, u, Object.assign({ hid:true }, o)); return { n:[n], e:t.map((i) => E(i, n, { hid:true })) }; };
+      const sh = Math.floor(rnd() * 3), loot = ["chest", "key", "bonus", "portal", "chest", "bonus", "lock", "chest"];
+      loot.forEach((k, j) => {
+        const t = tris[1 + sh + j * 4];
+        if (k === "portal") {
+          const a = heart(t, "portal"), b = heart(tris[tris.length - 2], "portal");
+          at(a.n[0]).to = b.n[0]; at(b.n[0]).to = a.n[0];
+          S("star3", t, { n:a.n.concat(b.n), e:a.e.concat(b.e, [E(a.n[0], b.n[0], { hid:true, k:"warp" })]) }, "portal", "The triangle closes on a portal");
+        } else S("star3", t, heart(t, k === "lock" ? "chest" : k, k === "lock" ? { need:{ keys:1 }, big:true } : null), "rise", "A gold triangle: something rises in it");
+      });
+      const last = rows[11], g = N("gate", 360, at(last[0]).u + 200, { need:{ stars:45 } }), top = N("chest", 360, at(last[0]).u + 370, { big:true });
+      E(last[0], g); E(last[1], g); E(g, top);
+    },
+
+    comb(c) {
+      const { W, N, E, at, rnd } = c, R = 92, w = Math.sqrt(3) * R, cells = [];
+      for (let r = 0; r < 10; r++) { const n = r % 2 ? 3 : 4; for (let i = 0; i < n; i++) cells.push({ x:360 + (i - (n - 1) / 2) * w, u:270 + r * R * 1.5 }); }
+      const near = (a, b) => Math.hypot(a.x - b.x, a.u - b.u) < w * 1.1, kinds = ["rock", "key", "chest", "rock", "lock"], pick = [];
+      for (let guard = 0; pick.length < kinds.length && guard < 400; guard++) { const i = 7 + Math.floor(rnd() * (cells.length - 7)); if (!pick.some((j) => j === i || near(cells[i], cells[j]))) pick.push(i); }
+      const ids = cells.map((cl, i) => {
+        const k = kinds[pick.indexOf(i)];
+        return N(!k ? "level" : k === "lock" ? "chest" : k, cl.x, cl.u, { hex:true, start:i === 1, hp:k === "rock" ? 3 : 0, loot:k === "rock" && pick.indexOf(i) === 3 ? "key" : null, need:k === "lock" ? { keys:1 } : null, big:k === "lock" });
+      });
+      cells.forEach((a, i) => cells.forEach((b, j) => { if (j > i && near(a, b)) E(ids[i], ids[j], { k:"cell" }); }));
+      W.cells = true;
+    },
+
+    caves(c) {
+      const { N, E, S, cave, at } = c, L = [];
+      for (let k = 0; k < 5; k++) for (let t = 0; t < 4; t++) L.push(N("level", k % 2 ? 580 - t * 147 : 140 + t * 147, 250 + k * 520 + t * 120, { start:!k && !t }));
+      for (let i = 0; i < 19; i++) {
+        if (i === 7 || i === 15) { const a = at(L[i]), b = at(L[i + 1]), g = N("gate", (a.x + b.x) / 2, (a.u + b.u) / 2, { need:{ stars:i === 7 ? 12 : 26 } }); E(L[i], g); E(g, L[i + 1]); }
+        else E(L[i], L[i + 1]);
+      }
+      const top = N("chest", 440, at(L[19]).u + 150, { big:true }); E(L[19], top);
+      cave(L[1], [195, 540], [["level", 150, 690], ["level", 250, 805]], [165, 945], L[6], true);
+      S("star3", L[5], cave(L[5], [545, 1015], [["level", 595, 1170], ["level", 500, 1330], ["level", 600, 1480]], [648, 1560], L[11]), "collapse", "The ground gives way: a cave");
+      const sp = N("spot", 175, 1570, { hp:3 });
+      S("done", sp, cave(L[8], [175, 1570], [["level", 250, 1730], ["level", 135, 1850]], [190, 1960], L[14]), "collapse", "The crack widens into a cave");
+      S("star3", L[13], cave(L[13], [545, 2060], [["level", 600, 2210], ["level", 500, 2350], ["level", 595, 2480]], [645, 2600], L[19]), "collapse", "The ground gives way: a cave");
+    },
+
+    isles(c) {
+      const { W, N, E, S, run, at } = c, I = [];
+      const SH = [
+        { p:[[-90, -130], [60, -90], [-40, 10], [90, 80], [-30, 150]], e:[[0, 1], [1, 2], [2, 3], [3, 4]] },
+        { p:[[0, -150], [-120, -40], [120, -40], [0, 60], [0, 170]], e:[[0, 1], [0, 2], [1, 3], [2, 3], [3, 4]] },
+        { p:[[0, -150], [0, -30], [-120, 70], [120, 70], [0, 170]], e:[[0, 1], [1, 2], [1, 3], [2, 4], [3, 4]] }
+      ];
+      let prev = null;
+      for (let k = 0; k < 6; k++) {
+        const cx = k % 2 ? 470 : 250, cu = 340 + k * 600, sh = SH[k % 3], L = sh.p.map((p, j) => N("level", cx + p[0], cu + p[1], { start:!k && !j }));
+        sh.e.forEach((e) => E(L[e[0]], L[e[1]]));
+        W.zones.push({ shape:"ellipse", land:true, x:cx, u:cu + 10, rx:215, ry:240, of:L });
+        if (prev != null) E(prev, L[0], { k:"leap" });
+        const nx = k < 5 ? (k % 2 ? 250 : 470) : 360;
+        prev = N(k < 5 ? "gate" : "chest", cx + (nx - cx) * 0.3, cu + 285, k < 5 ? { need:{ stars:[6, 13, 20, 28, 36][k] } } : { big:true }); E(L[4], prev);
+        I.push({ cx, cu, L });
+      }
+      const pair = (x1, u1, from, x2, u2) => { const a = N("portal", x1, u1, { hid:true }), b = N("portal", x2, u2, { hid:true }); at(a).to = b; at(b).to = a; return { a, b, n:[a, b], e:[E(from, a, { hid:true }), E(a, b, { hid:true, k:"warp" })] }; };
+      const islet = (p, specs) => { const r = run(p.b, specs); W.zones.push({ shape:"ellipse", land:true, ifn:p.b, x:at(p.b).x, u:(at(p.b).u + at(r.last).u) / 2, rx:100, ry:(at(r.last).u - at(p.b).u) / 2 + 95 }); return { n:p.n.concat(r.n), e:p.e.concat(r.e) }; };
+      let p = pair(455, I[0].cu + 165, I[0].L[3], 610, I[2].cu - 80);
+      S("star3", I[0].L[3], islet(p, [["bonus", 625, I[2].cu + 50], ["chest", 600, I[2].cu + 175]]), "portal", "A portal: it leads off the route");
+      p = pair(470, I[1].cu - 45, I[1].L[3], 620, I[3].cu - 20);
+      S("star3", [I[1].L[1], I[1].L[2]], { n:p.n, e:p.e.concat([E(p.b, I[3].L[2], { hid:true })]) }, "portal", "A portal: it skips two islands");
+      const sp = N("spot", 300, I[3].cu + 105, { hp:3 });
+      p = pair(300, I[3].cu + 105, I[3].L[2], 610, I[4].cu - 70);
+      S("done", sp, islet(p, [["key", 630, I[4].cu + 50], ["bonus", 600, I[4].cu + 170]]), "portal", "A portal was sleeping here");
+      p = pair(620, I[5].cu - 90, I[5].L[1], 120, I[5].cu - 90);
+      S("star3", I[5].L, islet(p, [["chest", 115, I[5].cu + 55, { big:true, need:{ keys:1 } }]]), "bolt", "The last island answers");
+    },
+
+    board(c) {
+      const { W, N, E, S, at } = c;
+      let exit = null, before = 0, first = null;
+      BOARDS.forEach((map, b) => {
+        const veil = VEILS[b], base = 250 + b * 980, cell = {}, grp = {}, trig = {}, ports = [], locks = [];
+        const g = (ch) => grp[ch] || (grp[ch] = { n:[], e:[] }), low = (v) => v >= "a" && v <= "z";
+        let keep = null, levels = 0;
+        for (let r = 0; r < 7; r++) for (let col = 0; col < 5; col++) {
+          const ch = map[r * 2][col * 2], v = veil[r * 2][col * 2]; if (ch === " ") continue;
+          const x = 100 + col * 130, u = base + (6 - r) * 130, o = low(v) ? { hid:true } : {};
+          const mk = (k, more) => N(k, x, u, Object.assign(o, more));
+          let id;
+          if (ch === "S") first = id = mk("dot", { start:true });
+          else if (ch === "o") id = mk("dot");
+          else if (ch === "^") id = mk("dot", { exit:true });
+          else if (ch === "v") { id = mk("dot"); if (exit != null) E(exit, id, { k:"leap" }); }
+          else if (ch === "L") { id = mk("level"); levels++; }
+          else if (ch === "F") { keep = id = mk("level", { fort:true }); levels++; }
+          else if (ch === "B") id = mk("bonus");
+          else if (ch === "X") { id = mk("gate"); locks.push(id); }
+          else if (ch === "H") id = mk("chest");
+          else if (ch === "T") id = mk("chest", { big:true });
+          else if (ch === "K") id = mk("key");
+          else if (ch === "D") id = mk("gate", { need:{ keys:1 } });
+          else if (ch === "G") id = mk("gate", { need:{ stars:Math.round(before * 1.6) } });
+          else if (ch === "R") id = mk("rock", { hp:3 });
+          else if (ch === "C") id = mk("spot", { hp:3 });
+          else if (ch === "P") { id = mk("portal"); ports.push(id); }
+          cell[r + "," + col] = id;
+          if (low(v)) g(v).n.push(id); else if (v !== " ") trig[v.toLowerCase()] = id;
+        }
+        const way = (a, b2, ch, v) => {
+          if (ch === " " || a == null || b2 == null) return;
+          const down = ch === "=" || ch === ":", e = E(a, b2, down ? { broken:true } : low(v) ? { hid:true } : {});
+          if (low(v)) g(v).e.push(e);
+        };
+        for (let r = 0; r < 7; r++) for (let col = 0; col < 4; col++) way(cell[r + "," + col], cell[r + "," + (col + 1)], map[r * 2][col * 2 + 1], veil[r * 2][col * 2 + 1]);
+        for (let r = 0; r < 6; r++) for (let col = 0; col < 5; col++) way(cell[r + "," + col], cell[(r + 1) + "," + col], map[r * 2 + 1][col * 2], veil[r * 2 + 1][col * 2]);
+        Object.keys(grp).forEach((k) => {
+          const t = at(trig[k]), bridge = grp[k].e.some((e) => W.edges[e].broken);
+          S(t.k === "spot" ? "done" : "star3", t.id, grp[k], bridge ? "bridge" : t.k === "spot" ? "rise" : "wave", bridge ? "A bridge is laid over the gap" : t.k === "spot" ? "Something was hiding in there" : "A hidden road shows");
+        });
+        locks.forEach((l) => { at(l).need = { node:keep }; });
+        if (locks.length) S("done", keep, { open:locks }, "bolt", "The keep falls: its lock breaks open");
+        for (let i = 0; i + 1 < ports.length; i += 2) { at(ports[i]).to = ports[i + 1]; at(ports[i + 1]).to = ports[i]; E(ports[i], ports[i + 1], { k:"warp" }); }
+        W.nodes.forEach((n) => { if (n.exit) { exit = n.id; n.exit = false; } });
+        before += levels;
+      });
+      /* the levels are numbered by how far they are from the start */
+      const adj = W.nodes.map(() => []), seen = {}, q = [first]; let n = 0;
+      W.edges.forEach((e) => { adj[e.a].push(e.b); adj[e.b].push(e.a); });
+      seen[first] = 1;
+      while (q.length) { const i = q.shift(); if (at(i).k === "level") at(i).n = ++n; adj[i].forEach((j) => { if (!seen[j]) { seen[j] = 1; q.push(j); } }); }
+      W.board = true;
+    }
+  };
+
+  /* One world: the route's places and ways, then what every route shares —
+     the mirror, the flip to screen coordinates, the neighbours. */
+  function world(key, seed) {
+    const W = { key, nodes:[], edges:[], secrets:[], zones:[], layers:false, cells:false, board:false };
+    let s = (seed * 2654435761) >>> 0, lv = 0;
+    const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const N = (k, x, u, o) => { const n = Object.assign({ id:W.nodes.length, k, x:Math.round(x), u:Math.round(u), layer:0 }, o); if (k === "level") n.n = ++lv; if (n.layer) W.layers = true; W.nodes.push(n); return n.id; };
+    const E = (a, b, o) => { const e = Object.assign({ id:W.edges.length, a, b, k:"road", layer:0 }, o); W.edges.push(e); return e.id; };
+    const S = (t, of, rev, fx, say) => { W.secrets.push({ id:W.secrets.length, t, of:[].concat(of), nodes:rev.n || [], edges:rev.e || [], opens:rev.open || [], fx, say }); };
+    const at = (i) => W.nodes[i];
+    /* a hidden run of places leaving `from`, each joined to the one before */
+    const run = (from, specs, eo) => { const out = { n:[], e:[] }; let p = from; specs.forEach((sp) => { const id = N(sp[0], sp[1], sp[2], Object.assign({ hid:true }, sp[3])); out.n.push(id); out.e.push(E(p, id, Object.assign({ hid:true }, eo))); p = id; }); out.last = p; return out; };
+    /* a cave: a mouth beside `from`, a tunnel one layer down, and a way out
+       beside `to` that the last place of the tunnel digs open */
+    const cave = (from, m, inner, x, to, open) => {
+      const mouth = N("cave", m[0], m[1], { hid:!open }), me = E(from, mouth, { hid:!open }), inn = { n:[], e:[] };
+      let p = mouth;
+      inner.forEach((sp) => { const id = N(sp[0], sp[1], sp[2], { hid:true, layer:1 }); inn.n.push(id); inn.e.push(E(p, id, { hid:true, layer:1, k:"tunnel" })); p = id; });
+      const out = N("cave", x[0], x[1], { hid:true });
+      S("done", mouth, inn, "none", "");
+      S("done", p, { n:[out], e:[E(p, out, { hid:true, layer:1, k:"tunnel" }), E(out, to, { hid:true })] }, "collapse", "You dig your way out");
+      return { n:[mouth], e:[me] };
+    };
+    BUILD[key]({ W, N, E, S, run, cave, at, rnd });
+    W.h = Math.max.apply(null, W.nodes.map((n) => n.u)) + 300;
+    const flip = seed % 2 === 0, fx = (x) => flip ? 720 - x : x;
+    W.nodes.forEach((n) => { n.x = fx(n.x); n.y = W.h - n.u; });
+    W.edges.forEach((e) => { if (e.k === "leap" && !e.c) e.c = 46; if (flip && e.c) e.c = -e.c; });
+    W.zones.forEach((z) => { if (z.pts) z.pts = z.pts.map((p) => [fx(p[0]), W.h - p[1]]); else { z.x = fx(z.x); z.y = W.h - z.u; } });
+    W.adj = W.nodes.map(() => []);
+    W.edges.forEach((e) => { W.adj[e.a].push({ e, o:e.b }); W.adj[e.b].push({ e, o:e.a }); });
+    W.max = 3 * W.nodes.filter((n) => n.k === "level" || n.k === "bonus").length;
+    W.real = W.secrets.filter((x) => x.fx !== "none").length;
+    return W;
+  }
+
+  /* =========================================================================
+     THE RULES
+     ========================================================================= */
+  let W, S, QUIET = false;
+  const blank = () => ({ stars:{}, done:{}, rev:{}, built:{}, seen:{}, fired:{}, hp:{}, fresh:{}, keys:0, coins:0, found:0, me:null, under:false, busy:false, pop:null });
+  const node = (i) => W.nodes[i];
+  const isLevel = (n) => n.k === "level" || n.k === "bonus";
+  const knownN = (n) => !n.hid || !!S.rev["n" + n.id];
+  const knownE = (e) => (!e.hid || !!S.rev["e" + e.id]) && knownN(node(e.a)) && knownN(node(e.b));
+  const open = (n) => isLevel(n) ? S.stars[n.id] > 0 : !!S.done[n.id];
+  const total = () => Object.keys(S.stars).reduce((s, k) => s + S.stars[k], 0);
+  const passE = (e) => knownE(e) && (!e.broken || !!S.built[e.id]);
+  const reach = (n) => knownN(n) && (n.start || W.adj[n.id].some((l) => passE(l.e) && open(node(l.o))));
+  const needOk = (n) => !n.need || (n.need.node != null ? open(node(n.need.node)) : n.need.stars ? total() >= n.need.stars : S.keys >= n.need.keys);
+  const nearOpen = (n) => W.nodes.some((m) => m.id !== n.id && knownN(m) && (m.start || open(m)) && dist(m, n) < 330);
+  const fog = () => +P.fog < 0 ? ROUTES.filter((r) => r.key === W.key)[0].fog : +P.fog;
+
+  /* What the fog has lifted: every place within `fog` steps of a place done,
+     and one step farther around a level finished with three stars. */
+  function see() {
+    /* a junction is nobody's to clear: the road simply runs through it */
+    for (let more = true; more;) { more = false; W.nodes.forEach((n) => { if (n.k === "dot" && !S.done[n.id] && reach(n)) { S.done[n.id] = 1; more = true; } }); }
+    const f = fog(); if (!f) return;
+    const best = {}, q = [];
+    W.nodes.forEach((n) => { if (knownN(n) && (n.start || open(n))) { best[n.id] = f + (S.stars[n.id] === 3 ? 1 : 0); q.push(n.id); } });
+    while (q.length) {
+      const i = q.shift(), b = best[i]; S.seen[i] = true;
+      if (b > 0) W.adj[i].forEach((l) => { if (passE(l.e) && !(best[l.o] >= b - 1)) { best[l.o] = b - 1; q.push(l.o); } });
+    }
+  }
+
+  function reveal(s) { s.nodes.forEach((i) => { S.rev["n" + i] = S.fresh["n" + i] = 1; }); s.edges.forEach((i) => { S.rev["e" + i] = S.fresh["e" + i] = 1; if (W.edges[i].broken) S.built[i] = 1; }); s.opens.forEach((i) => { S.done[i] = 1; }); }
+
+  /* The secrets whose condition has just come true. */
+  function check(o) {
+    const hits = W.secrets.filter((s) => !S.fired[s.id] && s.of.every((i) => s.t === "star3" ? S.stars[i] === 3 : open(node(i))));
+    if (!hits.length) return false;
+    hits.forEach((s) => { S.fired[s.id] = 1; if (s.fx !== "none") S.found++; });
+    if (QUIET) { hits.forEach(reveal); see(); return true; }
+    play(hits, o); return true;
+  }
+
+  /* =========================================================================
+     DRAWING — the whole world again on every change: it is a few hundred
+     nodes, and what must not restart (the pawn, the effects) lives beside it.
+     ========================================================================= */
+  const path = (a, b, c) => {
+    if (!c) return "M" + a.x + " " + a.y + "L" + b.x + " " + b.y;
+    const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+    return "M" + a.x + " " + a.y + "Q" + Math.round((a.x + b.x) / 2 - dy / l * c) + " " + Math.round((a.y + b.y) / 2 + dx / l * c) + " " + b.x + " " + b.y;
+  };
+
+  function draw(o) {
+    const f = o.fog, x = o.xray;
+    const vis = (n) => x || !f || (n.k === "spot" ? W.nodes.some((m) => S.seen[m.id] && dist(m, n) < 330) : !!S.seen[n.id]);
+    const mist = (n) => !!f && !x && n.k !== "spot" && knownN(n) && !S.seen[n.id] && W.adj[n.id].some((l) => knownE(l.e) && S.seen[l.o]);
+    const waiting = {};
+    W.secrets.forEach((s) => { if (s.t === "star3" && !S.fired[s.id]) s.of.forEach((i) => { waiting[i] = 1; }); });
+    let roads = "", nodes = "";
+
+    W.zones.forEach((z) => {
+      if (z.ifn != null && !knownN(node(z.ifn)) && !x) return;
+      const ofs = z.of || [], gold = ofs.length && ofs.every((i) => S.stars[i] === 3);
+      if (!x && f && ofs.length && !ofs.some((i) => S.seen[i])) return;
+      const cls = "zone" + (z.land ? " land" : "") + (z.tri ? " tri" : "") + (gold ? " gold" : "");
+      roads += z.shape === "circle" ? '<circle class="' + cls + '" cx="' + z.x + '" cy="' + z.y + '" r="' + z.r + '"/>'
+        : z.shape === "ellipse" ? '<ellipse class="' + cls + '" cx="' + z.x + '" cy="' + z.y + '" rx="' + z.rx + '" ry="' + z.ry + '"/>'
+        : '<polygon class="' + cls + '" points="' + z.pts.map((p) => p.join(",")).join(" ") + '"/>';
+    });
+
+    W.edges.forEach((e) => {
+      if (e.k === "cell") return;
+      const a = node(e.a), b = node(e.b), k = knownE(e);
+      if (!x) {
+        if (!k || (e.layer && !S.under)) return;
+        if (!(vis(a) || mist(a)) || !(vis(b) || mist(b)) || (!vis(a) && !vis(b))) return;
+        if (e.k === "warp" && !(S.done[a.id] && S.done[b.id])) return;
+      }
+      const cls = ["e-" + (e.broken ? (S.built[e.id] ? "bridge" : "gap") : e.k)];
+      if (!k) { cls.push("ghost"); if (e.layer) cls.push("ug"); }
+      else {
+        if (open(a) && open(b)) cls.push("lit");
+        if (S.stars[a.id] === 3 && S.stars[b.id] === 3) cls.push("gold");
+        if (S.under && !e.layer && !x) cls.push("dim");
+        if (S.fresh["e" + e.id]) cls.push("in");
+      }
+      const d = path(a, b, e.c);
+      roads += '<path class="' + cls.join(" ") + '" d="' + d + '"/>';
+      if (S.fresh["e" + e.id] && e.k !== "warp") roads += '<path class="ink" pathLength="1" d="' + d + '"/>';
+    });
+
+    W.nodes.forEach((n) => {
+      const k = knownN(n), pos = ' style="left:' + n.x + "px;top:" + n.y + 'px" data-i="' + n.id + '"';
+      if (!x) {
+        if (!k || (n.layer && !S.under)) return;
+        if (n.k === "spot" && S.done[n.id]) { if (W.adj[n.id].length) nodes += '<span class="nd k-dot s-done"' + pos + "></span>"; return; }
+        if (!vis(n)) { if (mist(n)) nodes += '<span class="nd mist' + (n.hex ? " hex" : "") + '"' + pos + ">?</span>"; return; }
+      }
+      const st = S.stars[n.id] || 0, op = open(n), cls = ["nd", "k-" + n.k];
+      if (n.hex) cls.push("hex"); if (n.big) cls.push("big"); if (n.fort) cls.push("fort");
+      if (!k) { cls.push("ghost"); if (n.layer) cls.push("ug"); }
+      else {
+        cls.push(op ? "s-done" : (n.k === "spot" || (reach(n) && needOk(n))) ? "s-can" : "s-lock");
+        if (st === 3) cls.push("st3");
+        if (S.under && !n.layer && n.k !== "cave" && !x) cls.push("dim");
+        if (S.fresh["n" + n.id]) cls.push("in");
+      }
+      let inner = "";
+      if (isLevel(n)) {
+        const was = S.pop && S.pop.id === n.id ? S.pop.was : st;
+        inner = "<span>" + (n.k === "bonus" ? "B" : n.n) + '</span><span class="st">' + [1, 2, 3].map((j) => '<b class="' + (j <= st ? "on" : "") + (j <= st && j > was ? " new" : "") + '" style="animation-delay:' + ((j - was - 1) * 0.18) + 's"></b>').join("") + "</span>";
+        if (k && waiting[n.id]) inner += '<span class="sp"></span>';
+      } else if (n.k === "chest" || n.k === "key") inner = IC[n.k];
+      else if (n.k === "gate") inner = IC.lock;
+      else if (n.k === "portal" || n.k === "cave") inner = "<i></i>";
+      else if (n.k === "rock") inner = "<span>" + "•".repeat(S.hp[n.id] != null ? S.hp[n.id] : n.hp) + "</span>";
+      else if (n.k === "spot") inner = IC.spot;
+      if (n.need && !op) inner += '<span class="need">' + (n.need.node != null ? '<b class="tw"></b>' : n.need.stars ? n.need.stars + "<b></b>" : IC.key) + "</span>";
+      nodes += '<button class="' + cls.join(" ") + '"' + pos + ">" + inner + "</button>";
+    });
+    return { roads, nodes };
+  }
+
+  const sc = $(".scroll"), wd = $(".world"), fxL = $(".fxl"), pawn = $(".pawn"), frame = $(".frame");
+
+  function render() {
+    const d = draw({ fog:fog(), xray:P.xray });
+    wd.style.height = W.h + "px"; wd.className = "world h-" + P.hint + (S.under ? " under" : "") + (W.board ? " board" : "");
+    const svg = $(".roads", wd); svg.setAttribute("width", 720); svg.setAttribute("height", W.h); svg.innerHTML = d.roads;
+    $(".nodes", wd).innerHTML = d.nodes;
+    const me = S.me != null ? node(S.me) : W.nodes.filter((n) => n.start)[0];
+    pawn.style.left = me.x + "px"; pawn.style.top = me.y + "px";
+    pawn.style.display = (me.layer && !S.under) ? "none" : "";
+    S.fresh = {}; S.pop = null;
+    hud(); about();
+  }
+
+  function hud() {
+    const lamp = W.layers && W.nodes.some((n) => n.k === "cave" && S.done[n.id]);
+    $(".bar").innerHTML = '<span class="pill"><b></b>' + total() + " / " + W.max + '</span><span class="pill">' + IC.key + S.keys + '</span><span class="pill">' + S.coins + " coins</span>"
+      + (lamp ? '<button class="pill btn' + (S.under ? " on" : "") + '" id="lamp">' + (S.under ? "Back up" : "Lantern") + "</button>" : "");
+  }
+
+  /* The panel's account of the route on screen, its secrets as spoilers. */
+  function about() {
+    const r = ROUTES.filter((q) => q.key === W.key)[0], lv = W.nodes.filter((n) => n.k === "level").length, bo = W.nodes.filter((n) => n.k === "bonus").length;
+    const names = (ids) => {
+      const ns = ids.map(node);
+      if (ns.every((n) => n.k === "level")) { const v = ns.map((n) => n.n).sort((a, b) => a - b); return v.length > 2 && v[v.length - 1] - v[0] === v.length - 1 ? "levels " + v[0] + " to " + v[v.length - 1] : (v.length > 1 ? "levels " : "level ") + v.join(" and "); }
+      return ns.map((n) => n.k === "spot" ? "an odd spot, tapped three times" : n.k === "bonus" ? "the bonus level of the tunnel" : "the " + n.k).join(" and ");
+    };
+    const gives = (s) => { const k = s.nodes.map((i) => node(i).k).concat(s.edges.map((i) => W.edges[i].broken ? "bridge" : W.edges[i].k).filter((q) => q === "bridge" || q === "vine"), s.opens.length ? ["the lock opens"] : [], !s.nodes.length && s.edges.length && !s.edges.some((i) => W.edges[i].broken || W.edges[i].k !== "road") ? ["hidden road"] : []); return k.filter((q, i) => k.indexOf(q) === i).join(", "); };
+    $("#about").innerHTML = "<b>" + r.name + "</b> — " + r.note + "<br>" + lv + " levels, " + bo + " bonus levels, " + S.found + " of " + W.real + " secrets found."
+      + "<details><summary>Spoilers: where the secrets are</summary><ol>" + W.secrets.filter((s) => s.fx !== "none").map((s) => '<li class="' + (S.fired[s.id] ? "got" : "") + '">' + (s.t === "star3" ? "Three stars on " : "After ") + names(s.of) + ": " + gives(s) + ".</li>").join("") + "</ol></details>";
+  }
+
+  /* =========================================================================
+     EFFECTS — every one is a lead-in: what it announces is drawn by render().
+     ========================================================================= */
+  const el = (cls, x, y) => { const d = document.createElement("div"); d.className = "fx " + cls; d.style.left = x + "px"; d.style.top = y + "px"; fxL.appendChild(d); return d; };
+  const anim = (d, kf, ms, o) => d.animate(kf, Object.assign({ duration:ms / P.speed, easing:"ease-out", fill:"both" }, o)).finished;
+  const hold = (ms) => new Promise((r) => setTimeout(r, ms / P.speed));
+  const shake = (ms) => wd.animate([{ translate:"0 0" }, { translate:"-11px 5px" }, { translate:"10px -6px" }, { translate:"-8px 4px" }, { translate:"7px -3px" }, { translate:"-4px 2px" }, { translate:"0 0" }], { duration:(ms || 520) / P.speed });
+  const float = (n, txt) => { const d = el("float", n.x, n.y - 50); d.textContent = txt; anim(d, [{ transform:"translateY(0)", opacity:1 }, { transform:"translateY(-90px)", opacity:0 }], 1100).then(() => d.remove()); };
+  const ring = (p, size, ms, delay, w) => { const d = el("ring", p.x, p.y); d.style.borderWidth = (w || 7) + "px"; return anim(d, [{ width:"20px", height:"20px", opacity:0 }, { width:"40px", height:"40px", opacity:1, offset:.06 }, { width:size + "px", height:size + "px", opacity:0 }], ms, { delay:(delay || 0) / P.speed }).then(() => d.remove()); };
+  const glow = (p, size, ms) => { const d = el("glow", p.x, p.y); d.style.width = d.style.height = size + "px"; return anim(d, [{ scale:.15, opacity:1 }, { scale:1, opacity:0 }], ms).then(() => d.remove()); };
+  const pulse = (n) => { ring(n, 300, 700); };
+  const impact = (p) => Promise.all([ring(p, 340, 700, 0, 11), ring(p, 240, 700, 140, 6), glow(p, 300, 700)]);
+
+  /* Each effect lasts a second or more and is drawn large: it plays on a map
+     dimmed for it (see play), since it is the whole point of the moment. */
+  function fx(kind, from, to, s) {
+    const done = (p) => p.then(() => { fxL.querySelectorAll(".fx:not(.float), svg.bolt").forEach((d) => d.remove()); });
+    if (kind === "bridge") {
+      const es = (s ? s.edges : []).map((i) => W.edges[i]).filter((e) => !e.layer && e.k !== "warp");
+      if (!es.length) return fx("beam", from, to, s);
+      const all = [];
+      es.forEach((e) => {
+        const a = node(e.a), b = node(e.b), n = Math.max(3, Math.round(dist(a, b) / 30)), ang = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
+        for (let i = 1; i < n; i++) { const d = el("plank", a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n); d.style.rotate = ang + "rad"; all.push(anim(d, [{ opacity:0, scale:3 }, { opacity:1, scale:1 }], 240, { delay:all.length * 85 / P.speed })); }
+      });
+      return done(Promise.all(all).then(() => hold(450)));
+    }
+    if (kind === "wave") {
+      const r = Math.max(280, Math.min(900, dist(from, to) + 90));
+      return done(Promise.all([glow(from, 320, 800), ring(from, 2 * r, 1300, 0, 13), ring(from, 2 * r, 1300, 220, 9), ring(from, 2 * r, 1300, 440, 5), hold(950).then(() => impact(to))]));
+    }
+    if (kind === "beam") {
+      const ms = Math.min(1700, 700 + dist(from, to) * 1.1), kf = [{ left:from.x + "px", top:from.y + "px" }, { left:to.x + "px", top:to.y + "px" }], all = [glow(from, 260, 600)];
+      for (let i = 0; i < 7; i++) { const d = el("orb", from.x, from.y); d.style.scale = 1 - i * 0.12; d.style.opacity = 1 - i * 0.13; all.push(anim(d, kf, ms, { easing:"ease-in-out", delay:i * 50 / P.speed })); }
+      return done(Promise.all(all).then(() => impact(to)));
+    }
+    if (kind === "bolt") {
+      const strike = () => {
+        const x = to.x + 90 + Math.random() * 80, y = to.y - 820, pts = [];
+        for (let i = 0; i <= 9; i++) pts.push(Math.round(x + (to.x - x) * i / 9 + (i && i < 9 ? (Math.random() - 0.5) * 110 : 0)) + "," + Math.round(y + (to.y - y) * i / 9));
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "bolt"); svg.setAttribute("width", 720); svg.setAttribute("height", W.h);
+        svg.innerHTML = '<polyline class="halo" points="' + pts.join(" ") + '"/><polyline points="' + pts.join(" ") + '"/>'; fxL.appendChild(svg);
+        $(".flash").animate([{ opacity:.75 }, { opacity:0 }], { duration:380 / P.speed }); shake(380);
+        return anim(svg, [{ opacity:1 }, { opacity:.1 }, { opacity:1 }, { opacity:.3 }, { opacity:1 }, { opacity:0 }], 400).then(() => svg.remove());
+      };
+      return done(strike().then(() => hold(130)).then(strike).then(() => impact(to)));
+    }
+    if (kind === "collapse") {
+      shake(950); const all = [anim(el("hole", to.x, to.y + 6), [{ scale:0 }, { scale:1.15, offset:.7 }, { scale:1 }], 900), ring(to, 300, 800, 250, 8)];
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, d = el("dust", to.x, to.y), k = 0.7 + Math.random() * 0.6; all.push(anim(d, [{ transform:"translate(0,0) scale(.5)", opacity:.95 }, { transform:"translate(" + Math.cos(a) * 150 * k + "px," + Math.sin(a) * 100 * k + "px) scale(2.2)", opacity:0 }], 1200, { delay:(i % 3) * 110 / P.speed })); }
+      return done(Promise.all(all));
+    }
+    if (kind === "portal") return done(Promise.all([anim(el("swirl", to.x, to.y), [{ scale:0, rotate:"0deg", opacity:1 }, { scale:1.2, rotate:"420deg", opacity:1, offset:.45 }, { scale:1, rotate:"760deg", opacity:1, offset:.8 }, { scale:.7, rotate:"900deg", opacity:0 }], 1500), hold(1000).then(() => ring(to, 300, 500, 0, 8))]));
+    if (kind === "rise") { const d = el("ray", to.x, to.y + 34); return done(Promise.all([anim(d, [{ height:"0px", opacity:1 }, { height:"460px", opacity:1, offset:.55 }, { height:"560px", opacity:0 }], 1400), glow(to, 300, 900), hold(700).then(() => ring(to, 280, 600, 0, 8))])); }
+    return Promise.resolve();
+  }
+
+  /* ---- the camera: the scroll, and nothing but the scroll ---- */
+  const inView = (y) => y > sc.scrollTop + 190 && y < sc.scrollTop + 1280 - 150;
+  let gen = 0, flying = false, skip = false;
+  const glideTo = (top, ms) => new Promise((res) => {
+    const a = sc.scrollTop, b = Math.max(0, Math.min(W.h - 1280, top)), d = ms / P.speed, t0 = performance.now(), g = gen;
+    if (Math.abs(a - b) < 4) return res();
+    (function f(t) { if (g !== gen) return res(); if (skip) { skip = false; sc.scrollTop = b; return res(); } const k = Math.min(1, (t - t0) / d), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; sc.scrollTop = a + (b - a) * e; if (k < 1) requestAnimationFrame(f); else res(); })(t0);
+  });
+  const glide = (y, ms) => glideTo(y - 640, ms);
+
+  let sayT = 0;
+  function say(txt, soft) { const d = $(".say"); d.textContent = txt; d.className = "say on" + (soft ? " soft" : ""); clearTimeout(sayT); sayT = setTimeout(() => { d.className = "say" + (soft ? " soft" : ""); }, soft ? 1500 : 2800); }
+  let pingY = 0, pingT = 0;
+  function ping(y) { const b = $(".ping"), up = y < sc.scrollTop + 640; pingY = y; b.textContent = up ? "Something appeared up there" : "Something appeared down there"; b.className = "ping " + (up ? "up" : "down"); clearTimeout(pingT); pingT = setTimeout(() => { b.className = "ping"; }, 7000); }
+
+  /* The secrets set off, one after the other: the camera goes, the effect
+     plays, the thing appears, and the camera comes home. */
+  async function play(hits, o) {
+    S.busy = true;
+    const home = sc.scrollTop; let moved = false;
+    for (const s of hits) {
+      if (s.fx === "none") { reveal(s); see(); render(); continue; }
+      const f = s.nodes.length ? node(s.nodes[0]) : s.opens.length ? node(s.opens[0]) : (() => { const e = W.edges[s.edges[0]], a = node(e.a), b = node(e.b); return { x:(a.x + b.x) / 2, y:(a.y + b.y) / 2 }; })();
+      say(s.say);
+      if (!inView(f.y)) { if (P.camera === "follow") { await sleep(350); await glide(f.y, 750); moved = true; } else ping(f.y); }
+      $(".veil").classList.add("on"); await hold(380);
+      await fx(P.fx === "own" ? s.fx : P.fx, o || f, f, s);
+      $(".veil").classList.remove("on");
+      reveal(s); see(); render();
+      s.nodes.concat(s.opens).forEach((i) => { if (!node(i).layer === !S.under || node(i).k === "cave") ring(node(i), 220, 650, 450, 6); });
+      await sleep(1300);
+    }
+    if (moved) await glideTo(home, 750);
+    S.busy = false;
+  }
+
+  /* =========================================================================
+     PLAYING
+     ========================================================================= */
+  function after(n) { if (n.k !== "spot") S.me = n.id; see(); if (!QUIET) render(); check(n); }
+
+  function nope(n, txt) { say(txt, true); const d = $('.nd[data-i="' + n.id + '"]', wd); if (d) { d.classList.remove("nope"); void d.offsetWidth; d.classList.add("nope"); } }
+
+  function hit(n) {
+    const hp = (S.hp[n.id] != null ? S.hp[n.id] : n.hp) - 1; S.hp[n.id] = hp;
+    if (hp > 0) { if (!QUIET) { render(); const d = $('.nd[data-i="' + n.id + '"]', wd); if (d) d.classList.add("hit"); } return; }
+    S.done[n.id] = 1;
+    if (n.loot === "key") { S.keys++; if (!QUIET) float(n, "+1 key"); }
+    after(n);
+  }
+
+  async function win(n, st) {
+    if (st <= 0) { S.me = n.id; render(); return; }
+    const was = S.stars[n.id] || 0;
+    if (!QUIET && P.trip) { S.busy = true; const c = $(".curtain"); c.textContent = n.k === "bonus" ? "Bonus level" : "Level " + n.n; await c.animate([{ opacity:0 }, { opacity:1, offset:.25 }, { opacity:1, offset:.7 }, { opacity:0 }], { duration:800 / P.speed }).finished; S.busy = false; }
+    S.stars[n.id] = Math.max(was, st); S.me = n.id; S.pop = { id:n.id, was }; S.under = !!n.layer; see();
+    if (QUIET) { check(n); return; }
+    render();
+    S.busy = true; await sleep(300 + Math.max(0, st - was) * 180); S.busy = false;
+    if (!check(n) && st === 3 && was < 3 && P.plain === "pulse") { S.coins += 10; pulse(n); float(n, "+10"); hud(); }
+  }
+
+  async function warp(n) {
+    const t = node(n.to); S.done[n.id] = S.done[t.id] = 1;
+    if (QUIET) { S.me = t.id; see(); check(n); return; }
+    S.busy = true; S.under = false; render();
+    await fx("portal", n, n); S.me = t.id; render(); await glide(t.y, 950); await fx("portal", t, t);
+    S.busy = false; see(); render(); check(n);
+  }
+
+  /* What a tap on a place does. `st` is given by the lab's own buttons. */
+  function act(n, st) {
+    if (n.k === "spot") { if (!nearOpen(n)) return nope(n, "Too far: finish a level near it first"); return hit(n); }
+    if (!reach(n)) return nope(n, "No way leads here yet");
+    if (!open(n) && !needOk(n)) return nope(n, n.need.stars ? "It asks for " + n.need.stars + " stars" : "It asks for a key");
+    if (n.k === "dot") { S.me = n.id; if (!QUIET) render(); return; }
+    if (isLevel(n)) { if (st != null) return win(n, st); if (P.tap === "ask") return ask(n); return win(n, +P.tap); }
+    if (n.k === "portal") return warp(n);
+    if (n.k === "cave") { S.done[n.id] = 1; S.under = !S.under; return after(n); }
+    if (open(n)) return;
+    if (n.k === "rock") return hit(n);
+    if (n.need && n.need.keys) S.keys -= n.need.keys;
+    S.done[n.id] = 1;
+    if (n.k === "chest") { const c = n.big ? 200 : 40; S.coins += c; if (!QUIET) float(n, "+" + c); }
+    if (n.k === "key") { S.keys++; if (!QUIET) float(n, "+1 key"); }
+    after(n);
+  }
+
+  /* The pawn walks the roads to where it was sent, place by place. */
+  async function walk(n) {
+    const from = S.me != null ? S.me : W.nodes.filter((m) => m.start)[0].id, prev = {}, q = [from];
+    if (QUIET || from === n.id) return;
+    prev[from] = -1;
+    while (q.length) { const i = q.shift(); if (i === n.id) break; if (i !== from && !open(node(i))) continue; W.adj[i].forEach((l) => { if (prev[l.o] == null && passE(l.e) && l.e.k !== "warp") { prev[l.o] = i; q.push(l.o); } }); }
+    if (prev[n.id] == null) return;
+    const way = []; for (let i = n.id; i !== from; i = prev[i]) way.unshift(i);
+    if (way.length > 16 || way.some((i) => !!node(i).layer !== S.under && node(i).k !== "cave")) return;
+    S.busy = true; pawn.style.transition = "left .14s linear, top .14s linear";
+    for (const i of way) { pawn.style.left = node(i).x + "px"; pawn.style.top = node(i).y + "px"; await new Promise((r) => setTimeout(r, 140)); }
+    pawn.style.transition = ""; S.busy = false;
+  }
+
+  let asking = null;
+  function ask(n) { asking = n; const st = S.stars[n.id] || 0; $(".card h3").textContent = n.k === "bonus" ? "Bonus level" : "Level " + n.n; $(".card p").textContent = st ? "Finished with " + st + (st > 1 ? " stars" : " star") + ". How does it go this time?" : "How did it go?"; $(".card").classList.add("on"); }
+  function unask() { asking = null; $(".card").classList.remove("on"); }
+
+  /* The lab's own player: the next thing a player could do, levels last. */
+  function next(again) {
+    const can = W.nodes.filter((n) => knownN(n) && n.k !== "spot" && !open(n) && reach(n) && needOk(n));
+    const spot = W.nodes.filter((n) => n.k === "spot" && !S.done[n.id] && nearOpen(n))[0];
+    const lv = (list) => list.filter(isLevel).sort((a, b) => (a.n || 99) - (b.n || 99))[0];
+    return can.filter((n) => !isLevel(n))[0] || spot || lv(can) || (again ? lv(W.nodes.filter((n) => knownN(n) && isLevel(n) && S.stars[n.id] < 3 && reach(n))) : null);
+  }
+  function step(st) {
+    const n = next(st === 3); if (!n) return false;
+    if (n.k !== "cave" && n.k !== "spot") S.under = !!n.layer;
+    act(n, isLevel(n) ? (st || 1 + Math.floor(Math.random() * 3)) : null); return true;
+  }
+  function runAll(st) { QUIET = true; let i = 0; while (i++ < 600 && step(st)) {} QUIET = false; S.under = false; S.fresh = {}; see(); render(); return i; }
+
+  /* =========================================================================
+     THE PAGE
+     ========================================================================= */
+  let scale = 1;
+  function fit() { scale = Math.min(1, (window.innerHeight - 48) / 1280); const f = $("#single"); f.style.width = 720 * scale + "px"; f.style.height = 1280 * scale + "px"; frame.style.transform = "scale(" + scale + ")"; }
+
+  /* The arrival: the map is shown whole, from its far end down to level 1.
+     A tap, a drag or the wheel cuts it short. In a game it plays once. */
+  async function flyover() {
+    const g = ++gen, st = S; skip = false; flying = true; st.busy = true;
+    sc.scrollTop = 0;
+    await new Promise((r) => setTimeout(r, 900));
+    if (g !== gen) return;
+    await glideTo(W.h, Math.min(5600, 1800 + W.h * 0.62));
+    if (g === gen) { flying = false; st.busy = false; }
+  }
+  function fresh() { W = world(P.route, P.seed); S = blank(); fxL.innerHTML = ""; $(".veil").classList.remove("on"); unask(); see(); render(); if (P.intro) flyover(); else { ++gen; flying = false; sc.scrollTop = W.h; } }
+
+  function gallery() {
+    const keep = [W, S], k = 0.186; let h = "";
+    ROUTES.forEach((r) => {
+      W = world(r.key, P.seed); S = blank(); const d = draw({ fog:0, xray:true });
+      h += '<div class="mini" data-route="' + r.key + '"><h4>' + r.name + '</h4><span class="mw" style="width:' + Math.round(720 * k) + "px;height:" + Math.round(W.h * k) + 'px"><span class="world' + (W.board ? " board" : "") + '" style="height:' + W.h + "px;transform:scale(" + k + ')"><svg class="roads" width="720" height="' + W.h + '">' + d.roads + '</svg><div class="nodes">' + d.nodes + "</div></span></span><p>" + r.note + "</p></div>";
+    });
+    W = keep[0]; S = keep[1]; $("#gallery").innerHTML = h;
+  }
+
+  function panel() {
+    document.body.classList.toggle("all", P.view === "all");
+    document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("alt", b.dataset.view !== P.view));
+    $("#routes").innerHTML = ROUTES.map((r) => '<button data-route="' + r.key + '" class="' + (r.key === P.route ? "on" : "") + '">' + r.name + "</button>").join("");
+    document.querySelectorAll("[data-k]").forEach((i) => { if (i.type === "checkbox") i.checked = !!P[i.dataset.k]; else i.value = P[i.dataset.k]; const v = $("#" + i.id + "-v"); if (i.id && v) v.textContent = P[i.dataset.k]; });
+    history.replaceState(null, "", "#" + Object.keys(P).map((k) => k + "=" + (P[k] === true ? 1 : P[k] === false ? 0 : P[k])).join("&"));
+    if (P.view === "all") gallery();
+  }
+
+  location.hash.slice(1).split("&").forEach((kv) => { const p = kv.split("="); if (!(p[0] in P)) return; const d = P[p[0]]; P[p[0]] = typeof d === "boolean" ? p[1] === "1" : typeof d === "number" ? +p[1] : p[1]; });
+  if (!BUILD[P.route]) P.route = "serpent";
+
+  document.addEventListener("input", (e) => {
+    const i = e.target, k = i.dataset && i.dataset.k; if (!k) return;
+    P[k] = i.type === "checkbox" ? i.checked : typeof P[k] === "number" ? +i.value : i.value;
+    panel(); if (k === "seed") fresh(); else if (k !== "intro") { see(); render(); }
+  });
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-route], [data-view], #fly, #step, #runall, #gold, #reset, #copy, #lamp, .ping, .card button, .nd");
+    if (!t) { if (asking && !e.target.closest(".card")) unask(); return; }
+    if (t.dataset.route) { P.route = t.dataset.route; P.view = "play"; panel(); fresh(); return; }
+    if (t.dataset.view) { P.view = t.dataset.view; panel(); return; }
+    if (t.id === "copy") { navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(P, null, 2)); t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy settings"; }, 900); return; }
+    if (t.id === "reset") return fresh();
+    if (t.id === "fly") { if (!S.busy || flying) flyover(); return; }
+    if (S.busy) return;
+    if (t.id === "step") { unask(); if (step()) { const m = node(S.me); if (m && !inView(m.y)) glide(m.y, 400); } return; }
+    if (t.id === "runall") { unask(); runAll(); sc.scrollTop = 0; return; }
+    if (t.id === "gold") { unask(); runAll(3); return; }
+    if (t.id === "lamp") { S.under = !S.under; render(); return; }
+    if (t.classList.contains("ping")) { t.className = "ping"; glide(pingY, 600); return; }
+    if (t.closest(".card")) { const n = asking; unask(); if (n) win(n, +t.dataset.st); return; }
+    if (t.closest(".mw") || Date.now() - dragged < 120 || !t.dataset.i) return;
+    if (asking) unask();
+    const n = node(+t.dataset.i);
+    if (n.k !== "spot" && reach(n)) walk(n).then(() => act(n)); else act(n);
+  });
+
+  /* a mouse drags the map as a finger would */
+  let drag = null, dragged = 0;
+  sc.addEventListener("wheel", () => { if (flying) skip = true; }, { passive:true });
+  sc.addEventListener("pointerdown", (e) => { if (flying) skip = true; if (e.pointerType === "mouse") drag = { y:e.clientY, top:sc.scrollTop, moved:false }; });
+  window.addEventListener("pointermove", (e) => { if (!drag) return; const d = (e.clientY - drag.y) / scale; if (Math.abs(d) > 6) drag.moved = true; if (drag.moved) sc.scrollTop = drag.top - d; });
+  window.addEventListener("pointerup", () => { if (drag && drag.moved) dragged = Date.now(); drag = null; });
+  window.addEventListener("resize", fit);
+
+  fit(); panel(); fresh();
+  window.LAB = { P, ROUTES, world:() => W, state:() => S, fresh, panel, render, step, runAll, act, node, check:(k, seed) => { P.route = k; P.seed = seed || 1; fresh(); runAll(3); return { levels:W.nodes.filter(isLevel).length, open:W.nodes.filter((n) => isLevel(n) && S.stars[n.id] === 3).length, left:W.nodes.filter((n) => !open(n) && !(n.k === "spot")).map((n) => n.k + (n.n || "") + "@" + n.x + "," + n.u), secrets:S.found + "/" + W.real, stars:total() + "/" + W.max }; } };
+})();
+</script>
+</body>
+</html>

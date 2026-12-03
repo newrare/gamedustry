@@ -510,11 +510,12 @@ A portal is a fourth `platform` implementation — the same slot MRAID occupies.
 Once the web target exists, the code cost is roughly a day each. The obstacle is
 access, not engineering.
 
-| portal     | access                   | requirements                                                         |
-| ---------- | ------------------------ | -------------------------------------------------------------------- |
-| Newgrounds | open, upload immediately | none, SDK optional                                                   |
-| CrazyGames | submit, QA review        | SDK required, no outbound links, no ads of your own                  |
-| Poki       | curated, they select     | SDK required, strict QA, negotiated rev-share, sometimes exclusivity |
+| portal     | access                   | requirements                                                          |
+| ---------- | ------------------------ | --------------------------------------------------------------------- |
+| Newgrounds | open, upload immediately | none, SDK optional                                                    |
+| CrazyGames | submit, QA review        | SDK required, no outbound links, no ads of your own                   |
+| Poki       | curated, they select     | SDK required, strict QA, negotiated rev-share, sometimes exclusivity  |
+| GamePix    | submit, QA review        | SDK required, 50% of net ad revenue, non-exclusive, no outbound links |
 
 All of them monetize with **their** ad SDK and pay a revenue share, which is what
 makes `Platform.ads` worth abstracting now rather than later. They also require
@@ -522,6 +523,14 @@ makes `Platform.ads` worth abstracting now rather than later. They also require
 
 Newgrounds is the place to shake down the adapter. CrazyGames is the first real
 reachable traffic. Poki is a goal, not a checkbox.
+
+**GamePix is the first portal adapter written** (2026-11-17, a trial with
+`foldiers`): `packages/platform/gamepix.js`, built with
+`build.mjs --target=web --dest=gamepix` and zipped by `make gamepix GAME=<slug>`.
+It does not go through a `Platform.ads` interface yet — the adapter asks its
+own SDK for the interstitial between two rounds, and exposes
+`Ad.interstitial` / `Ad.rewarded` for the day the meta layer's offers are
+wired to a real network.
 
 ## android
 
@@ -556,10 +565,13 @@ rather than edited. What `gen-native.mjs` owns beyond `npx cap add android`:
 - **the manifest → the project**: `appId`, app name, version pair, the theme's
   background colour, and the `web` block the menu is translated in, all from
   the one file that describes the game;
-- **the launcher icon**, from the square painting, with the foreground at 66%
-  because an adaptive icon is masked to a circle and a full-bleed one loses its
-  corners — plus the 512×512 the Play listing asks for, in
-  `native/<slug>/store/`;
+- **the launcher icon**, from the square painting, which fills the 72dp a
+  launcher shows of an adaptive icon: the foreground is the painting whole,
+  re-cut at 72dp per density, under the 16.7% inset that lays it over the
+  mask (`fitForeground`). It was shrunk to 66% on top of that inset once, and
+  read as a small picture inside its icon on every phone; the mask takes the
+  painting's corners, as it does every app's — plus the 512×512 the Play
+  listing asks for, in `native/<slug>/store/`;
 - **no splash bitmaps.** `@capacitor/assets` answers a splash source with 56
   files and 17 MB of upscaled PNG for a 1.4 MB game, and Android 12 and up
   ignore every one of them; the launch screen is the theme's own colour;

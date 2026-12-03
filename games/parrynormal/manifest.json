@@ -1,7 +1,7 @@
 {
   "slug": "parrynormal",
   "title": "Parrynormal",
-  "version": "2.8.8",
+  "version": "2.9.0",
   "tagline": "Turn the shield to parry the balls and throw the monsters back",
   "order": 210,
   "draft": false,
@@ -814,6 +814,13 @@
     }
   },
   "web": {
+    "casual": {
+      "menu": {
+        "pics": {
+          "cards": "decor05"
+        }
+      }
+    },
     "font": "bungee",
     "music": "parrynormal.mp3",
     "levels": {
@@ -1322,8 +1329,8 @@
   },
   "android": {
     "appId": "com.newrare.parrynormal",
-    "versionName": "2.8.8",
-    "versionCode": 1,
+    "versionName": "2.9.0",
+    "versionCode": 2,
     "ads": {
       "rewarded": false,
       "interstitial": false

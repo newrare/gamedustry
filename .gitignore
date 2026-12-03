@@ -38,3 +38,9 @@ promo/*/meta.json
 !promo/echomaze/hyperframes.json
 !promo/echomaze/package.json
 !promo/echomaze/meta.json
+assets/image/trash/
+
+# The image generation work folder (.claude/skills/gpt-image): prompts, logs
+# and every candidate picture, kept for review. A picture that is kept is
+# copied to where it is used; nothing is read from here. Never committed.
+.codex/

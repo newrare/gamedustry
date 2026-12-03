@@ -1,0 +1,227 @@
+/* ===========================================================================
+   FRONT — CASUAL · the BOARD: the levels as a board of roads on floating
+   islets (lab/mobile-stages.html, F · Board; the tiles are lab/map-kits.html's
+   grammar, bevel finish). board.js is the behaviour. The header (.cz-topfade,
+   .cz-head) and the scroll (.cz-scroll) are stages.css's; the foot bar's
+   glass is kit.css's.
+
+   Every class here starts with `czm`: `.pop` is the motor's callout class and
+   carries a transform, and a tile's short inner names would meet the shell's.
+   =========================================================================== */
+
+/* ---- the three layers of the ground: a tile of the shared map library down
+   the whole climb, an islet a board, and the board ------------------------- */
+.czm-pad {
+  position:relative; overflow:hidden; --fog:236,243,255; --shade:10,40,90; --lift:26px;
+  padding:calc(var(--inset-top) + var(--wh-band, 56px) + 150px) 0 calc(var(--inset-bottom) + 170px);
+}
+.czm-sky { position:absolute; inset:0; background-repeat:repeat-y; background-position:center top; background-size:720px auto; }
+.czm-world { position:relative; width:720px;
+  /* the tiles wear the game's own primary colour */
+  --c1:color-mix(in srgb, var(--accent) 82%, #fff); --c2:color-mix(in srgb, var(--accent) 68%, #000); }
+/* an islet in the air throws its shadow far under it */
+.czm-isle { position:absolute; z-index:0; display:block; pointer-events:none; filter:drop-shadow(0 var(--lift) 18px rgba(var(--shade),.45)); }
+
+/* the clouds over what nobody has walked to: three of the library's a cell,
+   no two alike, over a haze that plugs the gaps */
+.czm-fog { position:absolute; z-index:4; width:350px; height:350px; margin:-175px 0 0 -175px; pointer-events:none;
+  background:radial-gradient(closest-side, rgba(var(--fog),.8) 0, rgba(var(--fog),.55) 50%, rgba(var(--fog),0) 100%); }
+.czm-fog img { position:absolute; display:block; height:auto; translate:-50% -50%; }
+.cz-idle .czm-fog { animation:czm-drift 7s ease-in-out infinite alternate; animation-delay:var(--d, 0s); }
+.czm-fog.czm-lift { animation:czm-lift 1s ease-out forwards; }
+@keyframes czm-drift { from { translate:-10px 4px; } to { translate:12px -6px; } }
+@keyframes czm-lift { to { opacity:0; scale:1.5; } }
+/* and a few sailing past: one layer behind the islets, slower than they are,
+   one in front, faster, kept to the two sides of the frame */
+.czm-drift { position:absolute; inset:0; pointer-events:none; will-change:transform; }
+.czm-back { opacity:.85; }
+.czm-front { z-index:3; }
+.czm-drift img { position:absolute; display:block; height:auto; }
+.cz-idle .czm-drift img { animation:czm-sail 26s ease-in-out infinite alternate; animation-delay:var(--d, 0s); }
+@keyframes czm-sail { from { translate:-34px 0; } to { translate:34px 0; } }
+/* the floaters: crumbs of the theme's own matter, each turning as it bobs */
+.czm-back img.czm-fl { opacity:.72; filter:saturate(.75); }
+.cz-idle .czm-drift img.czm-fl { animation-name:czm-bob; animation-duration:11s; }
+@keyframes czm-bob { from { translate:-10px -16px; rotate:-8deg; } to { translate:12px 16px; rotate:9deg; } }
+
+/* ---- the roads -------------------------------------------------------------
+   Four kinds: faint dots toward the unknown, a road, the road a secret
+   reveals drawing itself in, and the bold leap between islets. */
+.czm-roads { position:absolute; left:0; top:0; z-index:1; pointer-events:none; }
+.czm-roads path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.czm-u { stroke:rgba(10,12,30,.45); stroke-width:16; }
+.czm-r { stroke:#fff; stroke-width:9; }
+.czm-lu { stroke:rgba(10,12,30,.45); stroke-width:21; stroke-dasharray:1 24; }
+.czm-lp { stroke:#fff; stroke-width:14; stroke-dasharray:1 24; }
+.czm-unk { stroke:rgba(255,255,255,.75); stroke-width:4; stroke-dasharray:1 10; opacity:.5; }
+.czm-in { animation:czm-fade .5s .55s both; }
+.czm-ink { stroke:#fff3c4; stroke-width:9; stroke-dasharray:1; stroke-dashoffset:1; animation:czm-ink .7s ease-out forwards, czm-out .5s .75s forwards; }
+@keyframes czm-ink { to { stroke-dashoffset:0; } }
+@keyframes czm-fade { from { opacity:0; } }
+@keyframes czm-out { to { opacity:0; } }
+
+.czm-nodes, .czm-fogl, .czm-fx, .czm-veil { position:absolute; inset:0; pointer-events:none; }
+.czm-nodes { z-index:2; }
+.czm-fogl { z-index:4; }
+.czm-veil { z-index:5; background:#04050c; opacity:0; transition:opacity .3s; }
+.czm-veil.czm-on { opacity:.55; }
+.czm-fx { z-index:6; }
+
+/* ---- the pawn: the game's character, in a disc of the Play colours ------- */
+.czm-me { position:absolute; z-index:3; width:96px; height:96px; margin:-48px 0 0 -48px; pointer-events:none;
+  scale:.62; transition:left .36s ease, top .36s ease; }
+.czm-me i { position:absolute; inset:0; border-radius:50%; overflow:hidden;
+  background:linear-gradient(180deg, var(--cz-pl-a), var(--cz-pl-b)); border:5px solid #fff; box-shadow:0 8px 0 rgba(0,0,0,.35); }
+.czm-me img { position:absolute; left:-22%; top:2%; width:144%; height:144%; object-fit:contain; object-position:50% 0; }
+.cz-idle .czm-me { animation:czm-hop 1.5s ease-in-out infinite; }
+@keyframes czm-hop { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-12px); } }
+/* landed where it was sent: a squash and a hop, before the card opens */
+.czm-me.czm-land { animation:czm-land .32s cubic-bezier(.3,1.6,.5,1) both !important; }
+/* through a pair of portals: sunk into the way in, risen out of the way out */
+.czm-me.czm-sink { animation:czm-sink .26s cubic-bezier(.5,0,.9,.4) both !important; }
+.czm-me.czm-rise { animation:czm-rise .3s cubic-bezier(.2,1.5,.5,1) both !important; }
+@keyframes czm-sink { to { transform:rotate(300deg) scale(0); opacity:0; } }
+@keyframes czm-rise { from { transform:rotate(-300deg) scale(0); opacity:0; } }
+@keyframes czm-land { 0% { transform:translateY(0) scale(1.18, .82); } 55% { transform:translateY(-16px) scale(.94, 1.06); } 100% { transform:none; } }
+
+/* ---- a place on the board ------------------------------------------------ */
+.czm-nd { position:absolute; pointer-events:auto; display:grid; place-items:center; translate:-50% -50%; border:0; padding:0; background:none; cursor:pointer;
+  color:#fff; font-family:inherit; font-size:26px; font-weight:900; line-height:1; -webkit-tap-highlight-color:transparent; }
+.czm-nd svg { width:26px; height:26px; pointer-events:none; }
+.czm-nd img { display:block; pointer-events:none; }
+.czm-nd.czm-new { animation:czm-pop .55s .45s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes czm-pop { from { scale:0; opacity:0; } }
+.czm-nd.czm-nope { animation:czm-nope .35s; }
+@keyframes czm-nope { 25% { translate:calc(-50% - 9px) -50%; } 75% { translate:calc(-50% + 9px) -50%; } }
+/* a secret waits on this level: a spark on its corner */
+.czm-sp { position:absolute; right:-4px; top:-6px; width:26px; height:26px; background:#fff3a8; filter:drop-shadow(0 2px 0 rgba(0,0,0,.5));
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%); animation:czm-twk 1.8s infinite; }
+.czm-h-faint .czm-sp { width:14px; height:14px; right:-2px; top:-4px; opacity:.6; }
+.czm-h-off .czm-sp { display:none; }
+@keyframes czm-twk { 50% { scale:.5; opacity:.45; } }
+
+/* the summit's trophy, the shell's own piece */
+.czm-nd.czm-trophy { width:80px; height:80px; }
+.czm-nd.czm-trophy > img, .czm-nd.czm-trophy > svg { width:100%; height:100%; object-fit:contain; filter:saturate(.3) brightness(.85) drop-shadow(0 3px 0 rgba(0,0,0,.3)); }
+.czm-nd.czm-trophy.czm-can > img, .czm-nd.czm-trophy.czm-done > img { filter:drop-shadow(0 3px 0 rgba(0,0,0,.3)); }
+.czm-nd.czm-trophy.czm-can > img { animation:czm-float 1.6s ease-in-out infinite; }
+@keyframes czm-float { 50% { translate:0 -5px; } }
+
+/* ---- THE TILES — one grammar for everything on the board. Every element is
+   a tile of one size: a diamond, a castle for the keep, a hexagon carrying its
+   number for a bonus level. Three states and no more: unknown (grey, a "?"),
+   known (the game's colour, its number or pictogram, a level's stars under
+   it, a shade brighter at one star and again at two) and gold, shining (three
+   stars, a piece taken, a lock open). What a lock asks for is a tag in the
+   stars' slot. The boulder and the portal are painted pieces. ------------- */
+.czm-world { --bw:4px; --edge:#fff; --drop:drop-shadow(0 5px 0 rgba(10,12,30,.4));
+  --grey-face:linear-gradient(180deg, #a9aec4, #7c8199); --band-face:linear-gradient(180deg, var(--c1), var(--c2));
+  --gold-face:linear-gradient(180deg, #fff1a8, #ffc933 50%, #f08c00);
+  --star-off:rgba(255,255,255,.55); --star-o:rgba(10,12,30,.55); --pill:var(--c2); }
+.czm-nd.czm-bt { width:64px; height:64px; filter:var(--drop); }
+.czm-bt .czm-sh { position:absolute; background:var(--edge); }
+.czm-bt .czm-fill { position:absolute; inset:var(--bw); overflow:hidden; background:var(--face); }
+.czm-bt .czm-sn { position:absolute; inset:-40%; display:none; background:linear-gradient(115deg, transparent 38%, rgba(255,255,255,.75) 48%, rgba(255,255,255,0) 58%);
+  animation:czm-shine 2.6s ease-in-out infinite; }
+@keyframes czm-shine { 0% { translate:-70% 0; } 60%, 100% { translate:70% 0; } }
+.czm-bt .czm-ct { position:absolute; inset:0; display:grid; place-items:center; color:var(--ink); font:900 25px/1 system-ui, -apple-system, sans-serif;
+  text-shadow:var(--ink-sh); pointer-events:none; }
+.czm-nd.czm-bt .czm-ct svg { width:28px; height:28px; fill:currentColor; }
+.czm-bt.czm-dia .czm-sh { left:9px; top:9px; width:46px; height:46px; rotate:45deg; border-radius:10px; }
+.czm-bt.czm-dia .czm-fill { border-radius:8px; }
+.czm-bt.czm-cas .czm-sh { left:2px; top:0; width:60px; height:62px;
+  clip-path:polygon(4px 62px, 4px 8px, 18px 8px, 18px 17px, 23px 17px, 23px 8px, 37px 8px, 37px 17px, 42px 17px, 42px 8px, 56px 8px, 56px 62px); }
+.czm-bt.czm-cas .czm-fill { inset:0; --b:var(--bw);
+  clip-path:polygon(calc(4px + var(--b)) calc(62px - var(--b)), calc(4px + var(--b)) calc(8px + var(--b)), calc(18px - var(--b)) calc(8px + var(--b)), calc(18px - var(--b)) calc(17px + var(--b)),
+    calc(23px + var(--b)) calc(17px + var(--b)), calc(23px + var(--b)) calc(8px + var(--b)), calc(37px - var(--b)) calc(8px + var(--b)), calc(37px - var(--b)) calc(17px + var(--b)),
+    calc(42px + var(--b)) calc(17px + var(--b)), calc(42px + var(--b)) calc(8px + var(--b)), calc(56px - var(--b)) calc(8px + var(--b)), calc(56px - var(--b)) calc(62px - var(--b))); }
+.czm-bt.czm-cas .czm-ct { top:14px; }
+.czm-bt.czm-hex .czm-sh { left:7px; top:5px; width:50px; height:54px; clip-path:polygon(25px 0, 50px 13.5px, 50px 40.5px, 25px 54px, 0 40.5px, 0 13.5px); }
+.czm-bt.czm-hex .czm-fill { inset:0; --b:var(--bw);
+  clip-path:polygon(25px calc(var(--b) * 1.155), calc(50px - var(--b)) calc(13.5px + var(--b) * .577), calc(50px - var(--b)) calc(40.5px - var(--b) * .577),
+    25px calc(54px - var(--b) * 1.155), var(--b) calc(40.5px - var(--b) * .577), var(--b) calc(13.5px + var(--b) * .577)); }
+.czm-bt.czm-hex .czm-ct { font-size:19px; }
+.czm-nd.czm-bt.czm-jn { width:22px; height:22px; }
+.czm-bt.czm-jn .czm-sh { left:3px; top:3px; width:16px; height:16px; rotate:45deg; border-radius:4px; }
+.czm-bt.czm-jn .czm-fill { border-radius:3px; }
+.czm-bt.czm-t-unknown { --face:var(--grey-face); --ink:rgba(255,255,255,.85); --ink-sh:0 2px 0 rgba(0,0,0,.25); }
+.czm-bt.czm-t-known { --face:var(--band-face); --ink:#fff; --ink-sh:0 2px 0 rgba(0,0,0,.28); }
+.czm-bt.czm-t-gold { --face:var(--gold-face); --ink:#6b3f00; --ink-sh:0 1px 0 rgba(255,255,255,.65); }
+.czm-bt.czm-t-gold .czm-sn { display:block; }
+.czm-bt.czm-t-known.czm-st-0 .czm-fill { filter:brightness(.86) saturate(.8); }
+.czm-bt.czm-t-known.czm-st-2 .czm-fill { filter:brightness(1.12) saturate(1.12); }
+.czm-bt .czm-tag { position:absolute; z-index:1; left:50%; top:calc(100% - 6px); translate:-50% 0; display:flex; align-items:center; gap:1px; white-space:nowrap; pointer-events:none; }
+.czm-nd.czm-bt .czm-tag svg.czm-star { width:17px; height:17px; }
+.czm-bt .czm-tag svg.czm-star path { fill:var(--star-off); stroke:var(--star-o); stroke-width:5px; paint-order:stroke; stroke-linejoin:round; }
+.czm-bt .czm-tag svg.czm-star.czm-lit path { fill:#ffd43b; }
+.czm-bt.czm-pop .czm-tag { animation:czm-pop .5s cubic-bezier(.3,1.9,.5,1) both; }
+/* what a lock asks for: a key, the keep, a number of stars. 18 px is the
+   floor a bold figure is read at on a phone (CLAUDE.md, constraint 8) */
+.czm-bt .czm-pill { display:flex; align-items:center; gap:3px; padding:2px 8px; border-radius:12px; background:var(--pill); color:#fff;
+  font:800 18px/1 system-ui, sans-serif; box-shadow:0 0 0 2px var(--edge); }
+.czm-nd.czm-bt .czm-pill svg { width:16px; height:16px; fill:currentColor; }
+.czm-nd.czm-bt.czm-pc { filter:none; }
+.czm-bt.czm-pc > img { position:absolute; left:2px; top:2px; width:60px; height:60px; object-fit:contain; filter:drop-shadow(0 4px 0 rgba(10,12,30,.35)); }
+.czm-bt.czm-pc.czm-t-unknown > img { filter:grayscale(1) brightness(.85) drop-shadow(0 4px 0 rgba(10,12,30,.35)); opacity:.9; }
+.czm-bt.czm-pc > img.czm-pb { left:0; top:0; height:auto; filter:drop-shadow(0 2px 0 rgba(10,12,30,.35)); opacity:1; }
+/* THE PORTAL TURNS (board.js, vortex): over the painted oval, the same
+   picture stretched into a circle, masked to the swirl inside the rim and
+   turning, in a box squashed back to the oval's ratio (146 x 202) — the rim
+   stays, the vortex spins. Its box is the tile picture's own. */
+.czm-vx { position:absolute; left:2px; top:2px; width:60px; height:60px; transform:scaleX(.723); pointer-events:none; }
+.czm-vx i {
+  position:absolute; inset:0; background-position:center; background-size:100% 100%; background-repeat:no-repeat;
+  -webkit-mask:radial-gradient(circle closest-side, #000 66%, transparent 74%);
+          mask:radial-gradient(circle closest-side, #000 66%, transparent 74%);
+  animation:czm-vx 2.8s linear infinite;
+}
+@keyframes czm-vx { to { rotate:-360deg; } }
+/* a portal out of reach is grey and still: it is not working yet */
+.czm-t-unknown .czm-vx i { animation:none; filter:grayscale(1) brightness(.85); opacity:.9; }
+@media (prefers-reduced-motion: reduce) { .czm-vx i { animation:none; } }
+
+/* ---- the effects, large and a second long, on a dimmed board ------------ */
+.czm-x { position:absolute; pointer-events:none; translate:-50% -50%; }
+.czm-x.czm-ring { border:7px solid #ffd76a; border-radius:50%; }
+.czm-x.czm-glow { border-radius:50%; background:radial-gradient(circle, rgba(255,236,170,.95), rgba(255,215,106,.35) 45%, rgba(255,215,106,0) 70%); }
+.czm-x.czm-orb { width:40px; height:40px; border-radius:50%; background:#fff3c4; box-shadow:0 0 0 9px rgba(255,215,106,.35), 0 0 0 20px rgba(255,215,106,.14); }
+.czm-x.czm-dust { width:46px; height:46px; border-radius:50%; background:#d8c7ad; }
+.czm-x.czm-hole { width:130px; height:86px; border-radius:50%; background:#050302; }
+.czm-x.czm-swirl { width:240px; height:240px; border-radius:50%; background:conic-gradient(transparent, #b48cff 30%, transparent 45%, #7fd4ff 75%, transparent 90%);
+  -webkit-mask:radial-gradient(circle, transparent 34%, #000 36%); mask:radial-gradient(circle, transparent 34%, #000 36%); }
+.czm-x.czm-ray { width:120px; background:linear-gradient(to top, rgba(255,231,150,.95), rgba(255,231,150,0)); translate:-50% -100%; border-radius:60px 60px 0 0; }
+.czm-x.czm-plank { width:40px; height:15px; background:#e0b074; border-radius:3px; box-shadow:0 3px 0 rgba(0,0,0,.35); }
+.czm-x.czm-float { color:#ffe59a; font-size:30px; font-weight:900; white-space:nowrap; text-shadow:0 3px 0 #0b0e1c; display:flex; align-items:center; gap:6px; }
+.czm-x.czm-float img, .czm-x.czm-float svg { width:40px; height:40px; object-fit:contain; }
+svg.czm-bolt { position:absolute; left:0; top:0; pointer-events:none; }
+svg.czm-bolt polyline { fill:none; stroke:#fff; stroke-width:9; stroke-linejoin:bevel; }
+svg.czm-bolt polyline.czm-halo { stroke:#9fd0ff; stroke-width:30; opacity:.45; }
+.czm-flash { position:absolute; inset:0; z-index:39; background:#fff; opacity:0; pointer-events:none; }
+
+/* ---- the header: the world and the screen's name, on the whole line ------ */
+.cz-head.czm-head { justify-content:center; text-align:center; }
+.cz-head.czm-head h1 small { font-size:22px; }
+/* The fade behind it is a SCRIM here, not the solid block the cards' list
+   wants (stages.css): what passes under this header is the painted map, and
+   the map must be seen through it. The words carry their own dark edge
+   instead, so they hold over a white cloud. */
+.cz-topfade.czm-fade {
+  background:linear-gradient(180deg, rgba(4,4,14,.6) 0, rgba(4,4,14,.46) 52%, rgba(4,4,14,0) 100%);
+}
+.cz-head.czm-head h1 { text-shadow:0 3px 0 rgba(4,4,14,.6), 0 0 14px rgba(4,4,14,.7), 0 0 30px rgba(4,4,14,.45); }
+.cz-head.czm-head h1 small { text-shadow:0 2px 0 rgba(4,4,14,.7), 0 0 10px rgba(4,4,14,.8), 0 0 22px rgba(4,4,14,.55); }
+
+/* ---- THE FOOT BAR: the board's stars and the keys carried on the left, the
+   way home in the bottom-right corner, where a room's own bar carries it —
+   all three in the top bar's glass, at its height (kit.css, .cz-gpill and
+   .czb-glass). It takes no tap but the button's: a finger that lands on a
+   count scrolls the board under it. ----------------------------------------- */
+.czm-bar {
+  position:absolute; z-index:6; left:26px; right:26px; bottom:calc(var(--inset-bottom) + 22px);
+  display:flex; align-items:center; gap:calc(12px * var(--czu, 1)); pointer-events:none;
+}
+.czm-bar .czb { margin-left:auto; pointer-events:auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .czm-drift img, .czm-fog, .czm-me, .czm-sn, .czm-sp { animation:none !important; }
+}

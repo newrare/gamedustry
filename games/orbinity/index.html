@@ -180,20 +180,28 @@
   /* =========================================================================
      CARD — the one card every game opens. Chosen in lab/modal.html (bevel
      skin with a 1 px rim over a 70 % fill, centred, accent title, corner
-     pill, shimmering tap line, pop entry).
+     pill, pop entry).
 
-     One structure, six nodes, and only the body changes from card to card:
+     One structure, seven nodes, and only the body changes from card to card:
        .mt-card     the box: a dark plate inside a rim in the game's colours
-       .mt-pin      a number or a tag on the corner          (optional)
+       .mt-x        the cross, on the TOP-RIGHT corner: the way out
+       .mt-pin      a number or a tag on the TOP-LEFT corner  (optional)
        .mt-eyebrow  one line over the title, never its colour (optional)
        .mt-h        the title, one line, measured to fit
        .mt-body     the content
-       .mt-tap      what a tap does — every card carries one
+       .mt-tap      what a tap does, when it does something else than close
+                    ("Tap a box", "Tap to collect")           (optional)
 
-     THERE IS NO CROSS. A card says in its last line what the tap does
-     ("Tap to close", "Tap a box", "Tap to collect"), and that line is
-     the way out: a cross in a corner was a second answer to a question the
-     line already answers, and the one control on the card nobody aimed at.
+     THE TOP-RIGHT CORNER IS THE WAY OUT, AND NOTHING ELSE STANDS THERE. A
+     card that can simply be put away wears the cross (shell.js, Cross): a
+     thumb looks for it in that corner, and a line of small type at the foot
+     of the card saying "tap to close" was the one thing on a phone nobody
+     read. The cross and the veil around the card close it; the card itself
+     does not, so a thumb scrolling a page or missing a switch never puts it
+     away. A card whose tap is an ACTION (a reward to collect, a box to pick)
+     keeps its line instead and wears no cross: there is nothing to close,
+     only something to do. A count that used to sit on that corner is on the
+     top-left one.
 
      It lives in the motor and not in the web shell because a game's own
      sheets are cards too (stratideck's camp, over a round, in a playable):
@@ -218,8 +226,7 @@
   /* THE RIM IS A RING, NOT A BORDER. A gradient border is a border-box
      background under the padding-box one, and a see-through fill shows it
      across the whole card. So it is drawn on ::before, masked to a band
-     --card-rim wide INSIDE the box — inside, because a card that clips its
-     content (the sticker reveal) would clip a ring standing outside it. */
+     --card-rim wide INSIDE the box, so the ring is the card's own edge. */
   .mt-card::before {
     content:""; position:absolute; inset:0; z-index:0;
     border-radius:inherit; padding:var(--card-rim); pointer-events:none;
@@ -254,10 +261,10 @@
     font-weight:var(--web-fw, 900);
     color:var(--text); opacity:.72;
   }
-  /* A NUMBER ON THE CORNER — how many owned, how many in the camp. A tag,
-     never a sentence. */
+  /* A NUMBER ON THE TOP-LEFT CORNER — how many owned, how many in the camp.
+     A tag, never a sentence. Left, because the right one is the cross's. */
   .mt-card .mt-pin {
-    position:absolute; top:-22px; right:-16px; z-index:3;
+    position:absolute; top:-22px; left:-16px; z-index:3;
     display:inline-flex; align-items:center; justify-content:center;
     padding:8px 20px; border-radius:999px;
     background:#0b0e1a; border:3px solid var(--accent);
@@ -265,6 +272,41 @@
     color:var(--text); font-size:30px; line-height:1; font-style:normal;
     font-weight:var(--web-fw, 900); font-variant-numeric:tabular-nums; white-space:nowrap;
   }
+  /* THE CROSS. A disc of the pin's own family astride the corner, so it
+     never covers a title measured to the card's full width. 64 px to the
+     eye and 92 px to the thumb (::after): the frame is scaled to the screen,
+     and 64 design px is 35 on a phone. The look is `.mt-x`, the place is the
+     card's: a screen with no card (the album's viewer) places its own.
+     NO CARD EVER PULLS IT INSIDE: a card must not clip itself (`overflow`
+     on `.mt-card`) — an effect that needs cutting to the card's shape is a
+     layer of its own inside it (the sticker reveal's `.al-fx`). A rule may
+     nudge the cross sideways to keep the house margin, never off the corner
+     (tools/test/views.mjs holds it). */
+  .mt-x {
+    position:absolute; z-index:7;
+    width:64px; height:64px; margin:0; padding:0; border-radius:50%;
+    display:grid; place-items:center; cursor:pointer;
+    -webkit-appearance:none; appearance:none; font:inherit;
+    /* THE GLASS of every button (BUTTON, --glass-*): the clear pane */
+    background:var(--glass-plate);
+    border:2px solid var(--glass-bd);
+    box-shadow:var(--glass-sh);
+    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+    color:#fff;
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .08s ease, border-color .12s ease;
+  }
+  .mt-x::after { content:""; position:absolute; inset:-14px; border-radius:50%; }
+  .mt-x svg { width:30px; height:30px; pointer-events:none; filter:var(--glass-ico); }
+  @media (hover: none) and (pointer: coarse) { .mt-x { -webkit-backdrop-filter:none; backdrop-filter:none; } }
+  @media (hover:hover) { .mt-x:hover { border-color:var(--accent); } }
+  .mt-x:active { transform:translateY(3px) scale(.96); }
+  .mt-card > .mt-x { top:-24px; right:-20px; }
+  /* A CARD WITH NO PLATE — one object standing on the veil (a picture, a
+     playing card read at full size) — has no corner of its own to wear it
+     on, so the cross stands in the frame's: same corner, inside the house
+     margin (Cross.corner). */
+  .mt-x.corner { top:calc(var(--inset-top) + 26px); right:26px; }
   .mt-card .mt-tap {
     margin:0; text-align:center;
     font-size:18px; letter-spacing:3px; line-height:1.3;
@@ -907,23 +949,42 @@
   #cta-bar.hidden { opacity:0; pointer-events:none; }
 
   /* =========================================================================
-     BUTTON — the one button of the motor and of the web shell. Chosen in
-     lab/button.html: the "Jelly" style mixed flat — a pill in the SKIN's CTA
-     gradient, no depth, a squash under the finger, a ring around the shiny
-     one, and the price of a purchase on a macaron.
+     BUTTON — the one button of the motor and of the web shell, and it is ONE
+     GLASS: the material of the casual front's top bar and of its count pills
+     (packages/front-casual, .cz-gpill), named once below (--glass-*) so the
+     bar and every control are one sheet. A clear pane the scene is read
+     through, a light rim of ONE thickness all round, a gloss inside it (never
+     a line under its edge: on a rounded box that is a crescent, and the rim
+     then reads thicker at the top than at the foot), a soft shadow under it,
+     and a WHITE INK ON A DARK STROKE, which is what keeps a word readable on
+     a glass that hides nothing. Nothing is dark and nothing is opaque.
+     The one variation is COLOURED GLASS, the same sheet holding a colour at a
+     quarter strength (--glass-tint) so the scene still shows through, with
+     that colour gathering along its foot as light does in a tinted pane: the
+     SKIN's own (--cta-a / --cta-b) for the button — the one to press — and
+     for whatever is picked or on (a bet, a language, a switch, a filter), the
+     danger's for the destructive one. Off is the glass with its gloss, its
+     shadow and half its ink gone. Chosen in lab/button.html, whose
+     "Production" frame loads this block as it ships.
+     A WebView with no color-mix() (an old one, under a playable) cannot hold
+     a colour at a fraction: there the button keeps its colour opaque under
+     the same gloss and rim, and its own ink (--cta-text).
 
      The list, and nothing outside it:
        .btn               the button: rest, :hover (a desk), :active (a finger),
                           .btn-shiny (the one to press), :disabled (off)
        .btn-sm / .btn-lg  the sizes; medium is the default
        .btn-danger        the destructive one
-       .btn-icon          an icon alone: a dark plate, filled when .btn-shiny
-       .btn-plate         that plate on a word — the choice that is not the offer
+       .btn-icon          an icon alone: round, the clear glass, coloured when
+                          .btn-shiny
+       .btn-plate         the clear glass on a word — the choice that is not
+                          the offer
        .btn-switch        off / on, read off aria-pressed
        .btn-pub           a rewarded ad: ALWAYS the play glyph, .btn-txt (the
                           line shouted, "watch an ad" under it), .btn-reward
        .btn-buy           a purchase: ALWAYS a word, then .btn-badge (the
-                          currency's picture and the figure)
+                          currency's picture and the figure) — the button's
+                          own right end, parted from the word by one line
        .btn-wide          the width of its column
        .is-off            looks off and still answers — the tap is refused by
                           a Notify rather than by a dead control
@@ -937,20 +998,65 @@
     --btn-h:         74px;                  /* medium height                 */
     --btn-fs:        28px;                  /* medium type size              */
     --btn-ls:        1.5px;
-    --btn-edge:      3px;
-    --btn-plate:     rgba(6,8,18,.5);       /* an icon at rest, .btn-plate   */
-    --btn-plate-line:rgba(255,255,255,.16);
+    --btn-edge:      2px;
+    /* THE GLASS — the one definition of it: the casual front reads these
+       (kit.css, --cz-gl-*), so a change here is a change to the bar and to
+       every control at once. */
+    --glass-bg:      rgba(255,255,255,.14);
+    --glass-bd:      rgba(255,255,255,.5);  /* the rim, one thickness all round */
+    --glass-rim:     var(--glass-bd);
+    /* the light: the top lit and fading, INSIDE the pane. It EASES out over
+       four stops and never stops short: a gloss that reached zero at 64 %
+       left a band with no light in it across the middle of a tall button,
+       and the edge of that band read as a line — one that shimmered on a
+       button that breathes. */
+    --glass-gloss:   linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.13) 34%, rgba(255,255,255,.045) 62%, rgba(255,255,255,0) 90%);
+    --glass-sh:      0 10px 24px rgba(0,0,0,.25);
+    --glass-blur:    blur(14px) saturate(1.5);
+    /* the pane as a `background`: what a control that is not a .btn wears (the
+       cross, an arrow, a filter, a switch's track) */
+    --glass-plate:   var(--glass-gloss), linear-gradient(var(--glass-bg), var(--glass-bg));
+    /* HOW MUCH COLOUR a coloured glass holds: at its top, at its foot, and in
+       the glow along its foot. The clear glass is white at 14 %: a colour at
+       about twice that still reads as a pane and no longer as a plate. */
+    --glass-tint-a:    17%;
+    --glass-tint:      24%;
+    --glass-tint-glow: 36%;
+    /* THE INK: white on a dark outline. A stroke where the engine paints it
+       UNDER the fill (paint-order on HTML text), the same outline as eight
+       shadows where it would not — a stroke painted over a letter eats it. */
+    --glass-ink-st:  rgba(8,8,20,.8);
+    --glass-ink:     .085em 0 0 var(--glass-ink-st), -.085em 0 0 var(--glass-ink-st),
+                     0 .085em 0 var(--glass-ink-st), 0 -.085em 0 var(--glass-ink-st),
+                     .06em .06em 0 var(--glass-ink-st), -.06em .06em 0 var(--glass-ink-st),
+                     .06em -.06em 0 var(--glass-ink-st), -.06em -.06em 0 var(--glass-ink-st);
+    --glass-ico:     drop-shadow(0 0 1.5px var(--glass-ink-st)) drop-shadow(0 1px 0 var(--glass-ink-st));
+  }
+  /* WHAT IS PICKED OR ON, outside a .btn — a filter, a switch: the coloured
+     glass in the SKIN's colour, as a `background` and its `box-shadow`. Only
+     where color-mix() exists; a reader names its own fallback first. */
+  @supports (background:color-mix(in srgb, red 50%, transparent)) {
+    :root {
+      --glass-pick:    var(--glass-gloss),
+                       linear-gradient(180deg,
+                         color-mix(in srgb, var(--cta-a) var(--glass-tint-a), transparent),
+                         color-mix(in srgb, var(--cta-b) var(--glass-tint), transparent));
+      --glass-pick-sh: inset 0 -8px 18px color-mix(in srgb, var(--cta-b) var(--glass-tint-glow), transparent);
+    }
   }
   .btn {
     --h:var(--btn-h); --fs:var(--btn-fs);
     --b-a:var(--cta-a); --b-b:var(--cta-b); --b-ink:var(--cta-text);
-    --b-fill:linear-gradient(180deg, var(--b-a), var(--b-b));
-    --b-edge:transparent; --b-halo:var(--b-a);
+    /* without color-mix(): the colour, opaque, under the gloss */
+    --b-fill:var(--glass-gloss), linear-gradient(180deg, var(--b-a), var(--b-b));
+    --b-edge:var(--glass-rim); --b-halo:var(--b-a); --b-sh:var(--glass-sh);
     position:relative; box-sizing:border-box; flex:0 0 auto;
     display:inline-flex; align-items:center; justify-content:center; gap:calc(var(--h) * .17);
     height:var(--h); min-width:var(--h); margin:0; padding:0 calc(var(--h) * .42);
-    border-radius:calc(var(--h) * .5);
+    /* the bar's pills: 30 px of corner on 76 of height */
+    border-radius:calc(var(--h) * .4);
     border:var(--btn-edge) solid var(--b-edge);
+    box-shadow:var(--b-sh);
     /* ONE PAINT OVER THE WHOLE BOX, border included, and the edge drawn over
        it. It was the fill in the padding box and a rim in the border box:
        two gradients that meet at a seam, and — worse — a fill of two layers
@@ -965,14 +1071,35 @@
     font-variant-numeric:tabular-nums;
     cursor:pointer; -webkit-tap-highlight-color:transparent; outline:none;
     -webkit-appearance:none; appearance:none;
-    transition:transform .09s ease, filter .14s ease;
+    transition:transform .08s ease, filter .14s ease;
+  }
+  /* COLOURED GLASS: the colour seen through, the gloss over it, the colour
+     gathering along the foot — and the white ink on its outline */
+  @supports (background:color-mix(in srgb, red 50%, transparent)) {
+    .btn {
+      --b-ink:#fff;
+      --b-fill:var(--glass-gloss),
+        linear-gradient(180deg,
+          color-mix(in srgb, var(--b-a) var(--glass-tint-a), transparent),
+          color-mix(in srgb, var(--b-b) var(--glass-tint), transparent));
+      --b-sh:inset 0 calc(var(--h) * -.1) calc(var(--h) * .26) color-mix(in srgb, var(--b-b) var(--glass-tint-glow), transparent), var(--glass-sh);
+      text-shadow:var(--glass-ink);
+      -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+    }
+    .btn > svg { filter:var(--glass-ico); }
+  }
+  /* light-dark() shipped with paint-order on HTML text (Chrome 123) or after
+     it (Safari, Firefox): where it is known, the outline is a real stroke */
+  @supports (background:color-mix(in srgb, red 50%, transparent)) and (color:light-dark(#000, #fff)) {
+    .btn { text-shadow:none; -webkit-text-stroke:calc(var(--fs) * .17) var(--glass-ink-st); paint-order:stroke fill; }
+    .btn-txt i, .btn-badge { -webkit-text-stroke-width:4px; }
   }
   .btn:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
   @media (hover:hover) {
     .btn:hover { filter:brightness(1.12); }
     .btn-plate:hover, .btn-icon:not(.btn-shiny):hover { --b-edge:var(--accent); }
   }
-  .btn:active:not(:disabled) { transform:scale(1.04, .9); }
+  .btn:active:not(:disabled) { transform:translateY(3px) scale(.96); }
 
   .btn-sm { --h:calc(var(--btn-h) * .74); --fs:calc(var(--btn-fs) * .78); }
   .btn-lg { --h:calc(var(--btn-h) * 1.22); --fs:calc(var(--btn-fs) * 1.18); }
@@ -984,18 +1111,30 @@
     white-space:normal; text-align:center; line-height:1.15;
   }
 
-  .btn-danger {
-    --b-fill:linear-gradient(180deg, rgba(255,255,255,.14), rgba(0,0,0,.34)), linear-gradient(var(--danger), var(--danger));
-    --b-ink:#fff; --b-halo:var(--danger);
-  }
+  /* the same glass, in the danger's colour */
+  .btn-danger { --b-a:var(--danger); --b-b:var(--danger); --b-ink:#fff; --b-halo:var(--danger); }
+  /* THE CLEAR GLASS: the pane with no colour in it. What stands behind it is
+     read through it, blurred — on a desk. A backdrop blur is read back on
+     every frame, and a phone GPU pays for it over a round or a breathing
+     village (view.css, NO BACKDROP BLUR ON A PHONE): there the glass is the
+     fill, the rim and the gloss. */
   .btn-plate, .btn-icon:not(.btn-shiny) {
-    --b-fill:linear-gradient(var(--btn-plate), var(--btn-plate));
-    --b-edge:var(--btn-plate-line); --b-ink:var(--text); --b-halo:transparent;
+    --b-fill:var(--glass-plate); --b-sh:var(--glass-sh);
+    --b-edge:var(--glass-bd); --b-ink:#fff; --b-halo:transparent;
+    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .btn, .btn-switch { -webkit-backdrop-filter:none; backdrop-filter:none; }
   }
 
   /* the pictogram, and the icon alone */
   .btn > svg, .btn > .ico { width:calc(var(--h) * .44); height:calc(var(--h) * .44); flex:0 0 auto; }
-  .btn-icon { padding:0; width:var(--h); }
+  .btn-icon { padding:0; width:var(--h); border-radius:50%; }
+  /* THE OUTLINE IS THE LABEL'S, and it is inherited: an icon alone has no
+     label, so whatever rides on it (a count on its corner) keeps its own ink.
+     A tag riding on a button that HAS a label resets both itself — a dark
+     figure on a gold tag under a dark stroke is a blot. */
+  .btn-icon { -webkit-text-stroke:0; text-shadow:none; }
   .btn-icon > svg, .btn-icon > .ico { width:calc(var(--h) * .48); height:calc(var(--h) * .48); }
 
   /* THE SHINY ONE — a ring leaves its edge and fades, on a loop: the one
@@ -1006,6 +1145,11 @@
     animation:btn-ring 1.8s ease-out infinite;
   }
   .btn-icon.btn-shiny::after { animation-name:btn-ring-round; }
+  /* ...and it takes no backdrop blur: a ring animating over a blurred
+     backdrop has that backdrop read back and re-cut on every frame, and the
+     browser's tiles flash as lines across the button. What moves is paint
+     only (the casual front's Play follows the same rule, kit.css). */
+  .btn-shiny { -webkit-backdrop-filter:none; backdrop-filter:none; }
   @keyframes btn-ring { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.2, 1.45); opacity:0; } }
   @keyframes btn-ring-round { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.4); opacity:0; } }
 
@@ -1025,67 +1169,72 @@
   }
   .btn > svg.btn-reward { height:calc(var(--h) * .5); width:calc(var(--h) * .5); margin:0; }
 
-  /* the purchase: a word, then the MACARON — a medallion pinned on the right
-     edge, the currency over the figure */
-  .btn-buy { padding-right:calc(var(--h) * .98); }
+  /* THE PURCHASE: a word, then its price — and the price is THE BUTTON'S OWN
+     END. It was a medallion hanging off the right edge: on a glass, half of
+     it stood over the button and half over the scene, the button's rim ran
+     through it, and a disc set inside instead read as a button in a button.
+     So it runs from the top rim to the bottom one, takes the button's own
+     corners, and the only line it draws is the one that parts it from the
+     word: the currency over the figure, on a pane a shade lighter. */
+  .btn-buy { padding-right:calc(var(--h) * 1.06); }
   .btn-badge {
-    position:absolute; z-index:2; right:calc(var(--h) * -.18); top:50%;
-    /* a disc, until the figure is wider than one: at the 18 px type floor a
-       four-digit price ("3 750") runs past a small button's disc, so the
-       badge widens into a pill from its right edge instead */
-    box-sizing:border-box; min-width:calc(var(--h) * 1.02); padding:0 calc(var(--h) * .1);
-    height:calc(var(--h) * 1.02); margin-top:calc(var(--h) * -.51);
+    position:absolute; z-index:2; right:0; top:0; bottom:0;
+    /* its end's width, until the figure is wider than that: at the 18 px
+       type floor a four-digit price ("3 750") widens it toward the word */
+    box-sizing:border-box; min-width:calc(var(--h) * .92); padding:0 calc(var(--h) * .12);
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    border-radius:calc(var(--h) * .51); font-size:max(18px, .66em); line-height:1; letter-spacing:0; white-space:nowrap;
-    color:#fff; text-shadow:0 2px 2px rgba(0,0,0,.5);
-    background:radial-gradient(circle at 50% 30%, #2a3358, #10142a 70%);
-    border:calc(var(--h) * .05) solid var(--gold);
-    box-shadow:0 4px 0 rgba(0,0,0,.35), 0 0 0 calc(var(--h) * .03) rgba(0,0,0,.5);
-    transform:rotate(8deg);
+    /* the button's corner, less the rim it stands inside */
+    border-radius:0 calc(var(--h) * .4 - var(--btn-edge)) calc(var(--h) * .4 - var(--btn-edge)) 0;
+    font-size:max(18px, .66em); line-height:1; letter-spacing:0; white-space:nowrap;
+    color:#fff;
+    background:rgba(255,255,255,.2);
+    border-left:var(--btn-edge) solid var(--glass-bd);
   }
   .btn-badge img, .btn-badge svg {
-    width:calc(var(--h) * .44); height:calc(var(--h) * .44); object-fit:contain;
+    width:calc(var(--h) * .4); height:calc(var(--h) * .4); object-fit:contain;
     margin-bottom:calc(var(--h) * -.02);
   }
 
-  /* OFF — a control that cannot act right now. The badge goes out with it:
-     a gold ring would still say "this one". */
+  /* OFF — a control that cannot act right now: the glass gone out. No gloss,
+     no shadow, half its ink, and the price goes out with it. */
   .btn:disabled, .btn.is-off {
-    --b-fill:linear-gradient(rgba(255,255,255,.08), rgba(255,255,255,.08));
-    --b-edge:rgba(255,255,255,.1); --b-ink:rgba(255,255,255,.36); --b-halo:transparent;
-    filter:none;
+    --b-fill:linear-gradient(rgba(255,255,255,.07), rgba(255,255,255,.07));
+    --b-edge:rgba(255,255,255,.2); --b-ink:rgba(255,255,255,.45); --b-halo:transparent;
+    --b-sh:none; filter:none; text-shadow:none; -webkit-text-stroke-color:rgba(8,8,20,.35);
+    -webkit-backdrop-filter:none; backdrop-filter:none;
   }
   .btn:disabled { cursor:not-allowed; }
   .btn:disabled img, .btn.is-off img { filter:grayscale(1) opacity(.5); }
+  .btn:disabled > svg, .btn.is-off > svg { filter:none; }
   .btn:disabled::after, .btn.is-off::after { display:none; }
   .btn:disabled .btn-badge, .btn.is-off .btn-badge {
-    color:rgba(255,255,255,.4); text-shadow:none;
-    background:radial-gradient(circle at 50% 30%, #3a3e4c, #1d2029 70%);
-    border-color:rgba(255,255,255,.2);
-    box-shadow:0 3px 0 rgba(0,0,0,.3), 0 0 0 calc(var(--h) * .03) rgba(0,0,0,.4);
+    color:rgba(255,255,255,.45); background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.2);
   }
 
-  /* the switch — the same material, never the fill of a button */
+  /* the switch — the same glass: a clear track, coloured when on, a white
+     bead in both */
   .btn-switch {
     --h:calc(var(--btn-h) * .66);
     position:relative; flex:0 0 auto; box-sizing:border-box; margin:0; padding:0;
     width:calc(var(--h) * 1.9); height:var(--h); border-radius:calc(var(--h) * .5);
-    border:2px solid var(--btn-plate-line); background:var(--btn-plate); cursor:pointer;
+    border:2px solid var(--glass-bd); background:var(--glass-plate); cursor:pointer;
+    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
     -webkit-tap-highlight-color:transparent; -webkit-appearance:none; appearance:none;
     transition:background .18s ease, border-color .18s ease, box-shadow .18s ease;
   }
   .btn-switch::before {
     content:""; position:absolute; top:50%; left:calc(var(--h) * .1);
     width:calc(var(--h) * .7); height:calc(var(--h) * .7); margin-top:calc(var(--h) * -.35);
-    border-radius:50%; background:var(--muted); box-shadow:0 2px 4px rgba(0,0,0,.4);
+    border-radius:50%; background:rgba(255,255,255,.6); box-shadow:0 2px 4px rgba(0,0,0,.4);
     transition:transform .18s ease, background .18s ease;
   }
-  /* ON is the CTA colour held down, not lit: no halo, and a shade over the
-     gradient, because a column of four switches that glow outshouts the one
-     button of the screen. */
+  /* ON is what is picked: the coloured glass (--glass-pick). Without
+     color-mix() it is the CTA colour held down under a shade, as it was. */
   .btn-switch[aria-pressed="true"] {
-    border-color:transparent;
     background:linear-gradient(rgba(0,0,0,.3), rgba(0,0,0,.3)), linear-gradient(180deg, var(--cta-a), var(--cta-b));
+  }
+  @supports (background:color-mix(in srgb, red 50%, transparent)) {
+    .btn-switch[aria-pressed="true"] { background:var(--glass-pick); box-shadow:var(--glass-pick-sh); }
   }
   .btn-switch[aria-pressed="true"]::before { transform:translateX(calc(var(--h) * .92)); background:#fff; }
   .btn-switch:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
@@ -2435,7 +2584,7 @@
      it down the left edge of the title screen. ---- */
   CONFIG.brand = {
     label: "Newrare",
-    version: "1.7.7",
+    version: "1.8.0",
     mark: "data:image/webp;base64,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"
   };
 
@@ -2551,9 +2700,18 @@
      never did, on every game at once.
 
      Clamped to [1, 2]: never under the design resolution, never over the old
-     ceiling, so a desktop keeps exactly the pixels it had. */
+     ceiling, so a desktop keeps exactly the pixels it had.
+
+     `CONFIG.pixelRatioMax` lowers that ceiling for one game (1 to 2). Fill is
+     what a phone's GPU runs out of first, and a game whose frame is thick
+     strokes over a soft ground reads the same at 1.5 device px per design px
+     as at 2 — for 44% fewer pixels. It is read on every fit, so a game may
+     change it and call `fitCanvas()` to step its own resolution down on a
+     device that cannot hold the frame rate (games/chainring, THE QUALITY
+     GOVERNOR); `view.dpr` follows, and so does every cache keyed on it. */
   function pixelRatio(scale) {
-    return clamp(scale * (window.devicePixelRatio || 1), 1, 2);
+    var cap = CONFIG.pixelRatioMax > 0 ? clamp(CONFIG.pixelRatioMax, 1, 2) : 2;
+    return clamp(scale * (window.devicePixelRatio || 1), 1, cap);
   }
 
   function fitCanvas() {
@@ -2673,6 +2831,20 @@
     function send(type, p, e) {
       for (var i = 0; i < L[type].length; i++) L[type][i](p, e);
     }
+    /* WHEN THE FINGER LANDED, not when the handler ran: `p.t`, in the clock of
+       performance.now(). A touch is stamped by the system as it happens and
+       handed to the page when the main thread is free — a frame later on a
+       phone that is busy drawing one — so a game judged on timing reads the
+       stamp (Beat.at(p.t)) and a late handler no longer makes a late tap. A
+       stamp that is not in that clock (an old WebView counts from 1970), in
+       the future or stale is replaced by the time the handler ran. */
+    var lag = 0;                 // the last press: ms between the finger and its handler
+    function stampOf(e) {
+      var n = performance.now(), t = e ? e.timeStamp : 0;
+      if (!(t > 0 && t <= n + 4 && n - t < 400)) t = n;
+      if (e && (e.type === "touchstart" || e.type === "mousedown")) lag = n - t;
+      return t;
+    }
     /* ONE FINGER, unless the game asks for more. The single-touch path is
        the one every game was written against and it is kept as it was: the
        point is the first touch still on the glass. A game that sets
@@ -2685,7 +2857,7 @@
       if (CONFIG.multiTouch && e.changedTouches) {
         for (var j = 0; j < e.changedTouches.length; j++) {
           var c = e.changedTouches[j], q = toDesign(c.clientX, c.clientY);
-          q.id = c.identifier;
+          q.id = c.identifier; q.t = stampOf(e);
           send(type, q, e);
         }
         return;
@@ -2693,6 +2865,7 @@
       var t = (e.touches && e.touches[0]) ? e.touches[0]
             : ((e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : e);
       var p = toDesign(t.clientX, t.clientY);
+      p.t = stampOf(e);
       if (CONFIG.multiTouch) p.id = "mouse";
       send(type, p, e);
     }
@@ -2706,7 +2879,7 @@
     // Fire a synthetic pointer event at a design-space point. `e` is null:
     // listeners must not depend on the raw DOM event.
     function at(type, x, y) {
-      var p = { x: x, y: y };
+      var p = { x: x, y: y, t: performance.now() };
       for (var i = 0; i < L[type].length; i++) L[type][i](p, null);
     }
     /* A whole synthetic flick: down at the centre of the play area, one move
@@ -2724,7 +2897,8 @@
       at("move", x + dir * d, y);
       at("up",   x + dir * d, y);
     }
-    return { on: function (type, fn) { L[type].push(fn); }, at: at, swipe: swipe };
+    return { on: function (type, fn) { L[type].push(fn); }, at: at, swipe: swipe,
+             lag: function () { return lag; } };
   })();
 
   // --- Loop: rAF with clamped dt, pausable when the ad is not visible -----
@@ -2770,7 +2944,9 @@
          one round can never leak into the next. The motor never changes it
          itself; the web target ramps it down for the three-star finish. */
       rate: function (k) { if (k != null) rate = Math.max(0, k); return rate; },
-      isRunning: function () { return running; }
+      isRunning: function () { return running; },
+      // Turning right now: started and not paused.
+      live: function () { return running && !paused; }
     };
   })();
   document.addEventListener("visibilitychange", function () {
@@ -3311,9 +3487,17 @@
        game that picks its own stretch there simply wins, and nothing was
        scheduled in between for the switch to fade out. Asking for the section
        already in force does nothing at all, so a game may call play() on every
-       reset() without ever restarting its own music. */
+       reset() without ever restarting its own music.
+
+       The one exception is a section the ROUND IS WRITTEN ON, which says so
+       with `top: true` (chainring's stage: its rings are dealt against that
+       stretch of the song and its clock is the stretch's length). start() —
+       the motor's call, once per round — plays such a section from its top
+       even when it is already the bed, so a replay of the same level opens
+       on the same bar as the first run. play() never does: it is the call a
+       game may repeat. */
     function arm(o) { want = o || null; }
-    function apply() {
+    function apply(top) {
       if (!playing) { begin(); return; }
       var a = Sound.ctx(), buf = Sound.buffer(trackOf(want));
       if (!a) { cur = null; nextAt = 0; return; }
@@ -3324,15 +3508,17 @@
         return;                                 // pump starts it once it is there
       }
       var next = resolve(want, buf.duration);
-      if (same(cur, next)) return;
+      var again = same(cur, next);
+      if (again && !(top && want && want.top)) return;
       cur = next;
-      fadeOut(a, next.fade);
+      // The same stretch from its top is a cut, not a crossfade into itself.
+      fadeOut(a, again ? Math.min(next.fade, 0.3) : next.fade);
       nextAt = 0;                               // the new section starts now
       origin = 0;                               // and its grid with it
       pump();
     }
-    function start(o) { if (o) arm(o); apply(); }
-    function play(o) { arm(o); apply(); }
+    function start(o) { if (o) arm(o); apply(true); }
+    function play(o) { arm(o); apply(false); }
     // Let go of every pass in flight over `secs`, leaving the master alone.
     function fadeOut(a, secs) {
       var t = a.currentTime, dying = voices;
@@ -3433,6 +3619,8 @@
      on the audible beat instead of drifting off it over a round:
 
         Beat.beats()          musical time in beats since the track's beat 0
+        Beat.at(ms)           the same at a performance.now() timestamp — the
+                              instant a finger landed (`p.t` of a pointer hook)
         Beat.next(div)        the next grid line, `div` slots per beat
         Beat.pulse(div)       1 on the grid line, falling to 0 before the next
         Beat.seconds(beats)   beats -> seconds, for windows and durations
@@ -3446,29 +3634,83 @@
        is folded to the nearest beat and walked out at half a beat per second,
        so locking on (and coming back from a backgrounded tab) stays invisible
        and nothing already in flight jumps.
+
+     IT IS THE CLOCK OF WHAT IS HEARD. `currentTime` is the audio the context
+     is HANDING OVER, and a phone plays it some time later: 20 ms on one
+     model, 150 on another, 250 through a wireless headset. A clock locked on
+     `currentTime` therefore runs AHEAD of the music by that much — the ring
+     lands, and the kick it was written on is heard afterwards, so a player
+     tapping on what they hear is graded late by the phone's own delay, on
+     some models past the widest window there is. The delay is read off the
+     context (`outputLatency` + `baseLatency`, or the output timestamp where
+     a browser has no `outputLatency`), smoothed, and taken out: beat N of
+     this clock is the instant beat N leaves the speaker. `Beat.latency()`
+     is that delay, in seconds, for a readout (`?perf=1` prints it).
+
+     AND A TAP IS READ AT THE INSTANT IT WAS MADE. `beats()` is the clock as
+     of the frame in progress; a finger lands between two frames, and its
+     handler runs when the main thread lets it. `Beat.at(p.t)` carries the
+     clock to the event's own timestamp, so the grade no longer depends on
+     the frame rate or on how late the handler was.
      ---------------------------------------------------------------------- */
   var Beat = (function () {
     var period = 0;             // seconds per beat, 0 = the game is not on a grid
     var t = 0;                  // musical time, in seconds
     var locked = false;         // riding the audio clock rather than dt
+    var lat = -1;               // output latency, seconds, smoothed (-1: not read yet)
+    var mark = 0;               // performance.now() of the frame `t` stands at
     function reset() {
       var m = CONFIG.music || {};
       period = m.bpm > 0 ? 60 / m.bpm : 0;
-      t = 0; locked = false;
+      t = 0; locked = false; mark = 0;
+    }
+    /* How long after `currentTime` a sample is heard. Chrome and Firefox say
+       it (`outputLatency`, the device's own report, a wireless route
+       included as far as the system knows it); where that is missing the
+       output timestamp says which sample is at the speaker now. Never
+       trusted past half a second: a wrong report must not be able to move
+       the game by more than a beat. */
+    function outputDelay(a) {
+      var l = a.outputLatency;
+      if (!(l > 0) && a.getOutputTimestamp) {
+        try {
+          var ts = a.getOutputTimestamp();
+          if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
+            l = a.currentTime - (ts.contextTime + (performance.now() - ts.performanceTime) / 1000);
+          }
+        } catch (e) {}
+      } else if (l > 0 && a.baseLatency > 0) l += a.baseLatency;
+      if (!(l > 0)) l = a.baseLatency > 0 ? a.baseLatency : 0;
+      return clamp(l, 0, 0.5);
     }
     function update(dt) {
       if (!period) return;
       t += dt;
+      mark = performance.now();
       var a = Sound.ctx(), o = Music.beatOrigin();
       if (!o || !a || a.state !== "running") { locked = false; return; }
-      var err = (a.currentTime - o) - t;
+      // The report wobbles from one read to the next: half a second of smoothing.
+      var l = outputDelay(a);
+      lat = lat < 0 ? l : lat + (l - lat) * Math.min(1, dt * 2);
+      var err = (a.currentTime - lat - o) - t;
       err -= Math.round(err / period) * period;   // nearest beat: phase, not count
       t += clamp(err, -period * 0.5 * dt, period * 0.5 * dt);
       locked = true;
     }
     function beats() { return period ? t / period : 0; }
+    /* The clock at a performance.now() timestamp near the frame in progress.
+       A clock that is not being advanced — the entrance (no `mark` yet), a
+       paused loop, the first instant after a pause — is not carried
+       anywhere; a long frame is (up to a fifth of a second either way),
+       since a late handler is the very case this is for. */
+    function at(ms) {
+      if (!period) return 0;
+      if (!(ms > 0) || !mark || !Loop.live() || performance.now() - mark > 400) return t / period;
+      return (t + clamp((ms - mark) / 1000, -0.2, 0.2) * Loop.rate()) / period;
+    }
     return {
-      reset: reset, update: update, beats: beats,
+      reset: reset, update: update, beats: beats, at: at,
+      latency: function () { return lat > 0 ? lat : 0; },
       on:      function () { return period > 0; },
       locked:  function () { return locked; },
       period:  function () { return period; },
@@ -3818,12 +4060,30 @@
        games/stratideck's 180 portraits. It stays in CONFIG.art, unloaded
        until a screen asks for it; it is simply never in `ArtImages`. */
     var lazy = CONFIG.artLazy || null;
+    /* `CONFIG.artLate` (a RegExp too) is art no FIRST screen shows — a
+       collection's stickers — and that should still be warm by the time a
+       screen asks for it: the loading screen does not wait on it, and it is
+       fetched as soon as that screen is done. It reaches `ArtImages` then,
+       so a canvas reader must check `.complete`; it is meant for what the
+       page hands to an <img>. games/triverse is the first user. */
+    var late = CONFIG.artLate || null;
+    var after = [];
     var art = CONFIG.art ? Object.keys(CONFIG.art).filter(function (k) {
-      return !(lazy && lazy.test(k));
+      if (lazy && lazy.test(k)) return false;
+      if (late && late.test(k)) { after.push(k); return false; }
+      return true;
     }) : [];
     var left = keys.length + art.length;
-    if (left === 0) return done();
-    function tick() { if (--left === 0) done(); }
+    function finish() {
+      done();
+      after.forEach(function (k) {
+        var img = new Image();
+        img.src = CONFIG.art[k];
+        ArtImages[k] = img;
+      });
+    }
+    if (left === 0) return finish();
+    function tick() { if (--left === 0) finish(); }
     keys.forEach(function (k) {
       var img = new Image();
       img.onload = img.onerror = tick;
@@ -4522,8 +4782,9 @@
 
   // --- HUD ---------------------------------------------------------------
   var HUD = (function () {
-    var target = 0, shown = 0, colorT = null;
-    function write(v) { $("hud-score").textContent = v; }
+    var target = 0, shown = 0, colorT = null, written = null;
+    // The roll passes through the same rounded figure on several frames: written once.
+    function write(v) { if (v !== written) { written = v; $("hud-score").textContent = v; } }
     // Set the score target; the displayed number eases toward it (see tick).
     function setScore(v) { target = v; Record.check(v); }
     function setScoreNow(v) { target = shown = v; write(Math.round(v)); Record.check(v); }
@@ -4965,6 +5226,16 @@
     }
     /* The guide calls this when a page is painted: read, it is NEW no more. */
     function read(id) { var s = fresh(); if (!s[id]) return; delete s[id]; setFresh(s); }
+    /* The guide's "mark all as read": every page NEW no more, at once — and
+       the discoveries still waiting to be said are dropped with them, since a
+       notice naming a page as new would name one the player has just put away. */
+    function readAll() {
+      var keep = [], i, any = false, s = fresh();
+      for (i = 0; i < queue.length; i++) if (queue[i].word != null) keep.push(queue[i]);
+      queue = keep;
+      for (i in s) if (s.hasOwnProperty(i)) { any = true; break; }
+      if (any) setFresh({});
+    }
     function onFresh(fn) { freshFns.push(fn); }
 
     function guideTitle(id) {
@@ -5031,7 +5302,7 @@
 
     return { say: say, clear: clear, target: target, state: state,
              history: history, onLog: onLog, learn: learn, learnt: learnt, unlearn: unlearn,
-             tick: roundTick, round: roundState, fresh: fresh, read: read, onFresh: onFresh };
+             tick: roundTick, round: roundState, fresh: fresh, read: read, readAll: readAll, onFresh: onFresh };
   })();
 
   /* --- Record: the best score, beaten while it happens --------------------
@@ -5201,6 +5472,7 @@
        worth dropping (see the mobile-stutter note in TODO.md). A playable
        leaves it on for its whole life. */
     var enabled = true;
+    var measured = {}, measuredN = 0;        // a callout's sizes, by signature (show)
 
     function show(name, opt) {
       if (!enabled) return null;
@@ -5254,8 +5526,29 @@
       // Keep the callout on screen: shrink an over-long word first (offsetWidth
       // is untransformed, i.e. already design px), then pull the anchor in so
       // neither half of a wide word hangs outside the frame.
-      var wordEl = body.querySelector(".pop-word");
-      var wordW = wordEl.offsetWidth, maxW = st.vertical ? Layout.w * 0.4 : Layout.w;
+      /* MEASURED ONCE PER CALLOUT, NOT ONCE PER FIRING. Reading offsetWidth
+         on a node that was just appended forces a style pass and a layout of
+         the frame, synchronously, inside whatever called show() — and what
+         calls it is the tap handler, on the frame a hit already costs the
+         most, before its sound has even been asked for. The same word in
+         the same style on the same frame measures the same, so the four
+         sizes are kept under that signature and a callout a round fires a
+         hundred times (a grade, a "Miss") is measured on its first firing
+         only. Nothing is kept while a font is still loading, since the next
+         measure would differ. */
+      var sig = name + "|" + (opt.cls || "") + "|" + word + "|" + (sub || "") + "|" + Layout.w + "|" + Layout.h;
+      var mz = measured[sig];
+      if (!mz) {
+        var ringEl = anim.querySelector(".pop-d-ring");
+        mz = { word: body.querySelector(".pop-word").offsetWidth, body: body.offsetWidth,
+               ring: ringEl ? ringEl.offsetWidth : 0, h: body.offsetHeight };
+        // …nor a measure taken while the layer is not laid out (all zeros).
+        if (mz.word > 0 && (!document.fonts || document.fonts.status === "loaded")) {
+          if (++measuredN > 300) { measured = {}; measuredN = 1; }
+          measured[sig] = mz;
+        }
+      }
+      var wordW = mz.word, maxW = st.vertical ? Layout.w * 0.4 : Layout.w;
       if (wordW > maxW) { body.style.setProperty("--fit", (maxW / wordW).toFixed(3)); wordW = maxW; }
       // The word is not always the widest thing in the callout: a style may put
       // a plate around it (`combo`) or a shockwave behind it, and #ov-pops
@@ -5263,20 +5556,19 @@
       // and the ring and fold them into the clamp. Only those two: the soft
       // decors (band, dots, rays, chevrons, stripes) are drawn wider than the
       // frame ON PURPOSE and must keep bleeding off both edges.
-      var ringEl = anim.querySelector(".pop-d-ring");
-      var bodyW = Math.min(Math.max(body.offsetWidth, wordW), Layout.w);
+      var bodyW = Math.min(Math.max(mz.body, wordW), Layout.w);
       /* Against LAYOUT, not against the frame: the callout is a word the player
          reads, so it answers to the same house margin as everything else the
          motor writes. The cap is half the play band rather than half the frame,
          which is what keeps the two bounds in order — a word as wide as the
          band lands dead centre instead of being pushed against one edge. */
-      var half = Math.min(Math.max(bodyW / 2 + 8, ringEl ? ringEl.offsetWidth / 2 : 0), Layout.w / 2);
+      var half = Math.min(Math.max(bodyW / 2 + 8, mz.ring / 2), Layout.w / 2);
       pop.style.left = clamp(px, Layout.left + half, Layout.right - half) + "px";
       /* The same, down the other axis, and it is the one a WORLD anchor breaks:
          `at: {x, y}` follows an entity, and an entity at the foot of the band
          printed its eulogy below Layout.bottom — half of it on the glass. The
          named anchors resolve inside Layout already and are untouched by this. */
-      var halfH = Math.min(body.offsetHeight / 2 + 8, Layout.h / 2);
+      var halfH = Math.min(mz.h / 2 + 8, Layout.h / 2);
       pop.style.top = clamp(py, Layout.top + halfH, Layout.bottom - halfH) + "px";
 
       // Full-frame impact, borrowed from the layers that own it. `opt.silent`
@@ -5372,6 +5664,7 @@
     function clear() {
       var i; for (i = 0; i < timers.length; i++) clearTimeout(timers[i]);
       timers = []; live = [];
+      for (i = 0; i < floats.length; i++) spare(floats[i]);
       floats.length = 0;                       // the canvas half goes with it
       $("ov-pops").innerHTML = "";
     }
@@ -5397,29 +5690,35 @@
 
        opt: { color, size, tier 0..3, vy, life }. `tier` escalates the outline,
        the glow and the gradient. The OPTIONS switch that silences the callouts
-       silences these too: they are the same feedback to the player.           */
-    var floats = [];
+       silences these too: they are the same feedback to the player.
+
+       PAINTED ONCE, THEN BLITTED. The look is a stroked word under a blurred
+       shadow with a gradient face, and it used to be painted like that on
+       every frame of the float's life: a blur pass and a stroked text some
+       forty times over, for a string that never changes — the one thing the
+       repo forbids a game (no shadowBlur per frame), done by the motor after
+       every hit of every game. The word is now painted once into a small
+       canvas of its own (bake), at the pixels it is shown at, and a frame
+       costs one drawImage; the canvases are kept and reused, so a round of a
+       thousand values allocates a handful.                                  */
+    var floats = [], spares = [];
 
     /* A value hangs over the entity that paid it, so the anchor is the world's
        and not the layout's — and an entity at the edge of the play band would
        print its number on the glass. It is clamped into Layout like every other
-       word the motor writes, measured ONCE here rather than per frame: the
-       float is drawn ~40 times over its life and the string never changes.
-       `grow` is the headroom the tier scales add on the way out (drawText). */
+       word the motor writes, measured ONCE — and in `bake`, on the frame that
+       first draws it, not here: this is called from a tap's handler, where
+       setting a font on the game's canvas makes the browser resolve the
+       document's styles on the spot, behind whatever the same tap has just
+       changed in the HUD. `grow` is the headroom the tier scales add on the
+       way out (drawText). */
     function text(x, y, str, opt) {
       if (!enabled) return;
       opt = opt || {};
-      var str2 = String(upper(Lang.t(str)));
       var size = opt.size || 34, tier = opt.tier || 0;
       var grow = tier >= 2 ? 1.45 : tier >= 1 ? 1.25 : 1.12;
-      var hw, hh = size * 0.5 * grow;
-      ctx.save();
-      ctx.font = "900 " + size + "px -apple-system,Segoe UI,Roboto,sans-serif";
-      hw = ctx.measureText(str2).width * 0.5 * grow;
-      ctx.restore();
-      floats.push({ x: clamp(x, Layout.left + hw, Layout.right - hw),
-        y: clamp(y, Layout.top + hh, Layout.bottom - hh),
-        hh: hh, text: str2, color: opt.color || "#ffffff",
+      floats.push({ x: x, y: y, hh: size * 0.5 * grow, tw: 0, grow: grow, cv: null,
+        text: String(upper(Lang.t(str))), color: opt.color || "#ffffff",
         size: size, tier: tier, vy: opt.vy == null ? -70 : opt.vy,
         life: opt.life || 0.9, maxLife: opt.life || 0.9 });
     }
@@ -5430,40 +5729,72 @@
         // The rise is what would take it out of the band on the other side.
         f.y = Math.max(Layout.top + f.hh, f.y + f.vy * dt);
         f.vy *= 0.9; f.life -= dt;
-        if (f.life <= 0) floats.splice(i, 1);
+        if (f.life <= 0) { spare(f); floats.splice(i, 1); }
       }
+    }
+    // A float's canvas goes back to the pile; a dozen is more than a frame ever shows.
+    function spare(f) {
+      if (!f.cv) return;
+      if (spares.length < 12) spares.push(f.cv); else freeCanvas(f.cv);
+      f.cv = null;
     }
 
     function canvas() {
       for (var i = 0; i < floats.length; i++) drawText(floats[i]);
     }
 
+    /* The word as it looks, painted once: outline, glow, face. `k` is the
+       device pixels per design pixel at the float's biggest scale, so the
+       blit never magnifies it. The glow is a shadowBlur — here, once. */
+    function bake(fl) {
+      var blur = fl.tier >= 3 ? 22 : fl.tier >= 2 ? 16 : fl.tier >= 1 ? 12 : 4;
+      var lw = Math.max(4, fl.size * 0.17), pad = Math.ceil(blur * 1.5 + lw);
+      var font = "900 " + fl.size + "px -apple-system,Segoe UI,Roboto,sans-serif";
+      var cv = spares.pop() || document.createElement("canvas"), g = cv.getContext("2d");
+      // Measured on the sprite's own context, then held inside the play band.
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.font = font;
+      fl.tw = g.measureText(fl.text).width;
+      var hw = fl.tw * 0.5 * fl.grow;
+      fl.x = clamp(fl.x, Layout.left + hw, Layout.right - hw);
+      fl.y = clamp(fl.y, Layout.top + fl.hh, Layout.bottom - fl.hh);
+      var w = Math.ceil(fl.tw) + pad * 2, h = Math.ceil(fl.size * 1.3) + pad * 2;
+      var k = (view.dpr || 1) * fl.grow, pw = Math.ceil(w * k), ph = Math.ceil(h * k);
+      if (cv.width < pw || cv.height < ph) { cv.width = Math.max(cv.width, pw); cv.height = Math.max(cv.height, ph); }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.setTransform(k, 0, 0, k, w / 2 * k, h / 2 * k);
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      g.font = font;
+      g.shadowColor = fl.tier >= 3 ? "#ff44ff" : fl.tier >= 2 ? "#ffaa00" : fl.tier >= 1 ? "#22ccff" : "rgba(0,0,0,.7)";
+      /* A blur is in the canvas's own pixels, whatever the transform: the
+         sprite is `grow` times the size the value is born at, so the blur is
+         too, and the glow is as wide on screen as when it was painted live. */
+      g.shadowBlur = blur * fl.grow;
+      g.lineWidth = lw;
+      g.strokeStyle = fl.tier >= 3 ? "rgba(80,0,80,.8)" : "rgba(0,0,0,.75)";
+      g.strokeText(fl.text, 0, 0);
+      g.shadowBlur = 0; g.shadowColor = "rgba(0,0,0,0)";
+      if (fl.tier >= 1) {
+        var gr = g.createLinearGradient(0, -fl.size * 0.5, 0, fl.size * 0.5);
+        if (fl.tier >= 3)      { gr.addColorStop(0, "#ffffff"); gr.addColorStop(.3, "#ff88ff"); gr.addColorStop(.7, "#ff00cc"); gr.addColorStop(1, "#ffbb00"); }
+        else if (fl.tier >= 2) { gr.addColorStop(0, "#ffffff"); gr.addColorStop(.4, "#ffe060"); gr.addColorStop(1, "#ff7700"); }
+        else                   { gr.addColorStop(0, "#e8f8ff"); gr.addColorStop(1, fl.color); }
+        g.fillStyle = gr;
+      } else { g.fillStyle = fl.color; }
+      g.fillText(fl.text, 0, 0);
+      fl.cv = cv; fl.sw = w; fl.sh = h; fl.pw = pw; fl.ph = ph;
+    }
+
     function drawText(fl) {
+      if (!fl.cv) bake(fl);
       var t = fl.life / fl.maxLife;
       var pop = t > 0.85 ? (1 - t) / 0.15 : 1;                 // quick pop-in
       var scale = 1 + (1 - t) * (fl.tier >= 2 ? 0.45 : fl.tier >= 1 ? 0.25 : 0.12);
-      ctx.save();
+      var dw = fl.sw * scale, dh = fl.sh * scale;
       ctx.globalAlpha = clamp(Math.min(1, t * 2.2) * pop, 0, 1);
-      ctx.translate(fl.x, fl.y); ctx.scale(scale, scale);
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.font = "900 " + fl.size + "px -apple-system,Segoe UI,Roboto,sans-serif";
-      if (fl.tier >= 3)      { ctx.shadowColor = "#ff44ff"; ctx.shadowBlur = 22; }
-      else if (fl.tier >= 2) { ctx.shadowColor = "#ffaa00"; ctx.shadowBlur = 16; }
-      else if (fl.tier >= 1) { ctx.shadowColor = "#22ccff"; ctx.shadowBlur = 12; }
-      else                   { ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; }
-      ctx.lineWidth = Math.max(4, fl.size * 0.17);
-      ctx.strokeStyle = fl.tier >= 3 ? "rgba(80,0,80,.8)" : "rgba(0,0,0,.75)";
-      ctx.strokeText(fl.text, 0, 0);
-      ctx.shadowBlur = 0;
-      if (fl.tier >= 1) {
-        var g = ctx.createLinearGradient(0, -fl.size * 0.5, 0, fl.size * 0.5);
-        if (fl.tier >= 3)      { g.addColorStop(0, "#ffffff"); g.addColorStop(.3, "#ff88ff"); g.addColorStop(.7, "#ff00cc"); g.addColorStop(1, "#ffbb00"); }
-        else if (fl.tier >= 2) { g.addColorStop(0, "#ffffff"); g.addColorStop(.4, "#ffe060"); g.addColorStop(1, "#ff7700"); }
-        else                   { g.addColorStop(0, "#e8f8ff"); g.addColorStop(1, fl.color); }
-        ctx.fillStyle = g;
-      } else { ctx.fillStyle = fl.color; }
-      ctx.fillText(fl.text, 0, 0);
-      ctx.restore();
+      ctx.drawImage(fl.cv, 0, 0, fl.pw, fl.ph, fl.x - dw / 2, fl.y - dh / 2, dw, dh);
+      ctx.globalAlpha = 1;
     }
 
     /* Rasterizing a style for the first time costs 50-80 ms (gradient text,
@@ -5716,6 +6047,58 @@
       showCharacter: showCharacter, hideCharacter: hideCharacter,
       dressFrame: function () { onScene = dressFrame(); return onScene; }
     };
+  })();
+
+
+  /* --- Cross: the way out of a card, on its top-right corner --------------
+
+     The top-right corner of a card is where a thumb looks for the way out,
+     so that is what stands there and nothing else does (motor.css, CARD,
+     `.mt-x`). One node for every card there is: the web shell's modal builds
+     it for a card that can simply be put away (packages/webshell/view.js),
+     and a game whose own sheet is a card over its round asks for the same
+     one, so the two can never be told apart.
+
+       Cross.node(fn)        the button; `fn`, if given, is its click
+       Cross.add(card, fn)   the same, placed as the card's first child
+                             (a card already wearing one keeps it)
+       Cross.corner(layer, fn)  the same in the FRAME's top-right corner,
+                             for a layer whose card has no plate (an object
+                             standing on a veil has no corner of its own)
+
+     A game writes no line saying how its card closes: the cross says it. A
+     tap on it never reaches what is under the card. */
+  var Cross = (function () {
+    var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" ' +
+      'stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    function node(fn) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "mt-x";
+      b.innerHTML = SVG;
+      b.setAttribute("aria-label", Lang.t("Close"));
+      if (fn) {
+        /* the press is the card's, never the round's under it */
+        b.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        b.addEventListener("click", function (e) { e.stopPropagation(); fn(e); });
+      }
+      return b;
+    }
+    function add(card, fn) {
+      for (var c = card.firstChild; c; c = c.nextSibling) {
+        if (c.classList && c.classList.contains("mt-x")) return c;
+      }
+      var b = node(fn);
+      card.insertBefore(b, card.firstChild);
+      return b;
+    }
+    function corner(layer, fn) {
+      var b = node(fn);
+      b.classList.add("corner");
+      layer.appendChild(b);
+      return b;
+    }
+    return { node: node, add: add, corner: corner };
   })();
 
 
@@ -6566,6 +6949,13 @@
             "fps " + fps + "   worst " + Math.round(worst) + "ms\n" +
             "main " + main + "   >32ms " + over + "/s" +
             (verdict ? "\n" + verdict : "") +
+            /* What a game on the beat is judged on: how late this device
+               plays a sound (Beat takes it out of its clock), how long the
+               last press waited for its handler, and the canvas in pixels —
+               plus whatever a game adds (window.__perfNote). */
+            "\naudio " + Math.round(Beat.latency() * 1000) + "ms   tap " + Math.round(Input.lag()) + "ms" +
+            "\ncanvas " + canvas.width + "x" + canvas.height +
+            (window.__perfNote ? "   " + window.__perfNote : "") +
             (offList ? "\noff: " + offList : "");
           frames = 0; since = 0; worst = 0; over = 0; mainWorst = 0;
         }

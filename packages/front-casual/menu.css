@@ -1,0 +1,85 @@
+/* ===========================================================================
+   FRONT — CASUAL · the HOME: a round Play under the thumb, the doors on an
+   arc around it, the painting left clear above (lab/mobile-menu.html,
+   D · Dock). menu.js is the behaviour.
+   =========================================================================== */
+/* THE COLUMN: logotype, then the character, which takes the room that is
+   left — a tall phone gives it more, never the buttons less. */
+.cz-col {
+  position:absolute; z-index:3; left:0; right:0;
+  top:calc(var(--inset-top) + var(--wh-band, 56px) + 60px); bottom:calc(var(--inset-bottom) + 492px);
+  display:flex; flex-direction:column; align-items:center; gap:14px; pointer-events:none;
+}
+.cz-col > * { flex:0 0 auto; }
+.cz-logo img { display:block; max-width:400px; max-height:200px; object-fit:contain; filter:drop-shadow(0 8px 14px rgba(0,0,0,.6)); }
+.cz-char { position:relative; flex:1 1 0; min-height:0; width:100%; }
+.cz-char img {
+  position:absolute; left:50%; bottom:0; width:470px; height:100%; margin-left:-235px;
+  object-fit:contain; object-position:50% 100%; filter:drop-shadow(0 14px 18px rgba(0,0,0,.5));
+}
+.cz-idle .cz-char img { animation:cz-bob 3.4s ease-in-out infinite; }
+.cz-idle .cz-logo img { animation:cz-bob 4.6s ease-in-out infinite; }
+@keyframes cz-bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-9px); } }
+/* the thumb zone's own shade: the veil of this screen may be 0 */
+.cz-dockbg {
+  position:absolute; z-index:2; left:0; right:0; bottom:0; height:640px; pointer-events:none;
+  background:radial-gradient(ellipse 86% 100% at 50% 100%, rgba(2,2,10,.9), rgba(2,2,10,.55) 52%, transparent 100%);
+}
+/* TWO RAILS, for the doors a game brings of its own: a codex, a barracks, a
+   mode. A game with none has no rail, and the logotype has the width. */
+.cz-rail {
+  position:absolute; z-index:5; top:calc(var(--inset-top) + var(--wh-band, 56px) + 70px); width:148px;
+  display:flex; flex-direction:column; align-items:center; gap:20px;
+}
+.cz-rail.l { left:26px; } .cz-rail.r { right:26px; }
+.cz-rail.tight { gap:6px; }
+.cz-railed .cz-logo img { max-width:340px; max-height:190px; }
+/* THE ARC hangs off Play's centre: a zero-height anchor on the bottom edge,
+   so a taller frame carries the whole dock down with it. */
+.cz-arc { position:absolute; z-index:5; left:0; width:720px; height:0; bottom:calc(var(--inset-bottom) + 156px); }
+.cz-arc .czb { position:absolute; }
+#cz-menu .czb-play { position:absolute; left:50%; margin-left:-108px; bottom:calc(var(--inset-bottom) + 34px); }
+#cz-menu .czb-play .czb-face { width:216px; height:216px; flex-direction:column; gap:6px; padding:0; --rr:50%; }
+#cz-menu .czb-play .czb-ic { width:78px; height:78px; margin-left:10px; }
+/* THE HOME'S PLAY IS A DISC THAT BREATHES, AND ITS GLASS IS CUT BY A MASK, NOT
+   BY ITS CORNERS. Firefox draws a box with rounded corners in pieces — the
+   four corners, each under its own clip — and on a disc those four pieces are
+   the whole box: they meet along the two lines through its centre. Still,
+   the joins are invisible. Under a scale that changes every frame they are
+   not, and a see-through fill shows them: a hairline across the middle of the
+   button and another down it, coming and going with the breath (an opaque
+   fill never showed them, which is why this came with the glass; Chrome draws
+   the disc in one piece). So the fill moves to a square layer under the
+   content, and what makes it round is a radial mask — one picture, no corner
+   to join. The rim stays the face's own border, and the glint is cut the
+   same way. */
+#frame.cz.cz-mt-glass #cz-menu .czb-play.is-play .czb-face { background:none; isolation:isolate; }
+#frame.cz.cz-mt-glass #cz-menu .czb-play.is-play .czb-face::before {
+  content:""; display:block; position:absolute; inset:-1px; z-index:-1; pointer-events:none;
+  background:var(--cz-play-fill);
+  -webkit-mask-image:radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent);
+          mask-image:radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent);
+}
+#frame.cz.cz-mt-glass #cz-menu .czb-play .czb-glint {
+  border-radius:0;
+  -webkit-mask-image:radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent);
+          mask-image:radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent);
+}
+#cz-menu .czb-tx { align-items:center; gap:6px; }
+#cz-menu .czb-tx b { font-size:34px; }
+#cz-menu .czb-tx i { font-size:20px; letter-spacing:1px; }
+/* a house fills its button: it is a building, not a pictogram */
+.czb-sq .czb-ic.house { width:96%; height:96%; }
+/* what waits today is the one door that fidgets */
+.cz-idle .czb[data-role=daily] .czb-ic { animation:cz-wob 3.2s ease-in-out infinite; }
+@keyframes cz-wob { 0%,72%,100% { transform:rotate(0); } 78% { transform:rotate(-11deg); } 84% { transform:rotate(9deg); } 90% { transform:rotate(-5deg); } }
+/* the next gift's countdown hangs on the BOTTOM edge of its door (menu.js,
+   `tick`), half on the tile and half under it. Not over the top: the pill is
+   wider than the tile, and the door is the last of the arc, so the word of
+   the door before it stands right above. Under it there is only its own
+   word, which steps down by the half that hangs. */
+#cz-menu .czb-sq .czb-timer {
+  left:50%; top:auto; bottom:-16px; transform:translateX(-50%);
+  justify-content:center; font-variant-numeric:tabular-nums;
+}
+#cz-menu .czb-sq.has-timer .czb-lb { margin-top:calc(var(--lip) + 22px); }

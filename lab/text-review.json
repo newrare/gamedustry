@@ -2570,6 +2570,14 @@
     }
   },
   "bridgessa": {
+    "game.js:1109.Lang.t.translated-in-place": {
+      "text": "Tap outside to close",
+      "at": "2026-11-18"
+    },
+    "game.js:1109.Lang.t.translated-in-place.1": {
+      "text": "Tap to continue",
+      "at": "2026-11-18"
+    },
     "game.js:1110.Lang.t.translated-in-place": {
       "text": "Tap outside to close",
       "at": "2026-11-07"
@@ -2578,33 +2586,73 @@
       "text": "Tap to continue",
       "at": "2026-11-07"
     },
+    "game.js:1322.Notify.say.notice": {
+      "text": "{a} leaves your favours",
+      "at": "2026-11-18"
+    },
     "game.js:1323.Notify.say.notice": {
       "text": "{a} leaves your favours",
       "at": "2026-11-07"
+    },
+    "game.js:1396.Notify.say.notice": {
+      "text": "Promotion: {a} becomes {b}",
+      "at": "2026-11-18"
     },
     "game.js:1397.Notify.say.notice": {
       "text": "Promotion: {a} becomes {b}",
       "at": "2026-11-07"
     },
+    "game.js:1400.Notify.say.notice": {
+      "text": "Reinforcement: {a} becomes {b}",
+      "at": "2026-11-18"
+    },
     "game.js:1401.Notify.say.notice": {
       "text": "Reinforcement: {a} becomes {b}",
       "at": "2026-11-07"
+    },
+    "game.js:1407.Notify.say.notice": {
+      "text": "Royal trump: {a} becomes {b}",
+      "at": "2026-11-18"
     },
     "game.js:1408.Notify.say.notice": {
       "text": "Royal trump: {a} becomes {b}",
       "at": "2026-11-07"
     },
+    "game.js:1418.Notify.say.notice": {
+      "text": "West holds {w} points, East {e}",
+      "at": "2026-11-18"
+    },
     "game.js:1419.Notify.say.notice": {
       "text": "West holds {w} points, East {e}",
       "at": "2026-11-07"
+    },
+    "game.js:1436.HUD.setLeft.hud-left-value": {
+      "text": " / ",
+      "at": "2026-11-18"
     },
     "game.js:1437.HUD.setLeft.hud-left-value": {
       "text": " / ",
       "at": "2026-11-07"
     },
+    "game.js:1531.Pop.text.floating-value": {
+      "text": "+",
+      "at": "2026-11-18"
+    },
     "game.js:1532.Pop.text.floating-value": {
       "text": "+",
       "at": "2026-11-07"
+    },
+    "game.js:1557.Pop.show.callout": {
+      "text": "×",
+      "at": "2026-11-18"
+    },
+    "game.js:1557.Pop.show.callout-sub": {
+      "text": "+",
+      "at": "2026-11-18"
+    },
+    "game.js:1557.Pop.show.callout.1": {
+      "text": "×",
+      "at": "2026-11-18"
     },
     "game.js:1558.Pop.show.callout": {
       "text": "×",
@@ -2618,9 +2666,25 @@
       "text": "×",
       "at": "2026-11-07"
     },
+    "game.js:1562.Pop.show.callout": {
+      "text": "Down {n}",
+      "at": "2026-11-18"
+    },
     "game.js:1563.Pop.show.callout": {
       "text": "Down {n}",
       "at": "2026-11-07"
+    },
+    "game.js:1686.Pop.show.callout": {
+      "text": "double",
+      "at": "2026-11-18"
+    },
+    "game.js:1686.Pop.show.callout.1": {
+      "text": "Double!",
+      "at": "2026-11-18"
+    },
+    "game.js:1686.Pop.show.callout.2": {
+      "text": "Redouble!",
+      "at": "2026-11-18"
     },
     "game.js:1687.Pop.show.callout": {
       "text": "double",
@@ -2634,29 +2698,65 @@
       "text": "Redouble!",
       "at": "2026-11-07"
     },
+    "game.js:1696.Pop.show.callout": {
+      "text": "No trump",
+      "at": "2026-11-18"
+    },
     "game.js:1697.Pop.show.callout": {
       "text": "No trump",
       "at": "2026-11-07"
+    },
+    "game.js:1715.Pop.show.callout": {
+      "text": "Mistral: {a} and {b} swap places",
+      "at": "2026-11-18"
     },
     "game.js:1716.Pop.show.callout": {
       "text": "Mistral: {a} and {b} swap places",
       "at": "2026-11-07"
     },
+    "game.js:1719.Pop.show.callout": {
+      "text": "Talon: {a} for {b}",
+      "at": "2026-11-18"
+    },
     "game.js:1720.Pop.show.callout": {
       "text": "Talon: {a} for {b}",
       "at": "2026-11-07"
+    },
+    "game.js:1724.Pop.show.callout": {
+      "text": "Pickpocket: {a} for {b}",
+      "at": "2026-11-18"
     },
     "game.js:1725.Pop.show.callout": {
       "text": "Pickpocket: {a} for {b}",
       "at": "2026-11-07"
     },
+    "game.js:1918.Notify.say.notice-sub": {
+      "text": "{seat} is playing",
+      "at": "2026-11-18"
+    },
     "game.js:1919.Notify.say.notice-sub": {
       "text": "{seat} is playing",
       "at": "2026-11-07"
     },
+    "game.js:1923.Notify.say.notice": {
+      "text": "The dummy plays now",
+      "at": "2026-11-18"
+    },
+    "game.js:1923.Notify.say.notice.1": {
+      "text": "Your hand plays now",
+      "at": "2026-11-18"
+    },
     "game.js:1924.Notify.say.notice": {
       "text": "The dummy plays now",
       "at": "2026-11-07"
+    },
+    "game.js:1924.Notify.say.notice-sub": {
+      "text": "Every seat plays in turn, clockwise",
+      "at": "2026-11-18"
+    },
+    "game.js:1924.Notify.say.notice-sub.1": {
+      "text": "The winner of a trick leads the next one",
+      "at": "2026-11-18"
     },
     "game.js:1924.Notify.say.notice.1": {
       "text": "Your hand plays now",
@@ -2670,21 +2770,41 @@
       "text": "The winner of a trick leads the next one",
       "at": "2026-11-07"
     },
+    "game.js:1931.Notify.say.notice-sub": {
+      "text": "You still hold a {s}",
+      "at": "2026-11-18"
+    },
     "game.js:1932.Notify.say.notice-sub": {
       "text": "You still hold a {s}",
       "at": "2026-11-07"
+    },
+    "game.js:2199.ctx.fillText.canvas-text": {
+      "text": "NT",
+      "at": "2026-11-18"
     },
     "game.js:2200.ctx.fillText.canvas-text": {
       "text": "NT",
       "at": "2026-11-07"
     },
+    "game.js:2202.ctx.fillText.canvas-text": {
+      "text": " / ",
+      "at": "2026-11-18"
+    },
     "game.js:2203.ctx.fillText.canvas-text": {
       "text": " / ",
       "at": "2026-11-07"
     },
+    "game.js:2204.ctx.fillText.canvas-text": {
+      "text": "Contract",
+      "at": "2026-11-18"
+    },
     "game.js:2205.ctx.fillText.canvas-text": {
       "text": "Contract",
       "at": "2026-11-07"
+    },
+    "game.js:2435.endRound.stat-row-1-value": {
+      "text": " / ",
+      "at": "2026-11-18"
     },
     "game.js:2436.endRound.stat-row-1-value": {
       "text": " / ",
@@ -4456,6 +4576,14 @@
       "text": "+",
       "at": "2026-11-07"
     },
+    "game.js:1033.Pop.show.callout": {
+      "text": " x",
+      "at": "2026-11-18"
+    },
+    "game.js:1036.Pop.text.floating-value": {
+      "text": "+",
+      "at": "2026-11-18"
+    },
     "game.js:1044.Pop.show.callout-sub": {
       "text": "x",
       "at": "2026-11-07"
@@ -4463,6 +4591,14 @@
     "game.js:1044.Pop.show.callout-sub.1": {
       "text": "  +",
       "at": "2026-11-07"
+    },
+    "game.js:1067.Pop.show.callout-sub": {
+      "text": "x",
+      "at": "2026-11-18"
+    },
+    "game.js:1067.Pop.show.callout-sub.1": {
+      "text": "  +",
+      "at": "2026-11-18"
     },
     "game.js:1086.HUD.setLeft.hud-left-value": {
       "text": "x",
@@ -4472,13 +4608,61 @@
       "text": "Empty beat",
       "at": "2026-11-07"
     },
+    "game.js:1098.Pop.text.floating-value": {
+      "text": "+",
+      "at": "2026-11-19"
+    },
+    "game.js:1109.HUD.setLeft.hud-left-value": {
+      "text": "x",
+      "at": "2026-11-18"
+    },
+    "game.js:1117.Pop.show.callout": {
+      "text": "Empty beat",
+      "at": "2026-11-18"
+    },
     "game.js:1126.HUD.setLeft.hud-left-value": {
       "text": "x",
       "at": "2026-11-07"
     },
+    "game.js:1131.Pop.text.floating-value": {
+      "text": "+",
+      "at": "2026-11-19"
+    },
+    "game.js:1149.HUD.setLeft.hud-left-value": {
+      "text": "x",
+      "at": "2026-11-18"
+    },
+    "game.js:1176.Pop.show.callout": {
+      "text": "Empty beat",
+      "at": "2026-11-19"
+    },
+    "game.js:1217.Pop.text.floating-value": {
+      "text": "+",
+      "at": "2026-11-23"
+    },
+    "game.js:1245.Pop.text.floating-value": {
+      "text": "+",
+      "at": "2026-11-23"
+    },
+    "game.js:1299.Pop.show.callout": {
+      "text": "Empty beat",
+      "at": "2026-11-23"
+    },
+    "game.js:1576.HUD.setLeft.hud-left-value": {
+      "text": "x",
+      "at": "2026-11-19"
+    },
+    "game.js:1740.HUD.setLeft.hud-left-value": {
+      "text": "x",
+      "at": "2026-11-23"
+    },
     "game.js:HUD.setLeft.hud-left-label.combo": {
       "text": "Combo",
       "at": "2026-10-14"
+    },
+    "game.js:HUD.setLeft.hud-left-label.max-combo": {
+      "text": "Max combo",
+      "at": "2026-11-19"
     },
     "game.js:HUD.setLeft.hud-left-value.x0": {
       "text": "x0",
@@ -4644,9 +4828,21 @@
       "text": "The combo multiplies every hit and every mega bonus.",
       "at": "2026-10-23"
     },
+    "game.js:Lang.t.translated-in-place.the-combo-multiplies-every-s": {
+      "text": "The combo multiplies every successful hit.\n\nThe combo counter at the top of the screen grows with each success. A single miss can shatter it.",
+      "at": "2026-11-19"
+    },
+    "game.js:Lang.t.translated-in-place.the-end-of-the-round": {
+      "text": "The end of the round",
+      "at": "2026-11-19"
+    },
     "game.js:Lang.t.translated-in-place.the-last-stage-of-each-world": {
       "text": "The last stage of each world lasts its whole track, and asks for a bigger score.",
       "at": "2026-10-23"
+    },
+    "game.js:Lang.t.translated-in-place.the-last-ten-rings-are-count": {
+      "text": "The last ten rings are counted down, announcing the end of the level.\n\nAfter the last ring, the ball inevitably ends up falling off the screen.",
+      "at": "2026-11-19"
     },
     "game.js:Lang.t.translated-in-place.the-spiked-ring": {
       "text": "The spiked ring",
@@ -4728,6 +4924,10 @@
       "text": "Chainring",
       "at": "2026-10-14"
     },
+    "game.js:ctx.fillText.canvas-text.1": {
+      "text": "1",
+      "at": "2026-11-19"
+    },
     "game.js:data.close.3lk8q": {
       "text": "Close",
       "at": "2026-10-23"
@@ -4789,8 +4989,8 @@
       "at": "2026-10-21"
     },
     "manifest.json:description": {
-      "text": "Tap the instant a closing ring hits the bouncing ball — every ring lands on a beat of the track, but some beats are empty. Chain perfect taps for a huge combo, then survive the spiked sudden-death ring. On the web the climb crosses five worlds, each with its own rings and its own rule: rewind rings that throw the others back, sticky rings that hold the ball, dark rings that must not be tapped, mixed rings whose dark parts the ball slips through untapped — and all four at once in the last.",
-      "at": "2026-10-14"
+      "text": "Tap the instant a closing ring hits the bouncing ball — every ring lands on a beat of the track, but some beats are empty. Chain perfect taps for a huge combo, and keep the combo counter growing: one miss shatters it. On the web the climb crosses five worlds, each with its own rings and its own rule: rewind rings that throw the others back, sticky rings that hold the ball, dark rings that must not be tapped, mixed rings whose dark parts the ball slips through untapped — and all four at once in the last.",
+      "at": "2026-11-19"
     },
     "manifest.json:store.copy.en.lines.0.kicker": {
       "text": "Rhythm",
@@ -4911,10 +5111,6 @@
     "manifest.json:web.copy.fr.strings.Close": {
       "text": "Presque",
       "at": "2026-10-14"
-    },
-    "manifest.json:web.copy.fr.strings.Combo": {
-      "text": "Combo",
-      "at": "2026-11-05"
     },
     "manifest.json:web.copy.fr.strings.Combo and mega bonus": {
       "text": "Combo et méga bonus",
@@ -5120,9 +5316,21 @@
       "text": "Le multiplicateur de Combo s'applique à chaque frappe réussie ainsi qu'à chaque méga bonus.",
       "at": "2026-10-23"
     },
+    "manifest.json:web.copy.fr.strings.The combo multiplies every successful hit.\n\nThe combo counter at the top of the screen grows with each success. A single miss can shatter it.": {
+      "text": "Le multiplicateur de Combo s'applique à chaque frappe réussie.\n\nLe compteur de Combo, en haut de l'écran, grossit avec les réussites. Une seule erreur permet de le briser.",
+      "at": "2026-11-19"
+    },
+    "manifest.json:web.copy.fr.strings.The end of the round": {
+      "text": "La fin de la partie",
+      "at": "2026-11-19"
+    },
     "manifest.json:web.copy.fr.strings.The last stage of each world lasts its whole track, and asks for a bigger score.": {
       "text": "Le stage final de chaque monde s'étend sur l'intégralité du morceau et nécessite un score bien plus élevé.",
       "at": "2026-10-23"
+    },
+    "manifest.json:web.copy.fr.strings.The last ten rings are counted down, announcing the end of the level.\n\nAfter the last ring, the ball inevitably ends up falling off the screen.": {
+      "text": "Les dix derniers anneaux sont décomptés et annonce la fin du niveau.\n\nAprès le dernier anneau, la bille finie fatalement par tomber hors de l'écran.",
+      "at": "2026-11-19"
     },
     "manifest.json:web.copy.fr.strings.The spiked ring": {
       "text": "L'anneau à pointes",
@@ -11162,6 +11370,14 @@
       "text": "+",
       "at": "2026-11-07"
     },
+    "game.js:1073.Pop.show.callout": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
+    "game.js:1078.Pop.show.callout-sub": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
     "game.js:1178.Pop.text.floating-value": {
       "text": "-",
       "at": "2026-11-07"
@@ -11169,6 +11385,14 @@
     "game.js:1181.Notify.say.notice-sub": {
       "text": "The Yokai grow stronger",
       "at": "2026-11-07"
+    },
+    "game.js:1184.Pop.text.floating-value": {
+      "text": "-",
+      "at": "2026-12-01"
+    },
+    "game.js:1187.Notify.say.notice-sub": {
+      "text": "The Yokai grow stronger",
+      "at": "2026-12-01"
     },
     "game.js:1296.Notify.say.notice-sub": {
       "text": "Find a seal-breaker to open this door",
@@ -11178,21 +11402,45 @@
       "text": "This door only opens from the other side",
       "at": "2026-11-07"
     },
+    "game.js:1302.Notify.say.notice-sub": {
+      "text": "Find a seal-breaker to open this door",
+      "at": "2026-12-01"
+    },
+    "game.js:1306.Notify.say.notice-sub": {
+      "text": "This door only opens from the other side",
+      "at": "2026-12-01"
+    },
     "game.js:1440.Notify.say.notice-sub.1": {
       "text": "strikes first",
       "at": "2026-11-07"
+    },
+    "game.js:1446.Notify.say.notice-sub.1": {
+      "text": "strikes first",
+      "at": "2026-12-01"
     },
     "game.js:1480.Notify.say.notice-sub": {
       "text": "The others walk on",
       "at": "2026-11-07"
     },
+    "game.js:1486.Notify.say.notice-sub": {
+      "text": "The others walk on",
+      "at": "2026-12-01"
+    },
     "game.js:2342.Pop.text.floating-value": {
       "text": "-",
       "at": "2026-11-07"
     },
+    "game.js:2348.Pop.text.floating-value": {
+      "text": "-",
+      "at": "2026-12-01"
+    },
     "game.js:2463.Pop.text.floating-value": {
       "text": "+",
       "at": "2026-11-07"
+    },
+    "game.js:2469.Pop.text.floating-value": {
+      "text": "+",
+      "at": "2026-12-01"
     },
     "game.js:2509.Pop.text.floating-value": {
       "text": "+",
@@ -11202,9 +11450,21 @@
       "text": "-",
       "at": "2026-11-07"
     },
+    "game.js:2515.Pop.text.floating-value": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
+    "game.js:2516.Pop.text.floating-value": {
+      "text": "-",
+      "at": "2026-12-01"
+    },
     "game.js:2672.Pop.text.floating-value": {
       "text": "-",
       "at": "2026-11-07"
+    },
+    "game.js:2678.Pop.text.floating-value": {
+      "text": "-",
+      "at": "2026-12-01"
     },
     "game.js:2783.Pop.show.callout": {
       "text": "He walks away",
@@ -11217,6 +11477,18 @@
     "game.js:2783.Pop.show.callout.1": {
       "text": "Exorcised",
       "at": "2026-11-07"
+    },
+    "game.js:2789.Pop.show.callout": {
+      "text": "He walks away",
+      "at": "2026-12-01"
+    },
+    "game.js:2789.Pop.show.callout-sub": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
+    "game.js:2789.Pop.show.callout.1": {
+      "text": "Exorcised",
+      "at": "2026-12-01"
     },
     "game.js:4815.Lang.t.translated-in-place": {
       "text": "No blow this turn",
@@ -11234,13 +11506,37 @@
       "text": "A blow on one hero",
       "at": "2026-11-07"
     },
+    "game.js:4821.Lang.t.translated-in-place": {
+      "text": "No blow this turn",
+      "at": "2026-12-01"
+    },
+    "game.js:4822.Lang.t.translated-in-place": {
+      "text": "A blow on every hero",
+      "at": "2026-12-01"
+    },
+    "game.js:4822.Lang.t.translated-in-place.1": {
+      "text": "A heavy blow on one hero",
+      "at": "2026-12-01"
+    },
+    "game.js:4822.Lang.t.translated-in-place.2": {
+      "text": "A blow on one hero",
+      "at": "2026-12-01"
+    },
     "game.js:4882.Lang.t.translated-in-place.1": {
       "text": "Its state",
       "at": "2026-11-07"
     },
+    "game.js:4888.Lang.t.translated-in-place.1": {
+      "text": "Its state",
+      "at": "2026-12-01"
+    },
     "game.js:5424.Notify.say.notice-sub": {
       "text": "Open a lit room next to this one first",
       "at": "2026-11-07"
+    },
+    "game.js:5430.Notify.say.notice-sub": {
+      "text": "Open a lit room next to this one first",
+      "at": "2026-12-01"
     },
     "game.js:5457.endRound.end-title": {
       "text": "wiped",
@@ -11253,6 +11549,18 @@
     "game.js:5457.endRound.end-title.2": {
       "text": "escaped",
       "at": "2026-11-07"
+    },
+    "game.js:5463.endRound.end-title": {
+      "text": "wiped",
+      "at": "2026-12-01"
+    },
+    "game.js:5463.endRound.end-title.1": {
+      "text": "lifted",
+      "at": "2026-12-01"
+    },
+    "game.js:5463.endRound.end-title.2": {
+      "text": "escaped",
+      "at": "2026-12-01"
     },
     "game.js:689.Pop.show.callout-sub": {
       "text": "{name} learns a scroll",
@@ -24336,29 +24644,73 @@
       "text": "Tap outside to close",
       "at": "2026-11-07"
     },
+    "game.js:1313.Notify.say.notice": {
+      "text": "No {s} left",
+      "at": "2026-12-01"
+    },
     "game.js:1314.Notify.say.notice": {
       "text": "No {s} left",
       "at": "2026-11-07"
+    },
+    "game.js:1319.Pop.show.callout": {
+      "text": "Next card: {s}",
+      "at": "2026-12-01"
     },
     "game.js:1320.Pop.show.callout": {
       "text": "Next card: {s}",
       "at": "2026-11-07"
     },
+    "game.js:1373.Pop.show.callout-sub": {
+      "text": "Multiplier ×{x}",
+      "at": "2026-12-01"
+    },
     "game.js:1374.Pop.show.callout-sub": {
       "text": "Multiplier ×{x}",
       "at": "2026-11-07"
+    },
+    "game.js:1630.ctx.fillText.canvas-text": {
+      "text": "x",
+      "at": "2026-12-01"
     },
     "game.js:1631.ctx.fillText.canvas-text": {
       "text": "x",
       "at": "2026-11-07"
     },
+    "game.js:1649.ctx.fillText.canvas-text": {
+      "text": "?",
+      "at": "2026-12-01"
+    },
     "game.js:1650.ctx.fillText.canvas-text": {
       "text": "?",
       "at": "2026-11-07"
     },
+    "game.js:1839.Notify.say.notice": {
+      "text": "{j} leaves the Joker row",
+      "at": "2026-12-01"
+    },
     "game.js:1840.Notify.say.notice": {
       "text": "{j} leaves the Joker row",
       "at": "2026-11-07"
+    },
+    "game.js:2197.Pop.text.floating-value": {
+      "text": "exorcist",
+      "at": "2026-12-01"
+    },
+    "game.js:2197.Pop.text.floating-value.1": {
+      "text": "+1 ",
+      "at": "2026-12-01"
+    },
+    "game.js:2197.Pop.text.floating-value.2": {
+      "text": "bin",
+      "at": "2026-12-01"
+    },
+    "game.js:2197.Pop.text.floating-value.3": {
+      "text": "-2 ",
+      "at": "2026-12-01"
+    },
+    "game.js:2197.Pop.text.floating-value.4": {
+      "text": "bins",
+      "at": "2026-12-01"
     },
     "game.js:2198.Pop.text.floating-value": {
       "text": "exorcist",
@@ -24380,9 +24732,21 @@
       "text": "bins",
       "at": "2026-11-07"
     },
+    "game.js:2296.Pop.show.callout-sub": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
+    "game.js:2297.Pop.show.callout": {
+      "text": "x",
+      "at": "2026-12-01"
+    },
     "game.js:2297.Pop.show.callout-sub": {
       "text": "+",
       "at": "2026-11-07"
+    },
+    "game.js:2297.Pop.show.callout.1": {
+      "text": " in a row",
+      "at": "2026-12-01"
     },
     "game.js:2298.Pop.show.callout": {
       "text": "x",
@@ -24392,33 +24756,69 @@
       "text": " in a row",
       "at": "2026-11-07"
     },
+    "game.js:2505.Pop.text.floating-value": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
     "game.js:2506.Pop.text.floating-value": {
       "text": "+",
       "at": "2026-11-07"
+    },
+    "game.js:3027.ctx.fillText.canvas-text": {
+      "text": "?",
+      "at": "2026-12-01"
     },
     "game.js:3028.ctx.fillText.canvas-text": {
       "text": "?",
       "at": "2026-11-07"
     },
+    "game.js:3031.ctx.fillText.canvas-text": {
+      "text": "…",
+      "at": "2026-12-01"
+    },
     "game.js:3032.ctx.fillText.canvas-text": {
       "text": "…",
       "at": "2026-11-07"
+    },
+    "game.js:3123.ctx.fillText.canvas-text": {
+      "text": "Bins",
+      "at": "2026-12-01"
     },
     "game.js:3124.ctx.fillText.canvas-text": {
       "text": "Bins",
       "at": "2026-11-07"
     },
+    "game.js:3140.ctx.fillText.canvas-text": {
+      "text": "Joker",
+      "at": "2026-12-01"
+    },
     "game.js:3141.ctx.fillText.canvas-text": {
       "text": "Joker",
       "at": "2026-11-07"
+    },
+    "game.js:3170.ctx.fillText.canvas-text": {
+      "text": "Faces",
+      "at": "2026-12-01"
     },
     "game.js:3171.ctx.fillText.canvas-text": {
       "text": "Faces",
       "at": "2026-11-07"
     },
+    "game.js:3186.ctx.fillText.canvas-text": {
+      "text": "Pocket",
+      "at": "2026-12-01"
+    },
     "game.js:3187.ctx.fillText.canvas-text": {
       "text": "Pocket",
       "at": "2026-11-07"
+    },
+    "game.js:3501.ctx.fillText.canvas-text": {
+      "text": "All in",
+      "at": "2026-12-01"
+    },
+    "game.js:3501.ctx.fillText.canvas-text.1": {
+      "text": "Pot",
+      "at": "2026-12-01"
     },
     "game.js:3502.ctx.fillText.canvas-text": {
       "text": "All in",
@@ -24428,17 +24828,37 @@
       "text": "Pot",
       "at": "2026-11-07"
     },
+    "game.js:3525.Pop.text.floating-value": {
+      "text": "-",
+      "at": "2026-12-01"
+    },
     "game.js:3526.Pop.text.floating-value": {
       "text": "-",
       "at": "2026-11-07"
+    },
+    "game.js:3642.ctx.fillText.canvas-text": {
+      "text": "Next",
+      "at": "2026-12-01"
     },
     "game.js:3643.ctx.fillText.canvas-text": {
       "text": "Next",
       "at": "2026-11-07"
     },
+    "game.js:3743.endRound.end-title": {
+      "text": "Sharp eye!",
+      "at": "2026-12-01"
+    },
     "game.js:3744.endRound.end-title": {
       "text": "Sharp eye!",
       "at": "2026-11-07"
+    },
+    "game.js:3749.endRound.stat-row-2-value": {
+      "text": " · ",
+      "at": "2026-12-01"
+    },
+    "game.js:3749.endRound.stat-row-2-value.1": {
+      "text": "—",
+      "at": "2026-12-01"
     },
     "game.js:3750.endRound.stat-row-2-value": {
       "text": " · ",
@@ -27605,8 +28025,8 @@
       "at": "2026-11-10"
     },
     "army.js:en.fallenTap": {
-      "text": "Tap a card to see the full register, anywhere else to close",
-      "at": "2026-11-10"
+      "text": "Tap a card to see the full register",
+      "at": "2026-12-01"
     },
     "army.js:en.fallenTitle": {
       "text": "In memoriam",
@@ -28669,8 +29089,8 @@
       "at": "2026-10-18"
     },
     "army.js:fr.fallenTap": {
-      "text": "Touche une carte pour voir le registre complet, ailleurs pour fermer",
-      "at": "2026-11-10"
+      "text": "Touche une carte pour voir le registre complet",
+      "at": "2026-12-01"
     },
     "army.js:fr.fallenTitle": {
       "text": "In memoriam",
@@ -29367,6 +29787,14 @@
     "game.js:3538.Pop.show.callout-sub": {
       "text": "+",
       "at": "2026-11-13"
+    },
+    "game.js:3550.Pop.show.callout-sub": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
+    "game.js:3555.Pop.show.callout-sub": {
+      "text": "+",
+      "at": "2026-12-01"
     },
     "game.js:Lang.t.translated-in-place.1-card-handed-over": {
       "text": "1 card handed over",
@@ -34982,9 +35410,17 @@
       "text": "+",
       "at": "2026-10-29"
     },
+    "game.js:1162.Pop.show.callout-sub": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
     "game.js:1164.Pop.show.callout": {
       "text": "+",
       "at": "2026-10-29"
+    },
+    "game.js:1169.Pop.show.callout": {
+      "text": "+",
+      "at": "2026-12-01"
     },
     "game.js:1172.Pop.show.callout": {
       "text": "Combo x",
@@ -34994,9 +35430,21 @@
       "text": "+",
       "at": "2026-10-29"
     },
+    "game.js:1177.Pop.show.callout": {
+      "text": "Combo x",
+      "at": "2026-12-01"
+    },
+    "game.js:1177.Pop.show.callout-sub": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
     "game.js:1216.Pop.show.callout": {
       "text": "-",
       "at": "2026-10-29"
+    },
+    "game.js:1221.Pop.show.callout": {
+      "text": "-",
+      "at": "2026-12-01"
     },
     "game.js:1256.Pop.show.callout": {
       "text": "Last life",
@@ -35006,17 +35454,37 @@
       "text": "Crash!",
       "at": "2026-10-29"
     },
+    "game.js:1261.Pop.show.callout": {
+      "text": "Last life",
+      "at": "2026-12-01"
+    },
+    "game.js:1261.Pop.show.callout.1": {
+      "text": "Crash!",
+      "at": "2026-12-01"
+    },
     "game.js:1354.Pop.show.callout.1": {
       "text": "Fell!",
       "at": "2026-11-07"
+    },
+    "game.js:1359.Pop.show.callout.1": {
+      "text": "Fell!",
+      "at": "2026-12-01"
     },
     "game.js:1371.Pop.show.callout-sub": {
       "text": "+",
       "at": "2026-11-07"
     },
+    "game.js:1376.Pop.show.callout-sub": {
+      "text": "+",
+      "at": "2026-12-01"
+    },
     "game.js:1665.HUD.setLeft.hud-left-value": {
       "text": " m",
       "at": "2026-11-07"
+    },
+    "game.js:1670.HUD.setLeft.hud-left-value": {
+      "text": " m",
+      "at": "2026-12-01"
     },
     "game.js:1681.endRound.end-title": {
       "text": "Legend run!",
@@ -35025,6 +35493,14 @@
     "game.js:1681.endRound.end-title.1": {
       "text": "Great run!",
       "at": "2026-11-07"
+    },
+    "game.js:1686.endRound.end-title": {
+      "text": "Legend run!",
+      "at": "2026-12-01"
+    },
+    "game.js:1686.endRound.end-title.1": {
+      "text": "Great run!",
+      "at": "2026-12-01"
     },
     "game.js:HUD.setLeft.hud-left-label.dist": {
       "text": "Dist",

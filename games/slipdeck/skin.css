@@ -157,8 +157,9 @@
 
   /* ---- the tips: a card the first time an idea lands on the table --------
      The motor's CARD (.mt-card) on a veil over the held round (Game.held):
-     eyebrow, title, a few lines of rules, the tap line. A tap anywhere puts
-     it away, so the veil is the one layer of the round that takes a pointer.
+     eyebrow, title, a few lines of rules, and the motor's cross on its
+     top-right corner. The cross and the veil around the card put it away,
+     so the veil is the one layer of the round that takes a pointer.
      The same card opens on a joker of the rail, in that joker's colour. */
   .sd-tip {
     position:absolute; inset:0; z-index:30;
@@ -182,7 +183,6 @@
     font-size:22px; font-weight:600; color:#e4ddfb; text-align:center;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
   .sd-jshow .sd-jnow.ready { color:#3ddc97; }
-  .sd-jshow .mt-tap { margin-top:6px; }
   .sd-tc .mt-body { gap:16px; }
   /* The rules are prose, read in normal case: never in the web build's
      display face (Bebas Neue has no lowercase, and its capitals would keep

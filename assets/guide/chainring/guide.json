@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/chainring — do not edit",
  "slug": "chainring",
- "stamp": "d51a1292bb96c7ba",
+ "stamp": "44c8fc97a5ac41b5",
  "en": {
   "title": "Chainring",
   "howTo": "Tap to the beat, at the exact instant the ball hits a light ring. Don't tap the dark rings",
@@ -70,7 +70,8 @@
       "eyebrow": null,
       "lv": null,
       "text": [
-       "The combo multiplies every hit and every mega bonus."
+       "The combo multiplies every successful hit.",
+       "The combo counter at the top of the screen grows with each success. A single miss can shatter it."
       ],
       "rows": [
        [
@@ -87,19 +88,19 @@
       }
      },
      {
-      "id": "doom",
-      "title": "The spiked ring",
+      "id": "end",
+      "title": "The end of the round",
       "eyebrow": null,
       "lv": null,
       "text": [
-       "When the clock runs out, a red spiked ring closes in on the ball.",
-       "No click can stop the spiked ring. Once it reaches the ball, the round is over."
+       "The last ten rings are counted down, announcing the end of the level.",
+       "After the last ring, the ball inevitably ends up falling off the screen."
       ],
       "rows": [],
       "pic": {
-       "file": "doom.webp",
+       "file": "end.en.webp",
        "w": 320,
-       "h": 300,
+       "h": 299,
        "kind": "scene"
       }
      },
@@ -389,7 +390,8 @@
       "eyebrow": null,
       "lv": null,
       "text": [
-       "Le multiplicateur de Combo s'applique à chaque frappe réussie ainsi qu'à chaque méga bonus."
+       "Le multiplicateur de Combo s'applique à chaque frappe réussie.",
+       "Le compteur de Combo, en haut de l'écran, grossit avec les réussites. Une seule erreur permet de le briser."
       ],
       "rows": [
        [
@@ -406,17 +408,17 @@
       }
      },
      {
-      "id": "doom",
-      "title": "L'anneau à pointes",
+      "id": "end",
+      "title": "La fin de la partie",
       "eyebrow": null,
       "lv": null,
       "text": [
-       "Lorsque le temps imparti est écoulé, un anneau rouge à pointes se resserre inévitablement sur la bille.",
-       "Aucune frappe ne peut bloquer l'anneau à pointes. Dès qu'il entre en contact avec la bille, la partie prend fin."
+       "Les dix derniers anneaux sont décomptés et annonce la fin du niveau.",
+       "Après le dernier anneau, la bille finie fatalement par tomber hors de l'écran."
       ],
       "rows": [],
       "pic": {
-       "file": "doom.webp",
+       "file": "end.fr.webp",
        "w": 320,
        "h": 300,
        "kind": "scene"

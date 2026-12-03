@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Mobile button</title>
+<meta name="lab-group" content="css">
+<meta name="lab-game" content="all">
+<style>
+/* ===========================================================================
+   MOBILE BUTTON — the list of every button a game can draw.
+
+   The question this page answers is not "which look" (lab/button.html asks
+   that, on the build's own screens) but "WHICH BUTTONS EXIST": the closed
+   list a game, the shell and a front pick from.
+
+   THE NINE KINDS, each shown as what it IS and no more
+     buttonIcon        a pictogram alone: play, pause, replay, home, close…
+                       — the whole set, since the set is the content
+     buttonText        a word, with or without a pictogram in front of it:
+                       the one to press (go) and the other answers (neutral)
+     buttonLevel       the round one that carries the player's level, the
+                       xp toward the next a ring INSIDE its face
+     buttonConsumable  what the top bar counts and sells: a piece, a figure,
+                       and a "+" that opens the place it is bought
+     buttonBoolean     on or off
+     buttonNotify      a button wearing a notification
+     buttonBuy         a word and its price, the price being its right end
+     buttonAd          watch an ad: the film glyph, what it pays, the reward
+     buttonStep        the small "+" and "−" that hang on the corner of what
+                       they add to or take from (a slot, a card, a count)
+
+   THE STATES
+     hover, click      nobody draws them: EVERY BUTTON ON THE PAGE IS LIVE, so
+                       they are tried with the pointer (hover is a desk's — a
+                       finger goes from rest to pressed)
+     disabled, danger, highlight
+                       ONE example each, in the last section, with the kinds
+                       that may wear it. buttonLevel and buttonConsumable are
+                       never disabled and never a danger: a count is a count.
+   There is ONE size a kind — a size is not a state and not a choice here.
+
+   THE PICTOGRAMS come in three sets, `icons` on the panel: the stroked ones
+   (Lucide, as the shell draws them today) and two PAINTED sets of the same
+   sixteen — `white`, one cream enamel made to sit on any button colour, and
+   `colour`, each a small object in its own colours, in the family of the
+   shell's painted instruments (the coin, the trophy, the gift boxes). A
+   painted set is one sheet, lab/mobile-button/sheet-<style>.png, cut into
+   icon-<style>-<name>.webp by lab/mobile-button/cut-icons.mjs. A pictogram
+   with no painted version (the ad's film) stays stroked.
+
+   WHAT WAS TAKEN FROM THE KITS (a search of mobile game UI button kits and of
+   the guidance around them, 2026-12-03):
+     · hover is the state to spend least on: a touch goes from rest to
+       pressed, hover is for the web and the desk;
+     · the press is physical — the block goes down onto its lip;
+     · colour says what a button DOES (go, neutral, pay, ad, danger, off) the
+       same way on every screen: `colours: kit` is that code, `colours: game`
+       keeps the game's own colour for "go";
+     · a touch target is 44 pt at least: 84 design px is 45 pt on a 390 pt
+       phone, and a smaller control (the bar's pill) takes its width;
+     · an ad button names what it pays ON the button, wears a film-and-play
+       glyph, and is opt-in — never a state of another button.
+
+   THE LOOK is one material for all nine, on purpose: an outline, a fill of
+   one hue lit from the top, a band of gloss, a lip to be pressed onto, a
+   white ink on a stroke of the button's own hue. Everything is derived from
+   ONE colour a button (`--base`) by color-mix(), so a state is that colour
+   changed (lighter, darker, red, grey) and nothing else is rewritten. No
+   blur, no backdrop: gradients and shadows of no blur; what moves is a
+   transform or an opacity. The highlight is a choice of the panel — a ring
+   that leaves, a glint that crosses, a breath, a hop, a beacon.
+
+   THE THEME is what that material is MADE OF, `theme` on the panel: the kit's
+   own gloss, candy, a bubble, a bar of soap, jelly, wood, iron, stone, cut
+   paper. A theme is a handful of values written over the kit's (THE THEMES,
+   at the end of the stylesheet): what the colour is mixed with (`--m`), the
+   three layers of the face (`--gloss`, `--tex`, `--body`), the frame, the
+   lip, the corners, the ink, how the button answers a press, and the light
+   it lays OVER what the button holds (`--over`, `--arc`: jelly's streak and
+   glint pass over the pictogram and the door's picture, which are IN it;
+   what hangs off a button — the piece, the "+", the reward, the badge —
+   stays over that layer). It rewrites no kind and no state, so the nine kinds and the three states wear it by
+   construction — and the colour still says what the button does.
+
+   Nothing here ships. The games' table (palette, face, the house each door
+   wears) is lab/mobile-kit.js's, which this page loads for its data only.
+   `#game=pawko&lang=en&theme=wood&colours=game&icons=white&hot=glint` opens
+   a state.
+   =========================================================================== */
+@font-face { font-family:"Orbitron";   src:url(../assets/motor/font/orbitron.woff2) format("woff2"); font-weight:400 900; }
+@font-face { font-family:"Exo 2";      src:url(../assets/motor/font/exo2.woff2) format("woff2"); font-weight:100 900; }
+@font-face { font-family:"Baloo 2";    src:url(../assets/motor/font/baloo2.woff2) format("woff2"); font-weight:400 800; }
+@font-face { font-family:"Bungee";     src:url(../assets/motor/font/bungee.woff2) format("woff2"); }
+@font-face { font-family:"Bebas Neue"; src:url(../assets/motor/font/bebasneue.woff2) format("woff2"); }
+@font-face { font-family:"Russo One";  src:url(../assets/motor/font/russoone.woff2) format("woff2"); }
+
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { height:100%; }
+body {
+  display:flex; min-height:100vh; overflow:hidden;
+  background:#0b0b12; color:#e8e6f5;
+  font:600 13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+
+/* ---------------------------------------------------------------------------
+   PANEL
+   --------------------------------------------------------------------------- */
+#panel {
+  flex:0 0 300px; height:100vh; overflow-y:auto;
+  padding:18px 18px 40px; background:#12121c; border-right:1px solid #23233a;
+}
+#panel h1 { font-size:15px; letter-spacing:1px; text-transform:uppercase; }
+#panel p.hint { margin:6px 0 10px; font-weight:500; font-size:12px; color:#8b8ba7; }
+#panel h2 { margin:18px 0 8px; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#6f6a90; }
+.row { margin-bottom:10px; }
+.row > label, .row > .lbl { display:flex; justify-content:space-between; font-size:12px; color:#9c9cba; }
+.row select {
+  width:100%; margin-top:4px; padding:6px 8px;
+  background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; border-radius:6px; font:inherit;
+}
+.seg { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.seg button {
+  flex:1 1 auto; padding:6px 8px; border-radius:6px; cursor:pointer;
+  background:#0b0b12; color:#b9b9d6; border:1px solid #2c2c47; font:600 12px/1 inherit;
+}
+.seg button.on { background:#7ea6ff; color:#0b0b12; border-color:#7ea6ff; }
+#index { display:flex; flex-direction:column; gap:4px; }
+#index button {
+  padding:7px 10px; text-align:left; cursor:pointer; border-radius:8px;
+  background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; font:700 12px/1.25 ui-monospace,Menlo,monospace;
+}
+#index button small { display:block; font:500 11px/1.3 -apple-system,sans-serif; color:#8b8ba7; margin-top:2px; }
+#index button:hover { border-color:#7ea6ff; }
+
+/* ---------------------------------------------------------------------------
+   STAGE — a ground that stays, a sheet that scrolls over it
+   --------------------------------------------------------------------------- */
+#stage { flex:1; position:relative; overflow:hidden; }
+#ground { position:absolute; inset:0; background-size:cover; background-position:center; }
+#ground::after { content:""; position:absolute; inset:0; }
+.g-scene #ground::after { background:rgba(6,8,22,.6); }
+.g-dark #ground { background:#12142a !important; }
+.g-light #ground { background:#dfe6f6 !important; }
+#scroll { position:absolute; inset:0; overflow:auto; }
+#sheet { width:1280px; padding:0 28px 80px; transform-origin:0 0; }
+
+/* the sheet's own chrome: system face, never the game's */
+.kn { padding:18px 8px 16px; border-bottom:1px solid rgba(255,255,255,.12); font:500 15px/1.4 -apple-system,sans-serif; color:#c3c8e6; }
+.kn b { color:#fff; font-weight:700; }
+.ks { display:grid; grid-template-columns:290px 1fr; gap:34px; align-items:center; padding:34px 8px 30px; border-bottom:1px solid rgba(255,255,255,.1); }
+.ks-h { font-family:-apple-system,sans-serif; }
+.ks-h code { display:block; font:800 22px/1 ui-monospace,Menlo,monospace; color:#fff; }
+.ks-h p { margin-top:10px; font-size:14px; font-weight:500; color:#c3c8e6; }
+.ks-h p + p { font-size:13px; color:#8f96bd; }
+.ks-b { display:flex; flex-wrap:wrap; align-items:flex-end; gap:30px 26px; }
+.ks-b figure { display:flex; flex-direction:column; align-items:center; gap:16px; }
+.ks-b figcaption { max-width:230px; text-align:center; font:500 12px/1.35 -apple-system,sans-serif; color:#9aa1c8; }
+.ks-b figcaption b { display:block; margin-bottom:3px; font:700 13px/1 -apple-system,sans-serif; letter-spacing:1.5px; text-transform:uppercase; color:#dfe3fa; }
+.ks-set { gap:26px 18px; }
+.ks-set figure { width:96px; gap:14px; }
+/* the three states stand on one line whatever their captions wrap to */
+#states .ks-b { align-items:flex-start; }
+#states .ks-b figure { justify-content:flex-start; }
+.g-light .kn, .g-light .ks-h p { color:#39406a; } .g-light .kn b, .g-light .ks-h code { color:#12142a; }
+.g-light .ks-h p + p, .g-light .ks-b figcaption { color:#59608a; } .g-light .ks-b figcaption b { color:#262c52; }
+.g-light .kn, .g-light .ks { border-color:rgba(0,0,0,.12); }
+
+/* =========================================================================
+   THE KIT — one material, nine kinds
+
+   A button is ONE colour, --base. A theme mixes it into what the button is
+   made of, --m; everything it is painted with is derived from --c, which is
+   --m at rest and --m lighter or darker under the pointer.
+
+   The material itself is a set of VALUES the one rule below paints with, so
+   a theme writes values and no rule of its own:
+     --gloss --tex --body   the face, three layers: the light on it, what it
+                            is made of (grain, rivets, stripes), its fill
+     --bd --bw              the frame: its colour, its width
+     --in                   what is drawn inside the frame (bevels, a rim)
+     --lip --lipc           the lip the button is pressed onto
+     --sh --sh-on           the shadows, at rest and pressed
+     --lift --press         how it answers the pointer
+     --rk                   its corners, a factor on each kind's own radius
+     --ink --ink-st --ink-sh --ico-sh   the word and the pictogram
+     --over --over-in       what the material lays OVER what the button holds
+                            (a pictogram, a door's picture, a word): a film
+                            and its glints, crescents that follow the shape
+     --arc --arc-d --arc-c --arc-m      a streak of light under the top edge:
+                            its thickness, how far in it floats, its colour
+                            and the mask that fades it along its length
+   ========================================================================= */
+#sheet {
+  --k-neutral:#3d9bff; --k-go:#35c659; --k-buy:#ffb326; --k-ad:#a35bff;
+  --k-danger:#ff4458; --k-off:#8e94aa; --k-xp:#ffd43b;
+}
+.kb, .kb-plus {
+  --m:var(--base);
+  --c:var(--m);
+  --hi:color-mix(in srgb, var(--c) 58%, #fff);
+  --lo:color-mix(in srgb, var(--c) 80%, #000);
+  --edge:color-mix(in srgb, var(--c) 44%, #000);
+  --st:color-mix(in srgb, var(--c) 34%, #000);
+}
+.kb {
+  --base:var(--k-neutral); --lip:7px; --rx:1.14; --ry:1.5; --r0:26px; --rk:1; --bw:3px;
+  --gloss:linear-gradient(180deg, rgba(255,255,255,.4) 0, rgba(255,255,255,.12) 46%, rgba(255,255,255,0) 47%);
+  --tex:none;
+  --body:linear-gradient(180deg, var(--hi), var(--c) 56%, var(--lo));
+  --bd:var(--edge); --lipc:var(--edge);
+  --in:inset 0 3px 0 rgba(255,255,255,.5), inset 0 -4px 0 rgba(0,0,0,.14);
+  --sh:var(--in), 0 var(--lip) 0 var(--lipc), 0 calc(var(--lip) + 4px) 0 rgba(0,0,0,.28);
+  --sh-on:var(--in), 0 0 0 var(--lipc), 0 3px 0 rgba(0,0,0,.28);
+  --lift:translateY(-2px); --press:translateY(var(--lip));
+  --ink:#fff; --ink-st:.2em var(--st); --ink-sh:0 .09em 0 var(--st); --ico-sh:drop-shadow(0 2px 0 var(--st));
+  position:relative; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:12px;
+  height:84px; margin:0; padding:0 30px; border-radius:calc(var(--r0) * var(--rk));
+  border:var(--bw) solid var(--bd);
+  background:var(--gloss), var(--tex), var(--body);
+  background-origin:border-box;
+  box-shadow:var(--sh);
+  color:var(--ink); font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-size:30px; line-height:1; letter-spacing:1.5px; white-space:nowrap;
+  -webkit-text-stroke:var(--ink-st); paint-order:stroke fill; text-shadow:var(--ink-sh);
+  cursor:pointer; outline:none; -webkit-appearance:none; appearance:none; -webkit-tap-highlight-color:transparent;
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+/* a pictogram: stroked (the svg) or painted (the cut of a sheet) */
+.kb > svg { width:40px; height:40px; flex:0 0 auto; filter:var(--ico-sh); }
+.kb > .kb-art { width:50px; height:50px; flex:0 0 auto; object-fit:contain; pointer-events:none; }
+/* what a highlight draws INSIDE the shape: a layer that clips, so the button
+   itself never has to (a badge and a piece hang off it) */
+.kb-fx { position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none; background:var(--over, none); box-shadow:var(--over-in, none); }
+/* the streak: one border of a box that has the button's own corners, so it
+   follows a disc, a pill and a plate alike and thins out into the corners */
+.kb-fx::after {
+  content:""; position:absolute; inset:var(--arc-d, 6px); border-radius:inherit;
+  border:0 solid transparent; border-top:var(--arc, 0px) solid var(--arc-c, #fff);
+  -webkit-mask-image:var(--arc-m, none); mask-image:var(--arc-m, none);
+}
+/* what hangs OFF a button is not under its surface: the piece, the "+", the
+   reward and the badge stay over that layer */
+.kb-pc, .kb-plus, .kb-rw { z-index:1; }
+.kb-plus, .kb-rw { position:relative; }
+
+/* ---- what a button does: its colour ------------------------------------ */
+.k-go { --base:var(--k-go); }
+.k-buy { --base:var(--k-buy); }
+.k-ad { --base:var(--k-ad); }
+
+/* ---- the states ----------------------------------------------------------
+   Hover and click are the pointer's, on every button of the page. */
+.kb:hover:not(:disabled) { --c:color-mix(in srgb, var(--m) 76%, #fff); transform:var(--lift); }
+.kb:active:not(:disabled) { --c:color-mix(in srgb, var(--m) 88%, #000); transform:var(--press); box-shadow:var(--sh-on); }
+.kb.is-danger { --base:var(--k-danger); }
+/* off: the same material in grey, with no light on it — whatever the theme
+   (the id is there to outweigh a theme's values; the ink stays a theme's) */
+.kb:disabled { --ink:#dfe2ee; cursor:not-allowed; }
+#sheet .kb:disabled { --base:var(--k-off); --gloss:none; --over:none; --over-in:none; --arc:0px; }
+.kb:disabled img { filter:grayscale(1); opacity:.6; }
+
+/* ---- buttonIcon ---------------------------------------------------------- */
+.kb-icon { width:84px; padding:0; border-radius:50%; --rx:1.4; --ry:1.4; }
+.sh-square .kb-icon { border-radius:calc(var(--r0) * var(--rk)); }
+.kb-icon > svg { width:42px; height:42px; }
+.kb-icon > .kb-art { width:56px; height:56px; }
+/* a painted object carries its own colours: it stands a little out of its
+   button, as the top bar's coin does, and the button stays neutral */
+.ic-colour .kb-icon > .kb-art { width:66px; height:66px; }
+.ic-colour .kb > .kb-art { width:56px; height:56px; }
+
+/* ---- buttonLevel: a disc of the material, its xp a ring inside the face ---
+   The button is the kit's own disc — frame, lip, light — so a theme dresses
+   it like any other; the ring is a groove cut into its face, filled from the
+   top clockwise, and it sits UNDER what the material lays over the face. */
+.kb-level { width:98px; height:98px; padding:0; border-radius:50%; font-size:38px; letter-spacing:0; --rx:1.4; --ry:1.4; }
+.kb-level::before {
+  content:""; position:absolute; inset:4px; border-radius:50%;
+  background:conic-gradient(var(--k-xp) calc(var(--xp, 0) * 1%), rgba(8,10,28,.42) 0);
+  -webkit-mask-image:radial-gradient(closest-side, rgba(0,0,0,0) calc(100% - 9.5px), #000 calc(100% - 9px));
+  mask-image:radial-gradient(closest-side, rgba(0,0,0,0) calc(100% - 9.5px), #000 calc(100% - 9px));
+}
+.kb-level > b { position:relative; }
+
+/* ---- buttonConsumable: the piece, the figure, the "+" -------------------- */
+.kb-cons { --r0:35px; height:70px; min-width:200px; padding:0 9px 0 66px; gap:8px; justify-content:space-between; --lip:5px; }
+.kb-pc { position:absolute; left:-10px; top:50%; width:72px; height:72px; margin-top:-39px; object-fit:contain; }
+.kb-cons b { flex:1 1 auto; text-align:center; font-weight:inherit; font-variant-numeric:tabular-nums; }
+.kb-plus {
+  --base:var(--k-go);
+  flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:46px; height:46px; border-radius:50%;
+  border:3px solid var(--edge); background:linear-gradient(180deg, var(--hi), var(--c));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 var(--edge);
+}
+.kb-plus svg { width:24px; height:24px; stroke-width:4; }
+.kb:active .kb-plus { box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 1px 0 var(--edge); transform:translateY(2px); }
+
+/* ---- buttonBoolean: a slot, and a bead that crosses it ------------------- */
+.kb-bool {
+  --base:var(--k-off); --lip:0px;
+  --r0:35px; width:136px; height:70px; padding:0;
+  background:linear-gradient(180deg, var(--lo), var(--c)); background-origin:border-box;
+  box-shadow:inset 0 5px 0 rgba(0,0,0,.24), 0 4px 0 rgba(0,0,0,.28);
+}
+.kb-bool[aria-pressed="true"] { --base:var(--k-go); }
+.kb-bool:hover:not(:disabled), .kb-bool:active:not(:disabled) { transform:none; box-shadow:inset 0 5px 0 rgba(0,0,0,.24), 0 4px 0 rgba(0,0,0,.28); }
+.kb-knob {
+  position:absolute; left:5px; top:50%; width:54px; height:54px; margin-top:-30px; border-radius:calc(var(--r0) * var(--rk) - 6px);
+  background:var(--kn, linear-gradient(180deg, #ffffff, #dde3f3)); box-shadow:0 4px 0 var(--kn-lip, #98a2c4), 0 7px 0 rgba(0,0,0,.25);
+  transition:transform .16s cubic-bezier(.3,1.4,.5,1);
+}
+.kb-bool[aria-pressed="true"] .kb-knob { transform:translateX(66px); }
+.kb-bool:active .kb-knob { transform:translateX(8px) scale(1.1, .92); }
+.kb-bool[aria-pressed="true"]:active .kb-knob { transform:translateX(58px) scale(1.1, .92); }
+
+/* ---- buttonNotify: a door, and what waits behind it ---------------------- */
+.kb-note { --r0:30px; width:112px; height:112px; padding:0; }
+.kb-note > img { width:100%; height:100%; object-fit:contain; transform:scale(1.06); pointer-events:none; }
+.kb-pin {
+  position:absolute; z-index:2; top:-15px; right:-15px; box-sizing:border-box; min-width:46px; height:46px; padding:0 9px; border-radius:23px;
+  display:flex; align-items:center; justify-content:center;
+  background:#ff2d55; border:4px solid #fff; box-shadow:0 4px 0 rgba(0,0,0,.3);
+  font-size:26px; line-height:1; letter-spacing:0; color:#fff; -webkit-text-stroke:0; text-shadow:none;
+}
+
+/* ---- buttonBuy: a word, and its price as the button's right end ---------- */
+.kb-buy { padding:0 0 0 24px; gap:16px; font-size:28px; }
+.kb-price {
+  align-self:stretch; display:flex; align-items:center; gap:7px; padding:0 16px 0 12px;
+  background:rgba(0,0,0,.16); border-left:3px solid var(--edge); font-size:26px;
+  border-radius:0 calc(var(--r0) * var(--rk) - var(--bw) - 1px) calc(var(--r0) * var(--rk) - var(--bw) - 1px) 0;
+}
+.kb-price img { width:38px; height:38px; object-fit:contain; }
+
+/* ---- buttonAd: the film, what it pays, the reward ------------------------ */
+.kb-ad { --r0:30px; height:100px; padding:0 8px 0 16px; gap:10px; }
+.kb-ad > svg { width:42px; height:42px; }
+.kb-2l { display:flex; flex-direction:column; align-items:flex-start; gap:6px; text-align:left; }
+.kb-2l b { font-weight:inherit; font-size:26px; }
+/* the price is READ, not shouted: normal case, under the reward's line */
+.kb-2l i { font-style:normal; font-size:21px; letter-spacing:.5px; text-shadow:none; }
+/* the reward leans out of the button's corner, as a prize does */
+.kb-rw { height:78px; width:auto; margin:-14px -30px -2px 0; rotate:-6deg; pointer-events:none; }
+
+/* ---- buttonStep: the small "+" and "−" ---------------------------------- */
+.kb-step { width:58px; height:58px; padding:0; border-radius:50%; --lip:4px; --bw:3px; --rx:1.5; --ry:1.5; --arc:5px; --arc-d:4px; }
+.sh-square .kb-step { border-radius:calc(var(--r0) * var(--rk) * .6); }
+.kb-step > svg { width:30px; height:30px; }
+/* where it lives: on the corner of the slot it fills or empties */
+.kb-slot {
+  position:relative; width:104px; height:136px; border-radius:16px; box-sizing:border-box;
+  border:3px dashed rgba(255,255,255,.34); background:rgba(10,12,30,.34);
+}
+.kb-slot.is-full { border:3px solid rgba(255,255,255,.5); background:linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.06)); }
+.kb-slot > .kb-step { position:absolute; top:-16px; right:-16px; }
+
+/* ---- the highlight: one of five, picked on the panel --------------------- */
+.hl-ring .kb.is-hot::after {
+  content:""; position:absolute; inset:-6px; border-radius:inherit; pointer-events:none;
+  border:4px solid var(--hi); animation:kb-ring 1.7s ease-out infinite;
+}
+@keyframes kb-ring { 0% { transform:scale(1); opacity:.95; } 100% { transform:scale(var(--rx), var(--ry)); opacity:0; } }
+.hl-beacon .kb.is-hot::after {
+  content:""; position:absolute; inset:-10px; border-radius:inherit; pointer-events:none;
+  border:5px solid #ffe45c; animation:kb-beacon 1.1s ease-in-out infinite;
+}
+@keyframes kb-beacon { 0%,100% { opacity:1; } 50% { opacity:.15; } }
+.hl-glint .kb.is-hot .kb-fx::before {
+  content:""; position:absolute; top:-20%; bottom:-20%; left:-45%; width:34%;
+  background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.8), rgba(255,255,255,0));
+  transform:translateX(0) skewX(-22deg); animation:kb-glint 2.6s ease-in-out infinite;
+}
+@keyframes kb-glint { 0%,50% { transform:translateX(0) skewX(-22deg); } 85%,100% { transform:translateX(560%) skewX(-22deg); } }
+.hl-breath .kb.is-hot { animation:kb-breath 1.5s ease-in-out infinite; }
+@keyframes kb-breath { 0%,100% { scale:1; } 50% { scale:1.07; } }
+.hl-hop .kb.is-hot { animation:kb-hop 1.8s ease-in-out infinite; }
+@keyframes kb-hop { 0%,58%,100% { translate:0 0; scale:1; } 64% { translate:0 4px; scale:1.06 .92; } 76% { translate:0 -18px; scale:.96 1.05; } 88% { translate:0 0; scale:1.04 .95; } 94% { translate:0 -5px; scale:1; } }
+@media (prefers-reduced-motion: reduce) { .kb, .kb.is-hot::after, .kb.is-hot .kb-fx::before { animation:none !important; } }
+
+/* =========================================================================
+   THE THEMES — what the material is made of
+
+   `th-<name>` on the sheet. A theme is VALUES written over the kit's and no
+   rule of its own: `kit` writes none. The role's colour is mixed into the
+   matter (--m: paint on wood, enamel on iron, a tint in stone) and never
+   replaced, so green is still "go" in every one of them. Corner pieces of a
+   texture (nails, rivets) are placed from the frame's own corners, where a
+   round button simply has no corner to show them.
+   ========================================================================= */
+
+/* ---- candy: a boiled sweet — stripes, a white rim, one fat highlight ---- */
+.th-candy .kb, .th-candy .kb-plus { --m:color-mix(in srgb, var(--base) 92%, #fff); }
+.th-candy .kb {
+  --rk:1.5; --lip:8px;
+  --gloss:radial-gradient(ellipse 42% 19% at 50% 22%, rgba(255,255,255,.78) 0 95%, rgba(255,255,255,0) 100%);
+  --tex:repeating-linear-gradient(-45deg, rgba(255,255,255,.2) 0 13px, rgba(255,255,255,0) 13px 26px);
+  --body:linear-gradient(180deg, var(--hi), var(--c) 50%, var(--lo));
+  --in:inset 0 0 0 3px rgba(255,255,255,.55), inset 0 -7px 0 rgba(0,0,0,.12);
+}
+
+/* ---- bubble: a ball of coloured glass — no lip, it squashes ------------- */
+.th-bubble .kb {
+  --rk:1.7; --lip:0px; --bw:2px;
+  --bd:color-mix(in srgb, var(--c) 60%, #000);
+  --gloss:
+    radial-gradient(ellipse 28% 16% at 30% 23%, rgba(255,255,255,.92) 0 88%, rgba(255,255,255,0) 100%),
+    radial-gradient(ellipse 60% 34% at 50% 106%, rgba(255,255,255,.5), rgba(255,255,255,0) 72%);
+  --body:radial-gradient(ellipse 130% 150% at 32% 10%, color-mix(in srgb, var(--hi) 84%, transparent), color-mix(in srgb, var(--c) 86%, transparent) 46%, color-mix(in srgb, var(--lo) 90%, transparent));
+  --in:inset 0 0 0 2px rgba(255,255,255,.32), inset 0 0 0 5px rgba(255,255,255,.08);
+  --sh:var(--in), 0 10px 0 -5px rgba(0,0,0,.26), 0 0 0 0 rgba(0,0,0,0);
+  --sh-on:var(--in), 0 3px 0 -2px rgba(0,0,0,.26), 0 0 0 0 rgba(0,0,0,0);
+  --lift:scale(1.05); --press:scale(.92);
+}
+.th-bubble .kb-bool { --kn:radial-gradient(circle at 34% 28%, #fff 0 16%, #e9eefb 42%, #b7c1df); --kn-lip:#8791b3; }
+
+/* ---- soap: a pastel bar — a stamped frame, an engraved word, some foam -- */
+.th-soap .kb, .th-soap .kb-plus { --m:color-mix(in srgb, var(--base) 46%, #fff); }
+.th-soap .kb {
+  --rk:1.25; --lip:6px; --bw:2px;
+  --bd:color-mix(in srgb, var(--c) 70%, #000); --lipc:color-mix(in srgb, var(--c) 64%, #000);
+  --gloss:linear-gradient(180deg, rgba(255,255,255,.6) 0, rgba(255,255,255,0) 40%);
+  --tex:
+    radial-gradient(circle at calc(100% - 17px) calc(100% - 15px), rgba(255,255,255,0) 0 4px, rgba(255,255,255,.9) 4.5px 6px, rgba(255,255,255,0) 6.5px),
+    radial-gradient(circle at calc(100% - 31px) calc(100% - 11px), rgba(255,255,255,0) 0 2px, rgba(255,255,255,.85) 2.5px 3.5px, rgba(255,255,255,0) 4px),
+    radial-gradient(circle at calc(100% - 28px) calc(100% - 25px), rgba(255,255,255,.8) 0 2px, rgba(255,255,255,0) 2.5px);
+  --body:linear-gradient(180deg, var(--hi), var(--c) 60%, var(--lo));
+  --in:inset 0 0 0 5px rgba(255,255,255,.3), inset 0 0 0 7px color-mix(in srgb, var(--c) 78%, #000);
+  --ink:color-mix(in srgb, var(--c) 40%, #1b1f3a); --ink-st:0; --ink-sh:0 2px 0 rgba(255,255,255,.75); --ico-sh:drop-shadow(0 2px 0 rgba(255,255,255,.75));
+}
+
+/* ---- jelly: see-through, lit from below, and it wobbles -----------------
+   Its light is in two halves. UNDER what the button holds: the glow it
+   gathers at its foot, and a skin that is denser at the rim. OVER it, so a
+   pictogram or a door's picture is IN the jelly: a film on the top half, a
+   wet streak under the top edge that fades along its length, the glint that
+   ends it, and the light coming back up the bottom edge. */
+.th-jelly .kb {
+  --rk:1.3; --lip:6px;
+  --bd:color-mix(in srgb, var(--c) 66%, #000); --lipc:color-mix(in srgb, var(--edge) 78%, transparent);
+  --gloss:radial-gradient(ellipse 66% 58% at 50% 112%, rgba(255,255,255,.55), rgba(255,255,255,0) 74%);
+  --body:linear-gradient(180deg, color-mix(in srgb, var(--c) 84%, transparent) 0, color-mix(in srgb, var(--c) 58%, transparent) 52%, color-mix(in srgb, var(--hi) 66%, transparent) 100%);
+  --in:inset 0 0 0 3px color-mix(in srgb, var(--lo) 46%, transparent), inset 0 0 0 0 rgba(0,0,0,0);
+  --over:
+    radial-gradient(ellipse 6px 4.5px at calc(100% - 25px) 14px, rgba(255,255,255,.95) 0 78%, rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.1) 34%, rgba(255,255,255,0) 56%);
+  --over-in:inset 0 -6px 0 -2px rgba(255,255,255,.34);
+  --arc:8px; --arc-d:6px; --arc-c:rgba(255,255,255,.92);
+  --arc-m:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
+  --press:translateY(var(--lip));
+}
+/* one wobble, at two strengths: a shiver under the pointer, the same bounce
+   in full on a press (`is-tap`, which the page sets: a tap is over long
+   before a wobble has played, so :active cannot carry it) */
+.th-jelly .kb:not(.kb-bool):hover:not(:disabled) { animation:kb-jelly .6s ease-out; }
+.th-jelly .kb.is-tap:not(.kb-bool):not(:disabled) { animation:kb-jelly-tap .7s ease-out; }
+@keyframes kb-jelly { 0% { scale:1; } 28% { scale:1.04 .96; } 52% { scale:.98 1.03; } 76% { scale:1.01 .995; } 100% { scale:1; } }
+@keyframes kb-jelly-tap { 0% { scale:1; } 22% { scale:1.14 .84; } 46% { scale:.92 1.11; } 68% { scale:1.06 .95; } 86% { scale:.98 1.02; } 100% { scale:1; } }
+
+/* ---- wood: a painted plank in a wooden frame, nailed at its corners ----- */
+.th-wood .kb, .th-wood .kb-plus { --m:color-mix(in srgb, var(--base) 62%, #a06a35); }
+.th-wood .kb {
+  --rk:.5; --lip:8px; --bw:5px;
+  --bd:#8f5a29; --lipc:#57330f;
+  --gloss:linear-gradient(180deg, rgba(255,244,214,.26) 0, rgba(255,244,214,0) 32%);
+  --tex:
+    radial-gradient(circle at 10px 10px, #3a210a 0 2px, rgba(255,240,210,.5) 2px 3px, rgba(0,0,0,0) 3.5px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #3a210a 0 2px, rgba(255,240,210,.5) 2px 3px, rgba(0,0,0,0) 3.5px),
+    radial-gradient(circle at 10px calc(100% - 10px), #3a210a 0 2px, rgba(255,240,210,.5) 2px 3px, rgba(0,0,0,0) 3.5px),
+    radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), #3a210a 0 2px, rgba(255,240,210,.5) 2px 3px, rgba(0,0,0,0) 3.5px),
+    radial-gradient(ellipse 15px 7px at 27% 70%, rgba(50,25,0,0) 0 34%, rgba(50,25,0,.3) 46% 58%, rgba(50,25,0,0) 70%),
+    repeating-linear-gradient(179deg, rgba(50,25,0,.17) 0 1.5px, rgba(50,25,0,0) 1.5px 7px, rgba(50,25,0,.1) 7px 8px, rgba(50,25,0,0) 8px 15px);
+  --body:linear-gradient(180deg, var(--hi), var(--c) 42%, var(--lo));
+  --in:inset 0 2px 0 rgba(255,240,210,.45), inset 0 -3px 0 rgba(40,20,0,.28), inset 0 0 0 2px rgba(40,20,0,.25);
+  --ink:#fff4dc;
+}
+.th-wood .kb-bool { --kn:linear-gradient(180deg, #edcb97, #bd8748); --kn-lip:#6d4218; }
+
+/* ---- iron: an enamelled plate in a steel frame, riveted, brushed -------- */
+.th-iron .kb, .th-iron .kb-plus { --m:color-mix(in srgb, var(--base) 58%, #6f7889); }
+.th-iron .kb {
+  --rk:.42; --lip:7px; --bw:4px;
+  --bd:#5b6476; --lipc:#272c37; --st:#1d212b;
+  --gloss:linear-gradient(112deg, rgba(255,255,255,0) 26%, rgba(255,255,255,.32) 37%, rgba(255,255,255,.07) 49%, rgba(255,255,255,0) 50%);
+  --tex:
+    radial-gradient(circle at 10px 10px, #eef1f7 0 1.5px, #8a94a6 1.5px 3.5px, #272c37 3.5px 4.5px, rgba(0,0,0,0) 5px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #eef1f7 0 1.5px, #8a94a6 1.5px 3.5px, #272c37 3.5px 4.5px, rgba(0,0,0,0) 5px),
+    radial-gradient(circle at 10px calc(100% - 10px), #eef1f7 0 1.5px, #8a94a6 1.5px 3.5px, #272c37 3.5px 4.5px, rgba(0,0,0,0) 5px),
+    radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), #eef1f7 0 1.5px, #8a94a6 1.5px 3.5px, #272c37 3.5px 4.5px, rgba(0,0,0,0) 5px),
+    repeating-linear-gradient(180deg, rgba(255,255,255,.08) 0 1px, rgba(255,255,255,0) 1px 3px);
+  --body:linear-gradient(180deg, var(--hi), var(--c) 46%, var(--lo));
+  --in:inset 0 2px 0 rgba(255,255,255,.42), inset 0 -3px 0 rgba(0,0,0,.3), inset 0 0 0 2px rgba(0,0,0,.22);
+}
+.th-iron .kb-bool { --kn:linear-gradient(180deg, #f3f5fa, #98a2b5); --kn-lip:#434b5b; }
+
+/* ---- stone: a tinted block — chiselled, speckled, cracked --------------- */
+.th-stone .kb, .th-stone .kb-plus { --m:color-mix(in srgb, var(--base) 50%, #878b97); }
+.th-stone .kb {
+  --rk:.34; --lip:9px;
+  --gloss:none;
+  --tex:
+    linear-gradient(104deg, rgba(0,0,0,0) 63%, rgba(0,0,0,.28) 63.5%, rgba(0,0,0,0) 65%),
+    linear-gradient(68deg, rgba(0,0,0,0) 70%, rgba(0,0,0,.2) 70.4%, rgba(0,0,0,0) 71.6%),
+    radial-gradient(circle at 5px 6px, rgba(0,0,0,.17) 0 1.5px, rgba(0,0,0,0) 2px) 0 0 / 23px 19px,
+    radial-gradient(circle at 12px 4px, rgba(255,255,255,.22) 0 1px, rgba(255,255,255,0) 1.5px) 7px 3px / 17px 23px;
+  --body:linear-gradient(180deg, var(--hi), var(--c) 30%, var(--lo));
+  --in:inset 3px 3px 0 rgba(255,255,255,.3), inset -3px -4px 0 rgba(0,0,0,.26);
+}
+.th-stone .kb-bool { --kn:linear-gradient(180deg, #e6e8ee, #b0b5c1); --kn-lip:#737886; }
+
+/* ---- paper: cut out and stuck down — flat, a white edge, a hard shadow -- */
+.th-paper .kb {
+  --rk:.5; --lip:0px; --bw:5px;
+  --bd:#fff;
+  --gloss:none;
+  --tex:repeating-linear-gradient(135deg, rgba(255,255,255,.08) 0 2px, rgba(255,255,255,0) 2px 6px), linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.07));
+  --body:linear-gradient(var(--c), var(--c));
+  --in:inset 0 0 0 2px rgba(0,0,0,.14), inset 0 0 0 0 rgba(0,0,0,0);
+  --sh:var(--in), 5px 7px 0 rgba(0,0,0,.34), 0 0 0 0 rgba(0,0,0,0);
+  --sh-on:var(--in), 1px 1px 0 rgba(0,0,0,.34), 0 0 0 0 rgba(0,0,0,0);
+  --lift:translate(-1px, -2px); --press:translate(4px, 6px);
+  rotate:-1.2deg;
+}
+.th-paper figure:nth-child(even) .kb { rotate:1deg; }
+.th-paper .kb-bool { rotate:none; }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Lab · mobile button</h1>
+  <p class="hint">Every button a game can draw: nine kinds, each shown as what it is. Every button on the page is live — hover it, press it. Disabled, danger and highlight are shown once, at the end. The theme is what they are all made of.</p>
+
+  <h2>The kinds</h2>
+  <div id="index"></div>
+
+  <h2>Scene</h2>
+  <div class="row"><label for="game">game</label><select id="game"></select></div>
+  <div class="row"><div class="lbl">language</div><div class="seg" id="seg-lang"></div></div>
+  <div class="row"><div class="lbl">theme</div><div class="seg" id="seg-theme"></div></div>
+  <div class="row"><div class="lbl">colours</div><div class="seg" id="seg-colours"></div></div>
+  <div class="row"><div class="lbl">icons</div><div class="seg" id="seg-icons"></div></div>
+  <div class="row"><div class="lbl">icon button</div><div class="seg" id="seg-shape"></div></div>
+  <div class="row"><div class="lbl">highlight</div><div class="seg" id="seg-hot"></div></div>
+  <div class="row"><div class="lbl">ground</div><div class="seg" id="seg-ground"></div></div>
+</div>
+
+<div id="stage">
+  <div id="ground"></div>
+  <div id="scroll"><div id="sheet"></div></div>
+</div>
+
+<!-- the mobile lab pages' shared table of games and pictograms (data only) -->
+<script src="mobile-kit.js"></script>
+<script>
+/* ===========================================================================
+   Plain ES6 — a lab page runs in the author's browser, not in a WebView.
+   =========================================================================== */
+(function () {
+  "use strict";
+
+  const MK = window.MK, $ = (id) => document.getElementById(id);
+  const up = MK.upper;
+
+  /* ---- state -------------------------------------------------------------- */
+  const OPT = {
+    lang:    [["fr", "FR"], ["en", "EN"]],
+    theme:   [["kit", "Kit"], ["candy", "Candy"], ["bubble", "Bubble"], ["soap", "Soap"], ["jelly", "Jelly"], ["wood", "Wood"], ["iron", "Iron"], ["stone", "Stone"], ["paper", "Paper"]],
+    colours: [["kit", "Kit · by meaning"], ["game", "The game's"]],
+    icons:   [["stroke", "Stroke"], ["white", "Painted · white"], ["colour", "Painted · colour"]],
+    shape:   [["round", "Round"], ["square", "Square"]],
+    hot:     [["ring", "Ring"], ["glint", "Glint"], ["breath", "Breath"], ["hop", "Hop"], ["beacon", "Beacon"]],
+    ground:  [["scene", "Scene · veiled"], ["bare", "Scene · bare"], ["dark", "Dark"], ["light", "Light"]]
+  };
+  const P = { game:"vipera", lang:"fr", theme:"kit", colours:"kit", icons:"white", shape:"round", hot:"ring", ground:"scene" };
+  const KEY = "lab:mobile-button";
+  const take = (src) => {
+    Object.keys(OPT).forEach((k) => { if (OPT[k].some(([v]) => v === src[k])) P[k] = src[k]; });
+    if (MK.GAMES[src.game]) P.game = src.game;
+  };
+  try { take(JSON.parse(localStorage.getItem(KEY) || "{}") || {}); } catch (e) { /* private window */ }
+  const HASH = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  const fromHash = Object.keys(HASH).length > 0;
+  take(HASH);
+  const save = () => { if (fromHash) return; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* ignore */ } };
+  const t = (fr, en) => P.lang === "fr" ? fr : en;
+
+  /* ---- pictograms ----------------------------------------------------------
+     Stroked: the kit's, and the few it has not. Painted: the sixteen of a
+     sheet (lab/mobile-button/, cut-icons.mjs — the same names, in the sheet's
+     order). A pictogram with no painted version stays stroked. */
+  const SVG = Object.assign({}, MK.SVG, {
+    pause: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>',
+    menu: '<path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/>',
+    book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    sound: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+    mute: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    minus: '<path d="M5 12h14"/>'
+  });
+  const ART = ["play", "pause", "replay", "arrow", "house", "map", "menu", "settings", "help", "book", "sound", "mute", "bag", "x", "check", "lock"];
+  const NAME = { x:"close", house:"home", bag:"shop", book:"guide", arrow:"next", prev:"previous", next:"forward" };
+  const painted = () => P.icons !== "stroke";
+  /* two colours a player would call the same: their hues within 36 degrees */
+  const hue = (hex) => {
+    const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+    if (!d) return 0;
+    return (60 * (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) + 360) % 360;
+  };
+  const near = (a, b) => { const d = Math.abs(hue(a) - hue(b)); return Math.min(d, 360 - d) < 36; };
+  const svg = (k, w) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.6) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SVG[k] + "</svg>";
+  const pic = (src, cls) => '<img class="' + cls + '" src="' + src + '" alt="" draggable="false">';
+  const ico = (k, w) => painted() && ART.indexOf(k) >= 0 ? pic("mobile-button/icon-" + P.icons + "-" + k + ".webp", "kb-art") : svg(k, w);
+  const FX = '<span class="kb-fx"></span>';
+
+  /* ---- the nine kinds, as markup - ------------------------------------------
+     `o.state` is one of the three states a button is DRAWN in — off, danger,
+     hot — and only the kinds that may wear one take it. Hover and click are
+     the pointer's. */
+  const cls = (o) => (o.role ? " k-" + o.role : "") + (o.state === "danger" ? " is-danger" : o.state === "hot" ? " is-hot" : "");
+  const dis = (o) => o.state === "off" ? " disabled" : "";
+  /* a painted object in its own colours stands on a neutral button: a green
+     play on the green of "go" is a green disc */
+  const iconRole = (o) => P.icons === "colour" && !o.state ? Object.assign({}, o, { role:"" }) : o;
+  const K = {
+    icon: (o) => '<button class="kb kb-icon' + cls(iconRole(o)) + '"' + dis(o) + ">" + ico(o.icon) + FX + "</button>",
+    text: (o) => '<button class="kb kb-text' + cls(o) + '"' + dis(o) + ">" + (o.icon ? ico(o.icon) : "") + "<span>" + up(o.label) + "</span>" + FX + "</button>",
+    level: (o) => '<button class="kb kb-level" style="--xp:' + o.xp + '"><b>' + o.n + "</b>" + FX + "</button>",
+    cons: (o) => '<button class="kb kb-cons">' + pic(MK.shell(o.art), "kb-pc") + "<b>" + o.n + '</b><span class="kb-plus">' + svg("plus", 4) + "</span>" + FX + "</button>",
+    bool: (o) => '<button class="kb kb-bool" aria-pressed="' + (o.on ? "true" : "false") + '"><span class="kb-knob"></span></button>',
+    note: (o) => '<button class="kb kb-note">' + pic(o.src, "") + '<span class="kb-pin">' + o.pin + "</span>" + FX + "</button>",
+    buy: (o) => '<button class="kb kb-buy k-buy"><span>' + up(o.label) + '</span><span class="kb-price">' + pic(MK.shell(o.art), "") + o.price + "</span>" + FX + "</button>",
+    ad: (o) => '<button class="kb kb-ad k-ad">' + svg("film", 2.4) + '<span class="kb-2l"><b>' + up(o.label) + "</b><i>" +
+      t("Voir une pub", "Watch an ad") + "</i></span>" + pic(MK.shell(o.art), "kb-rw") + FX + "</button>",
+    step: (o) => '<button class="kb kb-step' + cls(o) + '"' + dis(o) + ' aria-label="' + (o.add ? "add" : "remove") + '">' + svg(o.add ? "plus" : "minus", 4.4) + FX + "</button>"
+  };
+  /* a step is read on what it hangs from: an empty slot it fills, a full one it empties */
+  const slot = (full, o) => '<div class="kb-slot' + (full ? " is-full" : "") + '">' + K.step(o) + "</div>";
+  const house = (role) => MK.embed(P.game, "home" + (MK.GAMES[P.game].h[role] || "01"));
+
+  /* ---- the list ------------------------------------------------------------
+     items(): [markup, caption] — what a kind is shown as. The icon is the one
+     kind whose SET is its content; the others are one button, or the two or
+     three that are different buttons (go and neutral, the two currencies). */
+  const SET = [["play", "go"], ["pause"], ["replay"], ["arrow", "go"], ["prev"], ["next"], ["house"], ["map"], ["menu"], ["settings"], ["help"], ["book"], ["info"],
+               ["sound"], ["mute"], ["bag"], ["trophy"], ["gift"], ["lock"], ["check", "go"], ["x"], ["trash"]];
+  const KIT = () => [
+    { id:"buttonIcon", what:"A pictogram alone.", where:"The round's foot bar, a sheet's bar, the end screen, a card's cross, a carousel's arrows.", set:true,
+      items:() => SET.filter(([k]) => !painted() || ART.indexOf(k) >= 0).map(([k, role]) => [K.icon({ icon:k, role }), NAME[k] || k]) },
+
+    { id:"buttonText", what:"A word, with or without a pictogram in front of it.", where:"A card's answers, the level's card, the loadout, the album's draw.",
+      items:() => [
+        [K.text({ label:t("Jouer", "Play"), role:"go", icon:"play" }), "go · with a pictogram"],
+        [K.text({ label:t("Continuer", "Continue"), role:"go" }), "go"],
+        [K.text({ label:t("Rejouer", "Play again"), icon:"replay" }), "neutral · with a pictogram"],
+        [K.text({ label:t("Plus tard", "Later") }), "neutral: a second answer"]] },
+
+    { id:"buttonLevel", what:"The round one that carries the player's level; the xp toward the next is a ring inside its face.", where:"The top bar, first in the row: the door to the ranking.",
+      items:() => [[K.level({ n:7, xp:42 }), "level 7 · 42% of the xp"]] },
+
+    { id:"buttonConsumable", what:"What the top bar counts and sells: a piece, a figure, a \"+\".", where:"The top bar: the coins to the shop, the tickets to the collection.",
+      items:() => [[K.cons({ art:"coin", n:MK.num(1240) }), "coins"], [K.cons({ art:"ticket", n:"3" }), "tickets"]] },
+
+    { id:"buttonBoolean", what:"On or off.", where:"The options card: music, sound effects, callouts, the doors' names.",
+      items:() => [[K.bool({ on:true }), "click it: on · off"]] },
+
+    { id:"buttonNotify", what:"A button wearing a notification.", where:"The home's doors, a sheet's tabs, the round's log, the gear.",
+      items:() => [[K.note({ src:house("shop"), pin:"3" }), "three things wait behind this door"]] },
+
+    { id:"buttonBuy", what:"A word, and its price as the button's own right end.", where:"The shop's tiles, the album's draw, the recruits.",
+      items:() => [[K.buy({ label:t("Acheter", "Buy"), art:"coin", price:"360" }), "what it does, what it costs"]] },
+
+    { id:"buttonAd", what:"Watch an ad: the film, what it pays, the reward itself.", where:"The end screen's offer, a gift's \"one more\" (every ad offer is off today).",
+      items:() => [[K.ad({ label:t("Pièces", "Coins"), art:"mult-5" }), "an offer, never a step"]] },
+
+    { id:"buttonStep", what:"The small \"+\" and \"−\": one more, one less.", where:"The barracks' deck, posts and squads (a slot's corner), a count stepped by hand. Small on purpose: it never stands alone, it hangs on what it changes.",
+      items:() => [
+        [K.step({ add:true, role:"go" }), "add"],
+        [K.step({ add:false, state:"danger" }), "remove"],
+        [slot(false, { add:true, role:"go" }), "on the slot it fills"],
+        [slot(true, { add:false, state:"danger" }), "on the slot it empties"]] },
+
+    { id:"states", what:"Disabled, danger and highlight: one example each.", where:"Hover and click are tried on any button of the page. A level and a consumable are never disabled and never a danger.",
+      items:() => [
+        [K.text({ label:t("Valider", "OK"), role:"go", state:"off" }), "<b>Disabled</b>cannot act now · icon, text, buy, ad, step"],
+        [K.text({ label:t("Quitter", "Leave"), state:"danger" }), "<b>Danger</b>destroys or takes away · icon, text, step"],
+        [K.text({ label:t("Jouer", "Play"), role:"go", icon:"play", state:"hot" }), "<b>Highlight</b>the one to press · icon, text, buy, ad"]] }
+  ];
+
+  /* ---- the sheet ----------------------------------------------------------- */
+  function render() {
+    const G = MK.GAMES[P.game], f = MK.FONTS[G.f];
+    const sheet = $("sheet");
+    $("stage").className = "g-" + (P.ground === "bare" ? "bare" : P.ground);
+    $("ground").style.backgroundImage = P.ground === "scene" || P.ground === "bare" ? "url(" + MK.embed(P.game, "background-home") + ")" : "none";
+    sheet.className = "th-" + P.theme + " hl-" + P.hot + " sh-" + P.shape + " ic-" + P.icons;
+    /* `colours: game` keeps the kit's code and gives "go" the game's own
+       colour, with a neutral tinted by its accent. That colour is the game's
+       PRIMARY (`p` in the kit's table) where its CTA would read as another
+       code — blight's and gearball's are reds, which is "danger" — and the
+       code gives way the other way round too: a violet "go" sends the ad's
+       violet to teal, since two meanings never share a colour on a screen. */
+    const game = P.colours === "game", go = G.p || G.cb;
+    sheet.style.cssText = "--web-font:" + f[0] + ",sans-serif; --web-fw:" + f[1] + ";" +
+      (game ? " --k-go:" + go + "; --k-neutral:color-mix(in srgb, " + G.a + " 30%, #46527f);" + (near(go, "#a35bff") ? " --k-ad:#12b3bf;" : "") : "");
+    sheet.innerHTML =
+      '<p class="kn"><b>Every button here is live.</b> Hover it and press it: those two states are the pointer\'s, and a finger only knows the second.</p>' +
+      KIT().map((k) =>
+        '<section class="ks" id="' + k.id + '"><div class="ks-h"><code>' + k.id + "</code><p>" + k.what + "</p><p>" + k.where + "</p></div>" +
+        '<div class="ks-b' + (k.set ? " ks-set" : "") + '">' + k.items().map(([html, cap]) => "<figure>" + html + "<figcaption>" + cap + "</figcaption></figure>").join("") + "</div></section>").join("");
+    /* a switch answers: it is the one control whose state is its own */
+    sheet.querySelectorAll(".kb-bool").forEach((b) => b.addEventListener("click", () => b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true")));
+    /* a press is answered in full: `is-tap` is set on the way down and kept
+       until the theme's press animation (`…-tap`) has played AND the pointer
+       has left — taken off sooner, the button would fall back to its hover
+       animation and play that one after the press */
+    sheet.querySelectorAll(".kb").forEach((b) => {
+      let playing = false;
+      b.addEventListener("pointerdown", () => {
+        b.classList.remove("is-tap"); void b.offsetWidth; b.classList.add("is-tap");
+        playing = /-tap$/.test(getComputedStyle(b).animationName);
+      });
+      b.addEventListener("animationend", (e) => {
+        if (e.target !== b || e.pseudoElement || !/-tap$/.test(e.animationName)) return;
+        playing = false;
+        if (!b.matches(":hover")) b.classList.remove("is-tap");
+      });
+      b.addEventListener("pointerleave", () => { if (!playing) b.classList.remove("is-tap"); });
+    });
+    fit();
+  }
+  /* the sheet is one design width, brought to the stage's */
+  function fit() {
+    const k = Math.min(1, ($("scroll").clientWidth - 2) / 1280);
+    $("sheet").style.zoom = k;
+  }
+
+  /* ---- panel --------------------------------------------------------------- */
+  KIT().forEach((k) => {
+    const b = document.createElement("button");
+    b.innerHTML = k.id + "<small>" + k.what + "</small>";
+    b.addEventListener("click", () => { const n = $(k.id); if (n) n.scrollIntoView({ behavior:"smooth", block:"start" }); });
+    $("index").appendChild(b);
+  });
+  Object.keys(OPT).forEach((key) => {
+    OPT[key].forEach(([v, label]) => {
+      const b = document.createElement("button");
+      b.textContent = label; b.dataset.v = v;
+      b.addEventListener("click", () => { P[key] = v; sync(); render(); });
+      $("seg-" + key).appendChild(b);
+    });
+  });
+  Object.keys(MK.GAMES).forEach((g) => { $("game").add(new Option(g, g)); });
+  $("game").addEventListener("change", (e) => { P.game = e.target.value; sync(); render(); });
+  function sync() {
+    Object.keys(OPT).forEach((k) => $("seg-" + k).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === P[k])));
+    $("game").value = P.game;
+    save();
+  }
+
+  window.addEventListener("resize", fit);
+  sync();
+  render();
+})();
+</script>
+</body>
+</html>

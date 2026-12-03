@@ -1,0 +1,198 @@
+/* ===========================================================================
+   FRONT — CASUAL · the STAGES: the bands of the climb as cards, the one in
+   hand open on its levels (lab/mobile-stages.html, C · World cards).
+   stages.js is the behaviour; the climb itself is packages/webshell/levels.js.
+   =========================================================================== */
+.cz-topfade {
+  position:absolute; z-index:5; left:0; right:0; top:0; height:calc(var(--inset-top) + var(--wh-band, 56px) + 190px); pointer-events:none;
+  /* solid down to the foot of the header: a card scrolling under it must not
+     be read through the title */
+  background:linear-gradient(180deg, rgb(4,4,14) 0, rgb(4,4,14) 74%, rgba(4,4,14,0) 100%);
+}
+/* THE HEADER, under the bar: the way home, where the player is, the stars. */
+.cz-head {
+  position:absolute; z-index:6; left:26px; right:26px; top:calc(var(--inset-top) + var(--wh-band, 56px) + 44px); height:86px;
+  display:flex; align-items:center; gap:16px;
+}
+.cz-head h1 {
+  flex:1 1 auto; min-width:0; margin:0; font-weight:inherit; font-size:44px; line-height:1; letter-spacing:2px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 3px 0 rgba(0,0,0,.5);
+}
+.cz-head h1 small { display:block; margin-bottom:6px; font-size:20px; letter-spacing:2.5px; color:var(--gold); overflow:hidden; text-overflow:ellipsis; }
+/* the board's stars: this screen's own count, and nowhere else */
+.cz-pill {
+  flex:0 0 auto; display:flex; align-items:center; gap:8px; height:58px; padding:0 20px 0 8px; border-radius:29px;
+  background:rgba(8,8,20,.82); border:2px solid rgba(255,212,59,.5);
+  font-size:26px; color:var(--gold); font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.cz-pill img, .cz-pill svg { width:46px; height:46px; object-fit:contain; }
+/* the foot: Play, pinned under the thumb */
+.cz-foot {
+  position:absolute; z-index:6; left:0; right:0; bottom:0;
+  height:calc(var(--inset-bottom) + 250px); padding-bottom:calc(var(--inset-bottom) + 30px);
+  display:flex; align-items:flex-end; justify-content:center; pointer-events:none;
+  background:linear-gradient(180deg, rgba(4,4,14,0), rgba(4,4,14,.88) 58%);
+}
+.cz-foot .czb { pointer-events:auto; }
+.cz-foot .czb-play .czb-face { width:520px; }
+/* what scrolls. `pan-y` because the page itself takes no gesture (motor.css) */
+.cz-scroll {
+  position:absolute; inset:0; z-index:3; overflow-x:hidden; overflow-y:auto;
+  scrollbar-width:none; overscroll-behavior:contain; touch-action:pan-y; -webkit-overflow-scrolling:touch;
+}
+.cz-scroll::-webkit-scrollbar { display:none; }
+.cz-list { display:flex; flex-direction:column; gap:18px; padding:calc(var(--inset-top) + var(--wh-band, 56px) + 156px) 26px calc(var(--inset-bottom) + 270px); }
+.cz-nofoot .cz-list { padding-bottom:calc(var(--inset-bottom) + 60px); }
+
+/* ---- a LEVEL: a button. Round, or with the look's corners ---------------- */
+.czb-node { --lip:8px; --w:calc(112px * var(--cz-k)); width:160px; }
+.czb-node .czb-face { width:var(--w); height:var(--w); flex-direction:column; gap:2px; --rr:calc(var(--w) * var(--cz-rad)); }
+.czb-node.round .czb-face { --rr:50%; }
+.cz-n { font-size:calc(48px * var(--cz-k)); line-height:1; letter-spacing:0; text-shadow:0 2px 0 var(--lsh); font-variant-numeric:tabular-nums; }
+.czb-node .czb-ic { width:44%; height:44%; }
+.czb-node.is-lock .czb-ic { width:34%; height:34%; }
+.czb-node.is-lock .cz-n { font-size:max(22px, calc(24px * var(--cz-k))); }
+.czb-node > .cz-st3 { margin-top:calc(var(--lip) + 2px); --sz:36px; }
+.cz-nostars .czb-node > .cz-st3 { display:none; }
+/* the level to play rings, as Play does */
+.cz-idle .czb.cur .czb-face::after {
+  content:""; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none;
+  border:4px solid var(--cz-pl-a); animation:cz-lvring 1.6s ease-out infinite;
+}
+@keyframes cz-lvring { 0% { transform:scale(1); opacity:.95; } 100% { transform:scale(1.5); opacity:0; } }
+
+/* ===========================================================================
+   A BAND: a card, and it OPENS.
+   =========================================================================== */
+.cz-wc {
+  position:relative; padding:18px; border-radius:30px; cursor:pointer;
+  background:rgba(12,14,32,.88); border:3px solid color-mix(in srgb, var(--r1) 62%, transparent);
+  box-shadow:0 8px 0 rgba(0,0,0,.35);
+  transition:background .3s ease, border-color .3s ease, box-shadow .3s ease, transform .16s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.cz-wc:active { transform:scale(.985); }
+.cz-wc.open { background:rgba(18,21,46,.95); border-color:var(--r1); box-shadow:0 8px 0 rgba(0,0,0,.35), 0 0 30px color-mix(in srgb, var(--r1) 30%, transparent); }
+.cz-wc .hd { display:flex; align-items:center; gap:18px; }
+.cz-wc .art {
+  position:relative; flex:0 0 112px; height:112px; border-radius:26px; display:flex; align-items:center; justify-content:center;
+  font-size:60px; color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.35);
+  background:linear-gradient(135deg, var(--r1), var(--r2)); border:3px solid rgba(255,255,255,.5);
+  transition:transform .4s cubic-bezier(.2,1.6,.4,1);
+}
+.cz-wc.open .art { transform:rotate(-6deg) scale(1.06); }
+.cz-wc .art svg, .cz-wc .art img { width:56px; height:56px; }
+.cz-wc .tx { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:8px; }
+.cz-wc .tx small { font-size:18px; letter-spacing:2px; color:var(--r1); }
+.cz-wc .tx b { font-weight:inherit; font-size:34px; line-height:1; letter-spacing:.5px; text-wrap:balance; }
+.cz-wc .tx b.long { font-size:26px; }
+.cz-wc .tx p { margin:0; font:500 22px/1.2 var(--cz-sys); color:#c3c7e0; }
+.cz-prog { display:flex; align-items:center; gap:10px; }
+.cz-prog .bar { flex:1 1 auto; height:18px; border-radius:9px; overflow:hidden; background:rgba(0,0,0,.42); border:2px solid rgba(255,255,255,.35); }
+.cz-prog .bar s { display:block; height:100%; background:linear-gradient(180deg,#ffe066,#f59f00); }
+.cz-prog span { font-size:24px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.cz-wc .rt { flex:0 0 96px; height:96px; }
+.cz-wc .rt img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 4px 4px rgba(0,0,0,.45)); }
+.cz-wc.lock .hd, .cz-wc.lock .fold { filter:grayscale(.95) brightness(.72); }
+
+/* the chevron under the header: which way the card goes */
+.cz-chev {
+  position:absolute; left:50%; bottom:-3px; width:64px; height:22px; margin-left:-32px; border-radius:11px 11px 0 0;
+  display:flex; align-items:center; justify-content:center; color:#0c0e20;
+  background:var(--r1); transition:background .3s ease;
+}
+.cz-chev svg { width:22px; height:22px; transition:transform .38s cubic-bezier(.3,1.5,.4,1); }
+.cz-wc.open .cz-chev svg { transform:rotate(180deg); }
+.cz-wc.lock .cz-chev { background:#5c6480; }
+
+/* THE FOLD. A grid row from 0fr to 1fr is a height that animates to whatever
+   the levels need, with no number measured: the card grows open and shut. */
+.cz-wc .fold { display:grid; grid-template-rows:0fr; transition:grid-template-rows .42s cubic-bezier(.3,1.25,.4,1); }
+.cz-wc.open .fold { grid-template-rows:1fr; }
+.cz-wc .fold > div { min-height:0; overflow:hidden; }
+.cz-wc .lv6 {
+  display:flex; flex-wrap:wrap; justify-content:space-between; row-gap:14px;
+  margin:18px -10px 0; padding:24px 10px 22px; border-top:2px solid rgba(255,255,255,.1);
+  opacity:0; transition:opacity .2s ease;
+}
+.cz-wc.open .lv6 { opacity:1; transition:opacity .3s ease .12s; }
+.cz-wc .czb-node { --w:calc(84px * var(--cz-k)); --lip:6px; width:100px; }
+.cz-wc .cz-n { font-size:calc(36px * var(--cz-k)); }
+.cz-wc .czb-node > .cz-st3 { --sz:28px; }
+/* the levels land one after the other as the card opens, and duck as it shuts */
+.cz-wc .lv6 .czb { transform:scale(.4) translateY(-18px); opacity:0; transition:transform .16s ease, opacity .16s ease; }
+.cz-wc.open .lv6 .czb {
+  transform:none; opacity:1;
+  transition:transform .42s cubic-bezier(.2,1.7,.4,1), opacity .2s ease;
+  transition-delay:calc(var(--j, 0) * 50ms + 140ms);
+}
+/* the card answers the tap that opens it */
+.cz-wc.cz-pop { animation:cz-wcpop .42s cubic-bezier(.3,1.5,.4,1); }
+@keyframes cz-wcpop { 0% { transform:scale(1); } 35% { transform:scale(1.025); } 100% { transform:scale(1); } }
+
+/* ---- LEVEL 0: how to play. A card of its own, before the first band ------ */
+.cz-wc.zero { --r1:#adb5bd; --r2:#495057; border-style:dashed; }
+.cz-wc.zero.seen { border-style:solid; opacity:.86; }
+.cz-wc.zero .art { font-size:64px; }
+.cz-wc.zero .rt { flex:0 0 64px; height:64px; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.75); }
+.cz-wc.zero .rt svg { width:44px; height:44px; }
+
+/* ---- A BAND FILLED WITH STARS: gold, and it shines ------------------------ */
+.cz-wc.gold {
+  --r1:#ffe680; --r2:#f59f00;
+  border-color:#ffd43b;
+  background:linear-gradient(135deg, rgba(64,44,8,.94), rgba(22,18,34,.95) 46%, rgba(58,38,6,.94));
+  box-shadow:0 8px 0 rgba(0,0,0,.35), 0 0 0 2px rgba(255,236,150,.35), 0 0 36px rgba(255,200,60,.42);
+}
+.cz-wc.gold .tx b { color:#fff3b0; text-shadow:0 0 16px rgba(255,205,70,.6); }
+.cz-wc.gold .art { color:#4a2a00; text-shadow:0 2px 0 rgba(255,255,255,.4); border-color:#fff6c2; }
+.cz-wc.gold .art svg { color:#4a2a00; }
+/* THE REFLECTIONS: two bands of light cross the card on two clocks, clipped
+   to its corners by a layer of their own (the card cannot clip: its chevron
+   and its glow hang outside it). */
+.cz-shine { position:absolute; inset:0; border-radius:27px; overflow:hidden; pointer-events:none; }
+.cz-shine::before, .cz-shine::after {
+  content:""; position:absolute; top:-30%; bottom:-30%; left:-45%; width:30%;
+  background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,246,200,.55), rgba(255,255,255,0));
+  transform:skewX(-22deg);
+}
+.cz-shine::after { width:9%; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.8), rgba(255,255,255,0)); }
+.cz-idle .cz-shine::before { animation:cz-sweep 3.4s ease-in-out infinite; }
+.cz-idle .cz-shine::after { animation:cz-sweep 3.4s ease-in-out .28s infinite; }
+@keyframes cz-sweep { 0%,35% { left:-45%; } 80%,100% { left:135%; } }
+/* …and its rim breathes */
+.cz-idle .cz-wc.gold { animation:cz-goldrim 2.6s ease-in-out infinite; }
+.cz-idle .cz-wc.gold.cz-pop { animation:cz-wcpop .42s cubic-bezier(.3,1.5,.4,1); }
+@keyframes cz-goldrim {
+  0%,100% { box-shadow:0 8px 0 rgba(0,0,0,.35), 0 0 0 2px rgba(255,236,150,.3), 0 0 28px rgba(255,200,60,.32); }
+  50%     { box-shadow:0 8px 0 rgba(0,0,0,.35), 0 0 0 3px rgba(255,246,190,.6), 0 0 52px rgba(255,214,90,.62); }
+}
+/* three glints on the art, twinkling out of step */
+.cz-twk { position:absolute; width:22px; height:22px; pointer-events:none; opacity:0;
+  background:radial-gradient(circle, #fff 0, rgba(255,255,255,0) 60%);
+  clip-path:polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.cz-twk.a { left:-8px; top:-8px; } .cz-twk.b { right:-6px; top:18px; width:16px; height:16px; } .cz-twk.c { right:10px; bottom:-8px; }
+.cz-idle .cz-twk { animation:cz-twinkle 2.2s ease-in-out infinite; }
+.cz-idle .cz-twk.b { animation-delay:.7s; } .cz-idle .cz-twk.c { animation-delay:1.3s; }
+@keyframes cz-twinkle { 0%,100% { opacity:0; transform:scale(.3) rotate(0); } 50% { opacity:1; transform:scale(1) rotate(45deg); } }
+
+/* ---- a level's CARD: the shell's own card, this front's content ---------- */
+.cz-lv { display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center; }
+.cz-lv .cz-st3 { --sz:112px; gap:6px; margin:18px 0 0; }
+.cz-lv .cz-st3 > :nth-child(2) { translate:0 -22px; }
+.cz-lv .cz-st3 > :nth-child(1) { rotate:-12deg; }
+.cz-lv .cz-st3 > :nth-child(3) { rotate:12deg; }
+.cz-lv p { max-width:520px; margin:0; font:500 24px/1.3 var(--cz-sys); color:#dfe3f6; }
+.cz-lv p b, .cz-lv p em { font-weight:800; font-style:normal; color:var(--gold); }
+.cz-lv .best { display:flex; align-items:baseline; gap:12px; font-size:24px; letter-spacing:1px; color:var(--gold); }
+.cz-lv .best b { font-weight:inherit; font-size:34px; color:#fff; font-variant-numeric:tabular-nums; }
+.cz-lv .pic { width:120px; height:120px; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.7); }
+.cz-lv .pic svg, .cz-lv .pic img { width:100%; height:100%; object-fit:contain; }
+.cz-lv .czb-pill { margin-top:8px; }
+/* how hot it is: the shell's five flames (levels.css colours them), under the
+   shell's word, read between the objective and the way in */
+.cz-lv .cz-diff { display:flex; flex-direction:column; align-items:center; gap:8px; }
+.cz-lv .cz-diff .lbl { font-size:20px; font-weight:700; letter-spacing:1.6px; color:rgba(255,255,255,.55); }
+.cz-lv .cz-diff .flames { display:flex; align-items:center; gap:8px; }
+.cz-lv .cz-diff .lv-fl { width:40px; height:40px; }
+.cz-lv .czb-pill .czb-face { min-width:340px; }

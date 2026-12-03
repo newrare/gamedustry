@@ -1,0 +1,258 @@
+/* ===========================================================================
+   FRONT — CASUAL · the END: a ribbon, the character, a card under the stars,
+   one big way on (lab/mobile-end-screen.html, A · Ribbon card), a record
+   seal beside the score, confetti on three stars. end.js is the behaviour.
+
+   THE NODES ARE THE MOTOR'S AND THE META LAYER'S, in their own order of
+   arrival: only `order` moves them, so every beat of the reveal — the score
+   counting, the coins leaving their line, the three boxes — lands as it
+   always did (packages/shell/shell.js, EndScreen; packages/webshell/meta.js).
+
+   THE CARD IS ONE NODE OF ITS OWN (#cz-card), laid behind the figures and
+   measured off them by end.js. It is not the figures' own background: the
+   motor pops, scales and fades each of them on its beat, and a card cut into
+   five pieces that animate one by one is not a card.
+   =========================================================================== */
+#screen-end.cz-end {
+  justify-content:flex-start;
+  padding:calc(var(--inset-top) + 96px) 0 calc(var(--inset-bottom) + 30px);
+  --cz-eveil:.7;
+}
+/* this screen is a ribbon, a character and a card: the shell's scattered
+   pieces of scenery (Decor) have no room on it */
+#screen-end.cz-end .decor-layer { display:none; }
+
+/* ---- the ground: the painting under one veil, rays behind a win, a red
+   edge behind a loss. Placed inline by end.js: the motor gives every child of
+   this screen a place in the column, by a selector no class outweighs. ------ */
+.cz-end-bg { background-size:cover; background-position:center; }
+.cz-end-bg::after {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse 95% 62% at 50% 36%, rgba(4,4,16,calc(var(--cz-eveil) * .5)), rgba(4,4,16,calc(var(--cz-eveil) * 1.2)));
+}
+.cz-bad .cz-end-bg::after { background:radial-gradient(ellipse 95% 62% at 50% 38%, rgba(18,2,6,calc(var(--cz-eveil) * .7)), rgba(86,6,16,calc(var(--cz-eveil) * 1.25))); }
+.cz-rays {
+  left:50%; top:34%; width:1800px; height:1800px; margin:-900px 0 0 -900px; opacity:0; transition:opacity .6s ease;
+  background:repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--cz-pl-a) 36%, transparent) 0deg 9deg, transparent 9deg 18deg);
+  -webkit-mask:radial-gradient(circle, #000 0, rgba(0,0,0,.55) 28%, transparent 60%);
+          mask:radial-gradient(circle, #000 0, rgba(0,0,0,.55) 28%, transparent 60%);
+}
+.cz-win .cz-rays { opacity:1; }
+.cz-idle .cz-win .cz-rays { animation:cz-spin 60s linear infinite; }
+@keyframes cz-spin { to { rotate:360deg; } }
+
+/* ---- the order of the column --------------------------------------------- */
+#screen-end.cz-end #eo-title { order:1; }
+#screen-end.cz-end #eo-char { order:2; }
+#screen-end.cz-end #eo-stars { order:3; }
+#screen-end.cz-end #eo-scorelbl { order:4; }
+#screen-end.cz-end #eo-score { order:5; }
+/* what the round paid sits right under the score, before the rows (lab
+   .es-card: score, coins, rows) */
+#screen-end.cz-end #mt-gain { order:6; }
+#screen-end.cz-end #mt-end { order:7; }
+#screen-end.cz-end #eo-stats { order:8; }
+#screen-end.cz-end .mt-escores { order:9; }
+#screen-end.cz-end #cz-meter { order:10; }
+#screen-end.cz-end #cz-endacts { order:11; }
+/* the motor's own way out is still what acts: this front's buttons click it */
+#screen-end.cz-end #web-endacts { display:none; }
+
+/* ---- the title: a ribbon, in the colour of Play; red on a loss ----------- */
+#screen-end.cz-end .eo-title {
+  position:relative; z-index:2; flex:0 0 auto; height:98px; min-width:420px; padding:0 44px; border-radius:16px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:50px; line-height:1; letter-spacing:2px;
+  --ra:var(--cz-pl-a); --rb:var(--cz-pl-b);
+  color:var(--cz-pl-t); text-shadow:0 2px 0 var(--cz-pl-sh);
+  background:linear-gradient(180deg, var(--ra), var(--rb));
+  border:3px solid color-mix(in srgb, var(--ra) 55%, #fff);
+  box-shadow:0 9px 0 color-mix(in srgb, var(--rb) 55%, #000), 0 20px 24px rgba(0,0,0,.4);
+}
+#screen-end.cz-end.cz-bad .eo-title { --ra:#ff8a8a; --rb:#d92a3e; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.4); }
+#screen-end.cz-end .eo-title.show { animation:cz-drop .55s cubic-bezier(.3,1,.4,1) both; }
+@keyframes cz-drop { 0% { transform:translateY(-140px) scale(1.25); opacity:0; } 68% { transform:translateY(10px) scale(.97); opacity:1; } 100% { transform:none; opacity:1; } }
+/* the two tails of the ribbon, behind its ends */
+#screen-end.cz-end .eo-title::before, #screen-end.cz-end .eo-title::after {
+  content:""; position:absolute; z-index:-1; top:20px; width:86px; height:100%;
+  background:color-mix(in srgb, var(--rb) 62%, #000);
+}
+#screen-end.cz-end .eo-title::before { left:-52px; clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 30% 50%); }
+#screen-end.cz-end .eo-title::after { right:-52px; clip-path:polygon(0 0, 100% 0, 70% 50%, 100% 100%, 0 100%); }
+
+/* ---- the character: IN the column, between the ribbon and the card ------- */
+#screen-end.cz-end #eo-char {
+  position:relative; left:auto; bottom:auto; margin:0; z-index:1;
+  flex:1 1 0; min-height:0; width:560px; height:auto;
+  transform:translateY(30px); transition:opacity .5s ease, transform .5s cubic-bezier(.2,1.6,.4,1);
+}
+#screen-end.cz-end #eo-char.show { opacity:1; transform:none; }
+/* no room left for it: it goes back BEHIND the column, big and at a third of
+   its strength — the motor's own answer (motor.css, #eo-char) */
+#screen-end.cz-end.cz-behind #eo-char {
+  position:absolute; left:50%; bottom:-44px; margin-left:-297px; width:594px; height:660px; flex:none;
+  transform:translateY(40px) scale(1.12);
+}
+#screen-end.cz-end.cz-behind #eo-char.show { opacity:.3; transform:translateY(0) scale(1.12); }
+
+/* ---- THE CARD: one panel, behind the figures (see the header) ------------ */
+#cz-card {
+  left:46px; width:628px; border-radius:40px;
+  background:rgba(14,16,38,.95); border:3px solid rgba(255,255,255,.2);
+  box-shadow:0 12px 0 rgba(0,0,0,.35), 0 30px 50px rgba(0,0,0,.45);
+  opacity:0; transform:translateY(40px);
+  transition:opacity .3s ease, transform .4s cubic-bezier(.2,1.3,.4,1), top .28s ease, height .28s ease;
+}
+#cz-card.show { opacity:1; transform:none; }
+
+/* ---- the stars: on the top edge of the card ------------------------------ */
+#screen-end.cz-end .eo-stars { position:relative; z-index:3; flex:0 0 auto; margin:-40px 0 -96px; }
+#screen-end.cz-end.cz-behind .eo-stars { margin-top:26px; }
+.cz-arch .eo-stars .star:nth-child(1) { rotate:-14deg; }
+.cz-arch .eo-stars .star:nth-child(2) { rotate:14deg; }
+
+/* ---- the figures, inside the card ---------------------------------------- */
+#screen-end.cz-end #eo-scorelbl, #screen-end.cz-end #eo-score, #screen-end.cz-end #mt-end,
+#screen-end.cz-end #eo-stats, #screen-end.cz-end #mt-gain, #screen-end.cz-end #cz-meter {
+  width:560px; box-sizing:border-box; flex:0 0 auto;
+}
+/* "Score", over the number: the motor writes the word and keeps it off
+   screen (motor.css); a card has the room for it */
+#screen-end.cz-end #eo-scorelbl {
+  display:block; margin-top:108px; font-size:22px; line-height:1; letter-spacing:5px; color:var(--gold);
+  opacity:0; transition:opacity .25s ease;
+}
+#screen-end.cz-end #eo-scorelbl.show { opacity:1; }
+#screen-end.cz-end #eo-score {
+  margin-top:6px; font-size:104px; line-height:1.05; color:#fff; text-shadow:0 5px 0 rgba(0,0,0,.45);
+}
+/* the digits the coins are counted on, in gold, and the rest left white
+   (meta.js splits the number at the rate; lab .es-num .es-k) */
+#screen-end.cz-end #eo-score.cut .mt-keep { color:var(--gold); }
+#screen-end.cz-end #eo-score.cut .mt-cut { opacity:1; color:#fff; }
+/* the room the meta layer holds for an ad offer (meta.css, #mt-end.slot) is
+   only kept once something is in it: every ad offer is off today */
+#screen-end.cz-end #mt-end.slot:empty { min-height:0; }
+
+/* a receipt: the label, a dotted leader, the figure */
+#screen-end.cz-end #eo-stats { margin-top:10px; }
+#screen-end.cz-end .eo-row { border-bottom:0; padding:5px 0; font-size:24px; align-items:baseline; }
+#screen-end.cz-end .eo-lab { display:flex; align-items:baseline; gap:10px; letter-spacing:1px; color:#c3c7e0; }
+#screen-end.cz-end .eo-lab::after {
+  content:""; flex:1 1 auto; min-width:16px; margin-right:10px;
+  border-bottom:3px dotted rgba(255,255,255,.22); transform:translateY(-6px);
+}
+#screen-end.cz-end .eo-val { font-size:28px; color:#fff; }
+#screen-end.cz-end .eo-row.accent .eo-val, #screen-end.cz-end .eo-row.gold .eo-val { color:var(--gold); }
+
+/* what the round paid, under the score, as the lab writes it (.es-coins):
+   +103 x Lv 6 = +618 and the coin LAST — the working in gold, the figure
+   paid in white and bigger. The meta layer's coin after the first term and
+   the pill round the level are its own dress; on this card the sum is one
+   line of plain gold. end.js wraps the figure of the last term in a <b>. */
+#screen-end.cz-end #mt-gain { margin-top:0; height:58px; gap:10px; letter-spacing:0; text-shadow:none; }
+#screen-end.cz-end .mt-gain, #screen-end.cz-end .mt-gain.kept { color:var(--gold); opacity:1; }
+#screen-end.cz-end .mt-gain .mt-gp { gap:10px; font-size:28px; letter-spacing:0; color:var(--gold); text-shadow:none; }
+#screen-end.cz-end .mt-gain .mt-gp.base .mt-ci { display:none; }
+#screen-end.cz-end .mt-gain .mt-lvtag:not(.mt-bst) { padding:0; border:0; background:none; color:inherit; letter-spacing:0; }
+#screen-end.cz-end .mt-gain .mt-gp.sum b { font-weight:inherit; font-size:40px; color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.4); }
+#screen-end.cz-end .mt-gain .mt-gp.sum .mt-ci { width:48px; height:48px; opacity:1; filter:drop-shadow(0 3px 3px rgba(0,0,0,.5)); }
+
+/* SEE THE SCORES AGAIN (meta.js, cerSwap): in the card, under the sum —
+   it swaps what the card shows, so it belongs to the card */
+#screen-end.cz-end .mt-escores { margin-top:2px; padding:4px 16px; font-size:22px; }
+
+/* where the band stands: its stars, and what filling it is worth */
+#cz-meter { margin-top:10px; min-height:8px; }
+#cz-meter .in {
+  display:flex; align-items:center; gap:14px; padding:10px 16px; border-radius:22px; background:rgba(255,255,255,.08);
+  opacity:0; transform:translateY(10px); transition:opacity .35s ease, transform .35s ease;
+}
+#cz-meter.show .in { opacity:1; transform:none; }
+#cz-meter img { flex:0 0 62px; width:62px; height:62px; margin:-6px 0; object-fit:contain; }
+#cz-meter .tx { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:6px; text-align:left; }
+#cz-meter .tx span { font:500 22px/1.15 var(--cz-sys); color:#c3c7e0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#cz-meter .bar { height:18px; border-radius:9px; overflow:hidden; background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.25); }
+#cz-meter .bar s { display:block; height:100%; background:linear-gradient(180deg,#ffe066,#f59f00); }
+#cz-meter b { flex:0 0 auto; font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-size:26px; color:#fff; font-variant-numeric:tabular-nums; }
+
+/* a record beaten: a SHAPE (cz-rs-) and a PLACE (cz-rp-), the lab's two knobs
+   (lab/mobile-end-screen.html, .es-rec). The shape owns the look and the
+   rotation (--cz-rot); the place is worked out by end.js against the score's
+   number and written as `left` / `top`, so nothing here positions it. It is
+   a child of the card, which is where it lands. */
+.cz-rec {
+  position:absolute; left:0; top:0; rotate:var(--cz-rot, 0deg); white-space:nowrap; text-align:center;
+  font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-size:20px; line-height:1.05; letter-spacing:1px; color:#3d2200;
+  opacity:0; transform:scale(.4); transition:opacity .25s ease, transform .35s cubic-bezier(.2,1.7,.4,1);
+}
+.cz-rec.show { opacity:1; transform:none; }
+/* tag: a gold plate, white rim, tilted */
+.cz-rs-tag { --cz-rot:9deg; padding:7px 14px; border-radius:12px;
+  background:linear-gradient(180deg,#ffe680,#ff9d00); border:3px solid #fff; box-shadow:0 4px 0 rgba(0,0,0,.35); }
+/* chip: flat and quiet, a gold rim on the dark */
+.cz-rs-chip { padding:7px 16px; border-radius:20px; color:var(--gold); background:rgba(8,8,20,.88); border:2px solid var(--gold); }
+/* ribbon: a red banner with forked ends */
+.cz-rs-ribbon { --cz-rot:-4deg; padding:9px 34px; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.35);
+  background:linear-gradient(180deg,#ff6b6b,#d6203a); filter:drop-shadow(0 4px 0 rgba(0,0,0,.35));
+  clip-path:polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); }
+/* stamp: a round rubber seal pressed on the card — the inner ring is cut in
+   the card's own colour, so it follows #cz-card's fill */
+.cz-rs-stamp { --cz-rot:-14deg; box-sizing:border-box; width:124px; height:124px; padding:0 12px; border-radius:50%; white-space:normal;
+  display:flex; align-items:center; justify-content:center; color:#ff5b6e;
+  border:4px solid #ff5b6e; box-shadow:inset 0 0 0 4px rgba(14,16,38,.95), inset 0 0 0 7px #ff5b6e; background:rgba(255,91,110,.08); }
+/* burst: a gold starburst, the arcade sale sticker */
+.cz-rs-burst { --cz-rot:12deg; box-sizing:border-box; width:136px; height:136px; padding:0 22px; white-space:normal;
+  display:flex; align-items:center; justify-content:center; color:#c2102b; background:linear-gradient(180deg,#ffe680,#ffb300);
+  filter:drop-shadow(0 4px 0 rgba(0,0,0,.35));
+  clip-path:polygon(50% 0%, 59% 12%, 73% 5%, 76% 20%, 91% 20%, 86% 35%, 100% 42%, 89% 53%, 98% 66%, 83% 71%, 82% 86%, 67% 83%, 58% 97%, 47% 87%, 35% 98%, 29% 84%, 14% 87%, 15% 71%, 1% 64%, 11% 52%, 2% 39%, 16% 33%, 12% 18%, 27% 18%, 32% 4%, 44% 13%); }
+.cz-idle .cz-rs-burst.show { animation:cz-wob 2.4s ease-in-out infinite; }
+@keyframes cz-wob { 0%,100% { scale:1; } 50% { scale:1.07; } }
+/* only the place "label" stands where the small word is: it hides it */
+#screen-end.cz-end.cz-record #eo-scorelbl { visibility:hidden; }
+
+/* no title: the motor still writes the node on its beat, and it is not shown */
+#screen-end.cz-end.cz-notitle #eo-title { display:none; }
+/* no rows: the receipt is not drawn (the card is measured off what is left) */
+#screen-end.cz-end.cz-norows #eo-stats { display:none; }
+
+/* the confetti of a three-star round: pieces fall twice and stay out of the
+   frame, over everything and under no finger (end.js fills the layer) */
+.cz-conf { left:0; top:0; right:0; bottom:0; overflow:hidden; }
+.cz-conf i {
+  position:absolute; top:-40px; width:14px; height:24px; border-radius:3px; background:var(--c);
+  animation:cz-fall var(--du) linear var(--dl) 2 both;
+}
+@keyframes cz-fall { 0% { transform:translateY(0) rotate(0) rotateY(0); } 100% { transform:translateY(1380px) rotate(var(--r)) rotateY(720deg); } }
+@media (prefers-reduced-motion: reduce) { .cz-conf { display:none; } }
+
+/* ---- the way on: three small ways out and ONE big button -----------------
+   ONE FAMILY WITH THE REST OF THE FRONT: the small ones are the top bar's
+   round glass buttons (kit.css, .czb-glass) — what the way home is at the
+   foot of a room and of the stages — and the big one is a pill of their
+   height, in the colour of Play, as Play is on the home. */
+#cz-endacts {
+  /* as wide as the card over it (#cz-card: 628) and centred like it */
+  position:relative; z-index:3; width:628px; margin-top:44px; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center; gap:16px;
+  opacity:0; pointer-events:none; transform:translateY(24px);
+  transition:opacity .25s ease, transform .35s cubic-bezier(.2,1.4,.4,1);
+  /* a thumb's row: taller than the bar's own buttons */
+  --cz-bh:calc(76px * 1.22); --cz-gh:var(--cz-bh);
+}
+#cz-endacts.show { opacity:1; pointer-events:auto; transform:none; }
+#cz-endacts .czb[hidden] { display:none; }
+/* the big one takes what the small ones leave, and never more: the row is
+   the card's width. It is as TALL as the round ones beside it, its ends as
+   round as they are, and stands on no lip since they have none */
+#cz-endacts .czb-play { --lip:0px; flex:1 1 0; min-width:0; align-items:stretch; }
+#cz-endacts .czb-play .czb-face { width:auto; height:var(--cz-bh); padding:0 20px; gap:16px; --rr:calc(var(--cz-bh) / 2); }
+#cz-endacts .czb-play .czb-ic { width:44px; height:44px; }
+#cz-endacts .czb-tx b { font-size:46px; letter-spacing:1.5px; }
+/* NEXT is the big one, in the Play colour, and STILL: no breath, no ring,
+   no glint (lab .es-btns .mb-play.is-play) */
+.cz-idle #cz-endacts .czb-play.is-play .czb-face { animation:none; }
+.cz-idle #cz-endacts .czb-play.is-play .czb-face::after,
+.cz-idle #cz-endacts .is-play .czb-glint::before { display:none; }
+#cz-endacts .czb-tx i { font-size:20px; letter-spacing:1px; }
+#cz-endacts .czb-tx i[hidden] { display:none; }

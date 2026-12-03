@@ -1107,13 +1107,13 @@
     }
     function onDown(p) {
       if (ended || State !== "playing") return;
-      /* the lists: a tap on an officer opens their file, a tap anywhere else
-         puts the list away, and a tap on a pile or a tent opens it — between
-         turns or during one, since nothing is chosen */
+      /* the lists: a tap on an officer opens their file, the cross or a tap
+         around the list puts it away, and a tap on a pile or a tent opens
+         it — between turns or during one, since nothing is chosen */
       if (sheet) {
         var at = sheetFileAt(p);
         if (at) window.__ARMY__.file(at._file, at._file.team, at.querySelector(".card") || at);
-        else sheetClose();
+        else if (!sheetHolds(p)) sheetClose();
         return;
       }
       var zone = zoneAt(p);
@@ -3323,10 +3323,10 @@
       }
       return grid;
     }
-    /* THE MOTOR'S CARD (packages/shell/motor.css, CARD): the count on the
-       corner, the eyebrow, the title, a body, and the line that says what the
-       tap does — the same six slots every card of the web shell is built on,
-       so a list over the round reads as one of them. */
+    /* THE MOTOR'S CARD (packages/shell/motor.css, CARD): the cross on the
+       top-right corner, the count on the top-left one, the eyebrow, the
+       title and a body — the same slots every card of the web shell is built
+       on, so a list over the round reads as one of them. */
     function sheetCard(kind, title, count, sub) {
       var box = document.createElement("div");
       box.className = "mt-card sh-box sh-" + kind;
@@ -3339,7 +3339,9 @@
       return { box: box, body: body };
     }
     function sheetShow(box) {
-      box.insertAdjacentHTML("beforeend", '<p class="mt-tap">' + upper(Lang.t("Tap to close")) + "</p>");
+      /* drawn, not wired: the sheet takes no pointer, the canvas under it
+         gets the tap and onDown reads where it fell (sheetHolds) */
+      Cross.add(box);
       Table.sheet.innerHTML = "";
       Table.sheet.appendChild(box);
       Table.sheet.classList.add("on");
@@ -3395,6 +3397,21 @@
       if (!AR || !AR.file || !c) return;
       cell._file = fileOf(c, side, blind);
       cell.classList.add("file");
+    }
+    /* Did the tap fall ON the list — and not on its cross? Then it is
+       neither a file nor the way out, and the list stays. */
+    function sheetHolds(p) {
+      var cv = document.getElementById("game"), box = Table.sheet && Table.sheet.querySelector(".sh-box");
+      if (!cv || !box) return false;
+      var r = cv.getBoundingClientRect();
+      var x = r.left + p.x / view.w * r.width, y = r.top + p.y / view.h * r.height;
+      function inside(n, pad) {
+        var b = n.getBoundingClientRect();
+        return x >= b.left - pad && x <= b.right + pad && y >= b.top - pad && y <= b.bottom + pad;
+      }
+      var cross = box.querySelector(".mt-x");
+      if (cross && inside(cross, 8)) return false;
+      return inside(box, 0);
     }
     function sheetFileAt(p) {
       if (!sheet || !Table.sheet) return null;

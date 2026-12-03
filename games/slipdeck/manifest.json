@@ -1,7 +1,7 @@
 {
   "slug": "slipdeck",
   "title": "Slipdeck",
-  "version": "1.12.8",
+  "version": "1.13.0",
   "tagline": "Bin or keep the card you are dealt to finish your hand",
   "order": 120,
   "draft": false,
@@ -365,8 +365,8 @@
   },
   "android": {
     "appId": "com.newrare.slipdeck",
-    "versionName": "1.12.8",
-    "versionCode": 2,
+    "versionName": "1.13.0",
+    "versionCode": 3,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -381,6 +381,13 @@
     }
   },
   "web": {
+    "casual": {
+      "menu": {
+        "pics": {
+          "cards": "joker05"
+        }
+      }
+    },
     "copy": {
       "helpAura": "Everything you can use <b>glows</b> on the table: <b>tap it</b> to see what it does.",
       "fr": {
@@ -473,7 +480,6 @@
           "Straights may skip one rank between two cards": "Les suites peuvent omettre une valeur entre deux cartes",
           "Survive": "Survie",
           "Swipe right to keep the card, left to bin it.": "Glisse vers la droite pour conserver la carte. Vers la gauche pour la jeter.",
-          "Tap to continue": "Appuie pour continuer",
           "The Seer Joker lifts every veil.": "Le Joker Voyant supprime tous les voiles.",
           "Three of a kind": "Brelan",
           "Time": "Temps",
@@ -526,7 +532,6 @@
           "Next card: {s}": "Prochaine carte : {s}",
           "Called: {hand}": "Annonce : {hand}",
           "Joker gauge: {n} / {max}": "Jauge de Joker : {n} / {max}",
-          "Tap outside to close": "Appuie à l'extérieur pour fermer",
           "Only epic and legendary Jokers": "Uniquement des Jokers épiques et légendaires",
           "A new run": "Nouvelle partie",
           "Add or multiply": "Addition ou multiplication",

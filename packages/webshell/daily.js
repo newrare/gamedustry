@@ -297,6 +297,12 @@
       var art = MT.art(r.n);
       return art ? '<img class="rw" alt="" src="' + art + '">' : icon("check", "dl-i");
     }
+    /* a brick of the tower (tower.js): the brick itself */
+    if (r.kind === "brick") {
+      var tw = window.__TOWER__;
+      return tw && tw.active() && tw.src ? '<img class="rw brick" alt="" src="' + tw.src(r.n) + '">'
+                                         : icon("check", "dl-i");
+    }
     return '<span class="rw ' + r.kind + '">' +
            icon(r.kind === "coins" ? "coin" : r.kind, "dl-i") + '</span>';
   }
@@ -476,9 +482,10 @@
      tap that follows is the same tap the strip has always answered. Nothing is
      navigated — the wallet band this pays into is the hub's own.
 
-     It is dismissed by a tap anywhere, like every card of this layer; the
-     days are `<button>`s, which is what keeps a finger landing on one from
-     being read as that tap (packages/webshell/view.js, open). */
+     It is put away by its cross or the veil around it, like every card of
+     this layer; its line is an instruction ("Tap a day"), and the days are
+     `<button>`s, which answer for themselves (packages/webshell/view.js,
+     `way`). */
   var roadCard = null;
 
   function openRoad() {
@@ -494,7 +501,8 @@
        but a card that opens on its own has to say what it is. */
     roadCard = MD.open({
       kind: "road",
-      title: T.title, tap: T.tapDay,
+      /* the line is an instruction, and the card can still be put away */
+      title: T.title, tap: T.tapDay, cross: true,
       onClose: function () { roadCard = null; },
       fill: function (card) {
         card.appendChild(strip);
@@ -823,6 +831,11 @@
     lastMissed: lastMissed,
     catchUpPrice: priceOf,
     face: faceHtml,
+    /* ...and the same day as a TILE of that shelf: what kind it pays, the box
+       a gift day hands over, and the day as a cell of the road writes it. */
+    kind: kindOf,
+    box: function (a) { return boxArt(dayOf(a)); },
+    dayTag: function (a) { return MT.fill(T.day, { n: a }); },
     dayLabel: function (a) { return MT.fill(T.dayLong, { n: a }); },
     kindWord: kindWord,
     recover: function (a) { return recover(a, true); },

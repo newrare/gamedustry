@@ -300,6 +300,7 @@ node tools/build/build.mjs --game=vipera
 node tools/build/build.mjs --check             # assert the artifacts match the sources
 node tools/build/build.mjs --target=web        # → dist/web/, never committed
 node tools/build/build.mjs --target=web --dest=itch   # → dist/itch/<slug>/
+node tools/build/build.mjs --target=web --dest=gamepix --game=foldiers   # → dist/gamepix/<slug>/
 node tools/build/build.mjs --target=android --game=radiam   # → dist/android/<slug>/
 ```
 
@@ -316,6 +317,24 @@ says so. The release is shrunk by R8 on minSdk 24 (Play's floor for its automati
 A game gets there by listing `android` in its `targets` and setting
 `android.appId` / `versionName` / `versionCode`. See
 [docs/INDUSTRIALIZATION.md](docs/INDUSTRIALIZATION.md), *android*.
+
+**`make gamepix GAME=<slug>` is the GamePix upload**: the web build as one
+self-contained document, with `packages/platform/gamepix.js` in section 4
+instead of `web.js`, zipped as `dist/gamepix/<slug>.zip` (`index.html` at its
+top level). The portal refuses a game without its SDK, so this destination —
+and no other — puts one external `<script>` in the `<head>`, in front of the
+game (`gamepixHead` in `tools/build/build.mjs`), with the manual lifecycle. The
+adapter says `loading` / `loaded` / `gameStart` to it, freezes the loop, the
+bed and the audio context on the Player's `pause` and gives them back on
+`resume`, takes the language from `GamePix.lang()` (the player's own switch
+still wins) and asks for ONE interstitial at the start of a round that follows
+a finished one, two minutes apart at least — never inside a round, never over
+the end screen, never before the first round. The rewarded offers stay off
+(`CONFIG.ads = false`): `Meta.ad` is still a placeholder, and `Ad.rewarded` is
+there for the day it is not. Outside the Player the SDK simulates it, so the
+build is tested over http: `?gpx_inspector=1` shows its state and
+`?gpx_ad=success|nofill|error` picks what an ad answers. A change to the game
+is a new upload and a new review there.
 
 A game's `manifest.json` lists the `targets` it is meant for; a build for a
 target it does not list is skipped and reported.
@@ -385,10 +404,17 @@ right; the row
 runs edge to edge, the house against the left gutter (behind the DEV pill on
 a local machine), and the level chip's xp
 bar fills all the room the counts leave free. A
-view's header carries no button; a card's way out is its tap line — every card
-ends on one ("Tap to close", "Tap to collect"), and a tap anywhere — the card,
-around it, the line itself — does what it says — and ESCAPE: no card
-carries a cross. The one branch: a game with no `web.meta` has no band, so
+view's header carries no button. **A card's way out is the cross on its
+top-right corner, and that corner is reserved for it on every card** — no
+count, no tag, no decor piece stands there (a count is on the top-left one).
+The cross, the veil around the card and ESCAPE put it away; a tap on the card
+itself does not, so a thumb scrolling a page or missing a switch closes
+nothing. A card whose tap is an ACTION ("Tap a box", "Tap to collect") carries
+that line instead of the cross, and there a tap anywhere does what the line
+says; a card with no plate (the codex's card, an officer's file, the album's
+viewer) wears the cross in the frame's own top-right corner. No card writes
+"tap to close" (`packages/shell/motor.css`, CARD; `way` in
+`packages/webshell/view.js`). The one branch: a game with no `web.meta` has no band, so
 its views keep a home button — there is always exactly one way home, never two.
 **The bottom edge belongs to the ROUND**, which is the one surface with
 nothing else on it: ONE foot bar, the same in every game — the level's stars
@@ -440,8 +466,9 @@ What a view brings:
   — two tabs until an online board exists (a third, MODES, for a game that
   publishes `Game.records()`): RECORDS, one screen with no scroll
   (the summed best score of every level under the trophy, the player level,
-  stars, stickers and levels cleared, the climb's figures opening LEVELS on a
-  tap) and LEVELS (level 0, the thirty in their bands, the endless star),
+  the tower's height on a game with a tower, then stars, stickers, puzzle
+  pieces and levels cleared in one row — the climb's figures opening LEVELS
+  on a tap, the album's opening the album on its own page) and LEVELS (level 0, the thirty in their bands, the endless star),
   both ending on the line that says online rankings come in a future update;
   the other two open **cards**, and the title screen is the one surface that
   lists them as entries because a front door lists what is behind it.
@@ -500,7 +527,7 @@ What a view brings:
   card, which answers with **resume** first, then where to go — **play again** (the same level, the
   endless run included, or a free round), **home** (the village, the title
   screen on a game without one) and **the map** (a levelled game only), one
-  exit per line, the tap line under them resuming the round as well
+  exit per line, the card's cross resuming the round as well
   (`openLeave`, `packages/webshell/menu.js`). Not in the top band:
   the HUD is the game's, all of it, and the thirteen fill it differently —
   so the round's controls are the foot bar's (`--hud-h` and `--cta-h` are
@@ -636,8 +663,9 @@ What a view brings:
   away it is), a day behind opens ALREADY COLLECTED — the reward greyed and its
   figure, no sentence — or MISSED. Only today's is in
   the tab order. A reward card is **dismissed by tapping it anywhere** — never
-  the three boxes and never the ad, because a tap must not stand in for a
-  choice. **Collecting flies the reward into the chip that holds it** — coins,
+  the ad, because a tap must not stand in for that choice, and never the
+  three boxes, where a tap beside them has the game OPEN one at random
+  instead (a tap on a box opens that box). **Collecting flies the reward into the chip that holds it** — coins,
   the level bar, or the album's door for a ticket or a sticker — and the chip
   counts up on the landing, because a number that changed behind a blurred
   card changed nothing the player saw. **It carries no words at
@@ -688,6 +716,23 @@ What a view brings:
   price that follows the climb (half price behind the board, up to eight times
   ahead of it), and the perfect 90/90 hands over whatever is left. No art is
   made for it (docs/META.md, section 3b; `sim-economy.mjs --gallery`).
+  **Every game of the meta layer gets a third tab, the TOWER**, the
+  one thing of this layer with no end (`packages/webshell/tower.js`). The art
+  is the declaration: a game has the tower once
+  `assets/image/tower/<slug>/tower.json` is published, which all of them are,
+  and its manifest writes nothing — `"tower": false` under `web.meta` leaves a
+  game out, an object retunes it (`giftShare`). A brick is also one of the
+  outcomes of every random gift, about one in seven: a forge the player loads with coins and
+  tickets and then starts, which throws out ONE brick — rough, cut or
+  polished, likelier good the more it was fed, a gauge whose needle never
+  holds still being all the player is told — and a tower stacked BY HAND on a plinth,
+  a brick held by its centre keeping its angle and one held by a corner
+  hanging from it. A fallen brick goes back to the basket, nothing glues the
+  tower, the height counts once it holds still and the record is kept. The
+  door to the room is then worded *Collection*. Its art (sixteen bricks, a
+  plinth, a forge, a side-view background) is tried in `lab/forge-tower.html`
+  and published to `assets/image/tower/<slug>/` by
+  `node tools/lab/tower-art.mjs <slug>` (docs/META.md, section 3c).
   **The shop around it is a grid of six tiles** — the ticket, the super
   ticket, a mystery gift (the three boxes, which never pay coins), an xp pack
   priced at the player's own level, and two boosts counted in ROUNDS and never
@@ -712,7 +757,7 @@ What a view brings:
   (`lab/sticker-album.html`). A sticker the player has never had arrives on a flash, a shockwave and a
   plated gold NEW tag; a double **burns off** — embers out of a lava glow and a
   tag that whispers. **Neither card closes itself and neither sells anything**:
-  a tap anywhere puts it away, and the one control left is DRAW AGAIN wearing
+  the cross or the veil around it puts it away, and the one control left is DRAW AGAIN wearing
   the ticket and what the pull costs — gone entirely when the wallet cannot pay
   for it, since a control that cannot act is a wall. **A level's FIRST perfect
   round, and a round the map owes a sticker for, end ON THE END SCREEN and not
@@ -725,7 +770,8 @@ What a view brings:
   stickers either side — the rows under it say what each one is for, and **the
   way out lands with the prize**, the prizes flying into their chips under it
   (the motor's `onReveal` holds it until the pick, and the SPACE that replays
-  with it; nothing times the pick, the player makes it). The bonus row
+  with it; nothing times the pick: a tap on a box opens that box, a tap
+  anywhere else lets the game open one). The bonus row
   carries one ad to pay **×5** what the box held, on a button that NAMES WHAT
   IT MULTIPLIES and follows with the price — `MULTIPLY YOUR COINS` and the
   shell's painted ×5 plate finishing the sentence, `watch an ad` under it at
@@ -867,7 +913,14 @@ What a view brings:
   the climb OPENED, so a game must never re-filter it on the level being
   played (a super found higher up stays the player's on a level replayed).
 
-**A game that declares `web.village` gets the VILLAGE**, a view between the
+**The painted hub below is the home of three games** — `stratideck`,
+`grudgeon` and `foldiers`, which set `web.home: "village"` — and every other
+game's home is the casual front's (further down). The composition stays in
+every manifest: the casual home reads its doors' pictures off the houses it
+places.
+
+**A game that declares `web.village` and keeps it as its home gets the
+VILLAGE**, a view between the
 title screen and the map, and it is the place the player lives:
 
 ```
@@ -1004,6 +1057,79 @@ a building it is the corner control it is on every other screen
 has today, byte for byte. Today `chainring` is the one village composed; the
 artwork is cut and adopted for all thirteen.
 
+**A game loads with ONE front, and every game loads with the same one: the
+CASUAL front** — [docs/FRONTS.md](docs/FRONTS.md) is the plan of record. It is
+the front a mobile player already knows: the doors as big labelled buttons
+around one Play that shines, a glass top bar, the levels as a board of roads on
+floating islets, a ribbon and a card over the score. **A game writes nothing to
+get it.** `DEFAULT_FRONT` in `tools/build/build.mjs` is the front of every game
+with a `web` block, what it looks like is the package's own
+`packages/front-casual/defaults.json` (the settings chosen on triverse), and
+what a game's board stands on — theme, ground, five islets, summit, clouds,
+floaters — is read off the map library's record of that game,
+`assets/image/map/islets.json`. A manifest's `web.casual` block holds only what
+that game changes, merged over the defaults field by field; a game the library
+does not list yet gets its levels as cards. **The home is a second question,
+and it is the one exception: `web.home: "village"`.** Absent, the front draws
+the home — the buttons — and there is no title screen in front of it. With it,
+the painted hub above stays the home and the title screen keeps its two
+seconds, under the same front: its buttons, its top bar, its board of islets
+and its score screen. `games/stratideck`, `games/grudgeon` and `games/foldiers`
+are the three that set it, and that one value is the whole of their exception:
+there is one source, and no second code path to keep. (`web.front: "village"`
+still names the web layer's own front — the shell's band and forking road
+around the hub — and no game asks for it.) **A front is a package of its own**,
+`packages/front-casual/`, because two designs sharing one stylesheet and one
+script break each other: `FRONTS` in `tools/build/build.mjs` hands its files to
+the games that load with it (appended in a single-file build, two more shared
+files `front-casual.<hash>.{css,js}` in the split one), **the shell knows no
+front by name**, and a front owns no state — the save, the wallet, the levels, the economy and
+the round are the shell's. The contract is three things. The home is the view
+the shell calls `village`: defined under that name, declared the base view and
+published as `window.__VILLAGE__`, so PLAY, the way home, the end screen's
+first button and ESCAPE lead to it with nothing else changed. The doors are the
+shell's, `window.__DOORS__` (`packages/webshell/doors.js`): what waits behind
+each, its word and its tap, for whichever front draws them. And
+`window.__FRONT__` is `{ name, map, splash }`, where `map` is an optional skin of the
+level map (`levels.js`, `skin`), read through `__LEVELS__.info(n)` and started
+through `__LEVELS__.play(n)`, and `splash: false` says the home wears the
+logotype itself — the title screen is then never shown: the home opens the
+moment the game has loaded, and ESCAPE stops on it (`menu.js`, `direct`; the
+casual front sets it wherever it draws the home, and leaves the splash where
+the painted hub is kept: the shell's village is loaded first, so the front
+finds its handle and draws no home of its own, no toy either). Three things are re-dressed and never replaced,
+because the shell writes to their nodes: the **wallet band** (every reward
+flies into its chips — the casual front restyles it as a top bar, a level medal,
+coins and tickets with a `+`, the gear, and keeps it up over the score), the
+**end screen** (the motor's nodes keep their order of arrival, `order` moves
+them, one card of the front's own stands behind the figures, and the way out
+clicks the shell's own buttons) and the **cards** (`__MODAL__.open`, the front's
+content). The casual stages are the BOARD (`stages.layout: "board"`, the
+default; docs/FRONTS.md, *The board*), or, as `"cards"`, a "how to play" card
+then the bands as cards that open and shut on a tap, gold and shining once
+every star of one is earned. **Behind the
+home's buttons runs a TOY** (`toy.js`, the *Toy* section of
+`lab/mobile-menu.html`): the stickers the player owns — one when the home is
+come to, one more out of the album's door for every 15 s nobody touches the
+screen, one just won at once and ringed in gold — as ONE plaything a day, picked by the
+game off the shell's clock (bouncers, a ball pit, bubbles, an orbit around the
+character, a board the player dresses), plus the extras that are there every
+day: a character that answers a poke, sulks and falls asleep as the shadow of its sad picture,
+a sticker that peeks from behind a button, a held finger that draws the objects
+in, a Play that hops, and a wallet that lets go of what it holds — on the home
+only, a tap on the coins or the tickets lets one out (a coin bounces, a ticket
+falls like paper), the figure going down as it leaves and back up as it comes
+home, with nothing spent. It takes no door's tap, turns only while the home is
+the screen, and `web.casual.menu.toy` retunes it or turns it off
+([docs/FRONTS.md](docs/FRONTS.md)). What it looks
+like is `web.casual` — `look`, `menu`, `stages`, `end` — which is the *Copy
+settings* of the three lab pages that chose it (below); one layout per screen is
+built (the menu's dock, the end's ribbon card) and two for the stages (the
+board, the world cards). Every class of that package starts with `cz`: `.pop`
+is the motor's callout class and `.mt-` the meta layer's prefix.
+`make test GAME=<slug>` holds the view contract on it, with the front's own
+home (`vipera`) and with the painted hub kept (`stratideck`).
+
 It reads `window.__WEB__` — a plain list of motor references, never behaviour, so
 the motor knows nothing about the front end. An *online* leaderboard and
 progression are still `packages/meta` (phase 5); the score shown is the one the
@@ -1127,7 +1253,8 @@ target's; a playable has no guide and keeps the cards it has.
   its line in the "!" log opens page `id`. The round is never stopped to
   teach, and it is never flooded either: the page is marked **NEW** in the
   guide at once (a tag on its row, a count on the round's book, gone when it
-  is read), while the notice waits its turn — nothing in the first 5 s of a
+  is read — or all at once, by the *Mark all as read* button the contents
+  carry at their foot while a page is NEW), while the notice waits its turn — nothing in the first 5 s of a
   round, then one at a time, 10 s apart, two a round, and whatever is left
   said once as the round ends ("9 pages to read in the guide"). A mechanic the
   Help card already shows (the gesture, the first sentence) is not learnt at
@@ -1745,7 +1872,36 @@ place stands in — veil, card, header, the tab bar at the foot and how it share
 the bottom band with options and help, the page change and the entrance — as
 six proposals over the five views, in any of the games' palettes. **C · Sheet**
 is what ships (packages/webshell/view.css, THE SHEET); the others are the record
-of what it beat.
+of what it beat. Its *Tab bars* view is a second round, on the casual front's
+own glass buttons (`front` in the panel): the sheet's bar as
+`packages/front-casual/topbar.css` ships it — the page it is on a wide pill,
+the others round buttons like the controls beside them — against a RAIL (one
+capsule sunk into the bar, every page named, a thumb that slides), the same
+rail under the title, and two hints (a dot on a page never opened, the pages
+shown once as the room opens). **K · Today + hints is what the casual front
+ships**: the pills untouched, the dot kept per game in `Store`
+(`czPages:<slug>`) and the hop, both in `packages/front-casual/topbar.js`. Its *No bar* view is a third round, since none of
+those bars settled it: five ideas of a page WITHOUT a tab bar, each working
+in the frame — **peek** (the pages side by side, the next one showing at the
+edge with its pictogram and its name), **stack** (every page a sheet under ONE header — pictogram, name, figure —
+the others showing that header as a 56 px strip behind the open one, whose
+own header is the title; a tap brings a header down over the pile while the
+one it replaces goes back up among the strips),
+**headline** (the pages' names as the header, the next one cut by the edge),
+**book** (a corner lifted over the next page, the leaf turning around its
+binding) and **wheel** (a dial sunk into the bottom edge, which turns).
+Its *Full screen* view is a fourth round, on the frame itself: no
+sheet, the content from the band to the foot, the page's name as the title in
+the bottom-left corner the controls leave empty, the pages dragged side by
+side, and one shortcut a frame — **menu** (a tap on the title unfolds the list
+of pages), **scroll** (every page in one scroll, the title following the part
+passing by, an index of pictograms on the edge), **drum** (every name at the
+foot, the one tapped coming down into the title's place), **flip** (the corner
+is one button that flips to the next page, which it names) and **overview** (a
+tap on the title pulls back to every page as miniatures); in the Single view
+the arrows and the digits are a keyboard's shortcuts.
+Nothing of these rounds is ported. `?still=1` holds the opening for a shot,
+and any setting of the panel can be passed in the query.
 
 `notify.html` is **the notification catalogue**, and it is where the look of
 `Notify` was chosen: seven styles (pill, card, ribbon, plate, stamp, glass,
@@ -1759,9 +1915,11 @@ of `packages/shell/motor.css` by hand — *Copy settings* is the panel's state a
 JSON, which a CSS copy does not carry.
 
 `modal.html` is **the card catalogue**, and it is where the ONE card component
-every game opens was chosen. The structure is fixed — a tag on the corner, an
-eyebrow, a title measured to one line, the content and a tap line, the tag and
-the eyebrow optional and the tap line mandatory — and what was tried is the
+every game opens was chosen. The structure is fixed — the cross on the
+top-right corner, a tag on the top-left one, an eyebrow, a title measured to
+one line, the content and a tap line, the tag and the eyebrow optional, the
+tap line only for a card whose tap does something else than close (it then
+replaces the cross) — and what was tried is the
 skin (seven materials), the presentation (center, header, band, tab, ribbon),
 where the tag sits and how the card moves. **All seven** puts the real cards
 side by side in one look — options, the daily road, the three boxes, a
@@ -1769,7 +1927,8 @@ sticker's detail, a new sticker, the ad, the enemy camp — because a look is
 judged on its coherence, in any of the fifteen palettes and both languages.
 `#view=gallery&preset=0&game=vipera` opens a state without the panel. **Preset
 `A · Chosen` is what ships** — bevel with a 1 px rim over a 70 % fill,
-centred, accent title, corner pill, shimmering tap line, pop — as the CARD block of `packages/shell/motor.css`,
+centred, accent title, corner pill, shimmering tap line, pop — as the CARD block of `packages/shell/motor.css`
+(the cross was added to it since, with the motor's `Cross` helper for a game's own cards; the lab page still shows the tap-line cards it was chosen with),
 which is the motor's so a game's own sheets wear it too (`games/stratideck`'s
 camp and army lists over a round); `packages/webshell/view.js` builds the slots
 and `view.css` only places the card. The other presets are the record of what
@@ -1789,18 +1948,99 @@ pop on one 500 ms grid, the empty stars popping too so the row lasts the same
 whatever the score, the character behind the column, the rows as a receipt,
 and on a first perfect round the boxes at once and the way out landing with
 the prize. `A · Current` is the screen it replaced, timed as it was; the
-others are the record of what was tried. Nothing ships from the page itself:
-a change is ported by hand, and *Copy settings* is the JSON of the panel.
+others are the record of what was tried. **Its `Front` switch dresses the
+same beats as the casual front's end screen** — `mobile-end-screen.html`'s A ·
+Ribbon card as `packages/front-casual/end.{js,css}` ships it, its button and
+top bar the mobile kit's in any of its looks (Night is triverse's) — and
+`H · Casual` is G's sequence on it; the front re-dresses the motor's nodes
+and never re-times them, so one sequence drives both. Nothing ships from the
+page itself: a change is ported by hand, and *Copy settings* is the JSON of
+the panel.
 
-`button.html` is **the button catalogue**, and it is where the ONE button
-every game draws was chosen: a short list and nothing outside it — the button
-(rest, hover, pressed, shiny, off), three sizes, danger, the icon, the switch,
-the ad (`.btn-pub`: the play glyph, the line, "watch an ad", the reward) and
-the purchase (`.btn-buy`: a word and the price on a macaron) — in ten styles
-that can be mixed field by field, in any of the palettes. **`Chosen` is what
-ships** — "Jelly" mixed flat — as the BUTTON block of
-`packages/shell/motor.css`, so no SKIN writes a button rule of its own; see
+`button.html` is **the button lab**: one look for EVERY control of a build,
+judged on the build itself. **The board** is one style on four screens side by
+side — the home (top bar, doors, Play), the shop (a sheet, its purchases, its
+round controls), the cards (options and leave, over a round's foot bar) and
+the components held still (the button's five states, three sizes, the bets,
+danger, the switch, the icon, the cross and the codex's round controls, the
+ad, the purchase, the casual front's way out, a sheet's tabs). **A screen is
+not a mock**: it is an iframe on the stylesheets a web build ships, in the
+build's order (the motor, the game's `skin.css`, `packages/webshell/`,
+`packages/front-casual/`), under the markup a build draws, read off a build
+and trimmed. **A style is a PATCH**: `Production` is the frame as it is — the
+motor's ONE GLASS (`--glass-*`, the BUTTON block of
+`packages/shell/motor.css`: a clear pane, a rim of one thickness, a gloss, a
+white ink on a dark stroke, and coloured glass for the one to press and what
+is picked) — and each of the ten others is one generated stylesheet appended
+after the build's own in the frame, so what is judged is exactly a change to
+what ships. **A style reaches everything by construction**: `CTL` in the page
+is the list of every control of the build (its selector, the part of it that
+is painted, its height, neutral or primary), a style is a handful of values (a
+fill, an edge, a shadow and an ink for each of the two, off, the press, the
+price end, the switch), and `patch()` writes them over the whole list — a
+control is in the list or it is styled by none. The height is the unit, so a
+34 px "+" and the 216 px Play are one object at two scales. **The ten are ten
+structures, coloured by the SKIN, and built to cost a phone nothing** — no
+backdrop blur, no filter, depth out of gradients and zero-blur shadows, each
+entry saying what it costs: Candy (a glossy block on a lip), Cartoon (a dark
+outline, a bevel, a stroked ink), Flat (one solid pill), Clay (puffy pastel,
+the one soft shadow), Pixel (square, notched, two flat bands), Blade (a
+parallelogram, italic), HUD (two cut corners in a line of light), Royal (a
+jewel in a gold rim), Stitch (felt with a dashed seam) and Metal (brushed
+steel, enamel in a frame). *All styles* shows one sample each, the arrow keys
+step through them, `production's blur` draws the glass as a phone does, and
+*Copy CSS* hands the patch over. The patch is a lab's licence (`!important`
+over selectors of no weight): **porting a style is rewriting the `--glass-*`
+tokens and the BUTTON block with its values**, with `kit.css` and
+`topbar.css`, which read them — never pasting the patch. Open it
+through `make lab`: over `file://` the held hover and pressed states are only
+live; see
 [docs/ENGINE.md](docs/ENGINE.md#the-button--one-component-and-a-skin-never-restyles-it).
+
+`mobile-button.html` is **the list of buttons**: not which look (that is
+`button.html`'s question) but WHICH BUTTONS EXIST — the closed list a game, the
+shell and a front pick from, each shown as what it is and no more. **Nine
+kinds**: `buttonIcon` (a pictogram alone — the whole set, since the set is its
+content), `buttonText` (a word, with or without a pictogram: the one to press
+and the other answers), `buttonLevel` (the round one that carries the player's
+level, the xp a ring inside its face), `buttonConsumable` (what the top bar counts and
+sells: a piece, a figure, a "+"), `buttonBoolean` (on or off), `buttonNotify`
+(a button wearing a notification), `buttonBuy` (a word and its price as its
+right end), `buttonAd` (the film glyph, what it pays, the reward) and
+`buttonStep` (the small "+" and "−" that hang on the corner of what they add
+to or take from: the barracks' slots). **Every
+button of the page is live**, so hover and click are tried with the pointer
+and drawn nowhere; **disabled, danger and highlight are ONE example each**, in
+a last section that names the kinds that may wear them — a level and a
+consumable are never disabled and never a danger. ONE size a kind. The look is
+one material derived from ONE colour a button (`--base`, through
+`color-mix()`), so a state is that colour changed and nothing else rewritten;
+`colours` is the kits' code by meaning (go, neutral, pay, ad, danger, off) or
+the game's own colour for "go" (its CTA, or the primary `p` the kit's table
+names for a game whose CTA is a red, which reads as danger: blight's violet,
+gearball's cyan), and `highlight` is a ring, a glint, a breath, a hop or a
+beacon. **`theme` is what that material is made of** — the kit's
+own gloss, candy, a bubble, a bar of soap, jelly, wood, iron, stone or cut
+paper: a theme is VALUES written over the kit's (what the colour is mixed
+with, the three layers of the face, the frame, the lip, the corners, the ink,
+how it answers a press, the light it lays over what the button holds — jelly's
+streak and glint pass over the pictogram and the door's picture) and no rule
+of its own, so the eight kinds and the
+three states wear it by construction and the colour still says what the
+button does. **The pictograms come in three sets** (`icons`): the
+stroked ones the shell draws today, and two PAINTED sets of the same sixteen
+(play, pause, replay, next, home, map, menu, settings, help, guide, sound,
+mute, shop, close, check, lock) — `white`, one cream enamel that sits on any
+button colour, and `colour`, each a small object in its own colours, which
+stands on a neutral button. A painted set is one generated sheet,
+`lab/mobile-button/sheet-<style>.png` (its prompt is kept beside it,
+`sheet-<style>.prompt.txt`), cut by its 4x4 grid into
+`icon-<style>-<name>.webp` by `node lab/mobile-button/cut-icons.mjs`. No blur
+and no backdrop: gradients, shadows of no blur, and nothing animated but a
+transform or an opacity. It loads `lab/mobile-kit.js` for its table of games
+and pictograms only, and nothing ships from it.
+`#game=pawko&lang=en&theme=wood&colours=game&icons=white&hot=glint` opens a
+state.
 
 `sound-kit.html` is **the house sound kit** (`make events` → `/kit`): what the
 SHELL sounds like in every game — the end screen, the menu, the map, the album,
@@ -2067,6 +2307,31 @@ choice is made on; Copy pairing hands it over as JSON. What ships is tube,
 sprocket, chain, crown and ribbon, Neon to Nova — `ring` on each biome of
 `games/chainring/game.js`, its `DESIGN` table a port of this page's.
 
+`combo.html` is **the combo counter catalogue**: ten ways to draw the one
+instrument of a rhythm round — a chain that must not break — each a different
+IDEA of growth and of loss rather than a recolour: Neon (what chainring
+ships), Blaze (the figure burns, then goes to ash), Voltage (lightning, then a
+short circuit), Marquee (a flip counter under chasing bulbs, which falls off
+its hinge), Comic (an impact balloon, slashed in two), Crystal (a spike a
+hit, cracked then broken), Tank (a figure of glass filling toward the bonus,
+which leaks dry), Equaliser (a wall of LED bars, the record stopping), Comet
+(a tail and echoes, a stall) and Arcade (pixel digits, falling to sand). Every
+style answers the same four moments — the rest at each of the six tiers (x0,
+x5, x10, x15, x20, x30), a hit, a tier reached, the break — so they compare:
+*All styles* plays the ten off one chain, *One style* stands the pick in a
+mock of the round. Space or a click hits, B breaks, A plays on the beat. All
+canvas and no shadowBlur, so a style that wins is a port into
+`games/chainring/game.js` (THE COMBO COUNTER) rather than a rewrite; each card
+says what the port would cost. **A counter is composed, not only picked**: the
+panel's *Compose* section pairs any style's growth with any other style's
+break — each break also exists as an effect played on a picture of the figure
+as it stood, so Marquee can burn and Blaze can fall to sand, and a style
+paired with its own keeps the hand-written one — tilts and slants the whole
+block, and holds back three layers a busy round cannot afford: the background
+effects (rays, beams, tails, speed lines), the particles, and the shadows and
+glows. *Copy settings* is that composition as JSON.
+`#style=blaze&break=arcade&tilt=-6&view=one&combo=23` opens a state.
+
 `foldiers-hud.html` is **foldiers' paper HUD catalogue**: what the round
 writes over its paper map — the card of the region in hand and its actions,
 the order ring, Send and its tick, the resources and the tags — in its second
@@ -2207,6 +2472,314 @@ doors on the island, and nothing is written to the repo: the composition is
 autosaved per game in the browser and *Copy JSON* hands it over as a
 `web.village3d` block.
 
+`mobile-menu.html`, `mobile-stages.html` and `mobile-end-screen.html` are **one
+proposal on three screens**: a game's front end drawn the way a mobile player
+already knows it — big labelled buttons, one Play that shines — as an
+alternative to the painted hub of `village.html`, to the level map and to the
+end screen (Front). They share **`lab/mobile-kit.css` and `lab/mobile-kit.js`**
+(not pages; classic script, so the three still open over `file://`): the frame,
+the top bar, the panel's wiring, the table of games and **the button**, which is
+two axes — ten materials (flat is the motor's BUTTON block, raised, glossy,
+candy, clay, glass, neon, sticker, glow, royal) and eleven colour schemes (per
+role, pastel, deep, tinted, ramp, duo, accent, brand, gold, plate, light) — plus
+the colour Play wears and the corners. **A panel's sections fold**: `MK.fold({ open })`, called
+once after `MK.panel`, puts every heading behind a chevron (click, Enter or
+Space), with *Open all* and *Fold all* above the first; the reader's choice is
+kept per page in the browser. `mobile-stages.html` calls it, its layouts open
+and the rest folded. Twelve looks pair them, **the look is
+kept under one key and is the same on the three pages**, and every page has
+three views: one frame, *All layouts*, *All looks*. Each keeps the shell's
+vocabulary and content and marks what the shell does not have as a switch.
+**Menu**: four layouts (**A · Tab bar**, **B · Big play**, **C · Tiles**, **D ·
+Dock**), a ROLE per door with the shell's own word and a badge as a number, a
+top bar with the level, the currencies with a "+" and the gear, a **No ads**
+button that is gone once bought and a timed starter pack. Its *Toy* section
+tries what no mobile menu has, something useless to fiddle with that changes no
+menu and no round and never takes a door's tap. **The collection is what feeds
+it**: the objects are the stickers the player OWNS and no other (*Stickers
+owned*), and *Win a sticker* throws one more out of the album's door. One
+background toy at a time, on a canvas behind the buttons — bouncers, a ball pit,
+bubbles, an orbit around the character, or a sticker board the player dresses (a
+tap sticks the next sticker, a drag moves it, a tap on it peels it off; kept per
+game in the browser) — drawn as stickers, balls or arrows: a tap deflects, a
+drag throws, a button hit shakes. Over it, extras that stack: a character that
+answers a poke, sulks and falls asleep as its own shadow, a wallet that lets go
+of what it holds (a coin bounces out of its pill, a ticket falls out of its own
+like a sheet of paper, and the count goes down as one leaves and back up as it
+comes home), a sticker that peeks from behind a button, a held finger that draws
+the objects in, a finger trail and a Play that hops when left alone. **Stages**:
+the thirty levels in five bands with the game's own band names and objective
+sentence — **A · Saga path** (a road climbing from the bottom, a gate and a
+chest a band, the character on the level to play, Play pinned at the foot), **B
+· Worlds** (one band a page, six tiles), **C · World cards** (the bands as a
+list, the current one open), **D · Ladder** (one row a level, its objective
+written out) and **E · Expedition**, the map as a game of its own: a world
+generated from a seed and climbed on ONE axis, six lands stacked from the bottom
+of the screen (the five bands, then the summit) under clouds that lift around
+what is cleared. It stands on one of two grounds. **Islets** is three layers, as
+a village is two: a tile of the shared MAP LIBRARY repeated down the whole
+climb, an islet a land out of the same library, each with its own ambience, and
+what the seed draws in the middle of the islet's flat top, clear of the decor on
+its rim. Every islet floats, in the four themes, so the ground slides slower than the
+islets everywhere. The
+library is `assets/image/map/`, cut from
+`assets/image/master/game-map-<theme>-*.png`; it belongs to no game and holds
+four themes — sky, space, lava, sea (`XMAP` in the page, which also says whether
+a theme's islets hang in the air). A theme is its grounds
+(`<theme>-background.webp`, then its moods, `<theme>-background-<mood>.webp`, so
+two games on one theme do not look alike), its islets
+(`<theme>-islet-<name>.webp`, one 720x1056 box for all, and a `summit` for the
+last land), its cover (`<theme>-cloud-NN.webp`: the fog over what is not
+explored — no two clouds alike, each with its own piece, size, mirror and tilt —
+and two layers sailing past, one behind the islets and one in front) and its
+floaters (`<theme>-float-<name>-NN.webp`, crumbs of the theme's own matter on
+those same two layers). **A game takes its theme, its ground and its five islets
+on its own** (`XGAME`; an islet of another family is written `family/name`,
+and `assets/image/map/islets.json` is the record), and the panel overrides each: another theme, any ground
+of it, the theme's islets in turn. The page's fourth view, *Map library*, is the
+whole library on one board — what each game takes, then every ground, islet,
+cover and floater of each theme, and as holes what is still to paint; a click
+opens that piece in layout E. No tool of the repo encodes the library: its cuts
+were made by a one-off script (a ground is one vertical period of its master, a
+sheet one file a piece, biggest first). A land's name plate straddles the rim of
+its own islet. **Cards** keeps the intro's scene under the map and each land as
+a card on its BIOME's own scene (`XART` in the page: a game's band scenes and
+four of its cut objects, read off the sources by hand). A land is 3x4 cells: its
+six levels as a tree from the way in to the way out, and off the road a bonus
+level, its gift, a treasure and a shrine. Its rules each ask something of ONE
+world — a path opens on a level cleared, the road to the next world on levels
+cleared in this one (and it is drawn as a LEAP, a dotted arc with no band under
+it, where a path on a land is a road), the game's own objects beside the paths
+give way under a few taps (a key under one of the three, coins, xp or a ticket
+under the others), a key opens the padlock of a BONUS LEVEL (no star, a prize, a
+gift past it), a world's CROWN (its six levels) opens the treasure another world
+keeps and, the five together, the summit, and its eighteen stars open its
+shrine. It is the one layout PLAYED in the lab: a level's card finishes it with
+one to three stars and the map answers; the shell has none of it, its map is one
+road. **F · Board** is the route picked in `map-routes.html` (route I) laid on
+E's islets, grounds and clouds: every band is a board of four columns by six
+rows on its islet's flat top — five levels and a KEEP, the band's sixth, whose
+fall breaks the board's lock — with junctions, bridges that are down, doors, a
+star gate, houses and more than one way out, written as text (`MAPS` and
+`VEILS`) and GENERATED from the game and the *Map seed* by
+`packages/front-casual/boardgen.js`, the generator the game ships — no level
+and no way out behind a rock, a curiosity, a bridge or a secret, a portal
+ending one road (docs/FRONTS.md, *The board*). **A portal is worth taking when it is a promise**: the
+first islet shows a level of world 4 standing in a portal, in world 4's
+colours, with no road to it and a *World 4* tag over it (`Q` in `MAPS`,
+`FAR`); its way in, `W`, is hidden on world 4 under a curiosity, and breaking
+the curiosity shows it — taking it lands on the far level, which is numbered
+and played with world 4. It starts where the panel's progress knobs say, as layouts A to E do: the lab's own
+player clears it quietly up to *Reached level*, every level at three stars
+with *90 stars*. Three stars on a marked level set off an event on the way
+back to the map (the board dims, the effect plays, the thing lands), the map is
+flown over on arrival from the summit down to level 1, the pawn walks the roads,
+and the clouds cover whatever is more than a few steps ahead. Its panel rows are
+the routes lab's own (`bIntro`, `bTap`, `bHint`, `bFx`, `bCamera`, `bFog`…).
+**A board stands on the bare ground of ITS islet and on nothing else**: the
+template's rectangle is a promise a painted islet keeps only roughly (a palm
+tree leans in, a crystal stands on a corner, the cliff starts higher), so each
+band reads the islet's own zone (`ZONES`, read off the picture by
+`islets.mjs zones`) and fits its grid into it — the shape kept, the spacing
+across and down and the place moved, the widest fit nearest the middle first
+with a margin, so no level, piece or road lands on the decor. Where the ground
+is short, the band's pieces are drawn at 90% then 82% of their size before any
+of them may touch the decor; a board that fits nowhere says so in the console,
+and that islet wants repainting with a wide flat top (`wide` in its brief).
+**What stands on the roads is the grammar of `map-kits.html`**, in its
+bevel finish: every element a tile of one size — a diamond, a castle for the
+keep, a hexagon carrying its number for a bonus level — in the game's own
+primary colour, in three states only: unknown (grey, a "?", which is also
+what a place out of reach shows), known (its number or pictogram, a level's
+stars under it, brighter at one and two stars) and gold (three stars, a
+piece taken, a lock open), what a lock asks for in a tag under it. The
+boulder and the portal stay painted pieces (`piece-boulder-1..3`, which crack
+at every tap, then `piece-pebble-1..6` along both edges of the road it freed;
+`piece-portal-blue` for a way in and `-orange` for its way out). The roads are
+four kinds: faint dots toward the unknown, a road, the road a secret reveals
+drawing itself in, and the bold leap; a portal draws no line. Its tiles are
+64 design px, small under a thumb. A tap opens the level's card. **End screen**: the shell's beats (stars one after the other, a score that
+counts, the coins as a sum flying into the wallet, the way on last) in **A ·
+Ribbon card**, **B · Full bleed**, **C · Bottom sheet** and **D · Reward
+first**, for three, two, one star or a lost round; the ad offer, D's multiplier
+needle and a second chance are off by default, as every ad offer is in the
+shell. The stars land as a podium (left, right, then the big one in the
+middle), the score wears in gold the digits the coins are counted on with the
+sum right under it, the title can be left out, and the way out is ONE row in
+every layout — home, the level again and a big NEXT that goes back to the map
+(RETRY on a lost round, the map beside it); the ad offer's multiplier is a
+slot reel of x2, x5 and x10 that lands, holds and spins again, the tap taking
+what it shows. The pages write nothing: *Copy settings* is the panel's JSON, and it is
+what the front's `defaults.json` holds for every game, or one game's
+`web.casual` for what it changes —
+the button block of `packages/front-casual/kit.css` is the kit's, renamed into
+the shell's namespace (`.mb` is `.czb`, a material `.cz-mt-<name>`), so a change
+to the button is made in the kit and ported ([docs/FRONTS.md](docs/FRONTS.md)).
+`#game=vipera&layout=tabs&lang=fr&look=candy` opens a state. The kit's table of
+games (palette, CTA, font, the house each role wears, the bands and the
+objective) is read off the sources by hand, so a game changed since is not
+followed.
+
+`map-kits.html` is **the map tiles**: ONE grammar for everything on the board
+of layout F, chosen after ten kits of four or five states an element read as
+noise. Every element is a tile of the same size — a diamond, a castle for the
+band's keep, a hexagon carrying its number for a bonus level — in THREE states
+and no more: unknown (grey, a "?"), known (the GAME's primary colour, its
+number or pictogram, a level's stars under it, one star a shade brighter and
+two brighter again) and gold, shining (three stars, a piece taken). What a lock
+asks for (a key, 18 stars, the keep) is a tag in the stars' slot, never a
+state, and a lock's gold tile shows it open (the padlock unlocked, the star
+gate's arch with its passage empty); the boulder and the portal are not tiles
+but painted pieces of the map library, greyed while unknown — the boulder
+cracking a little more at every tap (whole, cracked, about to burst), which
+tells the player a tap changes it with no gauge, then, once broken, its pebbles
+laid along both edges of the road it freed, in the road's own direction; the
+blue portal for a way in, the orange one for its way out; the roads are four
+kinds and a legend beside the sheet draws them: faint dots toward the unknown
+(a bridge still down included), a road once both ends are known (a bridge laid,
+or a road between two gold tiles, is a road too), the road a secret reveals
+drawing itself in, and the bold leap between islets — and a portal has no line
+at all, since its point is to go where no road leads. Only the finish varies
+(bevel, flat, glossy, ink), on one board laid on a real islet and a sheet of
+every element in its three states; `#view=one&fin=ink&game=arcider` opens a
+state. Nothing ships from it: the finish picked is ported into the board of
+`mobile-stages.html`.
+
+`islet-template.html` is **the islet template**: the pattern every islet of the
+map library is painted to, written once (`T` in the page, every number a
+percentage of the 1024x1536 master). An islet promises ONE thing, a zone of
+bare, level ground in a known place whatever its theme: the rectangle from 18%
+to 82% of the width and from 15% to 75% of the height, less its four corners cut
+at 45 degrees by 14% of the width — an island is an oval and its decor gathers
+there — with a 2% margin nothing leans into. Around it the decor has its bands
+(the tall pieces along the back edge, medium ones down the two sides, low ones
+only along the front edge, the underside of the floating island below 84%), the
+outline comes within 2% of the canvas, and the camera is one for all: an
+orthographic three-quarter view pitched 60 degrees down from the horizon,
+straight on, lit from the top left. The summit keeps a disc clear instead. Three
+things come out of the page: the template drawn to scale and exported as a PNG
+to lay over a picture (`lab/islet-template/`, an overlay and a guide, never
+handed to the image model as they are — a model given a diagram paints the
+diagram); **the check**, every islet master of the library and any file dropped
+on the page under the template, with what it measured — the canvas filled, the
+zone all ground, and which of the 20 places a level can stand on has something
+on it, read against the islet's own ground (its median colour and how far its
+texture strays) — as a hint and never a verdict; and **the brief** for the image
+model, one complete block per islet. Layout F of `mobile-stages.html` stands its
+tiles on the same numbers and uses no corner of its grid, so a change to `T` is
+a change to `BD.build`. The measures read pixels, so the page is opened through
+`make lab`.
+
+`islet-library.html` is **the islet library**: every floating island of the
+level map on one page, read off `assets/image/map/islets.json`, which is the
+library itself — the islets, the brief each picture was asked for, and the five
+islets and the summit each game takes, in the order of its bands. An islet
+belongs to no game and its name says so (`sky-forest`, `lava-foundry`,
+`sky-casino-vault`): its master is
+`assets/image/master/game-map-<family>-islet-<name>.png` and its cut
+`assets/image/map/<family>-islet-<name>.webp`. The four families (sky, space,
+lava, sea) say what the island is made of, not who may use it: every islet
+floats on a wedge of rock, none stands on legs or lies on the water, so
+marshmelt's caldera is `sky-volcano` and gelatile's jungle is `sky-jungle`.
+**The same file holds the three other layers of a map**, and each game names
+its own: one `ground` (the tile repeated under the islets,
+`<family>-background[-<mood>]`), one cloud set (`<family>-cloud[-<variant>]`,
+nine or ten pieces, biggest first — a variant may be the family's own sheet
+under a colour filter, written `from` + `filter`, as dusk, night, storm, violet
+and felt are) and its floater sheets (`<family>-float-<name>`, nine pieces a
+sheet, in the game's own look: origami for foldiers, gears and marbles for
+gearball, lucky-cat tokens for pawko). A sheet is named by what it shows, never
+by a game, and two games may take the same one. **Two more files belong to
+every game at once**: the BOARD PIECES (`pieces` in the JSON, three sheets,
+`assets/image/master/game-map-pieces.png`, `game-map-pieces-more.png` — the
+boulder's rubble and the blue and orange portals — and
+`game-map-pieces-boulder.png` — the boulder whole, cracked and about to
+burst — and `game-map-pieces-pebbles.png` — six fragments a broken boulder
+leaves along both edges of its road — each painted with the sheet before it attached as the style
+reference, cut by name into
+`assets/image/map/piece-<name>.webp`) and the ZONES
+(`assets/image/map/zones.json`, generated): where each islet's ground is
+really bare, a grid of 20 x 30 cells of 36 px over its cut, a cell kept when
+it is opaque, close to the ground's own colour and no busier in EDGES than the
+middle of the plateau (a prop the colour of the ground, a hay bale on golden
+paper, still has an outline), and joined to the middle; a hole of up to three
+cells enclosed by that ground (a tuft, a leaf) is ground.
+Three views: the library by family, with the games that take each islet, then
+the grounds, the cloud sets and the floater sheets; one row a game, its five
+bands and its summit over its own ground, then its kit (ground, clouds,
+floaters); and one islet alone, large, under
+the template's keep-clear zone, its bare ground in green and a sample road of
+level markers, on its family's ground. A dashed card is an islet listed and not painted yet.
+`node tools/lab/islets.mjs` is its tool: `check` (every band of every game has
+an islet, every islet its master and a fresh cut), `list`, `prompt <id>` (the
+brief for the image model, one complete block built from the template's
+numbers; a brief may ask for `sparse` decor at one scale, or a `wide` flat
+zone; a floater sheet, a cloud sheet and a ground have a brief too), `cut`
+(master to 720x1056 WebP, in a headless Chrome), `tint` (a cloud variant's
+master, from its source under its filter), `sheets` (a cloud or floater sheet
+cut into its pieces by the components of its alpha, the biggest brought to one
+size; a ground cut to one period, its seam faded on a thin band; the board
+pieces read row by row and named), `zones` (the bare ground of every islet,
+read with ffmpeg; run it again on an islet whose cut changed, `check` says
+which) and `sync`, which writes the lists and the zones into the two lab
+pages that carry a copy of them
+(`mobile-stages.html`, `islet-template.html`). What the
+library let go of is in `assets/image/trash/`, never deleted. The page fetches
+the JSON, so it is opened through `make lab`.
+
+`map-routes.html` is **the map routes bench**: the SHAPE of the level map's road
+and what hides along it, with no decor at all — no ground, no islet, no cloud,
+which are layers laid over a route once one is chosen. Nine routes on one
+engine, each played in the lab (a level is finished from a card with one to
+three stars, and the map answers), the scroll vertical and nothing else: **A ·
+Serpent** (the classic winding road, every kind of secret once), **B · Braid**
+(two lanes that part and meet, a rung thrown between them), **C · Tree** (a
+trunk, keys at the end of the branches, gates that ask for them), **D · Rings**
+(go round either way, the whole ring opens its heart), **E · Web** (a lattice
+with no order, three three-star neighbours close a gold triangle), **F ·
+Honeycomb** (cells in the fog), **G · Caves** (a second layer under a switchback
+road, swapped in by a lantern), **H · Archipelago** (islands with no road
+between them, leaps and portals) and **I · Board**, the one the user's reference
+asks for: a grid of roads read at a glance, five boards stacked, each with
+junctions the road simply runs through, levels that bar the way until they are
+cleared, a keep whose fall breaks a lock elsewhere on the board, bridges that
+are down, doors, a star gate, houses on dead ends and more than one way to the
+way out — so levels are skipped, and a skipped level is a reserve of stars. Its
+boards are DRAWN in the page, one character a place and one a road (`BOARDS`),
+with a second grid of the same shape saying what three stars reveal or build
+(`VEILS`): a board is edited as text. One model for all nine (`world()` in the
+page): a NODE is a place (level, bonus level, junction, chest, key, gate,
+portal, cave mouth, rock, odd spot), an EDGE a way (road, leap, bridge, vine,
+tunnel, warp), and a SECRET a condition — three stars on these levels, or these
+places done — plus the nodes and edges it reveals, the bridges it builds or the
+locks it opens, and the effect that announces it (shockwave, travelling light,
+lightning, collapse, column of light, swirl, planks laid one by one). The pawn
+WALKS the roads to the place tapped, junction by junction. **On arrival the map
+is shown whole**: the camera starts on the far end and glides down to level 1 (a
+tap cuts it short; once per player in a game), and a secret's effect plays
+large, for a second or more, on a map dimmed for it. The panel compares what the
+routes share: whether a level holding a secret says so, what three stars do
+where nothing hides, one effect forced on every secret, the camera travelling to
+a secret off screen and back or a chip pointing to it, the fog, and an x-ray
+that draws everything still hidden. *All routes* is the nine side by side under
+the x-ray; *Next step*, *Play to the top* and *Three stars everywhere* are the
+lab's own player, and the spoiler list names every secret of the route on
+screen. `#route=board&seed=2&xray=1` opens a state. Nothing ships from it.
+
+`forge-tower.html` is **the tower's look bench**: the forge, the basket and
+the tower stacked by hand (docs/META.md, section 3c) on every game of the
+catalogue, each with its own bricks, plinth, forge and side-view background —
+one folder a game, `lab/forge-tower/<slug>/`, and the page lists whatever
+folders exist. A game's set is four painted pictures (a sheet of sixteen
+bricks in four rows — rough, cut, polished, slippery —, a plinth, a forge, a
+background) cut by `cut-bricks.mjs`, `cut-plinth.mjs`, `cut-forge.mjs` and
+`cut-bg.mjs` beside the page — the first also reads each brick's collision
+polygon off its alpha, and the forge's mouth and hopper are read off its
+picture by eye and handed to its cut — and `to-webp.mjs` turns the folder
+into WebP. The panel moves the forge's price and odds and the
+hand's feel; `tools/lab/tower-art.mjs <slug>` is what publishes a set to
+`assets/image/tower/<slug>/`, which is all the build reads.
+
 `character-anim.html` is **the character animation bench**: rigged characters
 free of rights — four KayKit adventurers, two KayKit skeletons (CC0, Kay
 Lousberg) and Quaternius's RobotExpressive (CC0), in `assets/model/` with
@@ -2266,7 +2839,10 @@ Frame & input (section 3):
 
 - `view` — `w`, `h`, `scale`, `dpr`, `insetTop`, `insetBottom` (design px).
   `view.dpr` is the design→device pixel ratio: size every cached canvas with it
-  and never read `window.devicePixelRatio` in a game.
+  and never read `window.devicePixelRatio` in a game. `CONFIG.pixelRatioMax`
+  (1 to 2) caps it for one game, read on every fit — chainring steps it down
+  on a phone that cannot hold the frame rate (its QUALITY GOVERNOR; `?q=0|1|2`
+  pins a level).
 - `Layout` — `top / bottom / foot / left / right / w / h / cx / cy`: the band gameplay
   may use, already clear of the HUD, the CTA bar and the device insets, and
   **never closer to the glass than the house margin** — `CONFIG.layout.safePad`,
@@ -2323,8 +2899,14 @@ Frame & input (section 3):
   on the beat. Add `bpm`, `beatOffset` and `loopBeats` to `CONFIG.music`, then
   schedule on the grid and interpolate toward it (never accumulate your own
   timer, it drifts). It runs off `dt` when the track is missing or muted and
-  phase-corrects onto the audio clock without snapping. Reference:
-  `games/chainring`.
+  phase-corrects onto the audio clock without snapping — the clock of what is
+  HEARD: the device's output latency is read off the context and taken out
+  (`Beat.latency()`). **A tap is graded with `Beat.at(p.t)`**, the clock at the
+  instant the finger landed (`p.t` is on every pointer event), never with
+  `Beat.beats()` in the handler, which is the last frame's; and the sound that
+  answers a tap is played first in the handler. Reference: `games/chainring`,
+  measured with `node tools/lab/bench-chainring.mjs` (the frame by layer, the
+  tap on the main thread under a CPU throttle).
 - `Store.get/set/del` — localStorage with an in-memory fallback, so a best score
   survives the session even where a sandboxed iframe makes localStorage throw
   (itch, a portal). **`"bestScore"` is renamed to `"best:<slug>"` inside `Store`**
@@ -2391,7 +2973,9 @@ Shell (section 5):
   place, and `Fx` is pure juice. Uncapped and cheap; only draws while a round is
   running. **The thirteen share one look for it** — `size: 22, life: 0.6, tier: 1`, taken from blight's JOKER — and only the `color` is the game's,
   because the colour is data (the brick that was hit, rot against clean) and the
-  rest is style.
+  rest is style. Each value is painted ONCE into a pooled canvas and blitted
+  (no blur, no stroked text per frame), and measured on its first frame — so a
+  call from a tap's handler costs nothing there.
 - `Notify.say(word, {sub, kind, icon, key, hold, guide})` — **what HAPPENED
   to the player, on every screen**: an event they did not make (a wave or a
   boss arriving, the lava surging, overtime, the camp's day), an input refused
@@ -2438,6 +3022,13 @@ Shell (section 5):
   of what was just picked up), drawn by `ScreenFx.glow` under the HUD, and the
   way to wipe the layer. It carries no word: the motor's old
   `toast/banner/reward` were deleted when `Notify` took the informative words.
+- `Cross.add(card, fn)` / `Cross.corner(layer, fn)` — **the way out of a
+  card, on its top-right corner**: the one cross every card wears (motor.css,
+  CARD), for a game whose own sheet is a `.mt-card` over its round — the web
+  shell's modal builds its own. `corner` is for a card with no plate (the
+  frame's corner). Never write a "tap to close" line, and never put a count or
+  a tag on that corner: a count is `.mt-pin`, top-left. See
+  [docs/ENGINE.md](docs/ENGINE.md#cross--the-way-out-of-a-card-on-its-top-right-corner).
 - `Decor.dress(node, {count, spots, size, opacity, front})` / `Decor.clear(node)`
   — one to three of the game's own painted objects around a screen, out of
   `assets/image/embed/<slug>-decor-NN.webp`. The motor dresses the end screen and the
@@ -2445,7 +3036,9 @@ Shell (section 5):
 - `Round.left()/elapsed()` — the clock.
 - **`?perf=1`** on a game's URL — the on-device readout: fps, worst frame, and
   how much of it the main thread owned, so a stutter is attributed to script or
-  to paint/raster instead of guessed at. Off, and inert, without the flag.
+  to paint/raster instead of guessed at — plus the audio delay the device
+  reports, how long the last press waited for its handler, and the canvas in
+  pixels. Off, and inert, without the flag.
   `&off=vig,decor,word,pops,fx` switches a suspect off on the device, which is
   how a spike is attributed to a layer rather than argued about, and
   **`?perf=bench` runs the whole variant sweep on the device itself** and prints

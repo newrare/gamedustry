@@ -1,0 +1,301 @@
+/* ===========================================================================
+   FRONT — CASUAL · the top bar.
+
+   The wallet band is the SHELL's (packages/webshell/meta.js, view.css): its
+   chips are what every reward flies into, what the end screen pays, and the
+   doors to the ranking, the shop and the collection. This front does not
+   build a second one — it RE-DRESSES that row as the bar chosen in
+   lab/mobile-navbar.html, style D · GLASS, so every flight still lands on
+   the node it was aimed at:
+
+     (7)  (o 1 240 +)  (t 9 +)  (s 3/20)  (gear)
+
+       (7)        the level — the shell's `.mt-lv` — a round glass medal
+                  whose rim is the xp, filled in gold as far as it goes
+       (o ... +)  the coins, and the short way to the shop
+       (t ... +)  the tickets — a pill of this front's own (topbar.js): the
+                  ordinary ticket in front of the super one, and the figure
+                  is the two together, what pulls the machine; its tap is the
+                  album and its "+" the shop
+       (s ...)    the stickers — the collection's chip, the album's count:
+                  where a ticket and a sticker LAND, and nothing else
+       (gear)     the options, and the notice log: while something said has
+                  not been read the gear wears its count, and a tap opens the
+                  log; with nothing unread it opens the options
+
+   EVERY BUTTON IS FIXED. One height for all of them (76 × size design px,
+   `--czu` = size, written by topbar.js), the round ones as wide as they are
+   tall, and the three pills SHARE the rest of the line equally, so a figure
+   gaining a digit moves nothing. A figure too long for its pill is set
+   smaller (topbar.js, `figures`), never under the 18 px a bold figure may
+   not go under; the pill keeps its width.
+
+   The shell's "!" and its DEV pill are not on this line: the log is the
+   gear's, and DEV is a row of the options card (topbar.js). The board's stars
+   are the STAGES' own count (stages.css). Nor is the house, ever, so the bar
+   is the same line on every screen: over a room (a sheet) the way home is
+   the bottom-right button of the sheet's own bar, where the options were —
+   they are the gear's, up here — and the stages carry it in that same
+   corner, on a foot bar of their own. Both are dressed in the same glass
+   (THE SHEET'S BAR, below; kit.css names the material once, --cz-gl-*).
+   =========================================================================== */
+@property --cz-xp { syntax:"<number>"; inherits:true; initial-value:0; }
+
+/* ---- THE ROW --------------------------------------------------------------
+   No plate of its own: the buttons are the bar. The xp transitions on the
+   row and is read by the medal's rim. */
+#frame.cz #web-hud .mt-band {
+  position:relative; height:calc(76px * var(--czu, 1)); padding:0; gap:calc(10px * var(--czu, 1));
+  align-items:center; background:none; border:0; box-shadow:none;
+  font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-variant-numeric:tabular-nums;
+  color:#fff; transition:--cz-xp .6s cubic-bezier(.3,1,.4,1);
+}
+#frame.cz #web-hud .mt-band.cz-nt { transition:none; }
+
+/* the shell's wrappers hold the chips in columns of their own; the bar
+   wants them all on ONE row, a gap apart, so the wrappers step aside */
+#frame.cz #web-hud .mt-band-chips, #frame.cz #web-hud .mt-wallet, #frame.cz #web-hud .mt-chips { display:contents; }
+/* the stars are the stages' own count; the "!" is the gear's; DEV is a row
+   of the options card */
+#frame.cz #web-hud .mt-band-star,
+#frame.cz #web-hud .mt-band-log,
+#frame.cz #web-hud .mt-dev,
+#frame.cz #web-hud .mt-chip.home { display:none; }
+
+/* ---- THE GLASS: one material for every button (kit.css, --cz-gl-*) ------ */
+#frame.cz #web-hud .mt-chip.coins, #frame.cz #web-hud .mt-chip.collection, #frame.cz #web-hud .cz-tk,
+#frame.cz #web-hud .cz-gear, #frame.cz #web-hud .mt-lv, #frame.cz #web-hud .mt-chip.more {
+  position:relative; z-index:1; box-sizing:border-box; height:calc(76px * var(--czu, 1)); margin:0; cursor:pointer;
+  color:#fff; font:inherit; font-weight:inherit; opacity:1; -webkit-appearance:none; appearance:none; outline:none;
+  background:var(--cz-gl-bg);
+  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
+  border:2px solid var(--cz-gl-bd);
+  box-shadow:var(--cz-gl-sh);
+  transition:transform .08s;
+}
+#frame.cz #web-hud .mt-chip:active, #frame.cz #web-hud .cz-tk:active,
+#frame.cz #web-hud .mt-lv:active, #frame.cz #web-hud .cz-gear:active { transform:translateY(3px) scale(.96); }
+#frame.cz #web-hud .mt-chip.inert, #frame.cz #web-hud .mt-lv.inert, #frame.cz #web-hud .cz-tk.cz-here { opacity:1; cursor:default; }
+
+/* ---- the level: a round medal, its rim the xp ------------------------------
+   The rim is a conic fill (gold as far as --cz-xp, glass after it) and the
+   face a darker glass disc laid over it; the figure stands in the middle.
+   The "LV 7" the shell writes is read as the number alone (topbar.js lifts
+   it into `data-n`). The xp bar's own node stays in the row, unseen: the
+   shell still writes its width, which is where --cz-xp is read from. */
+#frame.cz #web-hud .mt-band-lv { flex:0 0 auto; min-width:0; display:flex; align-items:center; }
+#frame.cz #web-hud .mt-lv {
+  flex:0 0 calc(76px * var(--czu, 1)); width:calc(76px * var(--czu, 1)); min-width:0; padding:0; gap:0;
+  border:0; border-radius:50%; overflow:visible;
+  background:conic-gradient(var(--gold, #ffd43b) calc(var(--cz-xp) * 1%), rgba(255,255,255,.2) 0);
+}
+#frame.cz #web-hud .mt-lv::before {
+  content:""; position:absolute; inset:calc(8px * var(--czu, 1)); border-radius:50%;
+  background:rgba(20,20,46,.66); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.18);
+}
+#frame.cz #web-hud .mt-lv .bar, #frame.cz #web-hud .mt-lv .mt-lvi { display:none; }
+#frame.cz #web-hud .mt-lv .lbl {
+  position:absolute; inset:0; z-index:1; display:flex; align-items:center; justify-content:center;
+  font-size:0; letter-spacing:0; line-height:1; color:#fff;
+}
+#frame.cz #web-hud .mt-lv .lbl::after {
+  content:attr(data-n); display:block; text-align:center;
+  font-size:calc(32px * var(--czu, 1) * var(--cz-lvk, 1)); line-height:1; letter-spacing:.5px; white-space:nowrap;
+  -webkit-text-stroke:5px rgba(8,8,20,.85); paint-order:stroke fill;
+}
+/* a level gained: the medal jumps */
+.cz-lvup { animation:cz-lvup .6s cubic-bezier(.2,1.8,.4,1); }
+@keyframes cz-lvup { 30% { transform:scale(1.25) rotate(-8deg); filter:brightness(1.5); } }
+
+/* ---- the three pills: what is owned ----------------------------------------
+   They SHARE the line (flex 1 1 0, a fixed weight each): a pill's width is
+   the line's and never its figure's. The coins take the biggest share, since
+   theirs is the figure that runs to five digits; the tickets, two or three
+   digits beside a "+", the least. The piece stands inside the left end, the
+   figure in the middle of what is left, the "+" inside the right end. */
+#frame.cz #web-hud .mt-chip.coins, #frame.cz #web-hud .mt-chip.collection, #frame.cz #web-hud .cz-tk {
+  flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:calc(4px * var(--czu, 1));
+  padding:0 calc(14px * var(--czu, 1)) 0 calc(50px * var(--czu, 1)); border-radius:calc(30px * var(--czu, 1));
+  white-space:nowrap;
+}
+#frame.cz #web-hud .mt-chip.coins { flex-grow:1.35; }
+#frame.cz #web-hud .cz-tk { flex-grow:.95; }
+#frame.cz #web-hud .mt-chip.cz-hp, #frame.cz #web-hud .cz-tk.cz-hp { padding-right:calc(8px * var(--czu, 1)); }
+#frame.cz #web-hud .mt-chip.coins .mt-ci, #frame.cz #web-hud .mt-chip.collection .mt-ci, #frame.cz #web-hud .cz-tkp {
+  display:block; position:absolute; left:calc(2px * var(--czu, 1)); top:50%;
+  width:calc(50px * var(--czu, 1)); height:calc(50px * var(--czu, 1)); margin:calc(-25px * var(--czu, 1)) 0 0;
+  object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)); pointer-events:none;
+}
+/* the tickets' piece is two: the super ticket behind, tilted up and right,
+   the ordinary one in front — one pill for what pulls the machine */
+#frame.cz #web-hud .cz-tkp img, #frame.cz #web-hud .cz-tkp svg {
+  position:absolute; left:0; top:0; width:100%; height:100%; object-fit:contain;
+}
+#frame.cz #web-hud .cz-tkp .cz-tks { transform:translate(14%, -14%) rotate(16deg) scale(.86); }
+#frame.cz #web-hud .cz-tkp .cz-tki { transform:translate(-6%, 10%) rotate(-10deg); }
+/* the figure takes what the piece and the "+" leave, and is set smaller
+   when it is longer than that (topbar.js, `figures`) */
+#frame.cz #web-hud .mt-chip.coins b, #frame.cz #web-hud .mt-chip.collection b, #frame.cz #web-hud .cz-tkn {
+  flex:1 1 auto; min-width:0; overflow:hidden; text-align:center;
+  font-size:calc(30px * var(--czu, 1)); font-weight:inherit; line-height:1.3; letter-spacing:.5px; white-space:nowrap; color:#fff;
+  -webkit-text-stroke:5px rgba(8,8,20,.8); paint-order:stroke fill;
+}
+#frame.cz #web-hud .mt-chip.collection .mt-badge.on { top:-6px; right:-6px; }
+
+.cz-plus {
+  flex:0 0 auto; position:relative; display:flex; align-items:center; justify-content:center;
+  width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); border-radius:50%;
+  color:#fff; background:rgba(255,255,255,.22); border:2px solid rgba(255,255,255,.65);
+}
+.cz-plus svg { width:calc(24px * var(--czu, 1)); height:calc(24px * var(--czu, 1)); stroke-width:3.6; pointer-events:none; }
+/* THE "+" IS ON EVERY SCREEN, the shop included: a pill that loses its "+"
+   on one screen is a pill whose figure moves, and a shortcut that comes and
+   goes is one nobody looks for. On the shop it is a mark on the room the
+   player is standing in, and its tap changes nothing (topbar.js, `open`). */
+
+/* ---- the round button: the gear ------------------------------------------- */
+#frame.cz #web-hud .cz-gear {
+  flex:0 0 calc(76px * var(--czu, 1)); width:calc(76px * var(--czu, 1)); padding:0; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+.cz-gear svg, .cz-gear img {
+  width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); pointer-events:none;
+}
+/* the fold a game adds to the band (meta.js, section 11b — stratideck's
+   sword): the same round glass button as the gear, its pictogram at the
+   gear's size; pinned open, its rim takes the accent */
+#frame.cz #web-hud .mt-chip.more {
+  flex:0 0 calc(76px * var(--czu, 1)); width:calc(76px * var(--czu, 1)); padding:0; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+#frame.cz #web-hud .mt-chip.more.open { border-color:var(--accent); }
+#frame.cz #web-hud .mt-chip.more .mt-ci {
+  width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); pointer-events:none;
+}
+.cz-gear.cz-spin svg { animation:cz-spin .6s cubic-bezier(.3,1.4,.5,1); }
+@keyframes cz-spin { to { transform:rotate(180deg); } }
+/* the notices not read yet, on the gear: a count, since the gear's tap
+   becomes the log while it stands */
+.cz-gb {
+  position:absolute; top:calc(-6px * var(--czu, 1)); right:calc(-6px * var(--czu, 1));
+  min-width:calc(32px * var(--czu, 1)); height:calc(32px * var(--czu, 1));
+  /* `--cz-nx`: the figure centred on its ink (core.js, `count`) */
+  padding:0 calc(6px * var(--czu, 1) + var(--cz-nx, 0px)) 0 calc(6px * var(--czu, 1) - var(--cz-nx, 0px));
+  box-sizing:border-box; border-radius:calc(16px * var(--czu, 1));
+  display:flex; align-items:center; justify-content:center;
+  background:var(--danger, #ff3b5c); border:3px solid #fff; color:#fff;
+  font-size:max(18px, calc(22px * var(--czu, 1))); line-height:1; letter-spacing:0;
+  animation:cz-gb-in .4s cubic-bezier(.2,1.8,.4,1) backwards; pointer-events:none;
+  /* its own ink, where it rides on a button (the options' row): the button's
+     outline is its label's (motor.css, BUTTON) */
+  -webkit-text-stroke:0; text-shadow:none;
+}
+.cz-gb[hidden] { display:none; }
+@keyframes cz-gb-in { from { transform:scale(0); } }
+
+/* ---- THE SHEET'S BAR, in the same glass ------------------------------------
+   The bar at the foot of a room (view.js, `sheet`): its pages as glass pills,
+   then the map, help and — in the bottom-right corner, where a thumb already
+   is — the house (topbar.js, `foot`), round glass buttons of the top bar's
+   own height. The options are the gear's, so that button stands down. The
+   shell scales this bar to the width it leaves; here every button keeps the
+   top bar's size, so the scale is held at 1. */
+#frame.cz .wv-bar { align-items:center; gap:calc(12px * var(--czu, 1)); padding:14px 26px calc(var(--inset-bottom) + 22px); }
+#frame.cz .wv-tabs, #frame.cz .wv-ctls { zoom:1 !important; }
+#frame.cz .wv-tabs { align-self:center; gap:calc(10px * var(--czu, 1)); }
+#frame.cz .wv-ctls { align-items:center; gap:calc(12px * var(--czu, 1)); }
+#frame.cz .wv-ctl[data-ctl="options"] { display:none; }
+#frame.cz .wv-ctl, #frame.cz .wv-tab {
+  box-sizing:border-box; height:calc(76px * var(--czu, 1)); min-height:0; color:#fff;
+  background:var(--cz-gl-bg);
+  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
+  border:2px solid var(--cz-gl-bd);
+  box-shadow:var(--cz-gl-sh);
+  transition:transform .08s, background .2s, border-color .2s;
+}
+#frame.cz .wv-ctl { width:calc(76px * var(--czu, 1)); border-radius:50%; }
+#frame.cz .wv-ctl svg { width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); }
+#frame.cz .wv-tab { flex-direction:row; gap:8px; padding:0 14px; border-radius:calc(30px * var(--czu, 1)); color:rgba(255,255,255,.72); }
+#frame.cz .wv-tab .wv-ti { width:calc(34px * var(--czu, 1)); height:calc(34px * var(--czu, 1)); }
+#frame.cz .wv-tab.on { color:#fff; background:color-mix(in srgb, var(--accent) 34%, transparent); border-color:var(--accent); }
+#frame.cz .wv-tab.on::before { display:none; }
+/* THREE PAGES OR MORE (the album with its tower): the pills have no room for
+   three words, so the page the player is on writes its name and the others
+   keep their pictogram */
+#frame.cz .wv-bar.many .wv-tab:not(.on) { flex:0 0 auto; width:calc(84px * var(--czu, 1)); padding:0; }
+#frame.cz .wv-bar.many .wv-tab:not(.on) .wv-tl { display:none; }
+#frame.cz .wv-bar.many .wv-tab.on { flex:1 1 auto; }
+#frame.cz .wv-ctl:active, #frame.cz .wv-tab:active { transform:translateY(3px) scale(.96); }
+#frame.cz .wv-bar.tabbed .wv-ctls::before { height:calc(56px * var(--czu, 1)); margin:0 4px 0 0; }
+/* THE PAGES, HINTED (lab/view-frame.html, K · Today + hints; topbar.js,
+   `dots` and `hop`). A page never opened wears the unseen dot of the gear's
+   own badge until it is, and as a room opens its other pages hop once, one
+   after the other. No fill on the hop: a pill at rest must still answer its
+   press. */
+#frame.cz .wv-tab .cz-nd {
+  position:absolute; top:calc(-6px * var(--czu, 1)); right:calc(-6px * var(--czu, 1));
+  box-sizing:border-box; width:calc(24px * var(--czu, 1)); height:calc(24px * var(--czu, 1)); border-radius:50%;
+  background:var(--danger, #ff3b5c); border:3px solid #fff; pointer-events:none;
+  animation:cz-gb-in .4s cubic-bezier(.2,1.8,.4,1) backwards;
+}
+#frame.cz .wv-tab.cz-hop { animation:cz-hop .46s cubic-bezier(.3,1.4,.5,1); }
+@keyframes cz-hop { 40% { transform:translateY(-12px); } 72% { transform:translateY(2px); } }
+@media (prefers-reduced-motion: reduce) { #frame.cz .wv-tab.cz-hop { animation:none; } }
+
+/* ---- THE ROUND'S FOOT BAR, in the same glass -------------------------------
+   The stars' pill, the "!" and the four controls of a round (view.css, THE
+   FOOT BAR) are the shell's and keep the shell's SIZE: the bar is one shape
+   in every game and `Layout.foot` is measured on it. The controls are the
+   motor's button (.btn .btn-icon .btn-sm), which is cut from this glass
+   already (motor.css, BUTTON) — nothing to write for them. What is left is
+   the pill and the "!", which are the shell's own nodes. */
+#frame.cz #lv-hud, #frame.cz .mt-round-log .mt-chip.log {
+  background:var(--cz-gl-bg); border:2px solid var(--cz-gl-bd); box-shadow:var(--cz-gl-sh);
+  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
+}
+#frame.cz #lv-hud { border-radius:24px; }
+#frame.cz .mt-round-log .mt-chip.log { border-radius:50%; color:#fff; }
+@media (hover:hover) {
+  #frame.cz #lv-hud:hover { border-color:#fff; }
+  #frame.cz #lv-hud:has(.mt-round-log:hover) { border-color:var(--cz-gl-bd); }
+}
+/* A blur over a round reads the canvas back on every frame: on a phone the
+   glass is the fill, the rim and the sheen, and the world shows through it
+   sharp (view.css, NO BACKDROP BLUR ON A PHONE, already says it for the pill). */
+@media (hover: none) and (pointer: coarse) {
+  #frame.cz .mt-round-log .mt-chip.log {
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+}
+
+/* ---- the options card's rows of this front (topbar.js): the log and DEV -- */
+.web-row .cz-orow { position:relative; }
+.web-row .cz-orow .cz-gb { top:-10px; right:-10px; min-width:28px; height:28px; font-size:18px; border-width:2px; }
+
+/* ---- ONE SIZE ON EVERY SCREEN ---------------------------------------------
+   The shell scales its row up to the width it leaves (view.js, fitBand),
+   measured with the level chip at its least and whatever chips are up at that
+   instant. This bar is a full row by construction — its pills take the rest —
+   so the measure is taken with a level too wide to leave any room: the scale
+   stays 1 and the bar keeps the size the manifest chose. */
+#frame.cz #web-hud .mt-band.fit-probe .mt-band-lv { flex:0 0 1200px; }
+
+/* ---- ONE BAR ON EVERY SCREEN, THE SCORE INCLUDED ---------------------------
+   The shell gives the end screen its transient row (the same chips with no
+   door, no DEV pill, no "+", no log, no gear). This front shows the STANDING
+   row there instead, so the bar a player reads over the score is the one
+   they read everywhere else. Every flight still lands: the meta layer aims
+   at whichever wallet is on screen (meta.js, `homeOf`), and the transient
+   row is out of the layout. */
+#frame.cz #web-hud.hud-auto .mt-band.transient { display:none; }
+#frame.cz #web-hud.hud-auto .mt-band.full { display:flex; }
+
+/* ---- OVER THE SCORE --------------------------------------------------------
+   The end screen's row is the shell's transient one: the same chips, veiled
+   until something flies into them. Here the bar stays up for as long as the
+   score does (topbar.js, `keep`), so the veil comes off and the row runs the
+   width of the frame like the standing one. */
+#frame.cz #web-hud .mt-band.transient { align-self:stretch; }
+#frame.cz #web-hud .mt-wallet.transient .mt-chip,
+#frame.cz #web-hud .mt-band.transient .mt-lv { opacity:1; visibility:visible; transform:none; }

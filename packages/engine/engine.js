@@ -47,9 +47,18 @@
      never did, on every game at once.
 
      Clamped to [1, 2]: never under the design resolution, never over the old
-     ceiling, so a desktop keeps exactly the pixels it had. */
+     ceiling, so a desktop keeps exactly the pixels it had.
+
+     `CONFIG.pixelRatioMax` lowers that ceiling for one game (1 to 2). Fill is
+     what a phone's GPU runs out of first, and a game whose frame is thick
+     strokes over a soft ground reads the same at 1.5 device px per design px
+     as at 2 — for 44% fewer pixels. It is read on every fit, so a game may
+     change it and call `fitCanvas()` to step its own resolution down on a
+     device that cannot hold the frame rate (games/chainring, THE QUALITY
+     GOVERNOR); `view.dpr` follows, and so does every cache keyed on it. */
   function pixelRatio(scale) {
-    return clamp(scale * (window.devicePixelRatio || 1), 1, 2);
+    var cap = CONFIG.pixelRatioMax > 0 ? clamp(CONFIG.pixelRatioMax, 1, 2) : 2;
+    return clamp(scale * (window.devicePixelRatio || 1), 1, cap);
   }
 
   function fitCanvas() {
@@ -169,6 +178,20 @@
     function send(type, p, e) {
       for (var i = 0; i < L[type].length; i++) L[type][i](p, e);
     }
+    /* WHEN THE FINGER LANDED, not when the handler ran: `p.t`, in the clock of
+       performance.now(). A touch is stamped by the system as it happens and
+       handed to the page when the main thread is free — a frame later on a
+       phone that is busy drawing one — so a game judged on timing reads the
+       stamp (Beat.at(p.t)) and a late handler no longer makes a late tap. A
+       stamp that is not in that clock (an old WebView counts from 1970), in
+       the future or stale is replaced by the time the handler ran. */
+    var lag = 0;                 // the last press: ms between the finger and its handler
+    function stampOf(e) {
+      var n = performance.now(), t = e ? e.timeStamp : 0;
+      if (!(t > 0 && t <= n + 4 && n - t < 400)) t = n;
+      if (e && (e.type === "touchstart" || e.type === "mousedown")) lag = n - t;
+      return t;
+    }
     /* ONE FINGER, unless the game asks for more. The single-touch path is
        the one every game was written against and it is kept as it was: the
        point is the first touch still on the glass. A game that sets
@@ -181,7 +204,7 @@
       if (CONFIG.multiTouch && e.changedTouches) {
         for (var j = 0; j < e.changedTouches.length; j++) {
           var c = e.changedTouches[j], q = toDesign(c.clientX, c.clientY);
-          q.id = c.identifier;
+          q.id = c.identifier; q.t = stampOf(e);
           send(type, q, e);
         }
         return;
@@ -189,6 +212,7 @@
       var t = (e.touches && e.touches[0]) ? e.touches[0]
             : ((e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : e);
       var p = toDesign(t.clientX, t.clientY);
+      p.t = stampOf(e);
       if (CONFIG.multiTouch) p.id = "mouse";
       send(type, p, e);
     }
@@ -202,7 +226,7 @@
     // Fire a synthetic pointer event at a design-space point. `e` is null:
     // listeners must not depend on the raw DOM event.
     function at(type, x, y) {
-      var p = { x: x, y: y };
+      var p = { x: x, y: y, t: performance.now() };
       for (var i = 0; i < L[type].length; i++) L[type][i](p, null);
     }
     /* A whole synthetic flick: down at the centre of the play area, one move
@@ -220,7 +244,8 @@
       at("move", x + dir * d, y);
       at("up",   x + dir * d, y);
     }
-    return { on: function (type, fn) { L[type].push(fn); }, at: at, swipe: swipe };
+    return { on: function (type, fn) { L[type].push(fn); }, at: at, swipe: swipe,
+             lag: function () { return lag; } };
   })();
 
   // --- Loop: rAF with clamped dt, pausable when the ad is not visible -----
@@ -266,7 +291,9 @@
          one round can never leak into the next. The motor never changes it
          itself; the web target ramps it down for the three-star finish. */
       rate: function (k) { if (k != null) rate = Math.max(0, k); return rate; },
-      isRunning: function () { return running; }
+      isRunning: function () { return running; },
+      // Turning right now: started and not paused.
+      live: function () { return running && !paused; }
     };
   })();
   document.addEventListener("visibilitychange", function () {
@@ -807,9 +834,17 @@
        game that picks its own stretch there simply wins, and nothing was
        scheduled in between for the switch to fade out. Asking for the section
        already in force does nothing at all, so a game may call play() on every
-       reset() without ever restarting its own music. */
+       reset() without ever restarting its own music.
+
+       The one exception is a section the ROUND IS WRITTEN ON, which says so
+       with `top: true` (chainring's stage: its rings are dealt against that
+       stretch of the song and its clock is the stretch's length). start() —
+       the motor's call, once per round — plays such a section from its top
+       even when it is already the bed, so a replay of the same level opens
+       on the same bar as the first run. play() never does: it is the call a
+       game may repeat. */
     function arm(o) { want = o || null; }
-    function apply() {
+    function apply(top) {
       if (!playing) { begin(); return; }
       var a = Sound.ctx(), buf = Sound.buffer(trackOf(want));
       if (!a) { cur = null; nextAt = 0; return; }
@@ -820,15 +855,17 @@
         return;                                 // pump starts it once it is there
       }
       var next = resolve(want, buf.duration);
-      if (same(cur, next)) return;
+      var again = same(cur, next);
+      if (again && !(top && want && want.top)) return;
       cur = next;
-      fadeOut(a, next.fade);
+      // The same stretch from its top is a cut, not a crossfade into itself.
+      fadeOut(a, again ? Math.min(next.fade, 0.3) : next.fade);
       nextAt = 0;                               // the new section starts now
       origin = 0;                               // and its grid with it
       pump();
     }
-    function start(o) { if (o) arm(o); apply(); }
-    function play(o) { arm(o); apply(); }
+    function start(o) { if (o) arm(o); apply(true); }
+    function play(o) { arm(o); apply(false); }
     // Let go of every pass in flight over `secs`, leaving the master alone.
     function fadeOut(a, secs) {
       var t = a.currentTime, dying = voices;
@@ -929,6 +966,8 @@
      on the audible beat instead of drifting off it over a round:
 
         Beat.beats()          musical time in beats since the track's beat 0
+        Beat.at(ms)           the same at a performance.now() timestamp — the
+                              instant a finger landed (`p.t` of a pointer hook)
         Beat.next(div)        the next grid line, `div` slots per beat
         Beat.pulse(div)       1 on the grid line, falling to 0 before the next
         Beat.seconds(beats)   beats -> seconds, for windows and durations
@@ -942,29 +981,83 @@
        is folded to the nearest beat and walked out at half a beat per second,
        so locking on (and coming back from a backgrounded tab) stays invisible
        and nothing already in flight jumps.
+
+     IT IS THE CLOCK OF WHAT IS HEARD. `currentTime` is the audio the context
+     is HANDING OVER, and a phone plays it some time later: 20 ms on one
+     model, 150 on another, 250 through a wireless headset. A clock locked on
+     `currentTime` therefore runs AHEAD of the music by that much — the ring
+     lands, and the kick it was written on is heard afterwards, so a player
+     tapping on what they hear is graded late by the phone's own delay, on
+     some models past the widest window there is. The delay is read off the
+     context (`outputLatency` + `baseLatency`, or the output timestamp where
+     a browser has no `outputLatency`), smoothed, and taken out: beat N of
+     this clock is the instant beat N leaves the speaker. `Beat.latency()`
+     is that delay, in seconds, for a readout (`?perf=1` prints it).
+
+     AND A TAP IS READ AT THE INSTANT IT WAS MADE. `beats()` is the clock as
+     of the frame in progress; a finger lands between two frames, and its
+     handler runs when the main thread lets it. `Beat.at(p.t)` carries the
+     clock to the event's own timestamp, so the grade no longer depends on
+     the frame rate or on how late the handler was.
      ---------------------------------------------------------------------- */
   var Beat = (function () {
     var period = 0;             // seconds per beat, 0 = the game is not on a grid
     var t = 0;                  // musical time, in seconds
     var locked = false;         // riding the audio clock rather than dt
+    var lat = -1;               // output latency, seconds, smoothed (-1: not read yet)
+    var mark = 0;               // performance.now() of the frame `t` stands at
     function reset() {
       var m = CONFIG.music || {};
       period = m.bpm > 0 ? 60 / m.bpm : 0;
-      t = 0; locked = false;
+      t = 0; locked = false; mark = 0;
+    }
+    /* How long after `currentTime` a sample is heard. Chrome and Firefox say
+       it (`outputLatency`, the device's own report, a wireless route
+       included as far as the system knows it); where that is missing the
+       output timestamp says which sample is at the speaker now. Never
+       trusted past half a second: a wrong report must not be able to move
+       the game by more than a beat. */
+    function outputDelay(a) {
+      var l = a.outputLatency;
+      if (!(l > 0) && a.getOutputTimestamp) {
+        try {
+          var ts = a.getOutputTimestamp();
+          if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
+            l = a.currentTime - (ts.contextTime + (performance.now() - ts.performanceTime) / 1000);
+          }
+        } catch (e) {}
+      } else if (l > 0 && a.baseLatency > 0) l += a.baseLatency;
+      if (!(l > 0)) l = a.baseLatency > 0 ? a.baseLatency : 0;
+      return clamp(l, 0, 0.5);
     }
     function update(dt) {
       if (!period) return;
       t += dt;
+      mark = performance.now();
       var a = Sound.ctx(), o = Music.beatOrigin();
       if (!o || !a || a.state !== "running") { locked = false; return; }
-      var err = (a.currentTime - o) - t;
+      // The report wobbles from one read to the next: half a second of smoothing.
+      var l = outputDelay(a);
+      lat = lat < 0 ? l : lat + (l - lat) * Math.min(1, dt * 2);
+      var err = (a.currentTime - lat - o) - t;
       err -= Math.round(err / period) * period;   // nearest beat: phase, not count
       t += clamp(err, -period * 0.5 * dt, period * 0.5 * dt);
       locked = true;
     }
     function beats() { return period ? t / period : 0; }
+    /* The clock at a performance.now() timestamp near the frame in progress.
+       A clock that is not being advanced — the entrance (no `mark` yet), a
+       paused loop, the first instant after a pause — is not carried
+       anywhere; a long frame is (up to a fifth of a second either way),
+       since a late handler is the very case this is for. */
+    function at(ms) {
+      if (!period) return 0;
+      if (!(ms > 0) || !mark || !Loop.live() || performance.now() - mark > 400) return t / period;
+      return (t + clamp((ms - mark) / 1000, -0.2, 0.2) * Loop.rate()) / period;
+    }
     return {
-      reset: reset, update: update, beats: beats,
+      reset: reset, update: update, beats: beats, at: at,
+      latency: function () { return lat > 0 ? lat : 0; },
       on:      function () { return period > 0; },
       locked:  function () { return locked; },
       period:  function () { return period; },
@@ -1314,12 +1407,30 @@
        games/stratideck's 180 portraits. It stays in CONFIG.art, unloaded
        until a screen asks for it; it is simply never in `ArtImages`. */
     var lazy = CONFIG.artLazy || null;
+    /* `CONFIG.artLate` (a RegExp too) is art no FIRST screen shows — a
+       collection's stickers — and that should still be warm by the time a
+       screen asks for it: the loading screen does not wait on it, and it is
+       fetched as soon as that screen is done. It reaches `ArtImages` then,
+       so a canvas reader must check `.complete`; it is meant for what the
+       page hands to an <img>. games/triverse is the first user. */
+    var late = CONFIG.artLate || null;
+    var after = [];
     var art = CONFIG.art ? Object.keys(CONFIG.art).filter(function (k) {
-      return !(lazy && lazy.test(k));
+      if (lazy && lazy.test(k)) return false;
+      if (late && late.test(k)) { after.push(k); return false; }
+      return true;
     }) : [];
     var left = keys.length + art.length;
-    if (left === 0) return done();
-    function tick() { if (--left === 0) done(); }
+    function finish() {
+      done();
+      after.forEach(function (k) {
+        var img = new Image();
+        img.src = CONFIG.art[k];
+        ArtImages[k] = img;
+      });
+    }
+    if (left === 0) return finish();
+    function tick() { if (--left === 0) finish(); }
     keys.forEach(function (k) {
       var img = new Image();
       img.onload = img.onerror = tick;

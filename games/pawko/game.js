@@ -2048,7 +2048,8 @@
       var info = cardInfo(key), lay = document.createElement("div"), i;
       lay.id = "pk-zoom";
       /* the motor's CARD (motor.css), with no plate behind it: the card is
-         the card, on the veil, and the tap line is the motor's own */
+         the card, on the veil, and the way out is the motor's cross in the
+         frame's top-right corner (a card with no plate has no corner) */
       var mc = document.createElement("div");
       mc.className = "mt-card pk-zc";
       lay.appendChild(mc);
@@ -2084,9 +2085,9 @@
         panel.appendChild(rule);
       }
       mc.appendChild(panel);
-      var tap = document.createElement("p");
-      tap.className = "mt-tap"; tap.textContent = upper(Lang.t("Tap to close"));
-      mc.appendChild(tap);
+      /* drawn, not wired: the layer takes no pointer, so a tap on the cross
+         reaches the canvas like any other and onDown puts the card away */
+      Cross.corner(lay);
       frame.appendChild(lay);
       zoom = { node: lay, key: key };
       requestAnimationFrame(function () { lay.classList.add("on"); });

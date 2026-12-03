@@ -222,7 +222,9 @@
       kind: "loadout",
       eyebrow: endless ? T.endless : fill(T.level, { n: n }),
       title: G.title(),
+      /* the line is an instruction; the cross is ESCAPE's twin (view.js) */
       tap: T.tap,
+      cross: true,
       dismiss: false,
       esc: true,
       fill: function (body) {

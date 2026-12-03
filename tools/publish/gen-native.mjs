@@ -422,9 +422,17 @@ function sips(args) {
   The icon pack, from the one square painting the user made.
 
   `icon-only.png` is the full-bleed square (the legacy launcher icon and the
-  Play listing's 512). `icon-foreground.png` is that same square at 66% on the
-  theme's own background, because an adaptive icon is masked to a circle and a
-  full-bleed foreground loses its corners on every recent launcher.
+  Play listing's 512), and `icon-foreground.png` is that same square, whole.
+
+  An adaptive icon is two 108dp layers of which a launcher shows the middle
+  72dp, masked. @capacitor/assets answers that itself: the <adaptive-icon> it
+  writes wraps each layer in a 16.7% inset, which lays the image over exactly
+  those 72dp. The foreground used to be shrunk to 66% on a padded ground on
+  top of that — the same correction made twice — so the painting stood at 44%
+  of the layer and read as a small picture far away inside its icon, on every
+  phone. One fit, not two: the painting fills what the launcher shows, and the
+  mask takes its corners as it does every other app's. fitForeground() below
+  then owns that fit instead of leaving it to the tool.
 
   sips does the resizing: it ships with macOS, and the repo has stayed free of
   an image library on purpose.
@@ -444,8 +452,7 @@ async function icons(m) {
   const fg = path.join(dir, 'icon-foreground.png');
 
   sips(['-Z', '1024', src, '--out', only]);
-  sips(['-Z', '676', src, '--out', fg]);
-  sips(['-p', '1024', '1024', '--padColor', bg, fg, '--out', fg]);
+  sips(['-Z', '1024', src, '--out', fg]);
   await writeFile(path.join(dir, 'icon-background.png'), solidPng('#' + bg, 1024));
 
   /* NO splash source, on purpose. @capacitor/assets answers one to 56 files
@@ -458,8 +465,49 @@ async function icons(m) {
   // The Play listing's own asset, which nothing in this repo produced before.
   sips(['-Z', '512', src, '--out', path.join(store, 'icon-512.png')]);
 
-  return [`icons  from assets/image/icon/${slug}.png (foreground at 66%, ground ${'#' + bg})`,
+  return [`icons  from assets/image/icon/${slug}.png (foreground full-bleed, ground ${'#' + bg})`,
           `store  native/${slug}/store/icon-512.png — the Play listing's icon`];
+}
+
+/*
+  The adaptive icon's fit, written here rather than inherited.
+
+  Two things @capacitor/assets leaves wrong or to chance. It cuts the
+  foreground at the LEGACY sizes (48dp: 192 px at xxxhdpi) and the inset then
+  stretches it over 72dp, so the painting was drawn at one and a half times
+  its pixels; and the inset itself is that tool's choice, which a later
+  version may drop — at which point a full-bleed foreground would be cropped
+  to its middle two thirds. So the foreground is re-cut at 72dp per density,
+  one pixel of file for one pixel of screen, and the two <adaptive-icon>
+  files are written with the inset they rely on.
+*/
+const FOREGROUND_PX = { ldpi: 54, mdpi: 72, hdpi: 108, xhdpi: 144, xxhdpi: 216, xxxhdpi: 288 };
+const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background>
+        <inset android:drawable="@mipmap/ic_launcher_background" android:inset="16.7%" />
+    </background>
+    <foreground>
+        <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.7%" />
+    </foreground>
+</adaptive-icon>
+`;
+
+async function fitForeground() {
+  const src = path.join(NATIVE, 'assets', 'icon-only.png');
+  const res = path.join(NATIVE, 'android', 'app', 'src', 'main', 'res');
+  const any = path.join(res, 'mipmap-anydpi-v26');
+  if (!existsSync(src) || !existsSync(any)) return 'icon   no adaptive icon to fit';
+  let n = 0;
+  for (const [density, px] of Object.entries(FOREGROUND_PX)) {
+    const out = path.join(res, `mipmap-${density}`, 'ic_launcher_foreground.png');
+    if (!existsSync(out)) continue;
+    sips(['-Z', String(px), src, '--out', out]);
+    n++;
+  }
+  await writeFile(path.join(any, 'ic_launcher.xml'), ADAPTIVE_XML);
+  await writeFile(path.join(any, 'ic_launcher_round.xml'), ADAPTIVE_XML);
+  return `icon   adaptive foreground re-cut at 72dp (${n} densities), filling the launcher's mask`;
 }
 
 /*
@@ -657,6 +705,7 @@ async function main() {
   notes.push(...await icons(m));
   if (existsSync(path.join(NATIVE, 'assets', 'icon-only.png'))) {
     run('npx', ['--no', 'capacitor-assets', 'generate', '--android']);
+    notes.push(await fitForeground());
   }
   notes.push(dropSplashDrawables());
   run('npx', ['--no', 'cap', 'sync', 'android']);

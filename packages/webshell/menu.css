@@ -102,6 +102,10 @@
    by which time the screen is at opacity 0, so taking it off fades nothing in
    that the state did not ask for. */
 #screen-intro.web-first { visibility:hidden; }
+/* ...AND A FRONT WHOSE HOME WEARS THE LOGOTYPE NEVER SHOWS IT AT ALL
+   (menu.js, `direct`): the home opens the moment the loading is done, so the
+   title screen is the floor under it and nothing a player ever sees. */
+#screen-intro.web-direct { visibility:hidden; }
 
 /* A gradient backdrop needs far less: it is dark and even by design, and the
    full wash would only flatten what the SKIN composed. */
@@ -585,7 +589,7 @@ svg.rk-cup-i { width:124px; height:124px; }
 
 /* ---- RECORDS: the player ------------------------------------------------- */
 .rk-player {
-  flex:0 0 auto;
+  position:relative; flex:0 0 auto;
   display:flex; align-items:center; gap:20px;
   padding:14px 20px; border-radius:26px;
   background:
@@ -610,14 +614,50 @@ svg.rk-cup-i { width:124px; height:124px; }
   position:relative; font-size:48px; font-weight:var(--web-fw, 900); line-height:1; color:#fff;
   text-shadow:0 0 16px var(--cta-a);
 }
-.rk-pl { flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; }
-.rk-pl-t { font-size:26px; letter-spacing:3px; font-weight:var(--web-fw, 900); color:var(--text); }
+/* Three rows on the same two edges: the name left and its figure right, the
+   bar, then the two smaller figures under its two ends. The tower's card is
+   built the same way, so the two read as one column of cards. */
+.rk-pl { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
+.rk-pl-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; }
+.rk-pl-t { font-size:26px; line-height:1; letter-spacing:3px; font-weight:var(--web-fw, 900); color:var(--text); white-space:nowrap; }
+.rk-pl-fig { display:flex; align-items:center; gap:6px; white-space:nowrap; line-height:1; }
+.rk-pl-fig b { font-size:28px; font-weight:var(--web-fw, 900); color:var(--text); }
+.rk-pl-fig i { font-style:normal; font-size:22px; color:var(--muted); }
 #web-rank .rk-pl .rk-bar { height:14px; border-radius:8px; }
-.rk-pl-n { display:flex; align-items:center; gap:8px; font-size:22px; color:var(--muted); }
-.rk-pl-n i { font-style:normal; color:var(--text); font-weight:800; }
-.rk-pl-n em { font-style:normal; margin-left:auto; white-space:nowrap; }
-.rk-xp-i { width:26px; height:26px; flex:0 0 auto; color:var(--good); object-fit:contain; }
-.rk-pl-all { font-size:22px; color:var(--muted); opacity:.8; }
+.rk-pl-sub { flex-wrap:wrap; font-size:22px; line-height:1.1; color:var(--muted); }
+.rk-pl-sub span { white-space:nowrap; }
+.rk-pl-sub span:last-child { margin-left:auto; }
+.rk-xp-i { width:26px; height:26px; flex:0 0 auto; align-self:center; color:var(--good); object-fit:contain; }
+
+/* ---- RECORDS: the tower ---------------------------------------------------- */
+/* The player's card in gold: the game's own bricks where the ring is, the
+   name, then the height as the big figure and the record on the right edge. */
+.rk-tower {
+  background:
+    radial-gradient(90% 120% at 0% 50%, color-mix(in srgb, var(--gold) 20%, transparent), transparent 70%),
+    rgba(0,0,0,.62);
+  border-color:color-mix(in srgb, var(--gold) 38%, var(--panel-line));
+}
+.rk-tw-pic {
+  position:relative; flex:0 0 auto; width:108px; height:108px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--gold) 26%, #1a1a2c), #0b0b18 70%);
+  box-shadow:0 0 26px color-mix(in srgb, var(--gold) 35%, transparent), inset 0 2px 6px rgba(0,0,0,.6);
+}
+.rk-tw-pic .tw-ti { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:70px; height:auto; }
+.rk-tw-pic .tw-ti img { filter:drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+.rk-tw-h {
+  display:block; font-size:60px; line-height:1; font-weight:var(--web-fw, 900); color:var(--gold); white-space:nowrap;
+  text-shadow:0 0 24px color-mix(in srgb, var(--gold) 45%, transparent), 0 5px 0 rgba(0,0,0,.35);
+}
+.rk-tw-row { align-items:baseline; }
+.rk-tw-row .rk-pl-fig { align-self:flex-end; padding-bottom:4px; }
+.rk-tower .rk-xp-i { width:28px; height:28px; color:var(--gold); }
+.rk-tower.rk-go::after {
+  content:""; position:absolute; top:16px; right:16px; width:10px; height:10px;
+  border:solid color-mix(in srgb, var(--gold) 70%, transparent); border-width:3px 3px 0 0;
+  transform:rotate(45deg);
+}
 
 /* ---- MODES: one card a mode (Game.records) ------------------------------- */
 /* The player card's material, the mode's name over its one figure, the word
@@ -642,6 +682,7 @@ svg.rk-cup-i { width:124px; height:124px; }
 
 /* ---- RECORDS: three figures ---------------------------------------------- */
 .rk-grid { flex:0 0 auto; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; }
+.rk-grid.n4 { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; }
 .rk-grid.n2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .rk-grid.n1 { grid-template-columns:minmax(0, 1fr); }
 .rk-tile {
@@ -658,15 +699,15 @@ svg.rk-cup-i { width:124px; height:124px; }
 .rk-tile.k-star    { --tone:var(--gold); }
 .rk-tile.k-sticker { --tone:var(--accent); }
 .rk-tile.k-cleared { --tone:var(--good); }
+.rk-tile.k-puzzle  { --tone:var(--cta-a); }
 .rk-t-ico { width:58px; height:58px; display:flex; align-items:center; justify-content:center; color:var(--tone); }
 .rk-t-i { width:54px; height:54px; object-fit:contain; filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
 svg.rk-t-i { width:42px; height:42px; }
 .rk-t-fig { display:flex; align-items:baseline; gap:6px; line-height:1; white-space:nowrap; }
 .rk-t-fig b { font-size:40px; font-weight:var(--web-fw, 900); color:var(--text); }
 .rk-t-fig i { font-style:normal; font-size:20px; color:var(--muted); }
-.rk-t-lbl { font-size:18px; line-height:1.15; letter-spacing:1px; font-weight:800; color:var(--tone); }
+.rk-t-lbl { margin-bottom:8px; font-size:18px; line-height:1.15; letter-spacing:1px; font-weight:800; color:var(--tone); }
 #web-rank .rk-tile .rk-bar { align-self:stretch; margin-top:auto; height:9px; }
-#web-rank .rk-tile .rk-t-lbl + .rk-bar { margin-top:8px; }
 #web-rank .rk-tile .rk-bar u {
   background:linear-gradient(90deg, color-mix(in srgb, var(--tone) 55%, #000), var(--tone));
   box-shadow:0 0 10px var(--tone);

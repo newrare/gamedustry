@@ -1,0 +1,526 @@
+/* ===========================================================================
+   LAB — MOBILE KIT. What the three "mobile" lab pages share:
+
+     mobile-menu.html        the home, as a standard mobile menu
+     mobile-stages.html      the level selection
+     mobile-end-screen.html  the end of a round
+
+   What ships of it is packages/front-casual/ (docs/FRONTS.md), for a game
+   whose manifest says `web.front: "casual"`: THE BUTTON block below is ported
+   into its kit.css, renamed into the shell's namespace. A change to the
+   button is made here first, then ported.
+
+   They are one proposal seen on three screens, so the BUTTON is written once,
+   here, and the look picked on one page (material, colours, Play colour,
+   corners) is the look of the other two: mobile-kit.js keeps it in this
+   browser under one key.
+
+   end-screen.html (the end screen bench) loads the kit too, for its casual
+   front: the button and the top bar, never the panel — its own stylesheet
+   undoes what this one says of .seg.
+
+   Not a page: the back office lists lab/*.html only. Loaded by relative path,
+   so the three pages still open over file://.
+
+   The button is `.mb` (the hit box, which reserves the lip) around `.mb-face`
+   (what is painted, and what sinks under the finger). Two axes, both a class
+   on the frame, and every pair of them has to hold:
+
+     .cl-<scheme>    which colours a button wears     --c1 --c2 --ink
+     .mt-<material>  what it is made of               the face's paint
+
+   PLAY (`.is-play`) is outside the scheme: it is the one button that sells,
+   and it wears the Play colour of the frame (--pl-*).
+
+   Everything on a frame is authored in the 720x1280 design space, and no text
+   sits under its floor (18 px bold capitals, 20 bold, 22 regular).
+   =========================================================================== */
+
+@font-face { font-family:"Orbitron";   src:url(../assets/motor/font/orbitron.woff2) format("woff2"); font-weight:400 900; }
+@font-face { font-family:"Exo 2";      src:url(../assets/motor/font/exo2.woff2) format("woff2"); font-weight:100 900; }
+@font-face { font-family:"Baloo 2";    src:url(../assets/motor/font/baloo2.woff2) format("woff2"); font-weight:400 800; }
+@font-face { font-family:"Bungee";     src:url(../assets/motor/font/bungee.woff2) format("woff2"); }
+@font-face { font-family:"Bebas Neue"; src:url(../assets/motor/font/bebasneue.woff2) format("woff2"); }
+@font-face { font-family:"Russo One";  src:url(../assets/motor/font/russoone.woff2) format("woff2"); }
+
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { height:100%; }
+body {
+  display:flex; min-height:100vh; overflow:hidden;
+  background:#0b0b12; color:#e8e6f5;
+  font:600 13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+
+/* ---------------------------------------------------------------------------
+   PANEL
+   --------------------------------------------------------------------------- */
+#panel {
+  flex:0 0 340px; height:100vh; overflow-y:auto;
+  padding:18px 18px 40px; background:#12121c; border-right:1px solid #23233a;
+}
+#panel h1 { font-size:15px; letter-spacing:1px; text-transform:uppercase; }
+#panel p.hint { margin:6px 0 10px; font-weight:500; font-size:12px; color:#8b8ba7; }
+#panel h2 { margin:18px 0 8px; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#6f6a90; }
+/* a section folds behind its heading (MK.fold, mobile-kit.js): the heading is the control, the chevron says which way */
+#panel h2.mk-fold { display:flex; align-items:center; gap:6px; margin:6px -8px 0; padding:9px 8px; border-top:1px solid #1e1e30; border-radius:6px; color:#a9a5c8; cursor:pointer; user-select:none; }
+#panel h2.mk-fold:hover, #panel h2.mk-fold:focus-visible { background:#1a1a29; color:#fff; outline:none; }
+#panel h2.mk-fold svg { flex:0 0 14px; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s; }
+#panel h2.mk-fold.shut { color:#6f6a90; }
+#panel h2.mk-fold.shut svg { transform:rotate(-90deg); }
+#panel h2.mk-fold:not(.shut) { margin-bottom:8px; }
+#panel .mk-folded { display:none !important; }
+#panel .mk-foldbar { display:flex; gap:6px; margin:14px 0 6px; }
+#panel .mk-foldbar button { flex:1; padding:5px 8px; border-radius:6px; border:1px solid #2c2c47; background:none; color:#9c9cba; font:600 11px/1 inherit; cursor:pointer; }
+#panel .mk-foldbar button:hover { color:#fff; border-color:#7ea6ff; }
+#panel .sibs { display:flex; gap:4px; margin:0 0 12px; }
+#panel .sibs a {
+  flex:1 1 0; padding:6px 4px; text-align:center; text-decoration:none; border-radius:6px;
+  background:#0b0b12; color:#b9b9d6; border:1px solid #2c2c47; font-size:11px;
+}
+#panel .sibs a.on { background:#23233a; color:#fff; border-color:#7ea6ff; }
+.row { margin-bottom:10px; }
+.row > label { display:flex; justify-content:space-between; font-size:12px; color:#9c9cba; }
+.row label b { color:#e8e6f5; font-variant-numeric:tabular-nums; }
+.row input[type=range] { width:100%; margin-top:4px; accent-color:#7ea6ff; }
+.row select {
+  width:100%; margin-top:4px; padding:6px 8px;
+  background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; border-radius:6px; font:inherit;
+}
+.row.chk label { justify-content:flex-start; gap:8px; cursor:pointer; color:#b9b9d6; }
+.seg { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.seg button {
+  flex:1 1 auto; padding:6px 8px; border-radius:6px; cursor:pointer;
+  background:#0b0b12; color:#b9b9d6; border:1px solid #2c2c47; font:600 12px/1 inherit;
+}
+.seg button.on { background:#7ea6ff; color:#0b0b12; border-color:#7ea6ff; }
+.pbtn {
+  width:100%; margin-top:6px; padding:8px 10px; cursor:pointer;
+  background:#7ea6ff; color:#0b0b12; border:0; border-radius:8px; font:700 12px/1 inherit;
+}
+.pbtn.ghost { background:#1c1c2c; color:#e8e6f5; border:1px solid #2c2c47; }
+.presets { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.presets button {
+  padding:8px; text-align:left; cursor:pointer; border-radius:8px;
+  background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; font:700 12px/1.2 inherit;
+}
+.presets button small { display:block; font-weight:500; color:#8b8ba7; margin-top:3px; }
+.presets button.on { border-color:#7ea6ff; box-shadow:0 0 0 1px #7ea6ff inset; }
+.presets.looks { grid-template-columns:1fr 1fr 1fr; margin-bottom:10px; }
+.presets.looks button { padding:7px 6px; font-size:11px; }
+#why, #doors { margin-top:8px; font-weight:500; font-size:12px; color:#9c9cba; }
+#doors b { color:#e8e6f5; }
+#out {
+  width:100%; height:150px; margin-top:6px; padding:8px; resize:vertical;
+  background:#0b0b12; color:#b7d0ff; border:1px solid #2c2c47; border-radius:6px;
+  font:500 11px/1.4 ui-monospace,Menlo,monospace;
+}
+
+/* ---------------------------------------------------------------------------
+   STAGE — one frame, or several side by side in as many rows as fit best.
+   --------------------------------------------------------------------------- */
+#stage { flex:1; position:relative; overflow:hidden; }
+#stage-note {
+  position:absolute; left:0; right:0; bottom:8px; text-align:center;
+  font-size:11px; color:#6f6a90; pointer-events:none;
+}
+#grid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:34px; padding:20px 20px 48px; }
+.grow { display:flex; gap:18px; }
+.slot { position:relative; }
+.slot > .cap { position:absolute; left:0; right:0; bottom:-24px; text-align:center; font-size:11px; color:#8b8ba7; white-space:nowrap; }
+.slot > .cap button { background:none; border:0; color:#b9b9d6; font:600 11px/1 inherit; cursor:pointer; padding:3px 8px; border-radius:5px; }
+.slot > .cap button:hover { background:#1c1c2c; color:#fff; }
+.slot > .fit { position:absolute; left:0; top:0; transform-origin:top left; }
+
+/* ===========================================================================
+   THE FRAME — 720x1280, the motor's tokens rewritten per game by the picker.
+   =========================================================================== */
+.frame {
+  position:relative; width:720px; height:1280px; overflow:hidden; border-radius:30px;
+  box-shadow:0 30px 80px rgba(0,0,0,.65);
+  background:#0a0a18; color:#f3f1ff;
+  font-family:var(--web-font); font-weight:var(--web-fw);
+  -webkit-user-select:none; user-select:none;
+
+  --accent:#35e8ff; --accent2:#7a4dff; --gold:#ffd43b;
+  --cta-a:#4bf5ff; --cta-b:#00d0ff; --cta-text:#04040c; --cta-sh:rgba(255,255,255,.35);
+  --pl-a:var(--cta-a); --pl-b:var(--cta-b); --pl-t:var(--cta-text); --pl-sh:var(--cta-sh);
+  --web-font:-apple-system,sans-serif; --web-fw:900;
+  --sys:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --it:0px; --ib:0px;                    /* the insets a notch would add       */
+  --k:1;                                 /* the buttons' size                  */
+  --rad:.27;                             /* corner, as a share of the button   */
+  --veil:.5;
+}
+.frame.ins { --it:48px; --ib:34px; }
+.scene { position:absolute; inset:0; background-size:cover; background-position:center; }
+/* ONE veil, and it only works the two ends: the top bar and the thumb zone
+   are where words are read, the middle is where the painting is looked at. */
+.mm-veil {
+  position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg,
+    rgba(2,2,10,var(--veil)) 0,
+    rgba(2,2,10,calc(var(--veil) * .2)) 24%,
+    rgba(2,2,10,calc(var(--veil) * .2)) 52%,
+    rgba(2,2,10,calc(var(--veil) * 1.25)) 100%);
+}
+
+/* ---------------------------------------------------------------------------
+   THE TOP BAR — the player's level, what they own, and the gear. The pills
+   wear a "+", which is the standard short way to the shop.
+   --------------------------------------------------------------------------- */
+.mm-top {
+  position:absolute; z-index:6; left:26px; right:26px; top:calc(var(--it) + 18px); height:64px;
+  display:flex; align-items:center; gap:12px;
+}
+.mm-lv { flex:1 1 auto; min-width:0; display:flex; align-items:center; }
+.mm-lv .n {
+  position:relative; z-index:1; flex:0 0 64px; height:64px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:28px; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.5);
+  background:radial-gradient(circle at 50% 30%, #3b4a8a, #141a3a 72%);
+  border:4px solid var(--gold); box-shadow:0 4px 0 rgba(0,0,0,.4);
+}
+.mm-lv .bar {
+  flex:1 1 auto; height:26px; margin-left:-14px; border-radius:0 13px 13px 0; overflow:hidden;
+  background:rgba(8,8,20,.82); border:2px solid rgba(255,255,255,.16);
+}
+.mm-lv .bar s { display:block; width:42%; height:100%; background:linear-gradient(180deg,#ffe066,#f59f00); }
+.mm-cur {
+  flex:0 0 auto; position:relative; display:flex; align-items:center;
+  height:52px; padding:0 54px 0 56px; border-radius:26px;
+  background:rgba(8,8,20,.82); border:2px solid rgba(255,255,255,.16);
+  font-size:24px; font-variant-numeric:tabular-nums; color:#fff; white-space:nowrap;
+}
+.mm-cur img {
+  position:absolute; left:-10px; top:50%; width:60px; height:60px; margin-top:-30px;
+  object-fit:contain; filter:drop-shadow(0 3px 3px rgba(0,0,0,.5));
+}
+.mm-plus {
+  position:absolute; right:4px; top:4px; width:40px; height:40px; border-radius:50%; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; color:#fff;
+  background:linear-gradient(180deg,#8ce99a,#2f9e44); border:2px solid #d3f9d8;
+  box-shadow:0 3px 0 #1b6b2c;
+}
+.mm-plus:active { transform:translateY(3px); box-shadow:none; }
+.mm-plus svg { width:24px; height:24px; stroke-width:3.4; }
+.mm-gear {
+  flex:0 0 64px; height:64px; border-radius:20px; cursor:pointer; color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg,#3a4170,#1a1e3c); border:3px solid rgba(255,255,255,.28);
+  box-shadow:0 5px 0 #0c0e20;
+}
+.mm-gear:active { transform:translateY(5px); box-shadow:none; }
+.mm-gear svg { width:36px; height:36px; }
+.mt-flat .mm-gear, .mt-flat .mm-plus, .mt-glass .mm-gear, .mt-glow .mm-gear, .mt-neon .mm-gear { box-shadow:none; }
+
+/* THE SHELL'S OWN BAND, for comparison (view.css, #web-hud): each chip is the
+   door to the screen it counts, and nothing on it sells anything. */
+.mm-band { position:absolute; z-index:6; left:26px; right:26px; top:calc(var(--it) + 18px); height:64px; display:flex; align-items:center; gap:7px; }
+.mm-band .ch {
+  flex:0 0 auto; display:flex; align-items:center; gap:6px; height:48px; padding:0 12px; border-radius:30px;
+  background:rgba(8,8,20,.82); border:1.5px solid rgba(255,255,255,.12);
+  font-size:22px; color:#f3f1ff; font-variant-numeric:tabular-nums; cursor:pointer;
+}
+.mm-band .ch img { width:26px; height:26px; object-fit:contain; }
+.mm-band .ch svg { width:24px; height:24px; }
+.mm-band .ch.home { width:48px; padding:0; justify-content:center; opacity:.45; cursor:default; }
+.mm-band .ch.home.live { opacity:1; cursor:pointer; }
+.mm-band .ch.lv { flex:1 1 auto; min-width:0; }
+.mm-band .ch.lv .bar { flex:1 1 auto; height:10px; border-radius:6px; background:rgba(255,255,255,.12); overflow:hidden; }
+.mm-band .ch.lv .bar s { display:block; width:42%; height:100%; background:var(--gold); }
+.mm-band .ch.coin { color:var(--gold); border-color:rgba(255,212,59,.35); }
+
+/* ===========================================================================
+   THE BUTTON
+   =========================================================================== */
+.mb {
+  --lip:10px; --w:calc(104px * var(--k)); --ink:#fff; --lsh:rgba(0,0,0,.45);
+  --c1:var(--r1, #74c0fc); --c2:var(--r2, #1c7ed6); --nl:var(--c1);
+  position:relative; display:flex; flex-direction:column; align-items:center;
+  margin:0; padding:0 0 var(--lip); border:0; background:none; cursor:pointer; outline:none;
+  color:#fff; font:inherit; font-family:var(--web-font); font-weight:var(--web-fw);
+  -webkit-appearance:none; appearance:none; -webkit-tap-highlight-color:transparent;
+}
+.mb-face {
+  position:relative; display:flex; align-items:center; justify-content:center;
+  color:var(--ink); border-radius:var(--rr);
+  background:linear-gradient(180deg, var(--c1), var(--c2));
+  transition:transform .08s ease, box-shadow .08s ease, filter .14s ease;
+}
+@media (hover:hover) { .mb:hover .mb-face { filter:brightness(1.1); } }
+.mb-ic { display:block; flex:0 0 auto; }
+.mb-ic img, .mb-ic svg { display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
+.mb-lb { display:block; font-size:18px; line-height:1.08; letter-spacing:.5px; text-align:center; }
+
+/* ---- THE COLOURS -------------------------------------------------------
+   --r1 / --r2 is the pair a button was GIVEN (its role, its band), --g1 /
+   --g2 its step on the ramp from the game's accent to its second colour.
+   --ink is what a pictogram and a word INSIDE the face are drawn in, --lsh
+   the edge under that word, --nl the line a neon tube or a glow is lit in. */
+.cl-role .mb    { --c1:var(--r1); --c2:var(--r2); }
+.cl-pastel .mb  { --c1:color-mix(in srgb, var(--r1) 48%, #fff); --c2:color-mix(in srgb, var(--r1) 80%, #fff);
+                  --ink:color-mix(in srgb, var(--r2) 52%, #0c0e26); --lsh:rgba(255,255,255,.5); --nl:var(--r1); }
+.cl-deep .mb    { --c1:var(--r2); --c2:color-mix(in srgb, var(--r2) 50%, #07081c); --nl:var(--r1); }
+.cl-tint .mb    { --c1:color-mix(in srgb, var(--r2) 36%, #171a36); --c2:color-mix(in srgb, var(--r2) 14%, #0a0c1e);
+                  --ink:var(--r1); --lsh:rgba(0,0,0,.6); --nl:var(--r1); }
+.cl-ramp .mb    { --c1:var(--g1); --c2:var(--g2); }
+.cl-duo .mb     { --c1:color-mix(in srgb, var(--accent2) 72%, #fff); --c2:var(--accent2); }
+.cl-duo .mb.alt { --c1:color-mix(in srgb, var(--accent) 84%, #fff); --c2:color-mix(in srgb, var(--accent) 70%, #000); }
+.cl-accent .mb  { --c1:color-mix(in srgb, var(--accent2) 70%, #fff); --c2:var(--accent2); }
+.cl-brand .mb   { --c1:var(--cta-a); --c2:var(--cta-b); --ink:var(--cta-text); --lsh:var(--cta-sh); }
+.cl-gold .mb    { --c1:#ffe680; --c2:#f59f00; --ink:#4a2a00; --lsh:rgba(255,255,255,.45); }
+.cl-plate .mb   { --c1:#2b3160; --c2:#10132c; --nl:var(--accent); }
+.cl-light .mb   { --c1:#ffffff; --c2:#dbe3f4; --ink:color-mix(in srgb, var(--r2) 72%, #0c0e26); --lsh:rgba(255,255,255,.6); --nl:#ffffff; }
+/* PLAY is outside the scheme, and so is what is closed. */
+.frame .mb.is-play { --c1:var(--pl-a); --c2:var(--pl-b); --ink:var(--pl-t); --lsh:var(--pl-sh); --nl:var(--pl-a); }
+.frame .mb.is-lock { --c1:#5c6480; --c2:#33384f; --ink:rgba(255,255,255,.55); --lsh:rgba(0,0,0,.4); --nl:#8088a8; }
+.frame .mb.is-lock .mb-ic img { filter:grayscale(1) brightness(.8); }
+
+/* ---- THE MATERIALS ------------------------------------------------------ */
+/* FLAT is the motor's own BUTTON block (packages/shell/motor.css): no depth,
+   a squash under the finger. */
+.mt-flat .mb { --lip:0px; }
+.mt-flat .mb-face { box-shadow:0 8px 18px rgba(0,0,0,.4); }
+.mt-flat .mb:active .mb-face { transform:scale(1.04, .9); }
+
+/* RAISED: a rim lighter than the fill, a lip darker than it, and the face
+   travels the height of the lip when it is pressed. */
+.mt-raised .mb-face, .mt-gloss .mb-face {
+  border:3px solid color-mix(in srgb, var(--c1) 55%, #fff);
+  box-shadow:0 var(--lip) 0 color-mix(in srgb, var(--c2) 55%, #000), 0 calc(var(--lip) + 8px) 16px rgba(0,0,0,.5);
+}
+.mt-raised .mb:active .mb-face, .mt-gloss .mb:active .mb-face,
+.mt-candy .mb:active .mb-face, .mt-royal .mb:active .mb-face {
+  transform:translateY(var(--lip));
+  box-shadow:0 0 0 color-mix(in srgb, var(--c2) 55%, #000), 0 4px 8px rgba(0,0,0,.45);
+}
+.cl-plate.mt-raised .mb:not(.is-play) .mb-face, .cl-plate.mt-gloss .mb:not(.is-play) .mb-face { border-color:rgba(255,255,255,.3); }
+/* GLOSSY: the raised one with a sheen over its top half. */
+.mt-gloss .mb-face::before {
+  content:""; position:absolute; left:5%; right:5%; top:4%; height:44%; pointer-events:none;
+  border-radius:calc(var(--rr) * .78) calc(var(--rr) * .78) 46% 46% / calc(var(--rr) * .78) calc(var(--rr) * .78) 100% 100%;
+  background:linear-gradient(180deg, rgba(255,255,255,.44), rgba(255,255,255,.05));
+}
+
+/* CANDY: a jelly sweet. No rim: the light comes from inside the top, the
+   shade sits inside the foot, and one wet highlight rides the corner. */
+.mt-candy .mb { --lip:8px; }
+.mt-candy .mb-face {
+  background:
+    radial-gradient(120% 86% at 50% 0%, rgba(255,255,255,.6), rgba(255,255,255,0) 58%),
+    linear-gradient(180deg, var(--c1), var(--c2));
+  box-shadow:
+    inset 0 -10px 0 rgba(0,0,0,.15), inset 0 3px 0 rgba(255,255,255,.65),
+    0 var(--lip) 0 color-mix(in srgb, var(--c2) 58%, #000), 0 calc(var(--lip) + 8px) 16px rgba(0,0,0,.45);
+}
+.mt-candy .mb-face::before {
+  content:""; position:absolute; left:11%; top:11%; width:min(24%, 46px); height:min(16%, 20px); pointer-events:none;
+  border-radius:50%; background:rgba(255,255,255,.82); rotate:-20deg; filter:blur(.6px);
+}
+
+/* CLAY: matte and soft, modelled by two inner shadows and nothing else. */
+.mt-clay .mb { --lip:0px; }
+.mt-clay .mb-face {
+  box-shadow:
+    inset 0 -14px 18px rgba(0,0,0,.26), inset 0 12px 16px rgba(255,255,255,.42),
+    0 18px 26px rgba(0,0,0,.42);
+}
+.mt-clay .mb:active .mb-face { transform:scale(.93); box-shadow:inset 0 -6px 12px rgba(0,0,0,.3), inset 0 14px 18px rgba(0,0,0,.2), 0 6px 10px rgba(0,0,0,.4); }
+
+/* GLASS: frosted, the painting read through it. The colour is a tint. */
+.mt-glass .mb { --lip:0px; }
+.mt-glass .mb:not(.is-play) { --ink:#fff; --lsh:rgba(0,0,0,.45); }
+.mt-glass .mb-face {
+  background:linear-gradient(160deg, color-mix(in srgb, var(--c1) 50%, transparent), color-mix(in srgb, var(--c2) 34%, transparent));
+  -webkit-backdrop-filter:blur(14px) saturate(1.6); backdrop-filter:blur(14px) saturate(1.6);
+  border:2px solid rgba(255,255,255,.5);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5), inset 0 -20px 30px rgba(255,255,255,.08), 0 12px 26px rgba(0,0,0,.35);
+}
+.mt-glass .mb.is-play .mb-face {
+  background:linear-gradient(160deg, color-mix(in srgb, var(--c1) 92%, transparent), color-mix(in srgb, var(--c2) 84%, transparent));
+}
+.mt-glass .mb:active .mb-face { transform:scale(.94); }
+
+/* NEON: a dark plate and a lit tube. The colour is the light. */
+.mt-neon .mb { --lip:0px; }
+.mt-neon .mb:not(.is-play):not(.is-lock) { --ink:var(--nl); --lsh:rgba(0,0,0,.7); }
+.mt-neon .mb-face {
+  background:rgba(6,7,20,.82);
+  border:3px solid var(--nl);
+  box-shadow:0 0 16px var(--nl), inset 0 0 22px color-mix(in srgb, var(--nl) 38%, transparent);
+}
+.mt-neon .mb.is-play .mb-face {
+  background:linear-gradient(180deg, var(--c1), var(--c2)); border-color:#fff;
+  box-shadow:0 0 26px var(--c1), 0 0 64px color-mix(in srgb, var(--c1) 55%, transparent);
+}
+.mt-neon .mb.is-lock .mb-face { box-shadow:none; }
+.mt-neon .mb:not(.is-play) .mb-ic svg { filter:drop-shadow(0 0 6px currentColor); }
+.mt-neon .mb:active .mb-face { transform:scale(.94); filter:brightness(1.3); }
+
+/* STICKER: a white edge, a hard shadow, and nothing sits quite straight. */
+.mt-sticker .mb { --lip:0px; }
+.mt-sticker .mb-face { border:5px solid #fff; box-shadow:5px 8px 0 rgba(0,0,0,.6); rotate:-2deg; }
+.mt-sticker .mb.alt .mb-face { rotate:2deg; }
+.mt-sticker .mb.is-play .mb-face { rotate:-1deg; }
+.mt-sticker .mb:active .mb-face { transform:translate(4px, 6px); box-shadow:1px 2px 0 rgba(0,0,0,.6); }
+
+/* GLOW: no edge at all, and the shadow is the button's own colour. */
+.mt-glow .mb { --lip:0px; }
+.mt-glow .mb-face {
+  background:linear-gradient(145deg, var(--c1), var(--c2));
+  box-shadow:0 16px 30px -6px color-mix(in srgb, var(--nl) 72%, transparent), inset 0 2px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.16);
+}
+.mt-glow .mb:active .mb-face { transform:scale(.94); box-shadow:0 6px 12px -4px color-mix(in srgb, var(--nl) 72%, transparent), inset 0 2px 0 rgba(255,255,255,.4); }
+
+/* ROYAL: the fill set in a gold frame. */
+.mt-royal .mb { --lip:8px; }
+.mt-royal .mb-face {
+  border:5px solid transparent;
+  background:
+    linear-gradient(180deg, var(--c1), var(--c2)) padding-box,
+    linear-gradient(180deg, #fff6c2, #f7b500 42%, #9b5d00) border-box;
+  box-shadow:
+    inset 0 3px 0 rgba(255,255,255,.45), inset 0 -7px 0 rgba(0,0,0,.2),
+    0 var(--lip) 0 #5a3600, 0 calc(var(--lip) + 8px) 16px rgba(0,0,0,.5);
+}
+
+/* A BARE button has no face: a tab, a glyph in a header. No material paints it. */
+.mb.mb-bare { --lip:0px; --ink:currentColor; }
+.mb.mb-bare .mb-face {
+  background:none !important; border:0 !important; box-shadow:none !important; rotate:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+.mb.mb-bare .mb-face::before { display:none !important; }
+.mb.mb-bare:active .mb-face { transform:scale(.9); }
+
+/* ---- the badge: a number, never a mark ---------------------------------
+   `--nx` is where the figure's INK stands off the middle of its own box
+   (mobile-kit.js, `MK.ink`): the two paddings take it, so the figure is
+   centred on what is drawn and the badge keeps its width. No tabular figures
+   here — one number has no column to hold, and the canvas that measures it
+   draws the proportional ones. */
+.mb-badge {
+  position:absolute; z-index:2; top:-10px; right:-8px;
+  min-width:38px; height:38px; border-radius:19px;
+  padding:0 calc(8px + var(--nx, 0px)) 0 calc(8px - var(--nx, 0px));
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; line-height:1; letter-spacing:0; color:#fff;
+  background:#ff2d55; border:3px solid #fff; box-shadow:0 3px 0 rgba(0,0,0,.35);
+}
+.mb-timer {
+  position:absolute; z-index:2; top:-14px; left:-6px;
+  height:32px; padding:0 10px; border-radius:16px; white-space:nowrap;
+  display:flex; align-items:center; font-size:20px; line-height:1; color:#fff;
+  background:#10132c; border:2px solid var(--gold);
+}
+.nobadge .mb-badge { display:none; }
+.idle .mb-badge { animation:mm-hop 2.8s ease-in-out infinite; }
+@keyframes mm-hop { 0%,70%,100% { transform:translateY(0); } 78% { transform:translateY(-9px); } 86% { transform:translateY(0); } 92% { transform:translateY(-4px); } }
+
+/* ---- SQUARE: the word stands under it ---------------------------------- */
+.mb-sq { width:148px; }
+.mb-sq .mb-face { width:var(--w); height:var(--w); --rr:calc(var(--w) * var(--rad)); }
+.mb-sq .mb-ic { width:66%; height:66%; }
+.mb-sq .mb-lb {
+  max-width:148px; margin-top:calc(var(--lip) + 8px); letter-spacing:0;
+  text-shadow:0 2px 0 rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.8);
+}
+.mb-sq .mb-badge { right:calc(74px - var(--w) / 2 - 12px); }
+.mb-sq .mb-timer { left:calc(74px - var(--w) / 2 - 14px); }
+.nolab .mb-sq .mb-lb { display:none; }
+
+/* ---- ICON: a small square with no word, for a header or a corner ------- */
+.mb-ico { --lip:6px; }
+.mb-ico .mb-face { width:calc(76px * var(--k)); height:calc(76px * var(--k)); --rr:calc(76px * var(--k) * var(--rad)); }
+.mb-ico .mb-ic { width:58%; height:58%; }
+
+/* ---- PLAY: the word, and what it starts -------------------------------- */
+.mb-play { --lip:14px; z-index:4; }
+.mb-play .mb-face { width:420px; height:132px; gap:20px; padding:0 34px; --rr:calc(132px * var(--rad) * 1.5); }
+.mb-play .mb-ic { width:56px; height:56px; }
+.mb-tx { display:flex; flex-direction:column; align-items:flex-start; gap:4px; white-space:nowrap; text-shadow:0 2px 0 var(--lsh); }
+.mb-tx b { font-weight:inherit; font-size:58px; line-height:.95; letter-spacing:2px; }
+.mb-tx i { font-style:normal; font-size:24px; line-height:1; letter-spacing:1.5px; opacity:.85; }
+.idle .mb-play.is-play .mb-face { animation:mm-breath 2.4s ease-in-out infinite; }
+.idle .mb-play:active .mb-face { animation:none; }
+@keyframes mm-breath { 0%,100% { scale:1; } 50% { scale:1.035; } }
+/* the ring of the shiny one, as the motor's .btn-shiny draws it */
+.idle .mb-play.is-play .mb-face::after {
+  content:""; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none;
+  border:3px solid var(--pl-a); animation:mm-ring 1.8s ease-out infinite;
+}
+@keyframes mm-ring { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.14, 1.4); opacity:0; } }
+/* …and a glint crossing it, clipped to the face by a layer of its own (the
+   face cannot clip: a character may lean out of it, and its ring grows). */
+.mb-glint { position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none; }
+.idle .is-play .mb-glint::before {
+  content:""; position:absolute; top:-20%; bottom:-20%; left:-40%; width:26%;
+  background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.6), rgba(255,255,255,0));
+  transform:skewX(-22deg); animation:mm-glint 3.6s ease-in-out infinite;
+}
+@keyframes mm-glint { 0%,55% { left:-40%; } 85%,100% { left:130%; } }
+
+/* ---- PILL: a wide button with its word inside, smaller than Play -------- */
+.mb-pill { --lip:9px; }
+.mb-pill .mb-face { height:92px; padding:0 34px; gap:14px; --rr:calc(92px * var(--rad) * 1.5); white-space:nowrap; }
+.mb-pill .mb-ic { width:44px; height:44px; }
+.mb-pill .mb-lb { font-size:30px; letter-spacing:1.5px; text-shadow:0 2px 0 var(--lsh); }
+
+/* ---- the entrance: every button lands, one after the other ------------- */
+.enter .mb { animation:mm-in .42s cubic-bezier(.2,1.5,.4,1) both; animation-delay:calc(var(--i, 0) * 45ms + 120ms); }
+@keyframes mm-in { 0% { transform:scale(.4); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+
+/* ===========================================================================
+   OVER THE SCREEN — a mock of the shell's SHEET, and of its card.
+   =========================================================================== */
+.mm-over {
+  position:absolute; inset:0; z-index:20; cursor:pointer;
+  display:flex; flex-direction:column; justify-content:flex-end;
+  background:rgba(2,2,10,.62); animation:mm-fade .18s ease both;
+}
+.mm-over.card { justify-content:center; align-items:center; }
+.mm-sheet {
+  position:relative; min-height:44%; padding:52px 40px calc(var(--ib) + 36px);
+  display:flex; flex-direction:column; align-items:center; gap:14px;
+  background:rgba(10,11,26,.97); border-top:2px solid rgba(255,255,255,.14); border-radius:36px 36px 0 0;
+  animation:mm-rise .32s cubic-bezier(.2,.9,.3,1) both;
+}
+.mm-sheet::before { content:""; position:absolute; top:14px; left:50%; width:76px; height:6px; margin-left:-38px; border-radius:3px; background:rgba(255,255,255,.22); }
+.mm-card {
+  width:580px; padding:40px 36px 28px; border-radius:36px; cursor:default;
+  display:flex; flex-direction:column; align-items:center; gap:16px;
+  background:rgba(14,16,36,.97); border:2px solid rgba(255,255,255,.16);
+  box-shadow:0 30px 80px rgba(0,0,0,.6); animation:mm-pop .3s cubic-bezier(.2,1.4,.4,1) both;
+}
+.mm-over .pic { width:150px; height:150px; color:var(--accent); }
+.mm-over .pic img, .mm-over .pic svg { width:100%; height:100%; object-fit:contain; }
+.mm-over .eye { font-size:20px; letter-spacing:3px; color:var(--gold); }
+.mm-over h2 { font-weight:inherit; font-size:56px; line-height:1.05; letter-spacing:2px; text-align:center; color:var(--accent); }
+.mm-over p { font:500 24px/1.32 var(--sys); color:#c3c7e0; text-align:center; }
+.mm-tap { margin-top:auto; padding-top:14px; font-size:20px; letter-spacing:2px; color:rgba(255,255,255,.72); animation:mm-blink 1.6s ease-in-out infinite; }
+.mm-buy {
+  display:flex; align-items:center; justify-content:center; gap:16px; cursor:pointer;
+  height:96px; padding:0 38px; margin-top:6px; border:0; border-radius:48px;
+  background:linear-gradient(180deg, var(--pl-a), var(--pl-b)); color:var(--pl-t);
+  font:inherit; font-family:var(--web-font); font-weight:var(--web-fw); font-size:32px; letter-spacing:1.5px; white-space:nowrap;
+  box-shadow:0 10px 0 color-mix(in srgb, var(--pl-b) 55%, #000);
+}
+.mm-buy:active { transform:translateY(10px); box-shadow:none; }
+.mm-buy s { text-decoration:none; padding:8px 16px; border-radius:22px; background:rgba(0,0,0,.28); color:#fff; font-size:28px; }
+.mm-note {
+  position:absolute; z-index:25; right:26px; top:calc(var(--it) + 96px);
+  display:flex; align-items:center; gap:10px; height:56px; padding:0 20px 0 14px; border-radius:28px;
+  background:rgba(8,8,20,.92); border:2px solid #69db7c; color:#fff; font-size:22px; letter-spacing:.5px;
+  animation:mm-note 2.4s ease both; pointer-events:none;
+}
+.mm-note svg { width:30px; height:30px; color:#69db7c; }
+@keyframes mm-fade { from { opacity:0; } to { opacity:1; } }
+@keyframes mm-rise { from { transform:translateY(100%); } to { transform:translateY(0); } }
+@keyframes mm-pop  { from { transform:scale(.7); opacity:0; } to { transform:scale(1); opacity:1; } }
+@keyframes mm-blink { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+@keyframes mm-note { 0% { transform:translateX(120%); } 10%,84% { transform:translateX(0); opacity:1; } 100% { transform:translateY(-30px); opacity:0; } }
+
+/* the three stars of a level, painted; an unlit one is the same piece, dead */
+.st3 { display:flex; align-items:flex-end; justify-content:center; gap:2px; }
+.st3 img { display:block; width:var(--sz, 34px); height:var(--sz, 34px); object-fit:contain; filter:drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.st3 img.off { filter:grayscale(1) brightness(.45) opacity(.75); }

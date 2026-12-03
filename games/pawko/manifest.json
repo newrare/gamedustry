@@ -1,7 +1,7 @@
 {
   "slug": "pawko",
   "title": "Pawko",
-  "version": "0.8.39",
+  "version": "0.9.0",
   "tagline": "Drop waves of balls down a pinboard of pegs and play a card between waves",
   "order": 140,
   "draft": false,
@@ -390,8 +390,8 @@
   },
   "android": {
     "appId": "com.newrare.pawko",
-    "versionName": "0.8.39",
-    "versionCode": 1,
+    "versionName": "0.9.0",
+    "versionCode": 2,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -406,6 +406,13 @@
     }
   },
   "web": {
+    "casual": {
+      "menu": {
+        "pics": {
+          "cards": "icon09"
+        }
+      }
+    },
     "copy": {
       "fr": {
         "tagline": "<b class=\"w-drag\">Glisse</b> une <b class=\"w-card\">carte</b> sur le plateau pour lancer une <b class=\"w-wave\">vague de billes</b>",
@@ -559,7 +566,6 @@
           "Rare": "Rare",
           "Epic": "Épique",
           "Drag it onto the board to play it": "Glisse-la sur le plateau pour la jouer",
-          "Tap to close": "Touche pour fermer",
           "+0.5 classic peg a hit": "+50% des points d'un clou classique par impact",
           "+1 classic peg a hit": "+100% des points d'un clou classique par impact",
           "A bomb goes off once a wave and blasts away every ball near it.": "Une bombe explose une fois par vague et repousse toutes les billes proches.",

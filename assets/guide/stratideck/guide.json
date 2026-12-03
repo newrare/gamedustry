@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/stratideck — do not edit",
  "slug": "stratideck",
- "stamp": "13b3c510458a3dfa",
+ "stamp": "d689e23d5f3ec267",
  "en": {
   "title": "Stratideck",
   "howTo": "Drag one of your blue cards onto a red enemy tile.",

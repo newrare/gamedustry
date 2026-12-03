@@ -1050,8 +1050,11 @@
     var tileW = Math.min(PICK_MAX, Math.floor(
       (PICK_ROOM - PICK_GAP * (tiles - 1) - (spoils ? PICK_OR : 0)) / tiles));
     /* NEITHER DISMISSED NOR ESCAPED, AND NO WAY PAST IT. Two or three tiles
-       is a CHOICE, and a choice has no default — the same rule the three gift
-       boxes are opened under (packages/webshell/meta.js). A victory pays, so
+       is a CHOICE, and a choice has no default. (The three gift boxes left
+       that rule — a tap beside them opens one, packages/webshell/meta.js —
+       because they are identical from the outside; these tiles SHOW what
+       they hold, so picking one at random would be picking for the player
+       something they can read.) A victory pays, so
        the player picks what it pays in: there is no line under the tiles to
        walk away with nothing, and no sentence over them either — the title
        says what the card is and the tiles say the rest.
@@ -1145,7 +1148,7 @@
     }
     MD.open({
       kind: "ar-surrender",
-      eyebrow: T.surEyebrow, title: T.surTitle, tap: T.surTap,
+      eyebrow: T.surEyebrow, title: T.surTitle,
       onClose: function () {
         if (!give) { if (api.fightOn) api.fightOn(); return; }
         yieldBattle(api, pick);
@@ -1559,10 +1562,11 @@
     return out;
   }
 
-  /* THE CARDS OF A DAY, one after another: each is read and put away with a
-     tap anywhere, and that tap is what applies it — neither the scrim nor
-     ESCAPE walks past one without it, since a bad day skipped would be a bad
-     day that never happened. */
+  /* THE CARDS OF A DAY, one after another: each is read and put away — by
+     its cross or the veil around it, by a tap anywhere when there is
+     something to collect — and putting it away is what applies it: nothing
+     walks past one without it, since a bad day skipped would be a bad day
+     that never happened. */
   var EV_W = 190, EV_TINY = 120;
   /* THE RECAP TOKEN: a card on a card that tells what happened to it (a
      report, a day of the camp, the fallen) is the micro card, four a row at
@@ -1597,7 +1601,8 @@
       kind: "ar-event", dismiss: false, esc: false, onClose: then,
       eyebrow: left > 1 ? fill(T.evEyebrowN, { n: left }) : T.evEyebrow,
       title: loc(d.title),
-      tap: gains ? T.repCollect : T.tapContinue,
+      /* something to collect is a line; nothing but the news is the cross */
+      tap: gains ? T.repCollect : undefined,
       fill: function (card, close, handle) {
         card.appendChild(el("div", "ar-stamp " + (ev.good ? "ok" : "ko"), W.upper(ev.good ? T.evGood : T.evBad)));
         var run = ev.m ? MISSION[ev.m] : null;
@@ -3039,7 +3044,7 @@
       kind: "ar-event ar-dfrep", dismiss: false, esc: false, onClose: then,
       eyebrow: T.dfRepEyebrow,
       title: rep.ok ? T.dfRepHeld : T.dfRepLost,
-      tap: rep.ok ? T.repCollect : T.tapContinue,
+      tap: rep.ok ? T.repCollect : undefined,
       fill: function (card, close, handle) {
         card.appendChild(el("div", "ar-stamp " + (rep.ok ? "ok" : "ko"), W.upper(rep.ok ? T.dfStampHeld : T.dfStampLost)));
         card.appendChild(text("p", "ar-ev-text", rep.ok ? T.dfTextHeld : T.dfTextLost));
@@ -3141,7 +3146,6 @@
       kind: "ar-event ar-unlock", dismiss: false, esc: false, onClose: then,
       eyebrow: nb === 1 ? fill(T.dfUnlockEyebrow, { b: bandName(u[list[0]]) }) : T.dfUnlockEyebrowN,
       title: one ? W.Lang.t(gradeName(list[0])) : T.dfUnlockTitleN,
-      tap: T.tapContinue,
       fill: function (card, close, handle) {
         var row = el("div", "ar-fallen-list" + (one ? " one" : "") + (PAINTED ? " painted" : ""));
         for (var k = 0; k < list.length; k++) {
@@ -4584,8 +4588,8 @@
 
      It always turns THE SAME WAY. The angle only ever grows by half a turn,
      so a tap after the opening carries on in the direction it was going. A
-     tap turns it, and a tap anywhere around it puts it away (the flipper is
-     a button, which the modal's own dismiss steps over).
+     tap turns it, and the cross or a tap anywhere around it puts it away (the
+     flipper is a button, which the modal's own dismiss steps over).
 
      `who` is the officer — the army they were raised in, their grade, their
      tier — and `team` the army they fight for, which differs only for a
@@ -4611,6 +4615,7 @@
     }
     var m = MD.open({
       kind: "ar-filecard",
+      bare: true,
       onHide: function () { clearTimeout(timer); },
       fill: function (card) {
         /* a card with no back is no control: the modal's dismiss takes it */
@@ -5059,8 +5064,8 @@
      there were — a card per loss is a funeral the player taps through — and
      it says how each of them died, then who: the card itself when it is one
      (the medium card), the tokens when it is several. Every card on it is
-     a door to the register, where the line stays; a tap anywhere else puts
-     it away. Marked told the moment it opens, so a reload never holds the
+     a door to the register, where the line stays; the cross and the veil
+     around the card put it away. Marked told the moment it opens, so a reload never holds the
      same funeral twice. */
   var FALLEN_W = 190, FALLEN_TINY = EV_TINY;
 
@@ -5076,7 +5081,9 @@
       kind: "ar-fallen", dismiss: true, esc: true, onClose: then,
       eyebrow: one ? T.cardLost1 : fill(T.cardLostN, { n: list.length }),
       title: T.fallenTitle,
-      tap: round ? T.tapContinue : T.fallenTap,
+      /* at the village the cards are doors to the register, and the line
+         says so; the cross is the way out either way */
+      tap: round ? undefined : T.fallenTap, cross: true,
       fill: function (card, close) {
         /* HOW, before who: one line per cause, with its pictogram — the
            register's own words, so the two say it the same way */
@@ -5137,7 +5144,6 @@
       kind: "ar-wounded", dismiss: true, esc: true, onClose: then,
       eyebrow: one ? T.hurtEyebrow1 : fill(T.hurtEyebrowN, { n: list.length }),
       title: T.hurtTitle,
-      tap: T.tapContinue,
       fill: function (card) {
         /* the eyebrow and the sentence under the cards already count
            several, so the line only names the one */
@@ -5223,7 +5229,7 @@
         card.appendChild(stage);
         page();
         handle.box.addEventListener("click", function (ev) {
-          if (ev.target.closest && ev.target.closest("button")) return;
+          if (!MD.way(ev, handle.box)) return;
           next();
         });
         off = keysOut(next);
@@ -5232,7 +5238,8 @@
           var e = list[ix];
           handle.set({
             eyebrow: T.upEyebrow,
-            tap: ix < list.length - 1 ? T.upNext : undefined
+            /* a page to turn is a line; the last one is put away by its cross */
+            tap: ix < list.length - 1 ? T.upNext : null
           });
           stage.innerHTML = "";
           var row = el("div", "ar-up" + (PAINTED ? " painted" : ""));
@@ -5659,11 +5666,10 @@
       fresh: "New", backAlive: "Rescue", inCamp: "Already in the camp", returned: "{c} is back in service",
       fateUp: "Promoted", fileUp: "Promotion: {t}",
       fallenTitle: "In memoriam",
-      fallenTap: "Tap a card to see the full register, anywhere else to close",
+      fallenTap: "Tap a card to see the full register",
       fallenOpen: "Open the register",
       fallenFoot1: "Their name is written in the register. Who knows, the recruiting tent may find them alive one day.",
       fallenFootN: "Their names are written in the register. Who knows, the recruiting tent may find one of them alive one day.",
-      tapContinue: "Tap anywhere to continue",
       surEyebrow: "The enemy commander", surTitle: "Surrender?",
       surWhy_trap: "Mines guard my flag, and you have no sapper left to clear them.",
       surWhy_guard: "None of your cards can get past the traps that guard my flag.",
@@ -5671,7 +5677,7 @@
       surNoteNone: "This battle can no longer be won and you have no card left to hand me: surrender, and only the wounds already taken count.",
       surRisk: "Fight on, and every card that falls is either lost or wounded.",
       surPick: "Pick the card you hand over",
-      surNo: "Fight on", surYes: "Surrender", surTap: "Tap to fight on",
+      surNo: "Fight on", surYes: "Surrender",
       lostSlain: "Lost for honour", lostSlain1: "1 card lost for honour", lostSlainN: "{n} cards lost for honour",
       lostSurrender: "Handed over to the enemy in a surrender",
       hurtTitle: "Wounded", hurtEyebrow1: "To the infirmary", hurtEyebrowN: "{n} cards to the infirmary",
@@ -5804,11 +5810,10 @@
       fresh: "Nouveau", backAlive: "Sauvetage", inCamp: "Déjà au camp", returned: "{c} reprend du service",
       fateUp: "Promue", fileUp: "Promotion : {t}",
       fallenTitle: "In memoriam",
-      fallenTap: "Touche une carte pour voir le registre complet, ailleurs pour fermer",
+      fallenTap: "Touche une carte pour voir le registre complet",
       fallenOpen: "Ouvrir le registre",
       fallenFoot1: "Son nom est inscrit au registre. Qui sait, la tente de recrutement retrouvera peut-être cette carte en vie.",
       fallenFootN: "Leurs noms sont inscrits au registre. Qui sait, la tente de recrutement en retrouvera peut-être une en vie.",
-      tapContinue: "Touche n'importe où pour continuer",
       surEyebrow: "Le commandant ennemi", surTitle: "Se rendre ?",
       surWhy_trap: "Des mines protègent mon drapeau et il ne te reste aucun sapeur pour les désamorcer.",
       surWhy_guard: "Aucune de tes cartes ne peut venir à bout des pièges qui protègent mon drapeau.",
@@ -5816,7 +5821,7 @@
       surNoteNone: "Cette bataille ne peut plus être gagnée et il ne te reste aucune carte à me livrer : si tu te rends, seules les blessures déjà reçues comptent.",
       surRisk: "Si tu continues, chaque carte qui tombe est perdue ou blessée.",
       surPick: "Choisis la carte à livrer",
-      surNo: "Continuer", surYes: "Se rendre", surTap: "Touche pour continuer",
+      surNo: "Continuer", surYes: "Se rendre",
       lostSlain: "Perdue pour l'honneur", lostSlain1: "1 carte perdue pour l'honneur", lostSlainN: "{n} cartes perdues pour l'honneur",
       lostSurrender: "Remise à l'ennemi lors d'une reddition",
       hurtTitle: "Blessés", hurtEyebrow1: "Direction l'infirmerie", hurtEyebrowN: "{n} cartes à l'infirmerie",

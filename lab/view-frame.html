@@ -37,6 +37,65 @@
    only per-game colour is the accent on the active tab and, optionally, the
    title — so it holds in all fifteen palettes.
 
+   THE TAB BARS (second round). The sheet shipped, and on the CASUAL front
+   (packages/front-casual/topbar.css, triverse) its bar was re-dressed in the
+   top bar's glass: the page the player is on is a wide pill that writes its
+   name, the others are round buttons — the same round glass as the map, help
+   and home beside them. Three pages then read as one action and five
+   unrelated buttons. The "Tab bars" view is that bar as it ships and what
+   could replace it, on the casual front's own buttons:
+
+     G  today         the shipped pills, the record of the problem
+     H  rail          ONE capsule sunk into the bar, every page named, a
+                      thumb that slides from one to the next
+     I  rail + hints  H, a dot on a page never opened and the thumb sweeping
+                      the rail once as the room opens
+     J  under title   the same rail under the header, the bar keeps the
+                      three controls
+     K  today + hints G with the dot and a hop, the cheapest thing to try —
+                      and what the casual front ships (topbar.js, dots, hop)
+
+   "front" in the panel dresses any proposal in either front.
+
+   PAGES WITHOUT A TAB BAR (third round). None of the five bars above settled
+   it: a row of buttons at the foot says "buttons", however it is dressed. The
+   "New" view drops the bar and tries five other IDEAS of what a page is, each
+   with its own way of showing that there are more of them:
+
+     L  peek      the pages stand side by side and the next one shows at the
+                  edge of the sheet, wearing its pictogram and its name
+     M  stack     every page is a sheet of its own under one header (its
+                  pictogram, name and figure); the ones not open show that
+                  header as a strip behind the open one, and a page change
+                  moves the sheets
+     N  headline  the title IS the navigation: the pages' names in display
+                  type on one line, the next one cut by the edge
+     O  book      the room is a book: a corner of the page is lifted over the
+                  next one, and a tap turns the leaf
+     P  wheel     a dial sunk into the bottom edge: the page it is on at the
+                  top, the others down the arc, and it turns
+
+   FULL SCREEN (fourth round). The sheet itself is what costs the room: the
+   village left showing above it, a grip, a centred title and a line under
+   it, before the first pixel of content. The "Full screen" view drops the
+   sheet. The content starts under the wallet band and runs to the foot; the
+   TITLE is the page's name, in display type in the bottom-left corner, which
+   the controls of the bottom-right one leave empty; the pages are swiped or
+   scrolled, and each frame adds ONE shortcut for a player in a hurry:
+
+     Q  menu      pages side by side, the finger drags them; a tap on the
+                  title unfolds the list of pages over it
+     R  scroll    every page in ONE long scroll, the title following the
+                  section passing by; an index of pictograms on the edge
+     S  drum      the swipe again; the other pages' names stand over the
+                  title, small, and a tap brings one down into its place
+     T  flip      the swipe again; the title is one big button that flips
+                  to the next page, which it names
+     U  overview  the swipe again; a tap on the title pulls back to every
+                  page at once, as miniatures, and a tap zooms into one
+
+   In the Single view the arrows and the digits are a keyboard's shortcuts.
+
    Nothing here ships. The chosen look is copied into packages/webshell/
    view.css by hand; "Copy settings" hands back the panel as JSON, which a CSS
    copy does not carry.
@@ -145,7 +204,16 @@ body {
   --it:0px; --ib:0px;
   --band:86px;                          /* 18 px of air + a 48 px chip + 20 */
   --safe:26px;                          /* CONFIG.layout.safePad */
+
+  /* the casual front's glass (packages/front-casual/kit.css, --cz-gl-*) and
+     its one button height; --czu is web.casual.bar.size, 1 on the shell */
+  --czu:1;
+  --gl-bg:rgba(255,255,255,.14); --gl-bd:rgba(255,255,255,.4);
+  --gl-sh:inset 0 2px 0 rgba(255,255,255,.35), 0 10px 24px rgba(0,0,0,.25);
+  --gl-blur:blur(14px) saturate(1.5);
+  --gh:calc(76px * var(--czu));
 }
+.frame.fr-casual { --czu:.84; --band:calc(38px + var(--gh)); }
 .frame.ins { --it:48px; --ib:34px; }
 .scene { position:absolute; inset:0; background-size:cover; background-position:center; }
 
@@ -171,6 +239,28 @@ body {
 .vf-band .ch.lv .bar { flex:1 1 auto; height:10px; border-radius:6px; background:rgba(255,255,255,.12); overflow:hidden; }
 .vf-band .ch.lv .bar s { display:block; width:38%; height:100%; background:var(--gold); }
 .vf-band .ch.coin { color:var(--gold); border-color:rgba(255,212,59,.35); }
+
+/* THE CASUAL TOP BAR — a mock of front-casual/topbar.css: no plate, the
+   buttons are the bar, one height, the round ones as wide as they are tall
+   and the pills sharing the rest. No house on it, ever. */
+.fr-casual .vf-band { gap:calc(10px * var(--czu)); }
+.vf-band .cb {
+  position:relative; box-sizing:border-box; height:var(--gh);
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  border-radius:calc(30px * var(--czu)); color:#fff;
+  background:var(--gl-bg); border:2px solid var(--gl-bd); box-shadow:var(--gl-sh);
+  -webkit-backdrop-filter:var(--gl-blur); backdrop-filter:var(--gl-blur);
+  font-size:22px; font-style:normal; font-variant-numeric:tabular-nums;
+}
+.vf-band .cb.rd { flex:0 0 auto; width:var(--gh); border-radius:50%; }
+.vf-band .cb.pl { flex:1 1 0; min-width:0; }
+.vf-band .cb img { width:calc(40px * var(--czu)); height:calc(40px * var(--czu)); object-fit:contain; }
+.vf-band .cb svg { width:calc(40px * var(--czu)); height:calc(40px * var(--czu)); }
+.vf-band .cb u {
+  flex:0 0 auto; width:26px; height:26px; border-radius:50%; text-decoration:none;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--good); color:#06240f; font:900 22px/1 -apple-system,sans-serif;
+}
 
 /* =========================================================================
    THE FRAME — what would move into view.css
@@ -285,6 +375,20 @@ body {
   background:rgba(8,8,20,.72); border:2px solid var(--panel-line); color:var(--text);
 }
 .vf-ctl svg { width:31px; height:31px; }
+/* THE CASUAL FRONT'S: map, help and the house in the bottom-right corner,
+   round glass buttons of the top bar's own height. The options are the
+   gear's, up there, so that button stands down. */
+.fr-casual.cs-sheet .vf-foot { gap:calc(12px * var(--czu)); padding:14px 26px calc(var(--ib) + 22px); }
+.fr-casual .vf-ctls { gap:calc(12px * var(--czu)); }
+.fr-casual .vf-ctl {
+  box-sizing:border-box; width:var(--gh); height:var(--gh); color:#fff;
+  background:var(--gl-bg); border:2px solid var(--gl-bd); box-shadow:var(--gl-sh);
+  -webkit-backdrop-filter:var(--gl-blur); backdrop-filter:var(--gl-blur);
+}
+.fr-casual .vf-ctl svg { width:calc(40px * var(--czu)); height:calc(40px * var(--czu)); }
+/* the filet between the pages and the controls, when the controls stand
+   outside the tabs' own box */
+.vf-foot > .vf-sep { flex:0 0 auto; width:1px; height:calc(56px * var(--czu)); background:rgba(255,255,255,.16); }
 /* INSIDE the bar they are two more icons after a filet, never a tab: they open
    a card, they do not change the page. */
 .vf-tabs .vf-sep { flex:0 0 auto; width:1px; height:44px; align-self:center; background:rgba(255,255,255,.16); margin:0 4px; }
@@ -305,9 +409,17 @@ body {
   font-size:20px; letter-spacing:1.5px; white-space:nowrap;
   transition:color .2s ease, background .2s ease;
 }
-.vf-tab .ic { display:flex; }
-.vf-tab .ic svg { width:28px; height:28px; }
-.vf-tab .lb { overflow:hidden; text-overflow:ellipsis; }
+.vf-tab .ic { position:relative; display:flex; }
+.vf-tab .ic svg, .vf-tab .ic img { width:28px; height:28px; object-fit:contain; }
+.vf-tab .lb { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+/* A PAGE NEVER OPENED wears the band's unseen dot, until it is */
+.vf-tab .nd {
+  position:absolute; top:-5px; right:-9px; width:15px; height:15px; border-radius:50%;
+  background:var(--danger); border:2px solid #0b0b18;
+}
+/* ...and where no thumb can sweep, the pages hop once, one after the other */
+.vf-tab.nudge { animation:vfNudge .46s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes vfNudge { 0%, 100% { transform:none; } 40% { transform:translateY(-12px); } 72% { transform:translateY(2px); } }
 .vf-tab.on { color:var(--on-c); }
 .ac-tint { --on-c:var(--accent); --thumb:linear-gradient(180deg, var(--accent), var(--accent2)); --thumb-c:#0b0b12; }
 .ac-mono { --on-c:var(--text);   --thumb:rgba(255,255,255,.16); --thumb-c:var(--text); }
@@ -401,6 +513,573 @@ body {
 .ts-float .vf-tab { flex:0 0 auto; padding:0 20px; border-radius:32px; }
 .ts-float .vf-tab.on { background:var(--thumb); color:var(--thumb-c); }
 .ts-float .vf-tabs .vf-ctl.in { border-radius:32px; }
+
+/* PILLS — the casual front's bar AS IT SHIPS (front-casual/topbar.css, THE
+   SHEET'S BAR). Every page is a glass button of the controls' own height;
+   the one it is on is tinted. Past two pages there is no room for every
+   word, so only that one writes its name and the others are as wide as a
+   round button — which is what makes them read as three more controls. */
+.ts-pills .vf-tabs { align-items:center; gap:calc(10px * var(--czu)); }
+.ts-pills .vf-tab {
+  box-sizing:border-box; height:var(--gh); gap:8px; padding:0 14px;
+  border-radius:calc(30px * var(--czu)); color:rgba(255,255,255,.72); font-size:18px;
+  background:var(--gl-bg); border:2px solid var(--gl-bd); box-shadow:var(--gl-sh);
+  -webkit-backdrop-filter:var(--gl-blur); backdrop-filter:var(--gl-blur);
+}
+.ts-pills .vf-tab .ic svg, .ts-pills .vf-tab .ic img { width:calc(34px * var(--czu)); height:calc(34px * var(--czu)); }
+.ts-pills .vf-tab.on { color:#fff; background:color-mix(in srgb, var(--accent) 34%, transparent); border-color:var(--accent); }
+.ts-pills.many .vf-tab:not(.on) { flex:0 0 auto; width:calc(84px * var(--czu)); padding:0; }
+.ts-pills.many .vf-tab:not(.on) .lb { display:none; }
+.ts-pills.many .vf-tab.on { flex:1 1 auto; }
+.ts-pills .vf-tab:active { transform:translateY(3px) scale(.96); }
+
+/* RAIL — the proposal. ONE capsule sunk into the bar holds every page, so
+   they are read as a set before any of them is read; each keeps its
+   pictogram AND its word; and the page it is on is a raised thumb that
+   SLIDES to the next one, which is what says the others can be gone to. The
+   controls stay round and outside it: two families, two shapes. The thumb
+   is placed by the page (placeThumb) since the segments stop being equal
+   once a word does not fit. */
+.ts-rail .vf-tabs, .ts-top .vf-tabs {
+  padding:5px; border-radius:calc(32px * var(--czu));
+  background:rgba(0,0,0,.42); border:2px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 3px 10px rgba(0,0,0,.55);
+}
+.ts-rail .vf-tabs { height:calc(96px * var(--czu)); }
+.ts-rail .vf-tab, .ts-top .vf-tab {
+  padding:0 6px; font-size:18px; letter-spacing:1px; color:rgba(255,255,255,.62);
+  border-radius:calc(26px * var(--czu));
+}
+.ts-rail .vf-tab { flex-direction:column; gap:2px; }
+.ts-rail .vf-tab .ic svg, .ts-rail .vf-tab .ic img { width:34px; height:34px; }
+.ts-top .vf-tab .ic svg, .ts-top .vf-tab .ic img { width:30px; height:30px; }
+.ts-rail .vf-tab.on, .ts-top .vf-tab.on { color:#fff; }
+.ts-rail .vf-tab:active, .ts-top .vf-tab:active { transform:scale(.95); }
+.ts-rail .vf-thumb, .ts-top .vf-thumb {
+  display:block; left:0; top:5px; bottom:5px; width:0;
+  border-radius:calc(26px * var(--czu));
+  background:color-mix(in srgb, var(--accent) 34%, rgba(255,255,255,.08));
+  border:2px solid var(--accent);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.3), 0 6px 14px rgba(0,0,0,.35);
+  transition:transform .28s cubic-bezier(.3,1.2,.4,1), width .28s cubic-bezier(.3,1.2,.4,1);
+}
+.ac-mono.ts-rail .vf-thumb, .ac-mono.ts-top .vf-thumb { background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.5); }
+/* a word that does not fit: the SCREEN adapts, never the type — the
+   tracking first, then only the page it is on keeps its name (fitTabs) */
+.rl-tight .vf-tab { letter-spacing:0; padding:0 2px; }
+.rl-active .vf-tab:not(.on) .lb { display:none; }
+.rl-active .vf-tab { flex:1 1 auto; }
+.rl-active .vf-tab.on { flex:3 1 auto; }
+
+/* UNDER THE TITLE — the same rail where a segmented control usually lives,
+   the whole width of the sheet, pictogram and word on one line. The bar at
+   the foot keeps the controls and nothing else. */
+.vf-toptabs { flex:0 0 auto; padding:2px 26px 14px; }
+.ts-top .vf-tabs { height:calc(80px * var(--czu)); }
+.ts-top .vf-tab { gap:10px; }
+
+/* =========================================================================
+   THE THIRD ROUND — pages without a tab bar. Five ideas, each a frame of its
+   own (ideaFrame in the script); what they share is below, then one block
+   an idea.
+   ========================================================================= */
+.vf-eye { font-size:20px; letter-spacing:3px; color:var(--muted); }
+.vf-eye span { font:600 22px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; letter-spacing:0; }
+/* the pips: where the page is among the others — a reading, the idea itself
+   is the way to move */
+.vf-dots { flex:1 1 auto; display:flex; align-items:center; gap:10px; }
+.vf-dot {
+  appearance:none; -webkit-appearance:none; width:14px; height:14px; padding:0; border:0; border-radius:7px;
+  cursor:pointer; background:rgba(255,255,255,.28); transition:width .25s ease, background .25s ease;
+}
+.vf-dot.on { width:40px; background:var(--accent); }
+
+/* ---- L · PEEK ---------------------------------------------------------- */
+/* The pages are panels on one track, and the panel is narrower than the
+   sheet: whatever the page, a slice of its neighbour is on screen, and the
+   slice wears an ear — that page's pictogram and its name, written down the
+   edge. A tap on the slice, or a swipe, brings it in. */
+.ts-peek .vf-pager { flex:1 1 auto; min-height:0; overflow:hidden; padding-bottom:18px; touch-action:pan-y; }
+.ts-peek .vf-track {
+  display:flex; gap:14px; height:100%;
+  transform:translateX(var(--x, 26px)); transition:transform .44s cubic-bezier(.2,1,.3,1);
+}
+/* once, as the room opens: the track gives a little and comes back */
+.go.ts-peek .vf-track, .go.ts-pivot .vf-prow { animation:vfGive .7s .75s cubic-bezier(.3,1,.4,1) both; }
+@keyframes vfGive { 0%, 100% { translate:0; } 45% { translate:-54px; } }
+.vf-pg {
+  position:relative; flex:0 0 596px; overflow:hidden; border-radius:30px;
+  background:rgba(255,255,255,.05); border:2px solid rgba(255,255,255,.12);
+  transition:border-color .3s ease;
+}
+.vf-pg.on { border-color:color-mix(in srgb, var(--accent) 55%, transparent); }
+.vf-pg:not(.on) { cursor:pointer; }
+.vf-pgin { height:100%; overflow-y:auto; padding:22px; scrollbar-width:none; transition:opacity .3s ease; }
+.vf-pgin::-webkit-scrollbar { display:none; }
+.vf-pg:not(.on) .vf-pgin { opacity:.28; pointer-events:none; }
+.vf-ear {
+  display:none; position:absolute; top:50%; z-index:2; transform:translateY(-50%);
+  width:40px; padding:12px 0; flex-direction:column; align-items:center; gap:8px;
+  border-radius:20px; color:#fff;
+  background:var(--gl-bg); border:2px solid var(--gl-bd); box-shadow:var(--gl-sh);
+  -webkit-backdrop-filter:var(--gl-blur); backdrop-filter:var(--gl-blur);
+}
+.vf-ear img, .vf-ear svg { width:28px; height:28px; object-fit:contain; }
+.vf-ear b { writing-mode:vertical-rl; font-size:18px; letter-spacing:2px; }
+.vf-pg.af .vf-ear.l { display:flex; left:4px; }
+.vf-pg.bf .vf-ear.r { display:flex; right:4px; }
+
+/* ---- M · STACK --------------------------------------------------------- */
+/* Every page is a sheet, built once and never rebuilt, and every sheet wears
+   the SAME header: pictogram, name, the figure that page counts. The one open
+   is in front, on the plate; the others stand behind it, narrower the further
+   back, and all that shows of them is that header, as a strip. There is no
+   title over the pile: the header of the sheet in front is the title, lit.
+   A page change only MOVES headers. The one tapped comes down over the pile
+   onto the plate and its body unfolds under it; the one it replaces folds,
+   takes its strip back and goes up over the others to its place in the order
+   of the pages — so the two are seen crossing. The plate itself never moves:
+   a strip carries no body, so no two of them overlap at rest and the z-order
+   can change on the tap without anything jumping. */
+.ts-stack { --strip:56px; }
+.vf-stack { position:relative; flex:1 1 auto; min-height:0; margin-top:6px; overflow:hidden; }
+/* the plate: the open sheet's ground, at the front slot */
+.vf-stack::before {
+  content:""; position:absolute; left:0; right:0; bottom:0; top:calc((var(--n) - 1) * var(--strip));
+  border-radius:30px 30px 0 0; background:var(--card-bg);
+  border:1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-bottom:0;
+}
+.vf-sheet {
+  position:absolute; top:0; height:100%; pointer-events:none;
+  left:calc(var(--d) * 14px); right:calc(var(--d) * 14px);
+  translate:0 calc(var(--s) * var(--strip));
+  display:flex; flex-direction:column;
+  transition:translate .5s cubic-bezier(.5,0,.2,1), left .5s cubic-bezier(.5,0,.2,1), right .5s cubic-bezier(.5,0,.2,1);
+}
+/* the header: one row, the same on every sheet */
+.vf-sh {
+  appearance:none; -webkit-appearance:none; flex:0 0 var(--strip); width:100%; margin:0; padding:0 26px;
+  display:flex; align-items:center; gap:14px; cursor:pointer; text-align:left; pointer-events:auto;
+  color:var(--text); font-family:var(--web-font); font-weight:var(--web-fw);
+  border:1px solid rgba(255,255,255,.18); border-bottom:0; border-radius:30px 30px 0 0;
+  background-color:color-mix(in srgb, var(--accent2) var(--t, 18%), rgb(12,12,28));
+  box-shadow:inset 0 -16px 14px -12px rgba(0,0,0,.55);      /* the shade of the sheet in front */
+  transition:background-color .12s ease, border-color .12s ease, box-shadow .2s ease;
+}
+.vf-sh .ic, .vf-sh .up { display:flex; align-items:center; }
+.vf-sh .ic img, .vf-sh .ic svg { width:32px; height:32px; object-fit:contain; }
+.vf-sh b { font-size:26px; letter-spacing:2px; white-space:nowrap; opacity:.72; transition:opacity .3s ease, color .3s ease; }
+.vf-sh em { margin-left:auto; font-style:normal; font-size:22px; color:var(--gold); font-variant-numeric:tabular-nums; }
+.vf-sh .up { transition:opacity .25s ease, rotate .4s ease; }
+.vf-sh .up svg { width:26px; height:26px; color:var(--muted); }
+.vf-sheet:not(.on) .vf-sh:active { transform:translateY(3px); }
+/* in front, the strip melts into the plate once it has landed on it */
+.vf-sheet.on .vf-sh {
+  cursor:default; background-color:transparent; border-color:transparent;
+  box-shadow:inset 0 -2px 0 color-mix(in srgb, var(--accent) 30%, transparent);
+  transition:background-color .2s ease .42s, border-color .2s ease .42s, box-shadow .2s ease .42s;
+}
+.vf-sheet.on .vf-sh b { opacity:1; color:var(--title-c, var(--text)); }
+.vf-sheet.on .vf-sh .up { opacity:0; rotate:180deg; }
+/* the body ends on the stack's bottom edge once its sheet is in front; it
+   folds at once and unfolds when its header is nearly down */
+.ts-stack .vf-sheet .vf-body {
+  flex:0 0 auto; height:calc(100% - var(--n) * var(--strip)); padding-top:18px;
+  opacity:0; visibility:hidden; translate:0 -16px;
+  transition:opacity .12s ease, visibility 0s .12s, translate 0s .12s;
+}
+.ts-stack .vf-sheet.on .vf-body {
+  opacity:1; visibility:visible; translate:0 0; pointer-events:auto;
+  transition:opacity .26s ease .3s, visibility 0s .3s, translate .32s cubic-bezier(.2,1,.4,1) .3s;
+}
+/* as the room opens the pile is dealt, back sheet first, the plate with the last */
+.go.ts-stack .vf-sheet { animation:vfDeal .5s cubic-bezier(.2,1,.3,1) both; animation-delay:calc(.12s + var(--s) * .09s); }
+.go.ts-stack .vf-stack::before { animation:vfDeal .5s cubic-bezier(.2,1,.3,1) both; animation-delay:calc(.12s + (var(--n) - 1) * .09s); }
+@keyframes vfDeal { from { transform:translateY(140px); opacity:0; } }
+
+/* ---- N · HEADLINE ------------------------------------------------------ */
+/* No title and no bar: the pages' names ARE the header, in display type on
+   one line. The one it is on is first and lit, the next follows greyed, and
+   the one after is cut by the edge of the sheet — a word cut in two is read
+   as "there is more this way". The list is written twice so the last page
+   still has something after it. */
+.vf-head.pv { align-items:flex-start; text-align:left; gap:10px; padding-right:0; }
+.vf-pivot {
+  align-self:stretch; overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg, #000 0, #000 84%, transparent 100%);
+          mask-image:linear-gradient(90deg, #000 0, #000 84%, transparent 100%);
+}
+.vf-prow { position:relative; display:flex; gap:36px; width:max-content; transition:transform .46s cubic-bezier(.2,1,.3,1); }
+.vf-pw {
+  appearance:none; -webkit-appearance:none; position:relative; flex:0 0 auto;
+  padding:0 0 16px; background:none; border:0; cursor:pointer; white-space:nowrap;
+  font-family:var(--web-font); font-weight:var(--web-fw); font-size:50px; line-height:1.1; letter-spacing:2px;
+  color:var(--text); opacity:.26; text-shadow:0 3px 14px rgba(0,0,0,.85);
+  transition:opacity .3s ease;
+}
+.vf-pw.on { opacity:1; }
+.vf-pw::after {
+  content:""; position:absolute; left:0; bottom:0; width:0; height:6px; border-radius:3px;
+  background:var(--accent); transition:width .32s cubic-bezier(.2,1,.3,1);
+}
+.vf-pw.on::after { width:62%; }
+
+/* ---- O · BOOK ---------------------------------------------------------- */
+/* The room is a book and a page is a leaf: bound on the left, and its bottom
+   corner lifted over the page under it, which shows there in its own colour
+   with its pictogram and its name. The corner breathes; a tap turns the
+   leaf around the binding. */
+.vf-book { position:relative; flex:1 1 auto; min-height:0; margin:0 26px 18px 34px; perspective:1800px; }
+.vf-book::before {
+  content:""; position:absolute; left:-16px; top:30px; bottom:30px; width:10px; border-radius:5px;
+  background:repeating-linear-gradient(180deg, rgba(255,255,255,.4) 0 16px, transparent 16px 40px);
+}
+.vf-leaf {
+  position:absolute; inset:0; overflow:hidden; display:flex; flex-direction:column;
+  border-radius:10px 28px 28px 10px; border:1px solid rgba(255,255,255,.16);
+  background:linear-gradient(90deg, rgba(0,0,0,.4) 0, transparent 30px), color-mix(in srgb, var(--accent2) 12%, rgb(16,16,36));
+  transform-origin:left center; box-shadow:0 14px 40px rgba(0,0,0,.45);
+}
+.vf-leaf.out { z-index:3; pointer-events:none; animation:vfTurnOut .56s cubic-bezier(.4,0,.6,1) both; }
+.vf-leaf.in  { z-index:3; animation:vfTurnIn .56s cubic-bezier(.3,.6,.3,1) both; }
+@keyframes vfTurnOut { to { transform:rotateY(-104deg); opacity:.15; } }
+@keyframes vfTurnIn { from { transform:rotateY(-104deg); opacity:.15; } }
+.vf-chap { flex:0 0 auto; display:flex; align-items:center; gap:12px; padding:18px 22px 8px 34px; font-size:26px; letter-spacing:2px; }
+.vf-chap img, .vf-chap svg { width:34px; height:34px; object-fit:contain; }
+.vf-chap em { margin-left:auto; font-style:normal; font-size:20px; letter-spacing:1px; color:var(--muted); }
+.vf-leaf .vf-body { padding:10px 22px 160px 34px; }
+.vf-curl {
+  appearance:none; -webkit-appearance:none; position:absolute; bottom:0; z-index:2;
+  width:150px; height:150px; padding:0; border:0; background:none; cursor:pointer;
+  color:#fff; font-family:var(--web-font); font-weight:var(--web-fw);
+  animation:vfCurl 2.8s ease-in-out infinite;
+}
+.vf-curl.next { right:0; transform-origin:100% 100%; }
+.vf-curl.prev { left:0; transform-origin:0 100%; }
+@keyframes vfCurl { 0%, 62%, 100% { scale:1; } 80% { scale:1.13; } }
+.vf-curl i { position:absolute; inset:0; }
+/* the page under: what the lifted corner uncovers */
+.vf-curl .under { background:linear-gradient(135deg, rgba(0,0,0,.7) 50%, transparent 64%), color-mix(in srgb, var(--accent) 42%, rgb(10,10,28)); }
+.vf-curl.next .under { clip-path:polygon(100% 0, 100% 100%, 0 100%); }
+.vf-curl.prev .under { clip-path:polygon(0 0, 0 100%, 100% 100%); background:linear-gradient(225deg, rgba(0,0,0,.7) 50%, transparent 64%), color-mix(in srgb, var(--accent) 42%, rgb(10,10,28)); }
+/* the corner itself, folded back: the paper's other side */
+.vf-curl.next .flap { clip-path:polygon(0 0, 100% 0, 0 100%); background:linear-gradient(135deg, rgba(34,34,64,.2) 0, rgb(72,72,112) 34%, rgb(214,218,255) 50%); }
+.vf-curl.prev .flap { clip-path:polygon(100% 0, 0 0, 100% 100%); background:linear-gradient(225deg, rgba(34,34,64,.2) 0, rgb(72,72,112) 34%, rgb(214,218,255) 50%); }
+.vf-curl .lab { position:absolute; bottom:12px; display:flex; flex-direction:column; gap:4px; font-size:18px; letter-spacing:1px; }
+.vf-curl .lab img, .vf-curl .lab svg { width:32px; height:32px; object-fit:contain; }
+.vf-curl.next .lab { right:14px; align-items:flex-end; }
+.vf-curl.prev .lab { left:14px; align-items:flex-start; }
+
+/* ---- P · WHEEL --------------------------------------------------------- */
+/* A dial sunk into the bottom edge, where the thumb is. The page it is on
+   stands at the top under the pointer, the others down the arc on either
+   side, smaller, each with its name; past them the wheel goes under the
+   glass, so a fourth page is a button half out of sight. A tap brings a
+   page to the top, a swipe turns the wheel, and it goes all the way round.
+   The controls keep the two corners it leaves. */
+.frame .vf-foot.wh { display:block; position:relative; height:calc(176px + var(--ib)); padding:0; overflow:hidden; }
+.vf-foot.wh .vf-ctls { position:absolute; right:26px; bottom:calc(var(--ib) + 22px); }
+.vf-foot.wh .vf-ctls.l { right:auto; left:26px; }
+.vf-wheel {
+  position:absolute; left:50%; top:12px; width:400px; height:400px; margin-left:-200px; border-radius:50%;
+  touch-action:none;
+  background:radial-gradient(circle at 50% 0, color-mix(in srgb, var(--accent) 26%, transparent), transparent 44%), rgba(4,4,16,.74);
+  border:2px solid var(--gl-bd);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.3), 0 -8px 30px rgba(0,0,0,.45);
+}
+/* once, as the room opens: the wheel rocks, which is what says it turns */
+.go .vf-wheel { animation:vfRock 1s .7s cubic-bezier(.4,0,.3,1) both; }
+@keyframes vfRock { 0%, 100% { rotate:0deg; } 35% { rotate:-10deg; } 70% { rotate:5deg; } }
+.vf-wheel .rim {
+  position:absolute; inset:8px; border-radius:50%;
+  background:repeating-conic-gradient(rgba(255,255,255,.4) 0 1.2deg, transparent 1.2deg 8deg);
+  -webkit-mask-image:radial-gradient(closest-side, transparent calc(100% - 12px), #000 calc(100% - 11px));
+          mask-image:radial-gradient(closest-side, transparent calc(100% - 12px), #000 calc(100% - 11px));
+  transform:rotate(var(--rot, 0deg)); transition:transform .36s cubic-bezier(.3,1.1,.4,1);
+}
+.vf-wheel .ptr {
+  position:absolute; left:50%; top:-3px; width:0; height:0; margin-left:-11px;
+  border:11px solid transparent; border-top:15px solid var(--accent);
+}
+.vf-wi {
+  appearance:none; -webkit-appearance:none; position:absolute; left:50%; top:50%;
+  width:56px; height:56px; margin:-28px 0 0 -28px; padding:0; cursor:pointer; border-radius:50%;
+  color:rgba(255,255,255,.75); font-family:var(--web-font); font-weight:var(--web-fw);
+  background:var(--gl-bg); border:2px solid var(--gl-bd); box-shadow:var(--gl-sh);
+  transform:rotate(var(--a, 0deg)) translateY(-142px) rotate(calc(-1 * var(--a, 0deg)));
+  transition:transform .36s cubic-bezier(.3,1.1,.4,1), width .3s ease, height .3s ease, margin .3s ease, background .3s ease, border-color .3s ease;
+}
+.vf-wi.cut { transition:none; }
+.vf-wi .ic { display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
+.vf-wi .ic img, .vf-wi .ic svg { width:30px; height:30px; object-fit:contain; transition:width .3s ease, height .3s ease; }
+.vf-wi b { position:absolute; left:50%; top:calc(100% + 3px); transform:translateX(-50%); font-size:18px; letter-spacing:1px; white-space:nowrap; }
+.vf-wi.on {
+  width:76px; height:76px; margin:-38px 0 0 -38px; color:#fff;
+  background:color-mix(in srgb, var(--accent) 34%, transparent); border-color:var(--accent);
+}
+.vf-wi.on .ic img, .vf-wi.on .ic svg { width:42px; height:42px; }
+.vf-wi.on b { font-size:20px; }
+
+/* =========================================================================
+   THE FOURTH ROUND — FULL SCREEN. No sheet: the content runs from the band
+   to the foot, edge to edge, and the title is the page's name in the
+   bottom-left corner (fullFrame in the script). What the five share is
+   below, then one block a shortcut.
+   ========================================================================= */
+.fs .vf-view { padding:0; }
+.vf-fbody { position:relative; flex:1 1 auto; min-height:0; overflow:hidden; }
+.sf .vf-fbody {
+  -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 40px), transparent 100%);
+          mask-image:linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 40px), transparent 100%);
+}
+
+/* ---- the pager: the pages side by side, dragged by the finger ---------- */
+.vf-fpager {
+  position:absolute; inset:0; overflow:hidden; touch-action:pan-y;
+  -webkit-user-select:none; user-select:none; transition:background .3s ease;
+}
+.vf-fpager img { pointer-events:none; }
+.vf-ftrack {
+  display:flex; height:100%; width:max-content; transform-origin:0 50%;
+  transform:translateX(var(--x, 0px)) scale(1);
+  transition:transform .44s cubic-bezier(.2,1,.3,1);
+}
+.vf-ftrack.drag { transition:none; }
+.vf-fpg {
+  position:relative; flex:0 0 720px; height:100%; overflow:hidden;
+  transition:scale .44s cubic-bezier(.2,1,.3,1), border-radius .3s ease, box-shadow .3s ease, background .3s ease;
+}
+.vf-fpin { height:100%; overflow-y:auto; padding:18px 26px 50px; scrollbar-width:none; }
+.vf-fpin::-webkit-scrollbar, .vf-fscroll::-webkit-scrollbar { display:none; }
+/* once, as the room opens: the track gives a little, which shows the page beside */
+.go.fs.has-tabs .vf-ftrack { animation:vfGive .7s .7s cubic-bezier(.3,1,.4,1) both; }
+
+/* ---- the foot: the title bottom-left, the controls bottom-right -------- */
+.vf-ffoot {
+  position:relative; z-index:5; flex:0 0 auto; display:flex; align-items:flex-end; gap:18px;
+  padding:4px 26px calc(var(--ib) + 22px);
+}
+.vf-ffoot .vf-ctls { flex:0 0 auto; }
+.vf-ftl { position:relative; flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+.go.fs .vf-ftl { animation:vfFromL .42s .12s cubic-bezier(.2,1,.4,1) both; }
+/* the line over the title: the room it is a page of, and where it is in it */
+.vf-fey {
+  display:flex; align-items:center; gap:14px; min-height:30px; margin:0;
+  font-size:18px; letter-spacing:3px; color:var(--muted); white-space:nowrap;
+  font-family:var(--web-font); font-weight:var(--web-fw);
+}
+.vf-fey.lo { font:600 22px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; letter-spacing:0; }
+.vf-fey .b { display:none; color:var(--accent); }
+.ov .vf-fey .a { display:none; }
+.ov .vf-fey .b { display:inline; }
+.vf-fpips { display:flex; align-items:center; gap:7px; }
+.vf-fpip {
+  appearance:none; -webkit-appearance:none; display:block; width:10px; height:10px; padding:0; border:0; border-radius:5px;
+  background:rgba(255,255,255,.3); transition:width .25s ease, background .25s ease;
+}
+button.vf-fpip { cursor:pointer; }
+.vf-fpip.on { width:30px; background:var(--accent); }
+/* THE TITLE: the page's pictogram, its name and the figure it counts. One
+   size for every page of the room, the one its longest name needs (--fts). */
+.vf-ft {
+  appearance:none; -webkit-appearance:none; position:relative; display:flex; align-items:center; gap:14px;
+  max-width:100%; margin:0; padding:0; background:none; border:0; cursor:pointer; text-align:left;
+  color:var(--title-c, var(--text)); font-family:var(--web-font); font-weight:var(--web-fw);
+}
+.fk-fone .vf-ft { cursor:default; }
+.vf-ftin { display:flex; align-items:center; gap:14px; width:max-content; height:calc(var(--fts, 46px) * 1.2); }
+.vf-ftin .ic { display:flex; }
+.vf-ftin .ic img, .vf-ftin .ic svg { width:var(--fts, 46px); height:var(--fts, 46px); object-fit:contain; }
+.vf-ftin b { font-size:var(--fts, 46px); line-height:1; letter-spacing:2px; white-space:nowrap; text-shadow:0 3px 14px rgba(0,0,0,.85); }
+.vf-ftin em {
+  align-self:flex-end; padding-bottom:4px; font-style:normal; font-size:22px; white-space:nowrap;
+  color:var(--gold); font-variant-numeric:tabular-nums;
+}
+.noem .vf-ftin em { display:none; }
+.vf-ftin.probe { position:absolute; left:0; top:0; visibility:hidden; pointer-events:none; }
+/* a page change rolls it the way the pages went */
+.vf-ftin.gone { position:absolute; left:0; top:0; pointer-events:none; }
+.vf-ftin.rn { animation:vfRollN .32s cubic-bezier(.2,1,.3,1) both; }
+.vf-ftin.rp { animation:vfRollP .32s cubic-bezier(.2,1,.3,1) both; }
+.vf-ftin.gn { animation:vfGoneN .2s ease both; }
+.vf-ftin.gp { animation:vfGoneP .2s ease both; }
+@keyframes vfRollN { from { opacity:0; translate:64px 0; } }
+@keyframes vfRollP { from { opacity:0; translate:-64px 0; } }
+@keyframes vfGoneN { to { opacity:0; translate:-64px 0; } }
+@keyframes vfGoneP { to { opacity:0; translate:64px 0; } }
+.fk-fscroll .vf-ftin.rn { animation-name:vfRollU; }
+.fk-fscroll .vf-ftin.rp { animation-name:vfRollD; }
+.fk-fscroll .vf-ftin.gn { animation-name:vfGoneU; }
+.fk-fscroll .vf-ftin.gp { animation-name:vfGoneD; }
+@keyframes vfRollU { from { opacity:0; translate:0 34px; } }
+@keyframes vfRollD { from { opacity:0; translate:0 -34px; } }
+@keyframes vfGoneU { to { opacity:0; translate:0 -34px; } }
+@keyframes vfGoneD { to { opacity:0; translate:0 34px; } }
+/* the chip after the title: what a tap on it does */
+.vf-fch {
+  flex:0 0 auto; box-sizing:border-box; width:44px; height:44px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; color:#fff;
+  background:var(--gl-bg); border:2px solid var(--gl-bd); box-shadow:var(--gl-sh);
+  transition:rotate .3s ease, background .2s ease, border-color .2s ease;
+}
+.vf-fch svg { width:24px; height:24px; }
+.go .vf-fch { animation:vfNudge .46s 1.1s cubic-bezier(.3,1.4,.5,1) backwards; }
+.vf-ft:active .vf-fch { scale:.9; }
+.mn .vf-fch, .ov .vf-fch { background:color-mix(in srgb, var(--accent) 34%, transparent); border-color:var(--accent); }
+.mn .vf-fch, .fk-fscroll.last .vf-fch { rotate:180deg; }
+/* what a shortcut opens stands over the content, which dims under it */
+.vf-fscrim {
+  position:absolute; inset:0; z-index:4; background:rgba(2,2,10,.6);
+  opacity:0; pointer-events:none; transition:opacity .2s ease;
+}
+.mn .vf-fscrim { opacity:1; pointer-events:auto; }
+
+/* ---- Q · MENU ---------------------------------------------------------- */
+/* A tap on the title unfolds the room's pages over it: pictogram, name,
+   figure, the one it is on lit. Two taps to any page, whatever their number. */
+.vf-fmenu {
+  position:absolute; left:-10px; bottom:calc(100% + 12px); z-index:6; width:440px; padding:8px;
+  display:flex; flex-direction:column; gap:4px; border-radius:30px;
+  background:rgba(12,12,30,.97); border:1px solid rgba(255,255,255,.18); box-shadow:0 20px 60px rgba(0,0,0,.6);
+  transform-origin:40px 100%; opacity:0; visibility:hidden; scale:.7; translate:0 20px;
+  transition:opacity .16s ease, scale .22s cubic-bezier(.2,1.2,.4,1), translate .22s cubic-bezier(.2,1.2,.4,1), visibility 0s .22s;
+}
+.mn .vf-fmenu { opacity:1; visibility:visible; scale:1; translate:0 0; transition-delay:0s; }
+.vf-fmi {
+  appearance:none; -webkit-appearance:none; display:flex; align-items:center; gap:14px; height:72px; margin:0; padding:0 18px;
+  border:0; border-radius:22px; background:none; cursor:pointer; text-align:left;
+  color:var(--text); font-family:var(--web-font); font-weight:var(--web-fw);
+}
+.vf-fmi .ic { display:flex; }
+.vf-fmi .ic img, .vf-fmi .ic svg { width:36px; height:36px; object-fit:contain; }
+.vf-fmi b { font-size:26px; letter-spacing:2px; white-space:nowrap; }
+.vf-fmi em { margin-left:auto; font-style:normal; font-size:22px; color:var(--gold); font-variant-numeric:tabular-nums; }
+.vf-fmi.on { background:color-mix(in srgb, var(--accent) 22%, transparent); box-shadow:inset 0 0 0 2px var(--accent); }
+.vf-fmi:active { transform:scale(.97); }
+.mn .vf-fmi { animation:vfRise .26s cubic-bezier(.2,1.1,.4,1) both; animation-delay:calc(var(--k) * .04s); }
+
+/* ---- R · SCROLL -------------------------------------------------------- */
+/* Every page of the room in ONE scroll, each under the header the stack gave
+   it, and the title at the foot follows the section passing by. The index on
+   the edge is the shortcut: a pictogram a page, a tap or a slide along it,
+   and each says its name once as the room opens. */
+.vf-fscroll { position:absolute; inset:0; overflow-y:auto; padding:10px 78px 0 26px; scrollbar-width:none; }
+.vf-fsec { padding-bottom:40px; }
+.vf-fsec:last-child { min-height:100%; }
+.vf-fsh {
+  display:flex; align-items:center; gap:14px; height:66px; margin:0 0 14px;
+  border-bottom:2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-family:var(--web-font); font-weight:var(--web-fw);
+}
+.vf-fsh .ic { display:flex; }
+.vf-fsh .ic img, .vf-fsh .ic svg { width:34px; height:34px; object-fit:contain; }
+.vf-fsh b { font-size:26px; letter-spacing:2px; }
+.vf-fsh em { margin-left:auto; font-style:normal; font-size:22px; color:var(--gold); font-variant-numeric:tabular-nums; }
+.vf-fidx {
+  position:absolute; right:10px; top:50%; translate:0 -50%; z-index:3; touch-action:none;
+  display:flex; flex-direction:column; gap:4px; padding:5px; border-radius:30px;
+  background:rgba(0,0,0,.5); border:2px solid rgba(255,255,255,.14); box-shadow:inset 0 3px 10px rgba(0,0,0,.55);
+}
+.vf-fix {
+  appearance:none; -webkit-appearance:none; position:relative; width:48px; height:60px; margin:0; padding:0;
+  display:flex; align-items:center; justify-content:center; border:0; border-radius:24px; background:none;
+  cursor:pointer; color:rgba(255,255,255,.6); font-family:var(--web-font); font-weight:var(--web-fw);
+  transition:background .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.vf-fix .ic { display:flex; }
+.vf-fix .ic img, .vf-fix .ic svg { width:28px; height:28px; object-fit:contain; }
+.vf-fix.on { color:#fff; background:color-mix(in srgb, var(--accent) 34%, rgba(255,255,255,.08)); box-shadow:inset 0 0 0 2px var(--accent); }
+.vf-fix b {
+  position:absolute; right:calc(100% + 14px); top:50%; translate:10px -50%; padding:8px 14px; border-radius:16px;
+  background:rgba(12,12,30,.96); border:1px solid rgba(255,255,255,.2); color:#fff;
+  font-size:20px; letter-spacing:1.5px; white-space:nowrap; opacity:0; pointer-events:none;
+  transition:opacity .2s ease, translate .2s ease;
+}
+.vf-fix:hover b, .vf-fidx.scrub .vf-fix.on b { opacity:1; translate:0 -50%; }
+.go .vf-fix b { animation:vfTell 2.4s .5s ease backwards; }
+@keyframes vfTell { 0% { opacity:0; translate:10px -50%; } 10%, 82% { opacity:1; translate:0 -50%; } 100% { opacity:0; translate:10px -50%; } }
+
+/* ---- S · DRUM ---------------------------------------------------------- */
+/* The stack, folded into the corner: every page's name is at the foot. The
+   one it is on is the title, on the bottom line; the others stand over it,
+   small, in the pages' order. A tap brings a name down into the title's
+   place while the one it replaces goes back up among the small ones. */
+.vf-fdrum { position:relative; width:100%; height:calc((var(--n) - 1) * 48px + var(--fts, 46px) * 1.2); }
+.vf-fdn {
+  appearance:none; -webkit-appearance:none; position:absolute; left:0; top:0; height:48px; margin:0; padding:0;
+  display:flex; align-items:center; gap:12px; border:0; background:none; cursor:pointer; white-space:nowrap;
+  color:var(--text); font-family:var(--web-font); font-weight:var(--web-fw); opacity:.66;
+  translate:0 calc(var(--s) * 48px);
+  transition:translate .46s cubic-bezier(.5,0,.2,1), height .46s cubic-bezier(.5,0,.2,1), opacity .3s ease, gap .46s ease;
+}
+.vf-fdn .ic, .vf-fdn .dn { display:flex; }
+.vf-fdn .ic img, .vf-fdn .ic svg { width:28px; height:28px; object-fit:contain; transition:width .46s cubic-bezier(.5,0,.2,1), height .46s cubic-bezier(.5,0,.2,1); }
+.vf-fdn b { font-size:22px; line-height:1; letter-spacing:2px; transition:font-size .46s cubic-bezier(.5,0,.2,1); }
+.vf-fdn em { display:none; align-self:flex-end; padding-bottom:4px; font-style:normal; font-size:22px; color:var(--gold); font-variant-numeric:tabular-nums; }
+.vf-fdn .dn svg { width:22px; height:22px; color:var(--accent); }
+.vf-fdn:not(.on):active b { translate:0 3px; }
+.vf-fdn.on { z-index:2; height:calc(var(--fts, 46px) * 1.2); gap:14px; opacity:1; cursor:default; color:var(--title-c, var(--text)); }
+.vf-fdn.on .ic img, .vf-fdn.on .ic svg { width:var(--fts, 46px); height:var(--fts, 46px); }
+.vf-fdn.on b { font-size:var(--fts, 46px); text-shadow:0 3px 14px rgba(0,0,0,.85); }
+.vf-fdn.on em { display:block; animation:vfFade .25s ease .36s backwards; }
+.vf-fdn.on .dn { display:none; }
+/* the name that gives the title up dips on its way back, so the two crossing are told apart */
+.vf-fdn.dip { animation:vfDip .46s ease both; }
+@keyframes vfDip { 0% { opacity:1; } 35%, 60% { opacity:.14; } 100% { opacity:.66; } }
+.noem .vf-fdn em { display:none; }
+.go .vf-fdn.hi { animation:vfNudge .46s cubic-bezier(.3,1.4,.5,1) backwards; animation-delay:calc(1s + var(--s) * .14s); }
+
+/* ---- T · FLIP ---------------------------------------------------------- */
+/* The whole corner is ONE button: a tap flips the title to the next page,
+   round and round, and the line over it names that page. Nothing to aim at
+   and nothing to open — two pages are a switch, three are two taps at most. */
+.vf-fbtn {
+  appearance:none; -webkit-appearance:none; display:flex; flex-direction:column; align-items:flex-start; gap:8px;
+  max-width:100%; margin:0; padding:0; border:0; background:none; cursor:pointer; text-align:left;
+  color:var(--text); font-family:var(--web-font); font-weight:var(--web-fw);
+}
+.vf-fbtn:active { transform:translateY(3px); }
+.vf-fbtn .vf-ft { perspective:600px; }
+.vf-fnx {
+  display:flex; align-items:center; gap:8px; height:40px; padding:0 8px 0 16px; border-radius:20px;
+  background:var(--gl-bg); border:2px solid var(--gl-bd); box-shadow:var(--gl-sh);
+  color:rgba(255,255,255,.72); font-size:18px; letter-spacing:2px;
+}
+.vf-fnx u { text-decoration:none; color:#fff; }
+.vf-fnx svg { width:22px; height:22px; color:var(--accent); }
+.go .vf-fnx { animation:vfNudge .46s 1.1s cubic-bezier(.3,1.4,.5,1) backwards; }
+.vf-ftin.fo { animation:vfFlipO .15s ease-in both; }
+.vf-ftin.fi { animation:vfFlipI .26s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes vfFlipO { to { transform:rotateX(-88deg); opacity:.3; } }
+@keyframes vfFlipI { from { transform:rotateX(88deg); opacity:.3; } }
+
+/* ---- U · OVERVIEW ------------------------------------------------------ */
+/* A tap on the title pulls the camera back: the track of pages shrinks until
+   every one of them is on screen, each a miniature of itself under its
+   pictogram and its name, and a tap zooms into the one tapped. The pages are
+   never rebuilt, so the way in and the way out are the same movement. */
+.ov .vf-fpager { background:rgba(2,2,10,.4); }
+.ov .vf-ftrack { transform:translateX(26px) scale(var(--ovs)); }
+.ov .vf-fpg {
+  scale:.92; cursor:pointer; border-radius:calc(22px / var(--ovs)); background:rgba(14,14,34,.7);
+  box-shadow:0 0 0 calc(2px / var(--ovs)) rgba(255,255,255,.28);
+}
+.ov .vf-fpg.on { box-shadow:0 0 0 calc(3px / var(--ovs)) var(--accent); }
+.ov .vf-fpin { overflow:hidden; pointer-events:none; }
+.vf-ovl {
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+  gap:calc(8px / var(--ovs)); padding-bottom:calc(20px / var(--ovs));
+  background:linear-gradient(180deg, rgba(4,4,16,.2) 0, rgba(4,4,16,.2) 40%, rgba(4,4,16,.95) 80%);
+  color:var(--text); font-family:var(--web-font); font-weight:var(--web-fw);
+  opacity:0; pointer-events:none; transition:opacity .3s ease;
+}
+.ov .vf-ovl { opacity:1; }
+.vf-ovl img, .vf-ovl svg { width:calc(52px / var(--ovs)); height:calc(52px / var(--ovs)); object-fit:contain; }
+.vf-ovl b {
+  max-width:94%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-size:calc(22px / var(--ovs)); letter-spacing:calc(1.5px / var(--ovs));
+}
+.vf-ovl em { font-style:normal; font-size:calc(20px / var(--ovs)); color:var(--gold); font-variant-numeric:tabular-nums; }
 
 /* ---- the opening: one entrance for every view ------------------------- */
 .go.op-rise  .vf-veil, .go.op-fade .vf-veil, .go.op-sheet .vf-veil, .go.op-zoom .vf-veil { animation:vfFade .25s ease both; }
@@ -522,13 +1201,14 @@ body {
 
 <div id="panel">
   <h1>View frame</h1>
-  <p class="hint">One frame for every view — the village behind, a veil, a card for the content and a tab bar at the bottom — in a look neutral enough for all fifteen games.</p>
+  <p class="hint">One frame for every view of the web shell, in a look neutral enough for all fifteen games. Four rounds: the frames, the tab bars, pages without a bar, and full screen.</p>
 
   <h2>Show</h2>
-  <div class="row"><div class="seg" data-k="mode" data-opts="compare:Proposals,views:Views,single:Single"></div></div>
+  <div class="row"><div class="seg" data-k="mode" data-opts="full:Full screen,ideas:No bar,tabs:Tab bars,compare:Frames,views:Views,single:Single"></div></div>
   <div class="row"><div class="lbl">view</div><div class="seg" data-k="view" data-opts="shop:Shop,album:Album,deck:Deck,camp:Camp,prison:Prison"></div></div>
   <div class="row"><label for="game">game</label><select id="game"></select></div>
   <div class="row"><div class="lbl">language</div><div class="seg" data-k="lang" data-opts="fr:FR,en:EN"></div></div>
+  <div class="row"><div class="lbl">front</div><div class="seg" data-k="front" data-opts="shell:Shell,casual:Casual"></div></div>
 
   <h2>Proposal</h2>
   <div class="presets" id="presets"></div>
@@ -552,11 +1232,13 @@ body {
   <div class="row"><div class="lbl">title colour</div><div class="seg" data-k="titleColor" data-opts="text:Text,accent:Accent,gold:Gold"></div></div>
 
   <h2>Tabs</h2>
-  <div class="row"><div class="seg" data-k="tabStyle" data-opts="seg:Segmented,dock:Dock,bar:Bar,line:Line,folder:Folder,float:Float"></div></div>
+  <div class="row"><div class="seg" data-k="tabStyle" data-opts="seg:Segmented,dock:Dock,bar:Bar,line:Line,folder:Folder,float:Float,pills:Pills,rail:Rail,top:Under title,peek:Peek,stack:Stack,pivot:Headline,book:Book,wheel:Wheel,fmenu:Full · menu,fscroll:Full · scroll,fdrum:Full · drum,fflip:Full · flip,fover:Full · overview"></div></div>
   <div class="row"><div class="lbl">content</div><div class="seg" data-k="tabContent" data-opts="both:Icon + label,label:Label,icon:Icon,active:Active named"></div></div>
   <div class="row"><div class="lbl">active tab</div><div class="seg" data-k="accentUse" data-opts="tint:Accent,mono:Neutral"></div></div>
   <div class="row"><div class="lbl">count</div><div class="seg" data-k="count" data-opts="auto:View's,0:None,2:2,3:3,4:4,5:5"></div></div>
   <div class="row"><div class="lbl">page change</div><div class="seg" data-k="trans" data-opts="none:Cut,fade:Fade,slide:Slide"></div></div>
+  <div class="row chk" data-check="dot" data-label="a dot on a page never opened"></div>
+  <div class="row chk" data-check="sweep" data-label="the pages are shown once as the room opens"></div>
 
   <h2>Corner controls</h2>
   <div class="row"><div class="seg" data-k="ctls" data-opts="beside:Beside,inside:In the bar,above:Above,hidden:Hidden"></div></div>
@@ -653,6 +1335,9 @@ body {
     lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
     trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    up: '<path d="m18 15-6-6-6 6"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    right: '<path d="m9 18 6-6-6-6"/>',
     calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>'
   };
   const svg = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + SVG[k] + "</svg>";
@@ -740,7 +1425,28 @@ body {
       return '<div class="cx">' + r + "</div>"; } },
     daily: { icon:"calendar", fr:"Jour", en:"Daily", pane: (g, L) => '<div class="cx">' +
       row(img(shell("gift-close-01")), L === "fr" ? "Jour 6" : "Day 6", L === "fr" ? "Un cadeau, demain." : "A gift, tomorrow.", "") +
-      row(img(shell("gift-close-02")), L === "fr" ? "Jour 7" : "Day 7", L === "fr" ? "Tout est multiplié par cinq." : "Everything times five.", "") + "</div>" }
+      row(img(shell("gift-close-02")), L === "fr" ? "Jour 7" : "Day 7", L === "fr" ? "Tout est multiplié par cinq." : "Everything times five.", "") + "</div>" },
+
+    /* THE ALBUM'S THREE PAGES as they ship (album.js, albumTabs): the machine
+       over the shelves, the gallery, and the tower where a game declares one.
+       `pic` is the painted piece the shell's icon() finds for that pictogram. */
+    album: { icon:"ticket", pic:shell("ticket"), fr:"Machine", en:"Machine",
+      pane: (g, L) => '<div class="cx">' + TABS.machine.pane(g, L) + TABS.stickers.pane(g, L) + "</div>" },
+    gallery: { icon:"grid", pic:shell("image"), fr:"Galerie", en:"Gallery", pane: (g, L) => {
+      let t = "";
+      [["background-phone", 24], ["background-home", 11], ["background-desk", 0], ["character-happy", 16], ["character-neutral", 3], ["character-sad", 0]].forEach((p) => {
+        t += '<div class="cx-tile' + (p[1] ? "" : " ghost") + '">' + img(embed(g, p[0])) + "<span>" + p[1] + " / 24</span></div>";
+      });
+      return '<div class="cx">' + sec(L === "fr" ? "Tableaux" : "Paintings", "1 / 6") + '<div class="cx-grid c3">' + t + "</div>" +
+        '<p class="cx-note">' + (L === "fr" ? "Une pièce à la fois, au prix de ta progression." : "One piece at a time, priced on your climb.") + "</p></div>"; } },
+    tower: { icon:"layers", fr:"Tour", en:"Tower", pane: (g, L) => {
+      const tw = (name) => ART + "tower/" + g + "/" + name + ".webp";
+      let b = "";
+      [3, 6, 9, 12, 14].forEach((n) => { b += '<div class="cx-tile">' + img(tw("brick-" + String(n).padStart(2, "0"))) + "</div>"; });
+      return '<div class="cx">' +
+        row(img(tw("forge")), "Forge", L === "fr" ? "Une brique, et personne ne sait laquelle." : "One brick, and nobody knows which.", price(40)) +
+        sec(L === "fr" ? "Panier" : "Basket", 5) + '<div class="cx-grid c5">' + b + "</div>" +
+        '<p class="cx-note">' + (L === "fr" ? "Hauteur 3,2 m · record 4,1 m" : "Height 3.2 m · record 4.1 m") + "</p></div>"; } }
   };
   /* what a count override borrows once a view has run out of its own pages */
   const SPARE = ["infirmary", "prison", "ranking", "daily", "missions", "objects"];
@@ -749,7 +1455,7 @@ body {
   const VIEWS = {
     shop:   { label:"Shop",   tabs:["tickets", "doubles"],
               fr:{ title:"Boutique", sub:"Des tickets pour la machine" },   en:{ title:"Shop", sub:"Tickets for the machine" } },
-    album:  { label:"Album",  tabs:["stickers", "machine"],
+    album:  { label:"Album",  tabs:["album", "gallery", "tower"],
               fr:{ title:"Collection", sub:"7 / 20 stickers" },              en:{ title:"Collection", sub:"7 / 20 stickers" } },
     deck:   { label:"Deck",   tabs:["deck", "cards", "objects"],
               fr:{ title:"Ton deck", sub:"Touche une carte pour l'emmener" }, en:{ title:"Your deck", sub:"Tap a card to take it along" } },
@@ -761,8 +1467,61 @@ body {
 
   /* ---- the six proposals ------------------------------------------------ */
   const SET_KEYS = ["veil", "blur", "veilShape", "card", "ca", "radius", "gutter", "fade", "head", "align", "titleColor",
-                    "tabStyle", "tabContent", "accentUse", "count", "trans", "ctls", "open"];
+                    "tabStyle", "tabContent", "accentUse", "count", "trans", "ctls", "open", "front", "dot", "sweep"];
+  /* the tab bars of the second round all stand in the frame that shipped */
+  const SHEET = { veil:.5, blur:2, veilShape:"flat", card:"sheet", ca:.76, radius:40, gutter:0, fade:true, head:"card", align:"center", titleColor:"text",
+                  tabContent:"both", accentUse:"tint", count:"auto", trans:"slide", ctls:"inside", open:"sheet", front:"casual", dot:false, sweep:false };
+  const bar = (over) => Object.assign({}, SHEET, over);
+  /* the fourth round has no sheet: a strong veil, no card, no header */
+  const FULLB = { veil:.84, blur:8, veilShape:"flat", card:"none", ca:0, radius:0, gutter:0, fade:true, head:"none", align:"left", titleColor:"text",
+                  tabContent:"both", accentUse:"tint", count:"auto", trans:"slide", ctls:"inside", open:"fade", front:"casual", dot:false, sweep:false };
+  const full = (over) => Object.assign({}, FULLB, over);
   const PRESETS = {
+    fmenu: { group:"full", label:"Q · Menu", small:"swipe, and the title opens the list",
+      why:"No sheet. The content starts under the band and the pages stand side by side, edge to edge: the finger drags them. The title is the page's name, bottom left, where the controls leave the corner empty, with the room's name and the pips over it. A tap on the title unfolds the list of pages over it, each with its figure: two taps to any page, whatever their number. The header's 150 px go back to the content.",
+      s:full({ tabStyle:"fmenu" }) },
+    fscroll: { group:"full", label:"R · Scroll", small:"one long page, an index on the edge",
+      why:"The pages are not pages any more: the whole room is ONE scroll, each part under its own header, and the title at the foot follows the part passing by. Nothing can be missed, a thumb only has to go down. The shortcut is the index on the right edge: a pictogram a part, a tap or a slide along it, and each says its name once as the room opens. A tap on the title goes to the next part. It costs 52 px of width, and a long part pushes the others far.",
+      s:full({ tabStyle:"fscroll" }) },
+    fdrum: { group:"full", label:"S · Drum", small:"every name at the foot, tap one",
+      why:"The stack, folded into the corner. The swipe is the same as Q, and every page's name is on screen: the one it is on is the title, the others stand over it, small, in the pages' order. A tap brings a name down into the title's place while the one it replaces goes back up. One tap to any page and nothing to open. It costs 48 px of foot a page.",
+      s:full({ tabStyle:"fdrum" }) },
+    fflip: { group:"full", label:"T · Flip", small:"one big button, the next page named",
+      why:"The same swipe, and the whole corner is one button: a tap flips the title to the next page, round and round, and the line over it says which page that is. Nothing to aim at and nothing to open. Two pages are a switch and three are two taps at most. Past four it is a long way round.",
+      s:full({ tabStyle:"fflip" }) },
+    fover: { group:"full", label:"U · Overview", small:"pull back, every page at once",
+      why:"The same swipe, and a tap on the title pulls the camera back: the pages shrink until every one of them is on screen, a miniature of itself under its pictogram and its name. A tap zooms into the one tapped. The player sees what a page holds before going there, and the way in is the way out. Five pages make small miniatures.",
+      s:full({ tabStyle:"fover" }) },
+    peek: { group:"ideas", label:"L · Peek", small:"the next page shows at the edge",
+      why:"The pages stand side by side and the panel is narrower than the sheet, so a slice of the next page is always on screen, wearing that page's pictogram and its name down the edge. Nothing has to be explained: the player sees that there is something beside this page. A tap on the slice or a swipe brings it in. It costs every page 72 px of width.",
+      s:bar({ tabStyle:"peek" }) },
+    stack: { group:"ideas", label:"M · Stack", small:"the pages are sheets, stacked",
+      why:"Every page is a sheet of its own, and every sheet wears the same header: its pictogram, its name and the figure it counts. The open one is in front and its header is the title; the others show that header as a strip behind it. A tap brings a sheet down over the pile to the front while the one it replaces goes up behind it, so the player sees where each page went. It costs 56 px of height a page, and it stops at three or four.",
+      s:bar({ tabStyle:"stack" }) },
+    pivot: { group:"ideas", label:"N · Headline", small:"the title is the navigation",
+      why:"No title and no bar: the pages' names are the header, in display type on one line. The one it is on is lit, the next follows greyed and the one after is cut by the edge of the sheet, which is what says there is more that way. The cheapest of the five in pixels, and the one that leans most on a convention the player may not know.",
+      s:bar({ tabStyle:"pivot" }) },
+    book: { group:"ideas", label:"O · Book", small:"a corner to turn",
+      why:"The collection is an album, so the room is a book: a leaf bound on the left, its bottom corner lifted over the next page, which shows there with its pictogram and its name. The corner breathes, and a tap turns the leaf around the binding. One page forward and one back, never a jump — right for two or three pages, wrong for five.",
+      s:bar({ tabStyle:"book" }) },
+    wheel: { group:"ideas", label:"P · Wheel", small:"a dial on the bottom edge",
+      why:"A dial sunk into the bottom edge, under the thumb. The page it is on stands at the top under the pointer, the others down the arc on either side with their names, and the wheel turns: a tap brings a page up, a swipe spins it, and it rocks once as the room opens. The one that looks like a game. It takes 176 px of the foot and leaves the controls the two corners.",
+      s:bar({ tabStyle:"wheel" }) },
+    now: { group:"tabs", label:"G · Today", small:"casual pills, as shipped",
+      why:"What ships on the casual front (front-casual/topbar.css). The page the player is on is a wide tinted pill, the others are round glass buttons with no word — the same shape as map, help and home beside them. Nothing groups the three pages, and the wide one reads as a button to press rather than as the place they are.",
+      s:bar({ tabStyle:"pills" }) },
+    rail: { group:"tabs", label:"H · Rail", small:"one capsule, every page named",
+      why:"The proposal. One capsule sunk into the bar holds the pages, so they read as a set; each keeps its pictogram and its word; the page it is on is a raised thumb that slides to the next. The controls stay round and outside the rail: two families, two shapes.",
+      s:bar({ tabStyle:"rail" }) },
+    railhint: { group:"tabs", label:"I · Rail + hints", small:"a dot, and a sweep on opening",
+      why:"H with the two reinforcements: a page never opened wears the unseen dot until it is, and as the room opens the thumb sweeps the rail once and comes back. Replay the opening to see it again.",
+      s:bar({ tabStyle:"rail", dot:true, sweep:true }) },
+    top: { group:"tabs", label:"J · Under title", small:"rail under the header",
+      why:"The same rail where a segmented control usually lives, the whole width of the sheet, so every word fits on one line. It costs the frame its rule — the pages leave the foot, away from the thumb — and the bar is left with three buttons.",
+      s:bar({ tabStyle:"top" }) },
+    nowhint: { group:"tabs", label:"K · Today + hints", small:"what ships — pills, a dot and a hop",
+      why:"What ships on the casual front (front-casual/topbar.js, dots and hop). The cheapest thing to try: the shipped pills untouched, plus the unseen dot and one hop of the other pages on opening. It says the buttons are worth a tap. It does not say they are pages.",
+      s:bar({ tabStyle:"pills", dot:true, sweep:true }) },
     glass: { label:"A · Glass", small:"light veil, glass card, segmented",
       why:"The lightest: the village stays readable through a faded veil and a glass card; the segmented control the camp and the deck already use moves to the bottom, the corner controls keep their place beside it.",
       s:{ veil:.45, blur:12, veilShape:"fade", card:"glass", ca:.07, radius:36, gutter:20, fade:true, head:"card", align:"left", titleColor:"text",
@@ -788,20 +1547,38 @@ body {
       s:{ veil:.55, blur:10, veilShape:"flat", card:"glass", ca:.06, radius:34, gutter:18, fade:true, head:"card", align:"center", titleColor:"text",
           tabStyle:"float", tabContent:"active", accentUse:"tint", count:"auto", trans:"slide", ctls:"inside", open:"rise" } }
   };
+  /* the six frames of the first round were tried on the shell's own front */
+  Object.keys(PRESETS).forEach((k) => {
+    const p = PRESETS[k];
+    if (!p.group) p.group = "frame";
+    p.s = Object.assign({ front:"shell", dot:false, sweep:false }, p.s);
+  });
+  const GROUP = { compare:"frame", tabs:"tabs", ideas:"ideas", full:"full" };       // a side-by-side mode → the presets it lays out
 
   /* ---- state ------------------------------------------------------------ */
-  const P = Object.assign({ mode:"compare", view:"shop", game:"stratideck", lang:"fr", preset:"sheet", tab:0, insets:false },
-    JSON.parse(JSON.stringify(PRESETS.sheet.s)));
+  const P = Object.assign({ mode:"full", view:"album", game:"triverse", lang:"fr", preset:"fmenu", tab:0, insets:false },
+    JSON.parse(JSON.stringify(PRESETS.fmenu.s)));
   /* ?mode=views&view=deck&preset=plate&game=pawko&lang=en — a headless shot
      or a shared link opens on the same stage */
   (function () {
     const q = new URLSearchParams(location.search);
     if (PRESETS[q.get("preset")]) { P.preset = q.get("preset"); Object.assign(P, PRESETS[P.preset].s); }
     ["mode", "view", "game", "lang"].forEach((k) => { if (q.get(k)) P[k] = q.get(k); });
+    /* any setting over the preset's, typed as the preset writes it:
+       &open=none&dot=true&count=4 — and &still=1 holds the opening on every
+       frame of a side-by-side view, for a shot */
+    SET_KEYS.forEach((k) => {
+      if (q.get(k) == null) return;
+      const v = q.get(k), was = P[k];
+      P[k] = typeof was === "boolean" ? v === "true" || v === "1" : typeof was === "number" ? +v : v;
+    });
+    if (q.get("tab")) P.tab = +q.get("tab");
+    P.still = q.get("still") === "1";
   })();
 
-  function tabsFor(viewKey, count) {
-    const own = VIEWS[viewKey].tabs.slice();
+  function tabsFor(viewKey, count, game) {
+    /* the tower is a trial on triverse; every other album has two pages */
+    const own = VIEWS[viewKey].tabs.filter((k) => k !== "tower" || game === "triverse");
     if (count === "auto") return own;
     const n = +count;
     if (n === 0) return [];
@@ -818,15 +1595,19 @@ body {
   /* ---- one frame -------------------------------------------------------- */
   function build(viewKey, S, tabIndex) {
     const V = VIEWS[viewKey], T = V[S.lang], g = GAMES[S.game], f = FONTS[g.font];
-    const tabs = tabsFor(viewKey, S.count);
+    const tabs = tabsFor(viewKey, S.count, S.game);
     const showTabs = tabs.length > 1;             // one tab is a label, not a choice
-    const pages = tabs.length ? tabs : V.tabs;
+    const pages = tabs.length ? tabs : tabsFor(viewKey, "auto", S.game);
     let ti = Math.min(Math.max(tabIndex | 0, 0), pages.length - 1);
+    const casual = S.front === "casual";
+    /* a bar whose pages are a box of their own keeps the controls out of it */
+    const boxed = ["pills", "rail", "top"].indexOf(S.tabStyle) >= 0;
+    const top = showTabs && S.tabStyle === "top";
 
     const fr = document.createElement("div");
     fr.className = ["frame", "cs-" + S.card, "ts-" + S.tabStyle, "tc-" + S.tabContent, "hd-" + S.head, "al-" + S.align,
-      "tt-" + S.titleColor, "ac-" + S.accentUse, "ct-" + S.ctls, "op-" + S.open,
-      S.fade ? "sf" : "", S.insets ? "ins" : "", showTabs ? "has-tabs" : ""].join(" ");
+      "tt-" + S.titleColor, "ac-" + S.accentUse, "ct-" + S.ctls, "op-" + S.open, "fr-" + S.front,
+      S.fade ? "sf" : "", S.insets ? "ins" : "", showTabs ? "has-tabs" : "", tabs.length > 2 ? "many" : ""].join(" ");
     fr.style.cssText =
       "--accent:" + g.accent + ";--accent2:" + g.accent2 + ";--accent-rgb:" + hexRgb(g.accent) +
       ";--web-font:" + f[0] + ",sans-serif;--web-fw:" + f[1] +
@@ -837,23 +1618,36 @@ body {
        and the band drops its own over it */
     const ctlsOut = '<div class="vf-ctls"><span class="vf-ctl">' + svg("house") + '</span><span class="vf-ctl">' + svg("help") + '</span><span class="vf-ctl">' + svg("settings") + "</span></div>";
     const ctlsIn = '<i class="vf-sep"></i><span class="vf-ctl in">' + svg("house") + '</span><span class="vf-ctl in">' + svg("help") + '</span><span class="vf-ctl in">' + svg("settings") + "</span>";
+    /* the casual front's three, the house last: the bottom-right corner */
+    const ctlsCasual = '<div class="vf-ctls"><span class="vf-ctl">' + svg("map") + '</span><span class="vf-ctl">' + svg("help") + '</span><span class="vf-ctl">' + svg("house") + "</span></div>";
+    const ctlsFree = casual ? ctlsCasual : ctlsOut;
     let nav = "";
     if (showTabs) {
       nav = '<nav class="vf-tabs" style="--tn:' + tabs.length + ";--ti:" + ti + '"><i class="vf-thumb"></i>';
       tabs.forEach((k, i) => {
-        nav += '<button class="vf-tab' + (i === ti ? " on" : "") + '" data-i="' + i + '"><span class="ic">' + svg(TABS[k].icon) + '</span><span class="lb">' + upper(TABS[k][S.lang]) + "</span></button>";
+        const t = TABS[k];
+        nav += '<button class="vf-tab' + (i === ti ? " on" : "") + '" data-i="' + i + '"><span class="ic">' + (t.pic ? img(t.pic) : svg(t.icon)) +
+          (S.dot && i !== ti ? '<i class="nd"></i>' : "") + '</span><span class="lb">' + upper(t[S.lang]) + "</span></button>";
       });
-      nav += (S.ctls === "inside" ? ctlsIn : "") + "</nav>";
+      nav += (S.ctls === "inside" && !casual && !boxed ? ctlsIn : "") + "</nav>";
     }
     /* without a bar the controls go back to the corner, as today */
     let foot = "";
-    if (!showTabs) foot = S.ctls === "hidden" ? "" : ctlsOut;
+    if (!showTabs || top) foot = S.ctls === "hidden" && !casual ? "" : ctlsFree;
+    else if (casual || boxed) foot = nav + '<i class="vf-sep"></i>' + ctlsFree;
     else if (S.ctls === "above") foot = ctlsOut + nav;
     else if (S.ctls === "beside") foot = nav + ctlsOut;
     else foot = nav;
 
     const head = '<div class="vf-head"><h2 class="vf-title">' + upper(T.title) + '</h2><p class="vf-sub">' + T.sub + "</p></div>";
-    const band =
+    const plus = "<u>+</u>";
+    const band = casual ?
+      '<div class="vf-band">' +
+      '<i class="cb rd">3</i>' +
+      '<i class="cb pl">' + img(shell("coin")) + "797" + plus + "</i>" +
+      '<i class="cb pl">' + img(shell("ticket")) + "0" + plus + "</i>" +
+      '<i class="cb pl">' + img(shell("sticker")) + "7/20</i>" +
+      '<i class="cb rd">' + svg("settings") + "</i></div>" :
       '<div class="vf-band">' + (S.ctls === "hidden" ? '<i class="ch home">' + svg("house") + "</i>" : "") +
       '<i class="ch lv">' + img(shell("xp")) + 'LV 3<span class="bar"><s></s></span></i>' +
       '<i class="ch coin">' + img(shell("coin")) + "797</i>" +
@@ -861,16 +1655,23 @@ body {
       '<i class="ch">' + img(shell("sticker")) + "7/20</i>" +
       '<i class="ch">' + img(shell("star")) + "13/90</i></div>";
 
-    fr.innerHTML =
+    const ground =
       '<div class="scene" style="background-image:url(' + embed(S.game, "background-home") + ')"></div>' +
-      '<div class="vf-veil' + (S.veilShape === "fade" ? " fade" : "") + '"></div>' +
-      band +
+      '<div class="vf-veil' + (S.veilShape === "fade" ? " fade" : "") + '"></div>' + band;
+    if (FULL.indexOf(S.tabStyle) >= 0)
+      return fullFrame(fr, viewKey, S, showTabs ? tabs : [pages[ti]], showTabs ? ti : 0, { ground:ground, ctl:casual ? ["map", "help", "house"] : ["house", "help", "settings"] });
+    if (showTabs && IDEAS.indexOf(S.tabStyle) >= 0)
+      return ideaFrame(fr, viewKey, S, tabs, ti, { ground:ground, head:head, ctl:casual ? ["map", "help", "house"] : ["house", "help", "settings"] });
+
+    fr.innerHTML = ground +
       '<div class="vf-view">' +
         (S.head === "scene" ? head : "") +
         '<div class="vf-card">' + (S.head === "card" ? head : "") +
+          (top ? '<div class="vf-toptabs">' + nav + "</div>" : "") +
           '<div class="vf-body">' + TABS[pages[ti]].pane(S.game, S.lang) + "</div></div>" +
         (foot ? '<div class="vf-foot">' + foot + "</div>" : "") +
       "</div>";
+    fr._hint = showTabs && S.sweep;
 
     /* the tabs work in every mode: a bar is judged by using it */
     fr.addEventListener("click", (e) => {
@@ -881,13 +1682,428 @@ body {
       const dir = i > ti ? "left" : "right";
       ti = i;
       if (fr.dataset.single) P.tab = i;
+      fr._sweep = (fr._sweep || 0) + 1;            // a tap ends the opening's sweep
+      const dot = b.querySelector(".nd");
+      if (dot) dot.remove();                       // opened: no longer unseen
       fr.querySelectorAll(".vf-tab").forEach((t, k) => t.classList.toggle("on", k === i));
       fr.querySelector(".vf-tabs").style.setProperty("--ti", i);
+      fitTabs(fr);
       const old = fr.querySelector(".vf-body"), nb = document.createElement("div");
       nb.className = "vf-body" + (S.trans === "fade" ? " tr-fade" : S.trans === "slide" ? " tr-" + dir : "");
       nb.innerHTML = TABS[pages[i]].pane(S.game, S.lang);
       old.replaceWith(nb);
     });
+    return fr;
+  }
+
+  /* =======================================================================
+     THE THIRD ROUND — pages without a tab bar. One function, five ideas: each
+     writes its own markup inside the frame and a `paint` that moves it from
+     one page to another. Anything carrying data-go="<page>" goes there.
+     ======================================================================= */
+  const IDEAS = ["peek", "stack", "pivot", "book", "wheel"];
+  /* the one figure a page counts — what a sheet's header shows ([fr, en]) */
+  const STAT = {
+    album:["7 / 20", "7 / 20"], gallery:["1 / 6", "1 / 6"], tower:["3,2 m", "3.2 m"],
+    tickets:["0", "0"], doubles:["7", "7"], deck:["11 / 14", "11 / 14"], cards:["42 / 120", "42 / 120"],
+    objects:["3", "3"], recruits:["3", "3"], missions:["4", "4"], prison:["0 / 6", "0 / 6"],
+    infirmary:["2", "2"], ranking:["3e", "3rd"], daily:["J6", "D6"]
+  };
+
+  function ideaFrame(fr, viewKey, S, tabs, ti, parts) {
+    const T = VIEWS[viewKey][S.lang], L = S.lang === "fr" ? 0 : 1, n = tabs.length, kind = S.tabStyle;
+    const ico = (k) => (TABS[k].pic ? img(TABS[k].pic) : svg(TABS[k].icon));
+    const nm = (k) => upper(TABS[k][S.lang]);
+    const st = (k) => (STAT[k] || ["", ""])[L];
+    const pane = (k) => TABS[k].pane(S.game, S.lang);
+    const ctl = (keys, cls) => '<div class="vf-ctls' + (cls ? " " + cls : "") + '">' + keys.map((k) => '<span class="vf-ctl">' + svg(k) + "</span>").join("") + "</div>";
+    const dots = '<div class="vf-dots">' + tabs.map((k, i) => '<button class="vf-dot" data-go="' + i + '" aria-label="' + nm(k) + '"></button>').join("") + "</div>";
+    const foot = '<div class="vf-foot">' + dots + ctl(parts.ctl) + "</div>";
+    const q = (s) => fr.querySelector(s), qa = (s) => Array.prototype.slice.call(fr.querySelectorAll(s));
+    let cur = ti, inner = "", paint = () => {};
+    /* the body of a frame that keeps ONE pane on screen */
+    const swap = (dir) => {
+      const old = q(".vf-body"), nb = document.createElement("div");
+      nb.className = "vf-body" + (S.trans === "none" ? "" : S.trans === "fade" ? " tr-fade" : " tr-" + dir);
+      nb.innerHTML = pane(tabs[cur]);
+      old.replaceWith(nb);
+    };
+    const go = (i, el) => {
+      if (i === cur || i < 0 || i >= n) return;
+      const from = cur;
+      cur = i;
+      if (fr.dataset.single) P.tab = i;
+      paint(false, from, el);
+      qa(".vf-dot").forEach((d, k) => d.classList.toggle("on", k === cur));
+    };
+    /* a sideways drag of more than a thumb's width is a page */
+    const swipe = (sel, wrap) => {
+      const el = q(sel);
+      let x0 = null;
+      el.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
+      el.addEventListener("pointerup", (e) => {
+        if (x0 == null) return;
+        const dx = e.clientX - x0;
+        x0 = null;
+        if (Math.abs(dx) < 34) return;
+        fr._swiped = Date.now();
+        const to = cur + (dx < 0 ? 1 : -1);
+        go(wrap ? (to + n) % n : to);
+      });
+    };
+
+    if (kind === "peek") {
+      /* a panel is 596 of the sheet's 720: 84 px of the neighbour at either
+         end of the track, 48 on both sides in the middle of it */
+      const W = 596, GAP = 14;
+      const tx = (i) => 26 + (n > 1 ? i / (n - 1) : 0) * (720 - 52 - W) - i * (W + GAP);
+      const ear = (side, k) => '<span class="vf-ear ' + side + '">' + ico(k) + "<b>" + nm(k) + "</b></span>";
+      inner = '<div class="vf-card">' + parts.head + '<div class="vf-pager"><div class="vf-track">' +
+        tabs.map((k, i) => '<section class="vf-pg" data-go="' + i + '">' + ear("l", k) + ear("r", k) + '<div class="vf-pgin">' + pane(k) + "</div></section>").join("") +
+        "</div></div></div>" + foot;
+      paint = () => {
+        q(".vf-track").style.setProperty("--x", tx(cur) + "px");
+        qa(".vf-pg").forEach((p, i) => { p.classList.toggle("on", i === cur); p.classList.toggle("bf", i < cur); p.classList.toggle("af", i > cur); });
+      };
+    } else if (kind === "stack") {
+      /* every sheet is built once: a page change moves them and nothing else.
+         The open one takes the last slot, the others keep the pages' order. */
+      const slot = (i) => (i === cur ? n - 1 : i < cur ? i : i - 1);
+      inner = '<div class="vf-stack" style="--n:' + n + '">' + tabs.map((k, i) =>
+        '<section class="vf-sheet">' +
+        '<button class="vf-sh" data-go="' + i + '"><span class="ic">' + ico(k) + "</span><b>" + nm(k) + "</b><em>" + st(k) + '</em><span class="up">' + svg("up") + "</span></button>" +
+        '<div class="vf-body">' + pane(k) + "</div></section>").join("") +
+        '</div><div class="vf-foot">' + ctl(parts.ctl) + "</div>";
+      let settle = 0;
+      paint = (first, from) => {
+        const sh = qa(".vf-sheet");
+        const rest = () => sh.forEach((el, i) => { el.style.zIndex = i === cur ? 20 : slot(i); });
+        sh.forEach((el, i) => {
+          const s = slot(i), d = n - 1 - s;
+          el.style.setProperty("--s", s);
+          el.style.setProperty("--d", d);
+          el.style.setProperty("--t", Math.max(6, 26 - d * 8) + "%");
+          el.classList.toggle("on", i === cur);
+          el.querySelector(".vf-sh").setAttribute("aria-expanded", i === cur);
+          /* in transit the header tapped passes over everything, and the one
+             it replaces over the strips it goes back among */
+          if (!first) el.style.zIndex = i === cur ? 30 : i === from ? 25 : s;
+        });
+        clearTimeout(settle);
+        if (first) rest(); else settle = setTimeout(rest, 620);
+      };
+    } else if (kind === "pivot") {
+      const words = [0, 1].map((r) => tabs.map((k, i) => '<button class="vf-pw" data-go="' + i + '" data-j="' + (r * n + i) + '">' + nm(k) + "</button>").join("")).join("");
+      inner = '<div class="vf-card"><div class="vf-head pv"><p class="vf-eye">' + upper(T.title) + " · <span>" + T.sub + "</span></p>" +
+        '<div class="vf-pivot"><div class="vf-prow">' + words + "</div></div></div>" +
+        '<div class="vf-body">' + pane(tabs[cur]) + "</div></div>" + foot;
+      let pos = cur;
+      const slide = (j, cut) => {
+        const rowEl = q(".vf-prow"), w = qa(".vf-pw");
+        if (cut) rowEl.style.transition = "none";
+        rowEl.style.transform = "translateX(" + -w[j].offsetLeft + "px)";
+        w.forEach((b, i) => b.classList.toggle("on", i === j));
+        if (cut) { void rowEl.offsetWidth; rowEl.style.transition = ""; }
+        pos = j;
+      };
+      paint = (first, from, el) => {
+        if (first) return;
+        /* a word of the second copy is slid to as it is, then the row steps
+           back onto the first copy, unseen */
+        const j = el && el.dataset.j != null ? +el.dataset.j : cur;
+        slide(j);
+        if (j >= n) setTimeout(() => { if (fr.isConnected && pos === j) slide(j - n, true); }, 500);
+        swap(j > from ? "left" : "right");
+      };
+      fr._after = () => slide(pos % n, true);     // measured once it is on the page
+    } else if (kind === "book") {
+      const curl = (side, i) => '<button class="vf-curl ' + side + '" data-go="' + i + '"><i class="under"></i><i class="flap"></i><span class="lab">' + ico(tabs[i]) + "<b>" + nm(tabs[i]) + "</b></span></button>";
+      const leaf = (i) => '<div class="vf-chap">' + ico(tabs[i]) + "<b>" + nm(tabs[i]) + "</b><em>" + (i + 1) + " / " + n + "</em></div>" +
+        '<div class="vf-body">' + pane(tabs[i]) + "</div>" + (i > 0 ? curl("prev", i - 1) : "") + (i < n - 1 ? curl("next", i + 1) : "");
+      inner = '<div class="vf-card">' + parts.head + '<div class="vf-book"><div class="vf-leaf">' + leaf(cur) + "</div></div></div>" + foot;
+      paint = (first, from) => {
+        if (first) return;
+        const book = q(".vf-book"), nl = document.createElement("div");
+        qa(".vf-leaf").slice(0, -1).forEach((l) => l.remove());   // a turn cut short by the next one
+        const old = q(".vf-leaf");
+        nl.className = "vf-leaf";
+        nl.innerHTML = leaf(cur);
+        if (cur > from) {                           // forward: the old leaf turns away over the new one
+          book.insertBefore(nl, old);
+          old.className = "vf-leaf out";
+          setTimeout(() => old.remove(), 570);
+        } else {                                    // back: the new leaf turns in over the old one
+          nl.classList.add("in");
+          book.appendChild(nl);
+          setTimeout(() => { old.remove(); nl.classList.remove("in"); }, 570);
+        }
+      };
+    } else {
+      /* WHEEL: 48° between two pages. Every page keeps its own angle, the
+         whole set turns by a step, and a page that has to come back round
+         goes under the glass on one side and is put back on the other. */
+      const STEP = 48;
+      const off = (i, c) => { let d = i - c; if (n > 2) { while (d > n / 2) d -= n; while (d <= -n / 2) d += n; } return d; };
+      const ang = tabs.map((k, i) => off(i, cur) * STEP);
+      let rot = 0;
+      inner = '<div class="vf-card">' + parts.head + '<div class="vf-body">' + pane(tabs[cur]) + "</div></div>" +
+        '<div class="vf-foot wh">' + ctl(parts.ctl.slice(0, 1), "l") +
+        '<div class="vf-wheel"><i class="rim"></i><i class="ptr"></i>' +
+        tabs.map((k, i) => '<button class="vf-wi" data-go="' + i + '"><span class="ic">' + ico(k) + "</span><b>" + nm(k) + "</b></button>").join("") +
+        "</div>" + ctl(parts.ctl.slice(1)) + "</div>";
+      const set = () => qa(".vf-wi").forEach((b, i) => { b.style.setProperty("--a", ang[i] + "deg"); b.classList.toggle("on", i === cur); });
+      paint = (first, from) => {
+        if (first) { set(); return; }
+        const d = off(cur, from), w = qa(".vf-wi");
+        rot -= d * STEP;
+        q(".vf-wheel").style.setProperty("--rot", rot + "deg");
+        tabs.forEach((k, i) => { ang[i] -= d * STEP; });
+        set();
+        tabs.forEach((k, i) => {
+          const want = off(i, cur) * STEP;
+          if (want === ang[i]) return;
+          const at = cur;
+          setTimeout(() => {
+            if (!fr.isConnected || cur !== at) return;
+            w[i].classList.add("cut");
+            ang[i] = want + (d > 0 ? STEP : -STEP);
+            w[i].style.setProperty("--a", ang[i] + "deg");
+            void w[i].offsetWidth;
+            w[i].classList.remove("cut");
+            ang[i] = want;
+            w[i].style.setProperty("--a", want + "deg");
+          }, 370);
+        });
+        swap(d > 0 ? "left" : "right");
+      };
+    }
+
+    fr.innerHTML = parts.ground + '<div class="vf-view">' + inner + "</div>";
+    paint(true);
+    qa(".vf-dot").forEach((d, k) => d.classList.toggle("on", k === cur));
+    if (kind === "peek") swipe(".vf-pager", false);
+    if (kind === "wheel") swipe(".vf-wheel", true);
+    fr.addEventListener("click", (e) => {
+      if (Date.now() - (fr._swiped || 0) < 350) return;      // that was a swipe, not a tap
+      const b = e.target.closest("[data-go]");
+      if (b) go(+b.dataset.go, b);
+    });
+    return fr;
+  }
+
+
+  /* =======================================================================
+     THE FOURTH ROUND — full screen. One frame, five shortcuts: the content
+     runs from the band to the foot, the title is the page's name in the
+     bottom-left corner, and the pages are dragged side by side (or, for the
+     scroll, laid one under the other). A view with one page stands in the
+     same frame with nothing to go to. data-go="<page>" goes there,
+     data-act names what a tap on the title does.
+     ======================================================================= */
+  const FULL = ["fmenu", "fscroll", "fdrum", "fflip", "fover"];
+  const WORD = { next:["Ensuite", "Next"], pick:["Touche une page", "Tap a page"] };
+
+  function fullFrame(fr, viewKey, S, tabs, ti, parts) {
+    const T = VIEWS[viewKey][S.lang], L = S.lang === "fr" ? 0 : 1, n = tabs.length;
+    const kind = n > 1 ? S.tabStyle : "fone";
+    const ico = (k) => (TABS[k].pic ? img(TABS[k].pic) : svg(TABS[k].icon));
+    const nm = (k) => upper(TABS[k][S.lang]);
+    const st = (k) => (STAT[k] || ["", ""])[L];
+    const q = (s) => fr.querySelector(s), qa = (s) => Array.prototype.slice.call(fr.querySelectorAll(s));
+    const line = (k) => '<span class="ic">' + ico(k) + "</span><b>" + nm(k) + "</b><em>" + st(k) + "</em>";
+    /* the title: the page's line, or the room's own name where it has one page */
+    const tin = (i) => (n > 1 ? line(tabs[i]) : "<b>" + upper(T.title) + "</b><em>" + st(tabs[0]) + "</em>");
+    const pips = (tag) => '<span class="vf-fpips">' + tabs.map((k, i) =>
+      "<" + tag + ' class="vf-fpip"' + (tag === "button" ? ' data-go="' + i + '" aria-label="' + nm(k) + '"' : "") + "></" + tag + ">").join("") + "</span>";
+    const title = (act, chip) => '<button class="vf-ft"' + (act ? ' data-act="' + act + '"' : "") + '><span class="vf-ftin">' + tin(ti) + "</span>" +
+      (chip ? '<i class="vf-fch">' + svg(chip) + "</i>" : "") + "</button>";
+    const room = upper(T.title);
+    let cur = ti, left, body;
+
+    if (kind === "fscroll") {
+      body = '<div class="vf-fscroll">' + tabs.map((k) =>
+        '<section class="vf-fsec"><h3 class="vf-fsh">' + line(k) + "</h3>" + TABS[k].pane(S.game, S.lang) + "</section>").join("") + "</div>" +
+        '<div class="vf-fidx">' + tabs.map((k, i) => '<button class="vf-fix" data-go="' + i + '"><span class="ic">' + ico(k) + "</span><b>" + nm(k) + "</b></button>").join("") + "</div>";
+    } else {
+      body = '<div class="vf-fpager"><div class="vf-ftrack">' + tabs.map((k, i) =>
+        '<section class="vf-fpg" data-go="' + i + '"><div class="vf-fpin">' + TABS[k].pane(S.game, S.lang) + "</div>" +
+        '<div class="vf-ovl">' + ico(k) + "<b>" + nm(k) + "</b><em>" + st(k) + "</em></div></section>").join("") + "</div></div>";
+    }
+
+    if (kind === "fone") left = '<p class="vf-fey lo">' + T.sub + "</p>" + title();
+    else if (kind === "fmenu") left = '<p class="vf-fey"><span>' + room + "</span>" + pips("button") + "</p>" + title("menu", "up") +
+      '<div class="vf-fmenu">' + tabs.map((k, i) => '<button class="vf-fmi" data-go="' + i + '" style="--k:' + (n - 1 - i) + '">' + line(k) + "</button>").join("") + "</div>";
+    else if (kind === "fscroll") left = '<p class="vf-fey"><span>' + room + '</span><span class="vf-fcnt"></span></p>' + title("next", "down");
+    else if (kind === "fdrum") left = '<div class="vf-fdrum" style="--n:' + n + '">' + tabs.map((k, i) =>
+      '<button class="vf-fdn' + (i === ti ? "" : " hi") + '" data-go="' + i + '">' + line(k) + '<span class="dn">' + svg("down") + "</span></button>").join("") + "</div>";
+    else if (kind === "fflip") left = '<button class="vf-fbtn" data-act="next"><span class="vf-fey">' + pips("i") +
+      '<span class="vf-fnx">' + upper(WORD.next[L]) + " <u></u>" + svg("right") + '</span></span><span class="vf-ft"><span class="vf-ftin">' + tin(ti) + "</span></span></button>";
+    else left = '<p class="vf-fey"><span class="a">' + room + '</span><span class="b">' + upper(WORD.pick[L]) + "</span>" + pips("button") + "</p>" + title("over", "grid");
+
+    fr.classList.add("fs", "fk-" + kind);
+    fr.style.setProperty("--ovs", (668 / (n * 720)).toFixed(4));
+    fr.innerHTML = parts.ground + '<div class="vf-view"><div class="vf-fbody">' + body + '</div><i class="vf-fscrim" data-act="shut"></i>' +
+      '<div class="vf-ffoot"><div class="vf-ftl">' + left + '</div><div class="vf-ctls">' +
+      parts.ctl.map((k) => '<span class="vf-ctl">' + svg(k) + "</span>").join("") + "</div></div></div>";
+
+    const place = (extra) => { const t = q(".vf-ftrack"); if (t) t.style.setProperty("--x", (-cur * 720 + (extra || 0)) + "px"); };
+    const shut = () => fr.classList.remove("mn", "ov");
+    /* the title rolls the way the pages went: the old line leaves, the new one comes in */
+    const roll = (dir) => {
+      const ft = q(".vf-ft"), inn = q(".vf-ftin:not(.gone)");
+      qa(".vf-ftin.gone").forEach((g) => g.remove());
+      const ghost = inn.cloneNode(true);
+      ghost.className = "vf-ftin gone " + (dir > 0 ? "gn" : "gp");
+      ft.insertBefore(ghost, inn);
+      setTimeout(() => ghost.remove(), 240);
+      inn.innerHTML = tin(cur);
+      inn.classList.remove("rn", "rp");
+      void inn.offsetWidth;
+      inn.classList.add(dir > 0 ? "rn" : "rp");
+    };
+    const flip = () => {
+      const inn = q(".vf-ftin");
+      inn.classList.remove("fi");
+      inn.classList.add("fo");
+      setTimeout(() => {
+        if (!fr.isConnected) return;
+        inn.innerHTML = tin(cur);
+        inn.classList.remove("fo");
+        void inn.offsetWidth;
+        inn.classList.add("fi");
+      }, 150);
+    };
+    /* the drum: the page it is on takes the bottom line, the others keep the pages' order */
+    const slot = (i) => (i === cur ? n - 1 : i < cur ? i : i - 1);
+    const paint = (first, from) => {
+      place(0);
+      [".vf-fpg", ".vf-fpip", ".vf-fmi", ".vf-fix"].forEach((s) => qa(s).forEach((el, i) => el.classList.toggle("on", i === cur)));
+      qa(".vf-fdn").forEach((el, i) => {
+        el.style.setProperty("--s", slot(i));
+        el.classList.toggle("on", i === cur);
+        el.classList.remove("dip");
+        if (first) return;
+        el.classList.remove("hi");
+        if (i === from) { void el.offsetWidth; el.classList.add("dip"); }
+      });
+      fr.classList.toggle("last", cur === n - 1);
+      const cnt = q(".vf-fcnt"), nx = q(".vf-fnx u");
+      if (cnt) cnt.textContent = (cur + 1) + " / " + n;
+      if (nx) nx.textContent = nm(tabs[(cur + 1) % n]);
+      if (first || kind === "fdrum") return;
+      if (kind === "fflip") flip(); else roll(cur > from ? 1 : -1);
+    };
+    const go = (i) => {
+      if (i < 0 || i >= n) return;
+      if (kind === "fscroll") {                     // the scroll is what moves, and it says where it is
+        const sc = q(".vf-fscroll");
+        sc.scrollTo({ top:i ? qa(".vf-fsec")[i].offsetTop - 4 : 0, behavior:P.still ? "auto" : "smooth" });
+        return;
+      }
+      shut();
+      if (i === cur) { place(0); return; }
+      const from = cur;
+      cur = i;
+      if (fr.dataset.single) P.tab = i;
+      paint(false, from);
+    };
+    paint(true);
+
+    if (kind === "fscroll") {
+      const sc = q(".vf-fscroll"), secs = qa(".vf-fsec"), idx = q(".vf-fidx");
+      /* the section whose header has passed the top third is the one it is on */
+      sc.addEventListener("scroll", () => {
+        const y = sc.scrollTop + sc.clientHeight * 0.3;
+        let k = 0;
+        secs.forEach((s, i) => { if (s.offsetTop <= y) k = i; });
+        if (k === cur) return;
+        const from = cur;
+        cur = k;
+        if (fr.dataset.single) P.tab = k;
+        paint(false, from);
+      }, { passive:true });
+      /* a finger sliding along the index goes to whatever it is over */
+      let down = false, at = -1;
+      idx.addEventListener("pointerdown", () => { down = true; at = -1; idx.classList.add("scrub"); });
+      idx.addEventListener("pointermove", (e) => {
+        if (!down) return;
+        const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest(".vf-fix");
+        if (!b || !fr.contains(b) || +b.dataset.go === at) return;
+        at = +b.dataset.go;
+        go(at);
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => idx.addEventListener(ev, () => { down = false; idx.classList.remove("scrub"); }));
+    } else if (n > 1) {
+      /* THE DRAG: the track follows the finger once the move is sideways, and
+         a page is let go past a fifth of its width, or on a flick */
+      const el = q(".vf-fpager"), tr = q(".vf-ftrack");
+      let x0 = null, y0 = 0, dx = 0, lock = 0, t0 = 0, sc = 1;
+      el.addEventListener("pointerdown", (e) => {
+        if (fr.classList.contains("ov") || fr.classList.contains("mn")) return;
+        x0 = e.clientX; y0 = e.clientY; dx = 0; lock = 0; t0 = e.timeStamp;
+        sc = fr.getBoundingClientRect().width / 720;
+      });
+      el.addEventListener("pointermove", (e) => {
+        if (x0 == null) return;
+        const mx = (e.clientX - x0) / sc, my = (e.clientY - y0) / sc;
+        if (!lock) {
+          if (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.2) {
+            lock = 1;
+            tr.classList.add("drag");
+            try { el.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic pointer has none */ }
+          } else if (Math.abs(my) > 12) lock = 2;
+        }
+        if (lock !== 1) return;
+        dx = mx;
+        place((cur === 0 && dx > 0) || (cur === n - 1 && dx < 0) ? dx * 0.3 : dx);
+      });
+      const end = (e) => {
+        if (x0 == null) return;
+        x0 = null;
+        if (lock !== 1) return;
+        tr.classList.remove("drag");
+        fr._swiped = Date.now();
+        const flick = Math.abs(dx) > 30 && Math.abs(dx) / Math.max(1, e.timeStamp - t0) > 0.5;
+        const to = Math.abs(dx) > 150 || flick ? cur + (dx < 0 ? 1 : -1) : cur;
+        if (to !== cur && to >= 0 && to < n) go(to); else place(0);
+      };
+      el.addEventListener("pointerup", end);
+      el.addEventListener("pointercancel", end);
+    }
+
+    fr.addEventListener("click", (e) => {
+      if (Date.now() - (fr._swiped || 0) < 350) return;      // that was a drag, not a tap
+      const a = e.target.closest("[data-act]");
+      if (a) {
+        const act = a.dataset.act;
+        if (act === "menu") fr.classList.toggle("mn");
+        else if (act === "over") fr.classList.toggle("ov");
+        else if (act === "next") go((cur + 1) % n);
+        else shut();
+        return;
+      }
+      const b = e.target.closest("[data-go]");
+      if (b) go(+b.dataset.go);
+    });
+    fr._key = (step, to) => go(to == null ? cur + step : to);
+
+    /* ONE SIZE for the title, the one the room's longest name needs: the
+       figure gives way first, then the type comes down to its floor */
+    fr._after = () => {
+      const ftl = q(".vf-ftl"), probe = document.createElement("span");
+      probe.className = "vf-ftin probe";
+      ftl.appendChild(probe);
+      const room = ftl.clientWidth - (q(".vf-fch") ? 58 : 0);
+      const fits = (size) => {
+        fr.style.setProperty("--fts", size + "px");
+        return tabs.every((k, i) => { probe.innerHTML = tin(i); return probe.offsetWidth <= room; });
+      };
+      const down = (floor) => { for (let s = 46; s >= floor; s -= 2) if (fits(s)) return true; return false; };
+      fr.classList.remove("noem");
+      if (!down(40)) { fr.classList.add("noem"); down(30); }
+      probe.remove();
+      if (kind === "fscroll" && ti) q(".vf-fscroll").scrollTop = qa(".vf-fsec")[ti].offsetTop - 4;
+    };
     return fr;
   }
 
@@ -900,9 +2116,58 @@ body {
     });
   }
 
+  /* THE RAIL'S THUMB — on the page it is on, or on page `at` while the
+     opening sweeps. Laid out in px off the tab itself: the segments are only
+     equal while every word fits. */
+  const railed = (fr) => fr.classList.contains("ts-rail") || fr.classList.contains("ts-top");
+  function placeThumb(fr, at, cut) {
+    const nav = fr.querySelector(".vf-tabs");
+    if (!nav || !railed(fr)) return;
+    const th = nav.querySelector(".vf-thumb");
+    const b = at == null ? nav.querySelector(".vf-tab.on") : nav.querySelectorAll(".vf-tab")[at];
+    if (!th || !b) return;
+    if (cut) th.style.transition = "none";
+    th.style.width = b.offsetWidth + "px";
+    th.style.transform = "translateX(" + b.offsetLeft + "px)";
+    if (cut) { void th.offsetWidth; th.style.transition = ""; }
+  }
+
+  /* A WORD THAT DOES NOT FIT: the screen adapts, never the type. The tracking
+     goes first, then every page but the one it is on gives up its word. */
+  function fitTabs(fr, cut) {
+    if (!railed(fr)) return;
+    const over = () => Array.prototype.some.call(fr.querySelectorAll(".vf-tab .lb"),
+      (l) => l.offsetParent && l.scrollWidth > l.clientWidth + 1);
+    fr.classList.remove("rl-tight", "rl-active");
+    if (over()) { fr.classList.add("rl-tight"); if (over()) fr.classList.add("rl-active"); }
+    placeThumb(fr, null, cut);
+  }
+
+  /* THE PAGES, SHOWN ONCE as the room opens: the thumb visits each of them
+     and comes home; where there is no thumb, they hop one after the other. */
+  function hint(fr) {
+    if (!fr._hint) return;
+    const tabs = fr.querySelectorAll(".vf-tab");
+    let on = 0;
+    tabs.forEach((t, i) => { if (t.classList.contains("on")) on = i; });
+    if (!railed(fr)) {
+      let k = 0;
+      tabs.forEach((t, i) => { if (i !== on) { t.style.animationDelay = (0.75 + 0.16 * k++) + "s"; t.classList.add("nudge"); } });
+      return;
+    }
+    const token = fr._sweep = (fr._sweep || 0) + 1;
+    const stops = [];
+    tabs.forEach((t, i) => { if (i !== on) stops.push(i); });
+    stops.push(null);                               // null: back on the page it is on
+    stops.forEach((at, k) => {
+      setTimeout(() => { if (fr.isConnected && fr._sweep === token) placeThumb(fr, at); }, 800 + 340 * k);
+    });
+  }
+
   function settings(base) {
     const S = { game:P.game, lang:P.lang, insets:P.insets };
     SET_KEYS.forEach((k) => { S[k] = base[k]; });
+    if (P.still) S.open = "none";
     return S;
   }
 
@@ -911,7 +2176,8 @@ body {
     const grid = $("grid");
     grid.innerHTML = "";
     let items;
-    if (P.mode === "compare") items = Object.keys(PRESETS).map((k) => ({ view:P.view, S:settings(PRESETS[k].s), cap:PRESETS[k].label, preset:k }));
+    if (GROUP[P.mode]) items = Object.keys(PRESETS).filter((k) => PRESETS[k].group === GROUP[P.mode])
+      .map((k) => ({ view:P.view, S:settings(PRESETS[k].s), cap:PRESETS[k].label, preset:k }));
     else if (P.mode === "views") items = Object.keys(VIEWS).map((k) => ({ view:k, S:settings(P), cap:VIEWS[k].label, viewKey:k }));
     else items = [{ view:P.view, S:settings(P), single:true }];
 
@@ -955,12 +2221,19 @@ body {
       }
       grid.appendChild(slot);
       fitTitles(fr);
+      fitTabs(fr, true);
+      hint(fr);
+      if (fr._after) fr._after();
       requestAnimationFrame(() => fr.classList.add("go"));
     });
     $("stage-note").textContent =
-      P.mode === "compare" ? "720×1280 · the six proposals as they are, on the " + VIEWS[P.view].label.toLowerCase() + " · the tabs work · the panel edits the Single view" :
+      P.mode === "full" ? "720×1280 · five full-screen frames on the " + VIEWS[P.view].label.toLowerCase() + " · the title is bottom left · drag the pages, scroll R, and try each shortcut · the panel edits the Single view" :
+      P.mode === "ideas" ? "720×1280 · five ways to have pages without a tab bar, on the " + VIEWS[P.view].label.toLowerCase() + " · every one of them works: tap, and swipe the carousel and the wheel · the panel edits the Single view" :
+      P.mode === "tabs" ? "720×1280 · the casual front's bar as it ships and four ways out of it, on the " + VIEWS[P.view].label.toLowerCase() + " · the tabs work · the panel edits the Single view" :
+      P.mode === "compare" ? "720×1280 · the six frames as they are, on the " + VIEWS[P.view].label.toLowerCase() + " · the tabs work · the panel edits the Single view" :
       P.mode === "views" ? "720×1280 · every view in the panel's look · the tabs work" :
-      "720×1280 · " + VIEWS[P.view].label + " · " + PRESETS[P.preset].label + (dirty() ? " (edited)" : "");
+      "720×1280 · " + VIEWS[P.view].label + " · " + PRESETS[P.preset].label + (dirty() ? " (edited)" : "") +
+      (FULL.indexOf(P.tabStyle) >= 0 ? " · keyboard: ← → and 1 to 5" : "");
   }
 
   function dirty() {
@@ -987,7 +2260,7 @@ body {
         const k = seg.dataset.k;
         P[k] = v;
         if (k === "view") P.tab = 0;
-        if (SET_KEYS.indexOf(k) >= 0 && P.mode === "compare") P.mode = "single";
+        if (SET_KEYS.indexOf(k) >= 0 && GROUP[P.mode]) P.mode = "single";
         sync(); render();
       });
       seg.appendChild(b);
@@ -998,21 +2271,25 @@ body {
     r.innerHTML = '<label>' + r.dataset.label + ' <b></b></label><input type="range" min="' + r.dataset.min + '" max="' + r.dataset.max + '" step="' + r.dataset.step + '">';
     r.querySelector("input").addEventListener("input", (e) => {
       P[k] = +e.target.value;
-      if (P.mode === "compare") P.mode = "single";
+      if (GROUP[P.mode]) P.mode = "single";
       sync(); render();
     });
   });
   document.querySelectorAll("[data-check]").forEach((r) => {
     const k = r.dataset.check;
     r.innerHTML = '<label><input type="checkbox"> ' + r.dataset.label + "</label>";
-    r.querySelector("input").addEventListener("change", (e) => { P[k] = e.target.checked; sync(); render(); });
+    r.querySelector("input").addEventListener("change", (e) => {
+      P[k] = e.target.checked;
+      if (SET_KEYS.indexOf(k) >= 0 && k !== "fade" && GROUP[P.mode]) P.mode = "single";
+      sync(); render();
+    });
   });
   const pr = $("presets");
   Object.keys(PRESETS).forEach((k) => {
     const b = document.createElement("button");
     b.dataset.v = k;
     b.innerHTML = PRESETS[k].label + "<small>" + PRESETS[k].small + "</small>";
-    b.addEventListener("click", () => { applyPreset(k); if (P.mode === "compare") P.mode = "single"; sync(); render(); });
+    b.addEventListener("click", () => { applyPreset(k); if (GROUP[P.mode]) P.mode = "single"; sync(); render(); });
     pr.appendChild(b);
   });
 
@@ -1038,6 +2315,19 @@ body {
   $("copy").addEventListener("click", () => {
     $("out").select();
     try { navigator.clipboard.writeText($("out").value); } catch (e) { document.execCommand("copy"); }
+  });
+
+  /* a keyboard's shortcuts, on the frame shown alone: the arrows step, a
+     digit goes straight to its page */
+  window.addEventListener("keydown", (e) => {
+    const fr = document.querySelector(".frame[data-single]");
+    if (!fr || !fr._key || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest && e.target.closest("input, select, textarea")) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") fr._key(1, null);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") fr._key(-1, null);
+    else if (e.key >= "1" && e.key <= "9") fr._key(0, +e.key - 1);
+    else return;
+    e.preventDefault();
   });
 
   window.addEventListener("resize", render);

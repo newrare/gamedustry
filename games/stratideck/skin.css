@@ -1157,6 +1157,8 @@
      take, since an army of forty is a tall list. */
   .cd-layer.cd-sheet.on { display:flex; align-items:center; justify-content:center; padding:0 20px; background:rgba(2,2,10,.7); }
   .sh-box { max-height:1140px; }
+  /* the list runs to 20 px of the glass: its cross keeps the house margin */
+  .sh-box > .mt-x { right:6px; }
   .sh-box .mt-body { gap:18px; min-height:0; }
   /* not .sh-grid: that is the shop's two-column grid (packages/webshell/meta.css), loaded after the SKIN on the web target */
   .sh-tiles { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; overflow:hidden; }

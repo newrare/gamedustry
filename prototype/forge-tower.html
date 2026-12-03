@@ -1,0 +1,765 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="lab-game" content="none">
+<title>Forge tower</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14161c; overflow: hidden; touch-action: none; }
+  canvas { display: block; margin: 0 auto; touch-action: none; cursor: grab; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+// ---------------------------------------------------------------------------
+// FORGE TOWER — prototype
+//
+// The question: is it fun to turn coins into bricks and stack them, by hand,
+// into the tallest tower that stands — when a cheap brick is lumpy and a dear
+// one is flat?
+//
+// Forge a brick (three qualities): it lands in the basket. Take a brick out of
+// the basket with a finger (or the mouse) and carry it into the play area;
+// take any loose brick of the tower the same way. A brick held by its centre
+// keeps its angle, a brick held by a corner hangs from it. A brick that falls
+// off the pedestal goes back to the basket. Cement freezes what stands, for a
+// price. The height that counts is the one that holds still.
+//
+// Bench: ?bench=20&tier=2 stacks 20 bricks with no hand and prints the result
+// in the page title.
+// ---------------------------------------------------------------------------
+
+// ---- tunables --------------------------------------------------------------
+var W = 720, H = 1280;
+
+var GRAVITY = 1800;          // px/s2
+var SUBSTEPS = 4;            // physics steps per 1/60 s
+var ITER = 10;               // solver iterations per step
+var SLOP = 0.6;              // penetration left alone, px
+var BETA = 0.2;              // how hard a penetration is pushed out
+var ANG_DAMP = 0.6;          // angular damping, per second
+
+var TIERS = [
+  { name: "Rough",    price: 10, q: [0.00, 0.30], ice: 0.25, fill: "#b9714a", edge: "#6d3a22" },
+  { name: "Cut",      price: 30, q: [0.60, 0.85], ice: 0.10, fill: "#b7a58a", edge: "#665a47" },
+  { name: "Polished", price: 90, q: [1.00, 1.00], ice: 0.00, fill: "#efe6d2", edge: "#8d8166" }
+];
+var BRICK_W = [150, 200];    // px, before the forge spoils it
+var BRICK_H = [56, 72];
+var TILT = 14;               // px a face may lean, at quality 0
+var BULGE = 12;              // px a face may belly out, at quality 0
+var CORNER = 30;             // px a corner may be eaten, at quality 0
+var FRICTION = { stone: 0.75, ice: 0.12 };
+
+var PEDESTAL_W = 380;
+
+// the hand
+var GRAB_HZ = 6;             // stiffness of the hold: how fast the brick follows
+var GRAB_DAMP = 1;           // 1 = no bounce around the finger
+var GRAB_FORCE = 10;         // the hold's strength, in weights of the brick
+var HELD_ANG_DAMP = 6;       // a held brick stops swinging quickly
+var CENTER_SNAP = 28;        // px: a hold this close to the centre IS the centre
+var PICK_SLACK = 18;         // px of tolerance around a brick, for a thumb
+var THROW_MAX = 900;         // px/s a released brick may keep
+
+var START_COINS = 300;
+var COIN_GIFT = 100;         // the debug button: stands in for a round played
+var CEMENT_PRICE = 15;       // per loose brick frozen
+
+var SETTLE_V = 6, SETTLE_W = 0.06, SETTLE_TIME = 0.6;
+var PX_PER_M = 100;
+
+// ---- state -----------------------------------------------------------------
+var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+var bodies = [], arbiters = {}, nextId = 1;
+var basket = [], basketPage = 0;
+var grab = null;             // { b, lx, ly, sx, sy, tx, ty, ix, iy, ... }
+var coins = START_COINS, spent = 0, forged = 0, fell = 0, cemented = 0;
+var height = 0, record = 0, settled = true, settleT = 0;
+var camY = 0, viewAll = false;
+var pedestal;
+
+function rnd(a, b) { return a + Math.random() * (b - a); }
+
+// ---- shapes ----------------------------------------------------------------
+function hull(pts) {
+  pts = pts.slice().sort(function (a, b) { return a.x - b.x || a.y - b.y; });
+  function cr(o, a, b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
+  var lo = [], up = [], i;
+  for (i = 0; i < pts.length; i++) {
+    while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], pts[i]) <= 0.01) lo.pop();
+    lo.push(pts[i]);
+  }
+  for (i = pts.length - 1; i >= 0; i--) {
+    while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], pts[i]) <= 0.01) up.pop();
+    up.push(pts[i]);
+  }
+  lo.pop(); up.pop();
+  var h = lo.concat(up), out = [];
+  for (i = 0; i < h.length; i++) {
+    var p = h[i], q = out.length ? out[out.length - 1] : h[h.length - 1];
+    if (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 2 || !out.length) out.push(p);
+  }
+  return out;
+}
+
+// Area, centroid and inertia of a convex polygon; the vertices are moved so
+// the centroid is the origin.
+function massOf(local) {
+  var a = 0, cx = 0, cy = 0, i, n = local.length, p, q, c;
+  for (i = 0; i < n; i++) {
+    p = local[i]; q = local[(i + 1) % n]; c = p.x * q.y - p.y * q.x;
+    a += c; cx += (p.x + q.x) * c; cy += (p.y + q.y) * c;
+  }
+  cx /= 3 * a; cy /= 3 * a;
+  for (i = 0; i < n; i++) { local[i].x -= cx; local[i].y -= cy; }
+  var inertia = 0;
+  for (i = 0; i < n; i++) {
+    p = local[i]; q = local[(i + 1) % n]; c = Math.abs(p.x * q.y - p.y * q.x);
+    inertia += c * (p.x * p.x + p.y * p.y + p.x * q.x + p.y * q.y + q.x * q.x + q.y * q.y);
+  }
+  var density = 0.001;
+  return { m: Math.abs(a) / 2 * density, i: inertia / 12 * density };
+}
+
+// The forge: quality 1 is a clean rectangle, quality 0 leans, bellies out and
+// has lost its corners.
+function forgeShape(tier) {
+  var t = TIERS[tier], q = rnd(t.q[0], t.q[1]), r = 1 - q;
+  var w = rnd(BRICK_W[0], BRICK_W[1]), h = rnd(BRICK_H[0], BRICK_H[1]);
+  var hw = w / 2, hh = h / 2;
+  var tt = rnd(-1, 1) * r * TILT, tb = rnd(-1, 1) * r * TILT;
+  var pts = [
+    { x: -hw + Math.random() * r * CORNER, y: -hh + tt },
+    { x:  hw - Math.random() * r * CORNER, y: -hh - tt },
+    { x:  hw - Math.random() * r * CORNER, y:  hh + tb },
+    { x: -hw + Math.random() * r * CORNER, y:  hh - tb },
+    { x: rnd(-0.3, 0.3) * w, y: -hh - Math.random() * r * BULGE },
+    { x: rnd(-0.3, 0.3) * w, y:  hh + Math.random() * r * BULGE },
+    { x: -hw - Math.random() * r * BULGE * 0.6, y: rnd(-0.3, 0.3) * h },
+    { x:  hw + Math.random() * r * BULGE * 0.6, y: rnd(-0.3, 0.3) * h }
+  ];
+  var local = hull(pts);
+  massOf(local);
+  return { local: local, tier: tier, q: q, mat: Math.random() < t.ice ? "ice" : "stone" };
+}
+
+function rectShape(w, h) {
+  var l = [{ x: -w / 2, y: -h / 2 }, { x: w / 2, y: -h / 2 }, { x: w / 2, y: h / 2 }, { x: -w / 2, y: h / 2 }];
+  massOf(l);
+  return { local: l, tier: -1, q: 1, mat: "stone" };
+}
+
+function inShape(shape, x, y) {
+  var l = shape.local, n = l.length, i, p, q, sign = 0, c;
+  for (i = 0; i < n; i++) {
+    p = l[i]; q = l[(i + 1) % n];
+    c = (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x);
+    if (c !== 0) { if (sign && (c > 0) !== (sign > 0)) return false; sign = c; }
+  }
+  return true;
+}
+
+// ---- bodies ----------------------------------------------------------------
+function makeBody(shape, x, y, a, fixed) {
+  var local = shape.local.map(function (p) { return { x: p.x, y: p.y }; });
+  var mp = massOf(local), n = local.length, i;
+  var b = {
+    id: nextId++, x: x, y: y, a: a, vx: 0, vy: 0, w: 0,
+    local: local, n: n, wv: [], wn: [],
+    im: fixed ? 0 : 1 / mp.m, ii: fixed ? 0 : 1 / mp.i,
+    mat: shape.mat, fr: FRICTION[shape.mat], tier: shape.tier, q: shape.q,
+    fixed: !!fixed, pedestal: false, ghost: false,
+    minx: 0, maxx: 0, miny: 0, maxy: 0
+  };
+  for (i = 0; i < n; i++) { b.wv.push({ x: 0, y: 0 }); b.wn.push({ x: 0, y: 0 }); }
+  place(b);
+  return b;
+}
+
+// World vertices, outward normals and the bounding box.
+function place(b) {
+  var c = Math.cos(b.a), s = Math.sin(b.a), i, p, v, n = b.n;
+  b.minx = b.miny = 1e9; b.maxx = b.maxy = -1e9;
+  for (i = 0; i < n; i++) {
+    p = b.local[i]; v = b.wv[i];
+    v.x = b.x + c * p.x - s * p.y; v.y = b.y + s * p.x + c * p.y;
+    if (v.x < b.minx) b.minx = v.x; if (v.x > b.maxx) b.maxx = v.x;
+    if (v.y < b.miny) b.miny = v.y; if (v.y > b.maxy) b.maxy = v.y;
+  }
+  for (i = 0; i < n; i++) {
+    var v1 = b.wv[i], v2 = b.wv[(i + 1) % n];
+    var ex = v2.x - v1.x, ey = v2.y - v1.y, l = Math.sqrt(ex * ex + ey * ey) || 1;
+    var nx = ey / l, ny = -ex / l;
+    if (nx * (v1.x - b.x) + ny * (v1.y - b.y) < 0) { nx = -nx; ny = -ny; }
+    b.wn[i].x = nx; b.wn[i].y = ny;
+  }
+}
+
+// ---- collision (SAT, then the incident edge clipped on the reference one) ---
+function maxSep(A, B) {
+  var best = -1e9, bi = 0, i, j, n, v, m, d;
+  for (i = 0; i < A.n; i++) {
+    n = A.wn[i]; v = A.wv[i]; m = 1e9;
+    for (j = 0; j < B.n; j++) {
+      d = n.x * (B.wv[j].x - v.x) + n.y * (B.wv[j].y - v.y);
+      if (d < m) m = d;
+    }
+    if (m > best) { best = m; bi = i; }
+  }
+  return { sep: best, edge: bi };
+}
+
+// Contacts between A and B; the normal points from A to B.
+function collide(A, B) {
+  var sa = maxSep(A, B); if (sa.sep > 0) return null;
+  var sb = maxSep(B, A); if (sb.sep > 0) return null;
+  var ref, inc, e, flip;
+  if (sb.sep > sa.sep + 0.5) { ref = B; inc = A; e = sb.edge; flip = true; }
+  else { ref = A; inc = B; e = sa.edge; flip = false; }
+  var n = ref.wn[e], v1 = ref.wv[e], v2 = ref.wv[(e + 1) % ref.n];
+  var mi = 0, md = 1e9, i, d;
+  for (i = 0; i < inc.n; i++) {
+    d = inc.wn[i].x * n.x + inc.wn[i].y * n.y;
+    if (d < md) { md = d; mi = i; }
+  }
+  var p1 = inc.wv[mi], p2 = inc.wv[(mi + 1) % inc.n];
+  var tx = v2.x - v1.x, ty = v2.y - v1.y, tl = Math.sqrt(tx * tx + ty * ty) || 1;
+  tx /= tl; ty /= tl;
+  var lo = tx * v1.x + ty * v1.y, hi = tx * v2.x + ty * v2.y;
+  var d1 = tx * p1.x + ty * p1.y, d2 = tx * p2.x + ty * p2.y;
+  if ((d1 < lo && d2 < lo) || (d1 > hi && d2 > hi)) return null;
+  var ends = [[p1.x, p1.y, d1], [p2.x, p2.y, d2]], out = [], k, t;
+  for (k = 0; k < 2; k++) {
+    var px = ends[k][0], py = ends[k][1], dk = ends[k][2];
+    if (dk < lo || dk > hi) {
+      t = ((dk < lo ? lo : hi) - d1) / ((d2 - d1) || 1e-9);
+      px = p1.x + (p2.x - p1.x) * t; py = p1.y + (p2.y - p1.y) * t;
+    }
+    var sep = n.x * (px - v1.x) + n.y * (py - v1.y);
+    if (sep <= 0) {
+      out.push({
+        px: px, py: py, nx: flip ? -n.x : n.x, ny: flip ? -n.y : n.y, sep: sep,
+        id: (flip ? 1000 : 0) + e * 100 + mi * 10 + k, Pn: 0, Pt: 0
+      });
+    }
+  }
+  return out.length ? out : null;
+}
+
+// ---- the hold: a soft spring between the finger and a point of the brick ---
+function grabPre(dt) {
+  var g = grab, b = g.b;
+  var c = Math.cos(b.a), s = Math.sin(b.a);
+  g.rx = c * g.lx - s * g.ly; g.ry = s * g.lx + c * g.ly;
+  var m = 1 / b.im, om = 2 * Math.PI * GRAB_HZ, d = 2 * m * GRAB_DAMP * om, k = m * om * om;
+  g.gamma = 1 / (dt * (d + dt * k));
+  var beta = dt * k * g.gamma;
+  var k11 = b.im + b.ii * g.ry * g.ry + g.gamma, k12 = -b.ii * g.rx * g.ry;
+  var k22 = b.im + b.ii * g.rx * g.rx + g.gamma, det = k11 * k22 - k12 * k12;
+  g.i11 = k22 / det; g.i12 = -k12 / det; g.i22 = k11 / det;
+  g.cx = (b.x + g.rx - g.tx) * beta; g.cy = (b.y + g.ry - g.ty) * beta;
+  g.max = GRAB_FORCE * m * GRAVITY * dt;
+  b.w *= Math.max(0, 1 - HELD_ANG_DAMP * dt);
+  b.vx += b.im * g.ix; b.vy += b.im * g.iy; b.w += b.ii * (g.rx * g.iy - g.ry * g.ix);
+}
+
+function grabSolve() {
+  var g = grab, b = g.b;
+  var bx = -(b.vx - b.w * g.ry + g.cx + g.gamma * g.ix);
+  var by = -(b.vy + b.w * g.rx + g.cy + g.gamma * g.iy);
+  var ox = g.ix, oy = g.iy;
+  g.ix += g.i11 * bx + g.i12 * by; g.iy += g.i12 * bx + g.i22 * by;
+  var l = Math.sqrt(g.ix * g.ix + g.iy * g.iy);
+  if (l > g.max) { g.ix *= g.max / l; g.iy *= g.max / l; }
+  var jx = g.ix - ox, jy = g.iy - oy;
+  b.vx += b.im * jx; b.vy += b.im * jy; b.w += b.ii * (g.rx * jy - g.ry * jx);
+}
+
+// ---- solver (sequential impulses, warm started) ----------------------------
+function step(dt) {
+  var i, j, k, A, B, b, key, arb, cs, c, old, it;
+  for (i = 0; i < bodies.length; i++) {
+    b = bodies[i];
+    if (b.im) { b.vy += GRAVITY * dt; b.w *= 1 - ANG_DAMP * dt; }
+  }
+  var seen = {};
+  for (i = 0; i < bodies.length; i++) {
+    A = bodies[i];
+    if (A.ghost) continue;
+    for (j = i + 1; j < bodies.length; j++) {
+      B = bodies[j];
+      if (B.ghost || (!A.im && !B.im)) continue;
+      if (A.maxx < B.minx || B.maxx < A.minx || A.maxy < B.miny || B.maxy < A.miny) continue;
+      cs = collide(A, B);
+      if (!cs) continue;
+      key = A.id + ":" + B.id;
+      arb = arbiters[key];
+      if (arb) {
+        for (k = 0; k < cs.length; k++) {
+          for (it = 0; it < arb.cs.length; it++) {
+            old = arb.cs[it];
+            if (old.id === cs[k].id) { cs[k].Pn = old.Pn; cs[k].Pt = old.Pt; }
+          }
+        }
+        arb.cs = cs;
+      } else {
+        arb = arbiters[key] = { A: A, B: B, cs: cs, fr: Math.sqrt(A.fr * B.fr) };
+      }
+      seen[key] = 1;
+    }
+  }
+  var list = [];
+  for (key in arbiters) { if (seen[key]) list.push(arbiters[key]); else delete arbiters[key]; }
+
+  var invDt = 1 / dt;
+  for (i = 0; i < list.length; i++) {
+    arb = list[i]; A = arb.A; B = arb.B;
+    for (k = 0; k < arb.cs.length; k++) {
+      c = arb.cs[k];
+      c.r1x = c.px - A.x; c.r1y = c.py - A.y; c.r2x = c.px - B.x; c.r2y = c.py - B.y;
+      var tx = c.ny, ty = -c.nx;
+      var rn1 = c.r1x * c.nx + c.r1y * c.ny, rn2 = c.r2x * c.nx + c.r2y * c.ny;
+      var rt1 = c.r1x * tx + c.r1y * ty, rt2 = c.r2x * tx + c.r2y * ty;
+      var q1 = c.r1x * c.r1x + c.r1y * c.r1y, q2 = c.r2x * c.r2x + c.r2y * c.r2y;
+      c.mn = 1 / (A.im + B.im + A.ii * (q1 - rn1 * rn1) + B.ii * (q2 - rn2 * rn2));
+      c.mt = 1 / (A.im + B.im + A.ii * (q1 - rt1 * rt1) + B.ii * (q2 - rt2 * rt2));
+      c.bias = Math.min(300, -BETA * invDt * Math.min(0, c.sep + SLOP));
+      impulse(A, B, c, c.Pn * c.nx + c.Pt * tx, c.Pn * c.ny + c.Pt * ty);
+    }
+  }
+  if (grab) grabPre(dt);
+  for (it = 0; it < ITER; it++) {
+    if (grab) grabSolve();
+    for (i = 0; i < list.length; i++) {
+      arb = list[i]; A = arb.A; B = arb.B;
+      for (k = 0; k < arb.cs.length; k++) {
+        c = arb.cs[k];
+        var dvx = B.vx - B.w * c.r2y - A.vx + A.w * c.r1y;
+        var dvy = B.vy + B.w * c.r2x - A.vy - A.w * c.r1x;
+        var dPn = c.mn * (-(dvx * c.nx + dvy * c.ny) + c.bias);
+        var Pn0 = c.Pn; c.Pn = Math.max(Pn0 + dPn, 0); dPn = c.Pn - Pn0;
+        impulse(A, B, c, dPn * c.nx, dPn * c.ny);
+
+        var ux = c.ny, uy = -c.nx;
+        dvx = B.vx - B.w * c.r2y - A.vx + A.w * c.r1y;
+        dvy = B.vy + B.w * c.r2x - A.vy - A.w * c.r1x;
+        var dPt = c.mt * -(dvx * ux + dvy * uy), maxPt = arb.fr * c.Pn;
+        var Pt0 = c.Pt; c.Pt = Math.max(-maxPt, Math.min(maxPt, Pt0 + dPt)); dPt = c.Pt - Pt0;
+        impulse(A, B, c, dPt * ux, dPt * uy);
+      }
+    }
+  }
+  for (i = 0; i < bodies.length; i++) {
+    b = bodies[i];
+    if (!b.im) continue;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+    place(b);
+  }
+}
+
+function impulse(A, B, c, Px, Py) {
+  A.vx -= A.im * Px; A.vy -= A.im * Py; A.w -= A.ii * (c.r1x * Py - c.r1y * Px);
+  B.vx += B.im * Px; B.vy += B.im * Py; B.w += B.ii * (c.r2x * Py - c.r2y * Px);
+}
+
+// ---- the world's own rules -------------------------------------------------
+function towerTop() {
+  var t = 0, i, b;
+  for (i = 0; i < bodies.length; i++) {
+    b = bodies[i];
+    if (!b.pedestal && !b.ghost && !(grab && grab.b === b) && b.miny < t) t = b.miny;
+  }
+  return t;
+}
+
+function toBasket(b) {
+  var i = bodies.indexOf(b);
+  if (i >= 0) bodies.splice(i, 1);
+  basket.push({ local: b.local, tier: b.tier, q: b.q, mat: b.mat });
+}
+
+// One sixtieth of a second: the hold, the physics, the bricks that fell, the
+// settling.
+function tick() {
+  var i, b, loose = 0, quiet = true;
+  if (grab) {
+    b = grab.b;
+    grab.tx = wx(grab.sx); grab.ty = wy(grab.sy);
+    settled = false; settleT = 0;
+    // a brick out of the basket is a ghost until it has room to exist
+    if (b.ghost && sy(b.maxy) < PANEL_Y) {
+      var free = true;
+      for (i = 0; i < bodies.length && free; i++) {
+        if (bodies[i] !== b && !bodies[i].ghost && collide(b, bodies[i])) free = false;
+      }
+      if (free) b.ghost = false;
+    }
+  }
+  if (!settled) {
+    for (i = 0; i < SUBSTEPS; i++) step(1 / 60 / SUBSTEPS);
+    for (i = bodies.length - 1; i >= 0; i--) {
+      b = bodies[i];
+      if (b.im && b.y > 600 && !(grab && grab.b === b)) { toBasket(b); fell++; }
+    }
+    for (i = 0; i < bodies.length; i++) {
+      b = bodies[i];
+      if (!b.im) continue;
+      loose++;
+      if (b.vx * b.vx + b.vy * b.vy > SETTLE_V * SETTLE_V || Math.abs(b.w) > SETTLE_W) quiet = false;
+    }
+    settleT = quiet ? settleT + 1 / 60 : 0;
+    if (!grab && (settleT >= SETTLE_TIME || !loose)) {
+      settled = true;
+      for (i = 0; i < bodies.length; i++) { bodies[i].vx = bodies[i].vy = bodies[i].w = 0; }
+      height = 0 - towerTop();
+      if (height > record) record = height;
+    }
+  }
+}
+
+function reset() {
+  bodies = []; arbiters = {};
+  pedestal = makeBody(rectShape(PEDESTAL_W, 80), 0, 40, 0, true);
+  pedestal.pedestal = true;
+  bodies.push(pedestal);
+}
+
+function forge(tier) {
+  var t = TIERS[tier];
+  if (coins < t.price) return false;
+  coins -= t.price; spent += t.price; forged++;
+  basket.push(forgeShape(tier));
+  basketPage = Math.floor((basket.length - 1) / SLOTS);
+  return true;
+}
+
+function looseCount() {
+  var n = 0, i;
+  for (i = 0; i < bodies.length; i++) if (bodies[i].im) n++;
+  return n;
+}
+
+function cement() {
+  var n = looseCount(), cost = n * CEMENT_PRICE, i;
+  if (!settled || !n || coins < cost) return;
+  coins -= cost; spent += cost; cemented += n;
+  for (i = 0; i < bodies.length; i++) { bodies[i].im = 0; bodies[i].ii = 0; bodies[i].fixed = true; }
+  arbiters = {};
+}
+
+// ---- view ------------------------------------------------------------------
+var GROUND_SY = 880, PANEL_Y = 1000;
+var SLOTS = 5, SLOT_W = 124, SLOT_X = 50, SLOT_Y = 1006, SLOT_H = 112, THUMB = 0.52;
+
+function zoom() { return viewAll ? Math.min(1, 700 / (Math.max(height, -towerTop()) + 320)) : 1; }
+function sx(x) { return W / 2 + x * zoom(); }
+function sy(y) { return GROUND_SY + (y - (viewAll ? 0 : camY)) * zoom(); }
+function wx(px) { return (px - W / 2) / zoom(); }
+function wy(py) { return (py - GROUND_SY) / zoom() + (viewAll ? 0 : camY); }
+
+function poly(pts, ox, oy, a, k) {
+  var c = Math.cos(a), s = Math.sin(a), i, p;
+  ctx.beginPath();
+  for (i = 0; i < pts.length; i++) {
+    p = pts[i];
+    var x = ox + (c * p.x - s * p.y) * k, y = oy + (s * p.x + c * p.y) * k;
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function paintBrick(shape, ox, oy, a, k, fixed, ghost) {
+  var t = TIERS[shape.tier];
+  poly(shape.local, ox, oy, a, k);
+  ctx.globalAlpha = ghost ? 0.55 : 1;
+  ctx.fillStyle = shape.mat === "ice" ? "#bfe9f7" : t.fill;
+  ctx.fill();
+  if (fixed) { ctx.fillStyle = "rgba(40,44,60,0.35)"; ctx.fill(); }
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = shape.mat === "ice" ? "#4a94b0" : t.edge;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+var buttons = [];
+function button(x, y, w, h, label, sub, on, fn) {
+  buttons.push({ x: x, y: y, w: w, h: h, fn: on ? fn : null });
+  ctx.fillStyle = on ? "#2f3a56" : "#22252f";
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = on ? "#7f95d8" : "#3a3e4c"; ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.fillStyle = on ? "#fff" : "#6b7080";
+  ctx.textAlign = "center";
+  ctx.font = "600 24px system-ui, sans-serif";
+  ctx.fillText(label, x + w / 2, y + (sub ? h / 2 - 2 : h / 2 + 8));
+  if (sub) {
+    ctx.font = "20px system-ui, sans-serif";
+    ctx.fillStyle = on ? "#ffd166" : "#6b7080";
+    ctx.fillText(sub, x + w / 2, y + h / 2 + 24);
+  }
+}
+
+function render() {
+  var i, b, m, y;
+  buttons = [];
+  // The camera follows the top of the tower, and a brick carried above it:
+  // holding one near the top of the screen is what scrolls up.
+  var top = towerTop();
+  var look = grab && !viewAll ? Math.min(top, grab.b.y) : top;
+  var target = Math.min(0, Math.max(look, top - 500) + 550);
+  camY += (target - camY) * 0.12;
+
+  // the sky and the play area
+  var g = ctx.createLinearGradient(0, 0, 0, PANEL_Y);
+  g.addColorStop(0, "#27325a"); g.addColorStop(1, "#6f8fc4");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, PANEL_Y);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, W, PANEL_Y); ctx.clip();
+
+  // the ruler, one tick a metre
+  ctx.font = "20px system-ui, sans-serif"; ctx.textAlign = "left";
+  var topM = Math.ceil((Math.max(record, height) + 900) / PX_PER_M);
+  var every = zoom() < 0.5 ? 5 : 1;
+  for (m = 0; m <= topM; m += every) {
+    y = sy(-m * PX_PER_M);
+    if (y < 130 || y > PANEL_Y) continue;
+    ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(0, y - 1, 26, 2);
+    ctx.fillText(m + " m", 32, y + 7);
+  }
+  // the record
+  if (record > 0) {
+    y = sy(-record);
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.moveTo(90, y); ctx.lineTo(W, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#ffd166"; ctx.textAlign = "right";
+    ctx.fillText("Record " + (record / PX_PER_M).toFixed(2) + " m", W - 12, y - 8);
+  }
+
+  // the bodies
+  var k = zoom();
+  for (i = 0; i < bodies.length; i++) {
+    b = bodies[i];
+    if (b.pedestal) {
+      ctx.fillStyle = "#3b4258"; ctx.strokeStyle = "#1e2230"; ctx.lineWidth = 3;
+      poly(b.local, sx(b.x), sy(b.y), b.a, k); ctx.fill(); ctx.stroke();
+      ctx.fillRect(sx(-PEDESTAL_W / 2 + 60), sy(80), (PEDESTAL_W - 120) * k, 600);
+    } else if (!(grab && grab.b === b)) {
+      paintBrick(b, sx(b.x), sy(b.y), b.a, k, b.fixed, false);
+    }
+  }
+  if (!basket.length && bodies.length === 1 && !grab) {
+    ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.textAlign = "center";
+    ctx.font = "26px system-ui, sans-serif";
+    ctx.fillText("Forge a brick, then carry it here from the basket", W / 2, 560);
+  }
+  ctx.restore();
+
+  // the readout
+  ctx.fillStyle = "rgba(10,12,20,0.55)"; ctx.fillRect(0, 0, W, 118);
+  ctx.textAlign = "left"; ctx.fillStyle = "#fff";
+  ctx.font = "600 34px system-ui, sans-serif";
+  ctx.fillText("Height " + (height / PX_PER_M).toFixed(2) + " m", 20, 46);
+  ctx.textAlign = "right"; ctx.fillStyle = "#ffd166";
+  ctx.fillText(coins + " coins", W - 20, 46);
+  ctx.font = "22px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#c9d2ea";
+  ctx.fillText("Record " + (record / PX_PER_M).toFixed(2) + " m   Forged " + forged + "   Fell " + fell +
+    "   Cemented " + cemented + "   Spent " + spent, 20, 84);
+  ctx.fillText(settled ? "Standing still: the height counts" : "Moving…", 20, 110);
+
+  // the panel: the basket, the forge, the rest
+  ctx.fillStyle = "#181a22"; ctx.fillRect(0, PANEL_Y, W, H - PANEL_Y);
+  var pages = Math.max(1, Math.ceil(basket.length / SLOTS));
+  if (basketPage >= pages) basketPage = pages - 1;
+  ctx.fillStyle = "#20232d"; ctx.fillRect(SLOT_X, SLOT_Y, SLOTS * SLOT_W, SLOT_H);
+  ctx.strokeStyle = "#3a3e4c"; ctx.lineWidth = 2;
+  ctx.strokeRect(SLOT_X + 1, SLOT_Y + 1, SLOTS * SLOT_W - 2, SLOT_H - 2);
+  for (i = 0; i < SLOTS; i++) {
+    var idx = basketPage * SLOTS + i, s = basket[idx];
+    if (!s) continue;
+    var cx = SLOT_X + i * SLOT_W + SLOT_W / 2, cy = SLOT_Y + SLOT_H / 2;
+    paintBrick(s, cx, cy, 0, THUMB, false, false);
+    buttons.push({ x: SLOT_X + i * SLOT_W, y: SLOT_Y, w: SLOT_W, h: SLOT_H, take: idx, cx: cx, cy: cy });
+  }
+  if (!basket.length) {
+    ctx.fillStyle = "#6b7080"; ctx.textAlign = "center"; ctx.font = "22px system-ui, sans-serif";
+    ctx.fillText("Basket: empty", W / 2, SLOT_Y + SLOT_H / 2 + 8);
+  }
+  button(6, SLOT_Y, 40, SLOT_H, "‹", null, basketPage > 0, function () { basketPage--; });
+  button(W - 46, SLOT_Y, 40, SLOT_H, "›", null, basketPage < pages - 1, function () { basketPage++; });
+  if (pages > 1) {
+    ctx.fillStyle = "#c9d2ea"; ctx.textAlign = "right"; ctx.font = "20px system-ui, sans-serif";
+    ctx.fillText(basket.length + " bricks", SLOT_X + SLOTS * SLOT_W - 8, SLOT_Y + 24);
+  }
+  for (i = 0; i < TIERS.length; i++) {
+    (function (tier) {
+      var t = TIERS[tier];
+      button(12 + tier * 232, 1126, 224, 70, t.name, t.price + " coins", coins >= t.price, function () { forge(tier); });
+    })(i);
+  }
+  var loose = looseCount();
+  button(12, 1204, 224, 70, "Cement", loose ? loose * CEMENT_PRICE + " coins" : null,
+    settled && loose > 0 && coins >= loose * CEMENT_PRICE, cement);
+  button(244, 1204, 224, 70, viewAll ? "Close up" : "View all", null, true, function () { viewAll = !viewAll; });
+  button(476, 1204, 232, 70, "+" + COIN_GIFT + " coins", "play a round", true, function () { coins += COIN_GIFT; });
+
+  // the brick in the hand, over everything: it starts in the basket
+  if (grab) {
+    b = grab.b;
+    paintBrick(b, sx(b.x), sy(b.y), b.a, k, false, b.ghost);
+    var hx = sx(b.x + grab.rx || b.x), hy = sy(b.y + grab.ry || b.y);
+    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(grab.sx, grab.sy); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(hx, hy, 6, 0, 6.3); ctx.fill();
+  }
+}
+
+// ---- input: one pointer, a finger or the mouse -----------------------------
+// The loose brick under a point, with a thumb's slack around it.
+function pick(x, y) {
+  var best = null, bm = PICK_SLACK / zoom(), i, j, b, m, d;
+  for (i = bodies.length - 1; i >= 0; i--) {
+    b = bodies[i];
+    if (!b.im) continue;
+    m = -1e9;
+    for (j = 0; j < b.n; j++) {
+      d = b.wn[j].x * (x - b.wv[j].x) + b.wn[j].y * (y - b.wv[j].y);
+      if (d > m) m = d;
+    }
+    if (m < bm) { bm = m; best = b; }
+  }
+  return best;
+}
+
+function hold(b, lx, ly, px, py) {
+  if (Math.sqrt(lx * lx + ly * ly) < CENTER_SNAP) { lx = 0; ly = 0; }
+  grab = { b: b, lx: lx, ly: ly, sx: px, sy: py, tx: wx(px), ty: wy(py), ix: 0, iy: 0, rx: 0, ry: 0 };
+  settled = false; settleT = 0;
+}
+
+function pDown(px, py) {
+  var i, u, b;
+  if (grab) return;
+  for (i = 0; i < buttons.length; i++) {
+    u = buttons[i];
+    if (px < u.x || px > u.x + u.w || py < u.y || py > u.y + u.h) continue;
+    if (u.take !== undefined) {
+      // out of the basket, held by the point of the thumbnail that was pressed
+      var s = basket.splice(u.take, 1)[0];
+      var lx = (px - u.cx) / THUMB, ly = (py - u.cy) / THUMB;
+      if (!inShape(s, lx, ly) || Math.sqrt(lx * lx + ly * ly) < CENTER_SNAP) { lx = 0; ly = 0; }
+      b = makeBody(s, wx(px) - lx, wy(py) - ly, 0, false);
+      b.ghost = true;
+      bodies.push(b);
+      hold(b, lx, ly, px, py);
+    } else if (u.fn) u.fn();
+    return;
+  }
+  if (py >= PANEL_Y) return;
+  var x = wx(px), y = wy(py);
+  b = pick(x, y);
+  if (!b) return;
+  var c = Math.cos(b.a), sn = Math.sin(b.a), dx = x - b.x, dy = y - b.y;
+  hold(b, c * dx + sn * dy, -sn * dx + c * dy, px, py);
+}
+
+function pMove(px, py) { if (grab) { grab.sx = px; grab.sy = py; } }
+
+function pUp() {
+  if (!grab) return;
+  var b = grab.b, v;
+  if (b.ghost || grab.sy >= PANEL_Y) toBasket(b);
+  else {
+    v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+    if (v > THROW_MAX) { b.vx *= THROW_MAX / v; b.vy *= THROW_MAX / v; }
+    b.w = Math.max(-6, Math.min(6, b.w));
+  }
+  grab = null; settled = false; settleT = 0;
+}
+
+var pointer = null;
+function toDesign(e) {
+  var r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+cv.addEventListener("pointerdown", function (e) {
+  if (pointer !== null) return;
+  var p = toDesign(e);
+  pDown(p.x, p.y);
+  if (grab) { pointer = e.pointerId; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; }
+  e.preventDefault();
+});
+cv.addEventListener("pointermove", function (e) {
+  if (e.pointerId !== pointer) return;
+  var p = toDesign(e); pMove(p.x, p.y);
+});
+function release(e) {
+  if (e.pointerId !== pointer) return;
+  pointer = null; cv.style.cursor = "grab"; pUp();
+}
+cv.addEventListener("pointerup", release);
+cv.addEventListener("pointercancel", release);
+
+// ---- loop ------------------------------------------------------------------
+function fit() {
+  var k = Math.min(window.innerWidth / W, window.innerHeight / H);
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * k * dpr); cv.height = Math.round(H * k * dpr);
+  cv.style.width = W * k + "px"; cv.style.height = H * k + "px";
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+}
+window.addEventListener("resize", fit);
+
+var last = 0, acc = 0;
+function frame(t) {
+  var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+  acc += dt;
+  while (acc >= 1 / 60) { tick(); acc -= 1 / 60; }
+  render();
+  requestAnimationFrame(frame);
+}
+
+// A stack with no hand: N bricks of one tier, each let go on the axis once
+// the one before stands still. Run before the first frame, result in the title.
+function bench(n, tier, wobble) {
+  var i, guard, out = [], s, b;
+  coins = 1e6;
+  for (i = 0; i < n; i++) {
+    forge(tier); s = basket.pop();
+    b = makeBody(s, rnd(-wobble, wobble), 0, 0, false);
+    b.y = towerTop() - 26 - (b.maxy - b.y); place(b);
+    bodies.push(b); settled = false; settleT = 0;
+    guard = 0;
+    while (!settled && guard++ < 1800) tick();
+    out.push(Math.round(height));
+  }
+  viewAll = true;
+  document.title = "bench n=" + n + " tier=" + tier + " standing=" + (bodies.length - 1) + " fell=" + fell +
+    " height=" + Math.round(height) + " record=" + Math.round(record) + " unsettled=" + (settled ? 0 : 1) +
+    " steps=" + out.join(",");
+}
+
+// what a test drives the page with, in design px
+window.__forgeTower = {
+  down: pDown, move: pMove, up: pUp, tick: tick, render: render, forge: forge,
+  state: function () {
+    return { bodies: bodies, basket: basket, grab: grab, height: height, settled: settled, fell: fell, camY: camY };
+  }
+};
+
+reset();
+fit();
+var qs = /[?&]bench=(\d+)/.exec(location.search);
+if (qs) {
+  var qt = /[?&]tier=(\d)/.exec(location.search), qw = /[?&]wobble=(\d+)/.exec(location.search);
+  bench(+qs[1], qt ? +qt[1] : 2, qw ? +qw[1] : 0);
+}
+// ?basket=7 starts with seven bricks of mixed quality in the basket
+var qb = /[?&]basket=(\d+)/.exec(location.search);
+if (qb) { coins = Math.max(coins, 1000); for (var bi = 0; bi < +qb[1]; bi++) forge(bi % 3); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

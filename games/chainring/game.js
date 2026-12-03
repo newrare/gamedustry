@@ -19,6 +19,9 @@
        Layout and the kaleidoscope reads view.h, so the room is the ground's. */
     designHeightMax: 1680,
     layout: { hudHeight: 168, ctaHeight: 120, sideMargin: 30 },
+    /* The band right under the HUD is the COMBO COUNTER's (see THE COMBO
+       COUNTER in section 6), so the notices go to the foot of the frame. */
+    notify: { round: "bottom" },
 
     /* The painted scene dresses the intro and the end screen only. The ROUND
        paints its own ground — a kaleidoscope per biome (CONFIG.biomes,
@@ -111,8 +114,8 @@
        lower cap quietly pinned the ball to the bottom and every bounce came out
        of the same corner of the arena. */
     speedMax: 1300,        // px/s: fastest a flight may be launched or arrive
-    doomSpeed: 320,        // closing speed of the spiked game-over ring
     chainEvery: 5,         // combo interval that fires a chain-reaction payoff
+    finale: 10,            // the last rings of a round, counted down in the bowl (see THE FINALE)
 
     /* --- the five biomes (web target) ---
        A lerp only ever makes the same chart denser. Each six-level stretch of
@@ -324,8 +327,117 @@
     // crossing the arena, and the bounce stops reading as a bounce.
     var MINARC = 1.2;
 
-    var C, arenaR, ball, segs, rings, trail, colorIdx, doom;
-    var kalKey = "", glowGrad = null;     // the ground's cache key and beat glow
+    /* =====================================================================
+       THE QUALITY GOVERNOR — a rhythm game holds its frame rate or it is not
+       one. A late frame is a ring that jumps, a tap answered late and a hit
+       heard late, and what a phone runs out of first is FILL: the canvas is
+       a tall frame at up to two device pixels per design pixel, and the
+       ground alone covers it more than once.
+
+       Three levels, and the frame is drawn the same way at each — only how
+       much of it:
+
+         Q 2   everything, on a canvas capped at 1.5 device px per design px
+               (thick strokes over a soft ground read the same as at 2, for
+               44% fewer pixels)
+         Q 1   canvas at 1.25, the kaleidoscope at three quarters of its
+               resolution, a lighter fire, fewer sparks, no flash on a hit
+         Q 0   canvas at 1, the ground one blit and little else, a small fire
+
+       The frame intervals are averaged over a second and a half, round
+       after round; a window that averages under ~50 fps, or drops one frame
+       in eight, steps DOWN one level, and it never steps back up in a
+       session (a level that oscillates is a hitch of its own). What costs a
+       hitch to change — the canvas, and the ground's discs, which are
+       rebuilt at their new resolution — changes only while the round is
+       HELD (the lead-in, when nothing is to be tapped) or on the next
+       reset(); the rest applies at once. The level is kept for a day
+       (Store), so a slow phone starts where it ended and a phone that was
+       only hot gets its picture back tomorrow.
+
+       A STEADY 30 IS NOT NECESSARILY A SLOW PHONE. A battery saver caps the
+       frame rate, and a capped phone would be taken to the floor for
+       nothing — no level buys back a frame the system withholds. So a
+       device that has never shown a fast frame is PROBED instead: one step
+       down during the lead-in, and the next window says whether it bought
+       anything. If the rate did not move it was a cap: the level goes back
+       up, nothing is kept, and the governor leaves this session alone.
+
+       On a desk (no touch) the top level keeps the motor's own ceiling of
+       2: a desktop has fill to spare and a sharp picture to show for it.
+
+       A load driven by a tool (`?first=0`, `?force=1`: benches, shooters)
+       is never governed — a headless Chrome is slow for reasons a picture
+       must not pay for — and `?q=0|1|2` pins a level, for a look at each on
+       a device. `?perf=1` prints the level beside the canvas size.
+       ===================================================================== */
+    var TOUCH = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    var Q = 2, QCAP = [1, 1.25, TOUCH ? 1.5 : 2], QPIN = false;
+    var Qg = 2;                           // the level the canvas and the ground stand at (govFit)
+    var gov = { last: 0, acc: 0, n: 0, slow: 0, warm: 0, fast: 0, probe: null };
+    (function () {
+      var q = "", m;
+      try { q = location.search + location.hash; } catch (e) {}
+      if ((m = /[?&#]q=([012])\b/.exec(q))) { Q = +m[1]; QPIN = true; }
+      else if (/[?&#](first=0|force=1)\b/.test(q)) QPIN = true;
+      else {
+        var kept = Store.get("q:chainring", null);
+        if (kept && kept.q >= 0 && kept.q < 2 && Date.now() - kept.at < 864e5) Q = kept.q | 0;
+      }
+      Qg = Q;
+      CONFIG.pixelRatioMax = QCAP[Q];       // read by the motor's first fit
+      window.__perfNote = "q" + Q;
+    })();
+    // The canvas and the ground at this level — a resize and a rebuild, so only where a hitch is free.
+    function govFit() {
+      Qg = Q;
+      if (CONFIG.pixelRatioMax === QCAP[Q]) return;
+      CONFIG.pixelRatioMax = QCAP[Q];
+      fitCanvas();
+    }
+    function govStep(q, keep) {
+      Q = q;
+      gov.warm = 0;
+      if (keep) Store.set("q:chainring", { q: Q, at: Date.now() });
+      window.__perfNote = "q" + Q;
+      if (held) govFit();
+    }
+    function govFrame() {
+      var n = performance.now(), d = n - gov.last;
+      gov.last = n;
+      if (QPIN || over || d <= 0 || d > 250) return;      // pinned, the outro, a first frame or a pause
+      if (d < 25) gov.fast++;                             // this device can show a fast frame: no cap on it
+      if (gov.warm < 30) { gov.warm++; return; }          // a round's first frames build its caches
+      gov.acc += d; gov.n++;
+      if (d > 27) gov.slow++;                             // a frame missed at 60 Hz is 33 ms, give or take
+      if (gov.acc < 1500) return;
+      var avg = gov.acc / gov.n, bad = avg > 20 || gov.slow > gov.n * 0.125;
+      gov.acc = 0; gov.n = 0; gov.slow = 0;
+      if (gov.probe) {                                    // a step taken on trust: did it buy anything?
+        var was = gov.probe;
+        gov.probe = null;
+        if (avg > was.avg * 0.85) { QPIN = true; govStep(was.from, false); return; }   // a cap, not a cost
+        Store.set("q:chainring", { q: Q, at: Date.now() });
+      }
+      if (!bad || Q === 0) return;
+      if (gov.fast < 5) {                                 // never a fast frame: capped, or that slow?
+        if (!held) return;                                // only asked where the answer is free
+        gov.probe = { from: Q, avg: avg };
+        govStep(Q - 1, false);
+        return;
+      }
+      govStep(Q - 1, true);
+    }
+    // A burst of sparks, thinned out under full quality.
+    function sparks(x, y, o) {
+      if (Q < 2) o.count = Math.max(2, Math.round(o.count * (Q ? 0.7 : 0.45)));
+      Fx.burst(x, y, o);
+    }
+
+    var C, arenaR, ball, segs, rings, trail, colorIdx;
+    var leaving, over;                    // the last flight is dealt (no ring at its end); the round has ended
+    var finale, finalHits, steady;        // the last rings: { from, left, n, pop }, the beats they land on; the plain pulse leading into them
+    var kalKey = "", glowCv = null;       // the ground's cache key and beat glow
     var shockwaves, rays, ballPop, hitFx, tAnim;
     var held, heldT, startAt, readyPop;   // the lead-in hold, see CONFIG
     var lastA, prevA, lastBeats;          // the last two bounces, for variety
@@ -334,6 +446,7 @@
     var maxScore, idealCombo;   // running "perfect play" reference for the stars
     var lastKind, prevKind;     // the last two landing rings' kinds
     var lastFree;               // the ring last left alone (letAlone), while a late tap can still spoil it
+    var lastMiss;               // the beat of the ring last counted missed (missRing), for a tap that was in time
     var gapAfter, gapBorn;      // the last gap ring's beat and birth: no ring landing later is born earlier
     var phrase, calm, lastSeries; // the series being dealt, the simple rings owed after it, its kind (seriesLen)
     var fragN, fragBroke;         // fragile rings dealt this round, and how many of them break
@@ -345,21 +458,24 @@
     }
 
     function reset() {
+      govFit();                            // the canvas at the governor's level, before the round is laid on it
+      gov.warm = 0; gov.acc = 0; gov.n = 0; gov.slow = 0; gov.probe = null;
       onResize();                          // C and the bowl, before anything reads them
       // The round opens held: the ball floats at the centre until the bed is
       // audible (see CONFIG --- lead-in ---), then release() launches the chain.
       held = true; heldT = 0; startAt = null; readyPop = false;
       ball = { x: C.x, y: C.y - 90, vx: 0, vy: 0 };
-      segs = []; rings = []; trail = []; colorIdx = 0; doom = null;
+      segs = []; rings = []; trail = []; colorIdx = 0; leaving = false; over = false; finale = null; finalHits = []; steady = false;
       lastA = null; prevA = null; lastBeats = 0; lastStyle = null; sinceLow = 0;
       shockwaves = []; rays = []; ballPop = 0; hitFx = 0; tAnim = 0;
       score = 0; combo = 0; bestCombo = 0;
       maxScore = 0; idealCombo = 0;
-      lastKind = ""; prevKind = ""; lastFree = null; gapAfter = -1e9; gapBorn = -1e9;
+      lastKind = ""; prevKind = ""; lastFree = null; lastMiss = -1e9; gapAfter = -1e9; gapBorn = -1e9;
       phrase = null; calm = 0; lastSeries = ""; fragN = 0; fragBroke = 0;
       stats = { perfect: 0, good: 0, ok: 0, close: 0, miss: 0 };
       HUD.setScoreNow(0);
-      HUD.setLeft("x0", "Combo");
+      HUD.setLeft("x0", "Max combo");
+      counterReset();
       // The level's bed, started by the motor when the entrance lands.
       if (SEC) Music.arm(SEC);
     }
@@ -381,13 +497,14 @@
       var far = 0, xs = [0, view.w], ys = [0, view.h];
       for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++)
         far = Math.max(far, Math.sqrt((xs[i] - C.x) * (xs[i] - C.x) + (ys[j] - C.y) * (ys[j] - C.y)));
+      edgeFar = far;
       spawnR = Math.max(CONFIG.spawnR, far + RING_PAD);
       reach = (spawnR - arenaR) / (CONFIG.spawnR - arenaR);
       edgeR = Math.max(C.y, view.h - C.y, C.x, view.w - C.x) + RING_PAD;
     }
     // what a ring's stroke and glow reach past its radius, so it is born unseen
     var RING_PAD = 40;
-    var spawnR = 860, reach = 1, edgeR = 750;
+    var spawnR = 860, reach = 1, edgeR = 750, edgeFar = 900;   // edgeFar: the farthest corner of the frame from the centre
 
     /* Difficulty. The rings always land on the beat — what ramps is the flight,
        which shortens from travelBeats to travelBeatsEnd, so the same rhythm
@@ -488,7 +605,7 @@
       // so long flights are worth more and more as the round runs out. The
       // opening is an unbroken pulse whatever else happens: the player needs a
       // metronome before they can be asked to read a gap in it.
-      var wLong = Round.elapsed() < CONFIG.steadyFor ? 0.02
+      var wLong = steady ? 0 : Round.elapsed() < CONFIG.steadyFor ? 0.02
                 : CONFIG.gapChance + (CONFIG.gapChanceEnd - CONFIG.gapChance) * prog;
       // What shape this bounce wants to be, and how hard it wants to be hit.
       // Once the ball is overdue for a fall the shape is not a preference any
@@ -604,8 +721,8 @@
     // Every kind but the plain ring and the dark one is special (seriesLen).
     function special(kind) { return !!kind && kind !== "dark"; }
     // Nothing of the level's rules in the opening pulse (`steadyFor`, the
-    // round's own metronome) nor while the round is held.
-    function opening() { return !RULES.length || held || Round.elapsed() < CONFIG.steadyFor; }
+    // round's own metronome), while the round is held, nor in the finale.
+    function opening() { return !RULES.length || held || steady || Round.elapsed() < CONFIG.steadyFor; }
 
     /* The special kind the next ring is planned to be, or "" in a calm. When
        a calm runs out a new series is drawn: another kind than the last one
@@ -872,8 +989,8 @@
       spawnShock(arenaR, src.color, 1.8);
       spawnShock(Math.max(0, arenaR - 70), src.color, 1.3);
       spawnRays(ball.x, ball.y, src.color, 14);
-      Fx.burst(ball.x, ball.y, { color: "#ffffff", count: 18, speed: 520, size: 6, life: 0.5 });
-      Fx.burst(ball.x, ball.y, { color: src.color, count: 26, speed: 460, size: 7, life: 0.6 });
+      sparks(ball.x, ball.y, { color: "#ffffff", count: 18, speed: 520, size: 6, life: 0.5 });
+      sparks(ball.x, ball.y, { color: src.color, count: 26, speed: 460, size: 7, life: 0.6 });
       Fx.flash(src.color, 0.3);
       Fx.shake(14, 0.3);
       Overlay.vignette(src.color, 1, 500);
@@ -899,11 +1016,78 @@
     // Keep the chain of bounces planned a full ring flight ahead, so every ring
     // gets its whole run-up before the ball needs it.
     function planAhead(now) {
+      if (leaving) return;
       var guard = 0, horizon = now + travelBeats() * reach + 1;
+      /* THE FINALE. The clock, read in beats: once a flight would start
+         within `finale` beats of the round's end, the rings left are COUNTED
+         — exactly `finale` of them, and nothing is dealt after the last. They
+         are a plain pulse, one ring a beat (no long flight, none of the
+         level's rules: `opening`, planFlight), for two reasons that are one:
+         a countdown is only read on a steady beat, and ten rings a beat
+         apart end on the clock, which a chart with empty beats in it could
+         not promise. The pulse starts two beats BEFORE the count (`steady`):
+         a long flight dealt right ahead of it would otherwise jump the line
+         the count starts on, and the tenth ring would land past the clock —
+         and past the stretch of music the round is cut to. What follows the
+         last is the ball's way out (addExit), and what says all this to the
+         player is the figure in the bowl (drawFinale). */
+      var endBeat = now + Round.left() / period();
       while (segs.length && segs[segs.length - 1].b1 < horizon && guard++ < 16) {
         var last = segs[segs.length - 1];
-        addSeg(last.x1, last.y1, last.b1, last.bar);
+        if (endBeat - last.b1 <= CONFIG.finale + 2) steady = true;
+        if (!finale && endBeat - last.b1 <= CONFIG.finale) finale = { from: last.b1, left: CONFIG.finale, n: 0, pop: 0 };
+        if (finale) {
+          if (finale.left <= 0) { addExit(last); return; }
+          finale.left--;
+          finalHits.push(addSeg(last.x1, last.y1, last.b1, last.bar).b1);
+        } else addSeg(last.x1, last.y1, last.b1, last.bar);
       }
+    }
+
+    /* THE WAY OUT — how a round ends. After its last ring the ball takes one
+       more arc, a beat long, down to the floor of the bowl. No ring is waiting
+       there: the ball goes through where one would have caught it, keeps
+       falling and leaves the frame, and the round ends as it does (update).
+
+       It replaced an object that closed in on the ball once the clock was out
+       (a red spiked ring, then a camera shutter): whatever closes on the ball
+       in this game reads as a ring to tap, and one that no tap answers was
+       never understood. Nothing new comes in now. The rings stop, and a ball
+       with nothing left to bounce on falls out — which is the game's own
+       physics, and needs no explaining.
+
+       The landing is aimed at the floor, a little to the far side of where the
+       ball stands, so the arc crosses the bowl and the fall is short whatever
+       rim the last ring was on. */
+    function addExit(last) {
+      var lim = arenaR - CONFIG.ballR, T = period();
+      var a = Math.PI / 2 + clamp((last.x1 - C.x) / lim, -1, 1) * 0.55;
+      var qx = C.x + Math.cos(a) * lim, qy = C.y + Math.sin(a) * lim;
+      var v = solve(last.x1, last.y1, qx, qy, T);
+      segs.push({ exit: true, b0: last.b1, b1: last.b1 + 1, T: T, x0: last.x1, y0: last.y1,
+                  vx: v.vx, vy: v.vy, x1: qx, y1: qy, color: last.color });
+      leaving = true;
+    }
+    /* THE FINALE's figure — how many rings are left, in the middle of the
+       bowl: as big as the bowl takes, pale, lying on the ground under the
+       rings and the ball like the numbers of a film leader. The bowl's
+       centre is the one place of the round nothing else is drawn on (a ring
+       stops at the rim), and it is where the eye already is. It lands on
+       each beat with a small swell and grows more present as it runs down:
+       by 3, 2, 1 nobody is surprised that the rings stop. */
+    function drawFinale() {
+      var n = finale.n, near = 1 - n / CONFIG.finale, px = arenaR * 0.92 * (1 + finale.pop * finale.pop * 0.16);
+      ctx.font = cfont(px); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+      ctx.globalAlpha = 0.24 + near * 0.2 + finale.pop * 0.3; ctx.fillStyle = "#ffffff";
+      ctx.fillText(String(n), C.x, C.y + px * 0.04);
+      ctx.globalAlpha = 0.5 + near * 0.3 + finale.pop * 0.2; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5;
+      ctx.strokeText(String(n), C.x, C.y + px * 0.04);
+      ctx.globalAlpha = 1;
+    }
+    // Is the ball, halo included, wholly off the frame?
+    function offFrame() {
+      var m = CONFIG.ballR * 3;
+      return ball.y > view.h + m || ball.y < -m || ball.x < -m || ball.x > view.w + m;
     }
 
     // Place the ball on its current parabola, straight off the musical clock —
@@ -927,7 +1111,7 @@
     // The end of a sticky ride is the burst, which the ring pass plays.
     function bounce(seg) {
       if (seg.stick) return;
-      Fx.burst(seg.x1, seg.y1, { color: seg.color, count: 6, speed: 280, size: 5, life: 0.35 });
+      sparks(seg.x1, seg.y1, { color: seg.color, count: 6, speed: 280, size: 5, life: 0.35 });
       spawnShock(seg.bar ? seg.ring.land : arenaR, seg.color, 0.5);
       if (seg.ring.kind === "sticky") Sound.clip("stick", 0.14);
     }
@@ -944,7 +1128,7 @@
       Round.reset();
       if (!readyPop) {
         readyPop = true;
-        Pop.show("score", { word: "Get ready", sub: "On the beat", hold: 700, at: "top" });
+        Pop.show("score", { word: "Get ready", sub: "On the beat", hold: 700, at: "upper" });
       }
       if (startAt === null && (Beat.locked() || heldT >= CONFIG.leadInMax)) {
         startAt = Beat.on() ? Beat.next(1) + CONFIG.leadInBeats : Beat.beats();
@@ -971,18 +1155,7 @@
     function release() {
       held = false;
       Fx.flash("#ffffff", 0.18);
-      Pop.show("score", { word: "Go!", hold: 200, at: "top" });
-    }
-
-    // Timer out: a spiked ring is released. It cannot be tapped away — when it
-    // reaches the ball the run is over. Keeps the last seconds tense.
-    function spawnDoom() {
-      // Just past the edges of the frame, not at spawnR: this one closes at a
-      // fixed speed and must not take a beat longer than the rings do. 750 on
-      // a 9:16 frame; a taller one moves its top and bottom edges out.
-      doom = { r: Math.max(750, edgeR) };
-      Sound.clip("doom", 0.4);                           // warm mallet taps, at pitch
-      Overlay.vignette("#ff2d55", 1);                     // stays on until the end
+      Pop.show("score", { word: "Go!", hold: 200, at: "upper" });
     }
 
     // A ring of energy expanding from the centre. As it sweeps past each ring
@@ -1014,10 +1187,18 @@
     }
 
     function popRing(ring, tier, gained) {
+      /* THE SOUND FIRST. This runs inside the tap's handler, and everything
+         under these two lines costs main-thread time before it returns — on
+         a slow phone, milliseconds between the finger and the plink.
+         Pitch climbs with the chain for a rising, satisfying ladder of hits:
+         the sample is pitched by the timing tier, then by the combo depth. */
+      Sound.clip("hit", 0.3, tier.rate + Math.min(combo, 14) * 0.045);
+      // A PERFECT gets a bright confirmation layered on top of the plink.
+      if (tier.name === "Perfect") Sound.clip("perfect", 0.1, 1 + Math.min(combo, 10) * 0.02);
       // Juice scales with the combo: the deeper the chain, the bigger the bang.
       var cf = Math.min(2.4, 1 + combo * 0.14);
-      Fx.burst(ball.x, ball.y, { color: ring.color, count: Math.round(tier.parts * cf), speed: 420, size: 6, life: 0.5 });
-      if (tier.name === "Perfect") Fx.burst(ball.x, ball.y, { color: "#ffffff", count: Math.round(5 * cf), speed: 500, size: 5, life: 0.45 });
+      sparks(ball.x, ball.y, { color: ring.color, count: Math.round(tier.parts * cf), speed: 420, size: 6, life: 0.5 });
+      if (tier.name === "Perfect") sparks(ball.x, ball.y, { color: "#ffffff", count: Math.round(5 * cf), speed: 500, size: 5, life: 0.45 });
       // The ring is not removed here: it is the surface the ball is about to
       // bounce on. It is marked spent, drawn as a ghost, and cleared the instant
       // the ball actually reaches it (see the ring pass in update).
@@ -1029,8 +1210,8 @@
       // The grade rides out of the impact point as a comic pop, tinted (and
       // sized) by the timing tier — see the SKIN block — and the gain floats
       // under it. Kept under one beat so two callouts never stack up while a
-      // chain is running.
-      Pop.show("score", { word: Lang.t(tier.name) + " x" + combo, cls: tier.pop,
+      // chain is running. The grade alone: the combo is the counter's.
+      Pop.show("score", { word: tier.name, cls: tier.pop,
                           at: { x: clamp(ball.x, 200, view.w - 200), y: ball.y - 56 },
                           enter: 200, hold: 150, exit: 320 });
       Pop.text(clamp(ball.x, 200, view.w - 200), ball.y - 6, "+" + gained, { color: tier.color, size: 22, life: 0.6, tier: 1 });
@@ -1038,44 +1219,43 @@
          one hit per beat, and a combo-scaled flash never decays in the 0.47 s in
          between — the screen just sits white. The escalation lives in the
          particles, the shockwaves and the rising pitch instead. */
-      Fx.flash("#ffffff", tier.flash * 0.5);
+      if (Q > 1) Fx.flash("#ffffff", tier.flash * 0.5);   // a full-frame fill: the first thing a slow phone gives up
       Fx.shake(tier.shake * Math.min(1.4, cf), 0.22);
-      // Pitch climbs with the chain for a rising, satisfying ladder of hits:
-      // the sample is pitched by the timing tier, then by the combo depth.
-      Sound.clip("hit", 0.3, tier.rate + Math.min(combo, 14) * 0.045);
-      // A PERFECT gets a bright confirmation layered on top of the plink.
-      if (tier.name === "Perfect") Sound.clip("perfect", 0.1, 1 + Math.min(combo, 10) * 0.02);
     }
 
     // Fired every `chainEvery` hits: stacked shockwaves, radial rays, an edge
-    // pulse, a bonus and a rising arpeggio — the payoff for a clean chain.
+    // pulse and a bonus — the payoff for a clean chain. It has no callout of
+    // its own (the counter is what says it, counterStep) and NO SOUND either:
+    // a tier is heard in the hits' own rising pitch, and the one sound the
+    // chain owns is the one of its breaking (counterBreak).
     function triggerChain() {
       var col = ballColor();
       spawnShock(arenaR, "#ffffff", 2.2);
       spawnShock(arenaR, col, 1.7);
       spawnShock(Math.max(0, arenaR - 60), col, 1.3);
       spawnRays(ball.x, ball.y, col, 12);
-      Fx.burst(ball.x, ball.y, { color: "#ffffff", count: 22, speed: 520, size: 6, life: 0.55 });
-      Fx.burst(ball.x, ball.y, { color: col, count: 26, speed: 460, size: 7, life: 0.6 });
+      sparks(ball.x, ball.y, { color: "#ffffff", count: 22, speed: 520, size: 6, life: 0.55 });
+      sparks(ball.x, ball.y, { color: col, count: 26, speed: 460, size: 7, life: 0.6 });
       var bonus = combo * 20;
       addScore(bonus, col);
       Fx.flash("#ffffff", 0.7);
       Fx.shake(16, 0.35);
-      // One discreet reward sticker instead of a hero callout: the canvas juice
-      // above already carries the impact, and the rings keep closing in while
-      // the pop is up. It sits high, clear of the ball and of the score pops.
-      Pop.show("bonus", { word: "Mega bonus", sub: "x" + combo + "  +" + bonus,
-                          at: "upper", enter: 240, hold: 260, exit: 220 });
+      // What the bonus paid floats out of the counter that has just grown.
+      var cp = counterAt();
+      Pop.text(cp.x + 190 * cp.s, cp.y, "+" + bonus, { color: TIERS[0].color, size: 22, life: 0.6, tier: 1 });
       Overlay.vignette(col, 1, 600);                     // edge glow in ball colour
-      Sound.clip("chain", 0.8, 1 + Math.min(combo, 20) * 0.012);   // ascending run
     }
 
     // Tap: grade the ring nearest to its landing and score it, else break the
     // chain. "Nearest" is measured in beats, not pixels — the ring lands on the
     // ball on its beat, so the gap that matters is the timing one.
-    function onDown() {
+    function onDown(p) {
       if (held) return;                     // the lead-in is not part of the run
-      var now = Beat.beats(), best = null, bestGap = 1e9;
+      /* The clock at the instant the finger landed (`p.t`, the touch's own
+         timestamp), not at the frame in progress: the handler runs when the
+         main thread lets it, and on a phone that is a frame late the grade
+         must not be. */
+      var now = p && p.t ? Beat.at(p.t) : Beat.beats(), best = null, bestGap = 1e9;
       for (var i = 0; i < rings.length; i++) {
         if (rings[i].struck || rings[i].done) continue;   // already scored, waiting for the ball
         var gap = Math.abs(rings[i].hit - now);
@@ -1085,7 +1265,7 @@
       // ring, each bounced off) was paid as a perfect: a tap still inside its
       // window is a tap on it, and takes that back — but on a gap ring's seam,
       // where a tap was right too, it is simply the tap the player meant.
-      if (lastFree && now - lastFree.hit <= MAXWIN && now - lastFree.hit < bestGap) {
+      if (lastFree && Math.abs(now - lastFree.hit) <= MAXWIN && Math.abs(now - lastFree.hit) < bestGap) {
         var lf = lastFree;
         lastFree = null;
         if (lf.either) return;
@@ -1100,37 +1280,37 @@
         for (var t = 0; t < TIERS.length; t++) { if (bestGap <= TIERS[t].win) { tier = TIERS[t]; break; } }
         // The bounce off a gap ring's bright part is read, not timed: a tap on it is a perfect.
         if (best.kind === "gap") tier = TIERS[0];
-        combo++;
-        if (combo > bestCombo) bestCombo = combo;
+        counterStep();
         stats[tier.name.toLowerCase()]++;
         chance();
         var gained = Math.round(10 * combo * tier.mult);
         popRing(best, tier, gained);
-        HUD.setLeft("x" + combo, "Combo", combo >= CONFIG.chainEvery ? "hot" : "");
         if (combo % CONFIG.chainEvery === 0) triggerChain();
       } else {
+        /* Aimed at a ring the frame has just written off: the tap was inside
+           its window by its own timestamp, and its handler ran after the
+           frame that counted the ring missed. One mistake, already said. */
+        if (Math.abs(now - lastMiss) <= MAXWIN) { lastMiss = -1e9; return; }
         // Mistimed tap: break the chain (no score penalty — stay forgiving).
         // No ring within 0.7 of a beat means the ball is mid-flight over a beat
         // no ring lands on: name it, because reading the arc is the whole skill.
-        combo = 0; stats.miss++;
-        HUD.setLeft("x0", "Combo");
+        Sound.clip("miss", 0.1);            // heard before anything is drawn
+        counterBreak(); stats.miss++;
         Pop.show("score", { word: bestGap > 0.7 ? Lang.t("Empty beat") : Lang.t("Miss"), cls: "pop-miss", hold: 180,
                             at: { x: clamp(ball.x, 200, view.w - 200), y: ball.y - 56 } });
         Fx.shake(5, 0.2);
-        Sound.clip("miss", 0.1);
       }
     }
 
     // Tapped a ring that wanted to be left alone: the chain breaks there.
     function spoil(ring) {
       ring.struck = true; ring.spoiled = true;
-      combo = 0; stats.miss++;
-      HUD.setLeft("x0", "Combo");
+      Sound.clip("dark", 0.5);              // heard before anything is drawn
+      counterBreak(); stats.miss++;
       var word = ring.kind === "gap" ? "Dark part" : ring.kind === "fragile" ? "Broken ring" : "Dark ring";
       Pop.show("score", { word: Lang.t(word), cls: "pop-miss", hold: 180,
                           at: { x: clamp(ball.x, 200, view.w - 200), y: ball.y - 56 } });
       Fx.shake(6, 0.22);
-      Sound.clip("dark", 0.5);
     }
 
     /* A ring left alone as it should be — a dark ring, a dark part of a gap
@@ -1140,23 +1320,21 @@
        that still comes inside its window spoils it (onDown), but on a seam. */
     function letAlone(ring) {
       var tier = TIERS[0];
-      combo++;
-      if (combo > bestCombo) bestCombo = combo;
+      counterStep();
       stats.perfect++;
       chance();
       var gained = Math.round(10 * combo * tier.mult);
       popRing(ring, tier, gained);
-      HUD.setLeft("x" + combo, "Combo", combo >= CONFIG.chainEvery ? "hot" : "");
       if (combo % CONFIG.chainEvery === 0) triggerChain();
       lastFree = { ring: ring, hit: ring.hit, gained: gained, either: ring.judge === "either" };
     }
 
     // An untapped ring has gone by: the chance is spent and the chain breaks.
     function missRing(ring) {
-      Fx.burst(ball.x, ball.y, { color: ring.color, count: 5, speed: 260, size: 5, life: 0.4 });
-      combo = 0; chance();                 // missed the beat (still a chance faced)
+      lastMiss = ring.hit;
+      sparks(ball.x, ball.y, { color: ring.color, count: 5, speed: 260, size: 5, life: 0.4 });
+      counterBreak(); chance();            // missed the beat (still a chance faced)
       stats.miss++;                        // a ring let by is a miss like a bad tap
-      HUD.setLeft("x0", "Combo");
       Sound.clip("miss", 0.07, 1.15);      // quiet: the tap was never made
     }
 
@@ -1167,7 +1345,7 @@
     function burstRing(ring) {
       for (var i = 0; i < 6; i++) {
         var a = (ring.spinA || 0) + i * Math.PI / 3;
-        Fx.burst(C.x + Math.cos(a) * arenaR, C.y + Math.sin(a) * arenaR,
+        sparks(C.x + Math.cos(a) * arenaR, C.y + Math.sin(a) * arenaR,
                  { color: ring.color, count: 6, speed: 300, size: 6, life: 0.45 });
       }
       spawnShock(arenaR, ring.color, 1.2);
@@ -1200,15 +1378,15 @@
     function ringBurst(ring, color, count) {
       for (var j = 0; j < 8; j++) {
         var a = j * TAU / 8 + ring.spin;
-        Fx.burst(C.x + Math.cos(a) * ring.r, C.y + Math.sin(a) * ring.r,
+        sparks(C.x + Math.cos(a) * ring.r, C.y + Math.sin(a) * ring.r,
                  { color: color, count: count, speed: 240, size: 5, life: 0.4 });
       }
     }
 
     // A gap ring breaks where the ball strikes it.
     function shatter(ring, x, y) {
-      Fx.burst(x, y, { color: ring.color, count: 12, speed: 380, size: 5, life: 0.45 });
-      Fx.burst(x, y, { color: "#ffffff", count: 5, speed: 300, size: 4, life: 0.35 });
+      sparks(x, y, { color: ring.color, count: 12, speed: 380, size: 5, life: 0.45 });
+      sparks(x, y, { color: "#ffffff", count: 5, speed: 300, size: 4, life: 0.35 });
       Sound.clip("shatter", 0.2);
     }
 
@@ -1283,11 +1461,20 @@
         passRing(rings[i], i, now);
       }
 
-      // Game-over ring closes in and ends the run when it reaches the ball.
-      if (doom) {
-        doom.r -= CONFIG.doomSpeed * dt;
-        if (doom.r <= ballDist() + CONFIG.ballR) return end();
+      counterUpdate(dt);
+
+      // The finale's figure: the rings still to land, one fewer on each of their beats.
+      if (finale) {
+        var landed = 0;
+        for (var fi = 0; fi < finalHits.length; fi++) if (now >= finalHits[fi]) landed++;
+        var fn = now >= finale.from ? CONFIG.finale - landed : 0;
+        if (fn !== finale.n) { finale.n = fn; finale.pop = 1; }
+        if (finale.pop > 0) finale.pop = Math.max(0, finale.pop - dt * 4);
       }
+
+      // The way out: the last flight has no ring at its end, and the round is
+      // over the moment the ball has left the frame.
+      if (!held && segs.length === 1 && segs[0].exit && offFrame()) return end();
 
       // Shockwaves expand and light up each ring the front passes through.
       for (var s = shockwaves.length - 1; s >= 0; s--) {
@@ -1298,7 +1485,7 @@
             sw.hit[ri] = 1;
             rings[ri].pulse = Math.min(1.4, rings[ri].pulse + sw.power);
             var d = ballDist() || 1;
-            Fx.burst(C.x + rings[ri].r * (ball.x - C.x) / d,
+            sparks(C.x + rings[ri].r * (ball.x - C.x) / d,
                      C.y + rings[ri].r * (ball.y - C.y) / d,
                      { color: rings[ri].color, count: 3, speed: 220, size: 4, life: 0.35 });
           }
@@ -1317,10 +1504,12 @@
     }
 
     function render() {
+      govFrame();
       var bc = ballColor();
       var now = Beat.beats(), beat = Beat.pulse(1);
 
       drawGround(beat);
+      if (finale && finale.n > 0) drawFinale();
 
       /* The rim (where every ring lands and where the ball turns around), the
          dotted guide along the ball's flight and the marker on its landing spot
@@ -1337,6 +1526,7 @@
       for (var i = 0; i < rings.length; i++) {
         var ring = rings[i];
         if (ring.gone) continue;
+        if (ring.r - RING_PAD > edgeFar) continue;       // still wholly past the corners
         var hot = !ring.struck && !ring.done && !noTap(ring) && Math.abs(ring.hit - now) <= MAXWIN;
         if (!Enter.begin(C.x, C.y)) continue;
         drawRing(ring, Math.max(1, ring.r), hot, now);
@@ -1352,7 +1542,11 @@
       }
       ctx.globalAlpha = 1;
 
-      if (doom) drawDoom(Math.max(1, doom.r));
+      // The combo counter: over the rings that sweep through its band, under
+      // the ball.
+      // Nothing of it under x3, but what a broken chain left in the air.
+      var cat = counterAt();
+      if ((combo >= COUNTER_FROM || cnt.brk || cnt.fl.length) && Enter.begin(cat.x, cat.y)) { drawCounter(cat, bc, beat); Enter.end(); }
 
       // Ball trail — one stroked streak of the recent path.
       if (trail.length > 1) {
@@ -1387,20 +1581,369 @@
       }
     }
 
-    // Game-over ring — a red spiked circle closing in (spikes point inward).
-    function drawDoom(DR) {
-      var spikes = 40, spikeLen = 28;
-      ctx.strokeStyle = "#ff2d55"; ctx.lineWidth = 9;
-      ctx.beginPath(); ctx.arc(C.x, C.y, DR, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "#ff2d55"; ctx.beginPath();
-      for (var d = 0; d < spikes; d++) {
-        var da = (d / spikes) * Math.PI * 2 + tAnim * 0.5, a1 = da + 0.045, a2 = da - 0.045;
-        ctx.moveTo(C.x + Math.cos(a1) * DR, C.y + Math.sin(a1) * DR);
-        ctx.lineTo(C.x + Math.cos(da) * (DR - spikeLen), C.y + Math.sin(da) * (DR - spikeLen));
-        ctx.lineTo(C.x + Math.cos(a2) * DR, C.y + Math.sin(a2) * DR);
-        ctx.closePath();
+    /* =====================================================================
+       THE COMBO COUNTER — the round's one instrument, and what the round is
+       played for: a chain that must not break.
+
+       It stands right under the score, big, and it is the only place the
+       combo is written: the grade callouts say "Perfect" or "OK" and nothing
+       else, and the mega bonus has no callout of its own.
+
+       IT IS THERE ONCE THERE IS A CHAIN TO SHOW: from x3 (COUNTER_FROM). A
+       round opens with nothing under the score, x1 and x2 are two hits and
+       not yet a chain, and a player finding the beat does not watch a figure
+       flicker between x0 and x1. It pops in on the third hit; a chain broken
+       under x3 breaks nothing on screen, and one broken above it shatters
+       and leaves the place empty until the next third hit.
+
+       THE FIGURE BURNS, and the fire is the gauge (lab/combo.html, style
+       BLAZE, composed there: the look below is that page's *Copy settings*).
+       A tier every `chainEvery` hits up to 20, the last one at 30, and each
+       one is a bigger figure under a taller flame:
+
+         x0–2    nothing
+         x3–4    lit: embers and a first wisp
+         x5–19   a flame that climbs and widens tier by tier
+         x20     white-hot
+         x30     a blue flame
+
+       Every hit throws embers and punches the figure; a tier lands on a
+       flare. The whole block leans — tilted and slanted, the way a figure on
+       fire would be drawn — and carries no word and no pips: the flame says
+       how far the chain has come.
+
+       A BROKEN CHAIN BREAKS IT, like glass (the page's CRYSTAL break): white
+       cracks run across the figure it had reached, for a breath, and it
+       falls in shards, leaving nothing behind them. Losing x27 has to cost
+       the eye something.
+
+       Cost, which is what a fire is watched for: the flames are additive
+       ellipses, capped at FLAME_MAX (fewer under the governor, Q) and drawn
+       from a pool (no garbage in a round), their colours read off a table
+       built once. The FIGURE is a stamp: stroked twice and filled through a
+       gradient, it is painted when the combo changes (twice a second) and
+       blitted in between (blitFigure). No shadowBlur. The
+       shards are cut from ONE sprite, painted once per break into a canvas
+       kept for the next.
+       ===================================================================== */
+    var CTIERS = [ { at: 0, size: 62 }, { at: 5, size: 76 }, { at: 10, size: 88 },
+                   { at: 15, size: 100 }, { at: 20, size: 112 }, { at: 30, size: 124 } ];
+    // The composition, as the lab page copied it — but for the size, which the
+    // page had at 0.8 and the round wanted whole.
+    var CSIZE = 1, CTILT = -10 * Math.PI / 180, CSLANT = 0.3;
+    var FLAME_MAX = 150, FLAME_RATE = [16, 60, 100, 140, 185, 230];   // alive at most; born per second, by tier
+    var BRK_HOLD = 0.14, BRK_FALL = 0.85, BRK_BACK = 0.42;           // seconds: the cracks, the fall, the new figure
+    var COUNTER_FROM = 3;                                            // the first combo the counter shows
+    var FIRE = ["#ffffff", "#fff3a6", "#ffc233", "#ff7b00", "#d62828", "#5a0b0b"];
+    var FIRE_BLUE = ["#ffffff", "#d7f3ff", "#7fd8ff", "#3b82ff", "#2b3fd6", "#120a5a"];
+    var HEAT = [ ["#e3dccf", "#b8ad9a", "#8d8473"],      // cold
+                 ["#fff3b0", "#ffb703", "#e63946"],      // lit
+                 ["#ffffff", "#ffe680", "#ff8a00"],      // white-hot
+                 ["#ffffff", "#bfe6ff", "#3b82ff"] ];    // blue
+    var cnt, brkCv = null, cFam = null, cW = 0, fireLut = null, flPool = [];
+    var FLAME_Q = [0.35, 0.65, 1];        // the governor's share of the fire: alive at most, and born
+    var figCv = null, figKey = "", figW = 0, figH = 0, figK = 1;   // the figure's sprite, and what it shows
+    /* The figure as a sprite, repainted when what it shows changes — the
+       text, its heat, the pixels it is shown at — and blitted at `sc` around
+       (0, y) in the block's own units. */
+    function blitFigure(text, t, lit, sc, y, s) {
+      var px = CTIERS[t].size, k = Math.max(1, (view.dpr || 1) * s * 1.3), pad = 14;
+      var key = text + "|" + t + "|" + (lit ? 1 : 0) + "|" + k.toFixed(2);
+      if (key !== figKey) {
+        ctx.font = cfont(px);
+        var w = Math.ceil(ctx.measureText(text).width) + pad * 2, h = Math.ceil(px * 1.1) + pad * 2;
+        if (!figCv) figCv = document.createElement("canvas");
+        if (figCv.width < Math.ceil(w * k) || figCv.height < Math.ceil(h * k)) {
+          figCv.width = Math.max(figCv.width, Math.ceil(w * k)); figCv.height = Math.max(figCv.height, Math.ceil(h * k));
+        }
+        var g = figCv.getContext("2d");
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, figCv.width, figCv.height);
+        g.setTransform(k, 0, 0, k, w / 2 * k, h / 2 * k);
+        paintFigure(g, text, px, t, lit, 0, 0);
+        // Painted in a stand-in face while the game's own is loading: not kept, painted again.
+        figKey = document.fonts && document.fonts.status !== "loaded" ? "" : key;
+        figW = w; figH = h; figK = k;
       }
-      ctx.fill();
+      ctx.drawImage(figCv, 0, 0, Math.ceil(figW * figK), Math.ceil(figH * figK),
+                    -figW * sc / 2, y - figH * sc / 2, figW * sc, figH * sc);
+    }
+    function counterTier(n) {
+      var t = 0;
+      for (var i = 1; i < CTIERS.length; i++) if (n >= CTIERS[i].at) t = i;
+      return t;
+    }
+    function counterReset() {
+      if (cnt) for (var i = 0; i < cnt.fl.length; i++) flPool.push(cnt.fl[i]);
+      cnt = { punch: 0, up: 0, tier: 0, fl: [], spawn: 0, brk: null };
+    }
+    /* Where it stands: hung right under the score. The HUD's band is 168
+       tall and the score's caption ends some 57 px above its foot, so the
+       figure's TOP is pinned COUNTER_TOP above Layout.top, under that caption
+       with the room its tilt needs (the right end of a wide figure rides some
+       20 px higher), between the two side plates — and it grows DOWNWARD from
+       there, so every tier sits as close to the score as the first. What is
+       returned is its centre, which is what it is drawn, tilted and punched
+       around. Scaled to the room between the HUD and the bowl: a playable's
+       is shorter than the web's, a tall phone's longer. The flames climb
+       behind the HUD, which is drawn over the canvas. */
+    var COUNTER_TOP = 34, COUNTER_MID = 0.42;      // px above Layout.top; the centre, in figure sizes under the top
+    function counterAt() {
+      var room = Math.max(120, (C.y - arenaR) - Layout.top);
+      var s = clamp(room / 217, 0.7, 1.15) * CSIZE;
+      return { x: C.x, y: Layout.top - COUNTER_TOP + CTIERS[cnt.tier].size * COUNTER_MID * s, s: s };
+    }
+    // The game's own face where the build carries one (web), the system's otherwise.
+    function cfont(px) {
+      if (cFam === null) {
+        var cs = null;
+        try { cs = getComputedStyle(document.documentElement); } catch (e) {}
+        cFam = (cs && cs.getPropertyValue("--web-font").replace(/^\s+|\s+$/g, "")) || "-apple-system,Segoe UI,Roboto,sans-serif";
+        cW = (cs && parseInt(cs.getPropertyValue("--web-fw"), 10)) || 800;
+      }
+      return cW + " " + Math.round(px) + "px " + cFam;
+    }
+    /* A flame's colour over its life, white to ember: two tables of 24 "rgb()"
+       strings, built once, so a frame of fire builds no string at all. */
+    function fireCol(blue, k) {
+      if (!fireLut) {
+        fireLut = [[], []];
+        for (var p = 0; p < 2; p++) {
+          var pal = p ? FIRE_BLUE : FIRE;
+          for (var i = 0; i < 24; i++) {
+            var x = i / 24 * (pal.length - 1), j = Math.floor(x), u = x - j;
+            var c0 = parseInt(pal[j].slice(1), 16), c1 = parseInt(pal[j + 1].slice(1), 16);
+            fireLut[p].push("rgb(" + Math.round((c0 >> 16 & 255) * (1 - u) + (c1 >> 16 & 255) * u) + ","
+                                   + Math.round((c0 >> 8 & 255) * (1 - u) + (c1 >> 8 & 255) * u) + ","
+                                   + Math.round((c0 & 255) * (1 - u) + (c1 & 255) * u) + ")");
+          }
+        }
+      }
+      return fireLut[blue ? 1 : 0][Math.min(23, Math.floor(k * 24))];
+    }
+    /* One particle of the fire, out of the pool: a flame (kind 0, additive,
+       shrinking as it climbs) or an ember (kind 1, a dot that falls back).
+       Local units: the block's own, before its tilt. */
+    function flame(kind, x, y, vx, vy, ay, max, size, grow, blue) {
+      if (cnt.fl.length >= FLAME_MAX * FLAME_Q[Q]) return;
+      var f = flPool.pop() || {};
+      f.kind = kind; f.x = x; f.y = y; f.vx = vx; f.vy = vy; f.ay = ay; f.life = 0; f.max = max;
+      f.size = size; f.grow = grow; f.blue = blue;
+      cnt.fl.push(f);
+    }
+    // Half the width the fire is born along: the figure's foot, near enough.
+    function footOf(n, t) { return CTIERS[t].size * 0.3 * String("x" + n).length; }
+
+    // One more step of the chain.
+    function counterStep() {
+      combo++;
+      if (combo > bestCombo) { bestCombo = combo; HUD.setLeft("x" + bestCombo, "Max combo"); }
+      var t = counterTier(combo), blue = t >= 5, i, n;
+      cnt.punch = 1;
+      // embers off the hit, once the figure is there to throw them
+      for (i = 0, n = combo >= COUNTER_FROM ? 6 + t * 2 : 0; i < n; i++) {
+        var a = -Math.PI * Rand.range(0.1, 0.9), sp = Rand.range(160, 420);
+        flame(1, 0, 10, Math.cos(a) * sp, Math.sin(a) * sp, 500, Rand.range(0.4, 0.8), Rand.range(2, 4), 0, blue);
+      }
+      if (t > cnt.tier) {
+        cnt.tier = t; cnt.up = 1;
+        // the flare of a tier: a sheet of big flames, thrown wide
+        for (i = 0; i < 46; i++) {
+          var big = Rand.range(16, 34), life = Rand.range(0.35, 0.7);
+          flame(0, Rand.range(-150, 150), Rand.range(0, 40), Rand.range(-220, 220), -Rand.range(200, 560), 0, life, big, -big / life * 0.8, blue);
+        }
+      }
+    }
+    /* The chain is broken: the figure it had reached is what breaks — and,
+       past BREAK_FROM, it is HEARD. The mistake has its own quiet sound
+       where it was made (a miss, a dark ring); this is what it cost, and it
+       is the loudest thing the round plays, louder the longer the chain that
+       went. A short chain breaks in silence: a player finding the beat loses
+       x3 again and again, and a crash on each of them would be a punishment
+       for learning. The figure shatters whatever its length. */
+    var BREAK_FROM = 10;                  // the sound is for a chain strictly longer than this
+    function counterBreak() {
+      var n = combo;
+      combo = 0;
+      if (n >= COUNTER_FROM) shatterCounter(n);   // under it, nothing was on screen to break
+      if (n > BREAK_FROM) Sound.clip("break", clamp(0.55 + n * 0.03, 0.55, 0.95));
+      cnt.tier = 0; cnt.punch = 0; cnt.up = 0;
+    }
+    /* The figure, in its heat: a dark edge, the gradient, a thin line of
+       light. `g` is the frame's context or the break's sprite. */
+    function paintFigure(g, text, px, t, lit, y, white) {
+      var h = HEAT[!lit ? 0 : t >= 5 ? 3 : t >= 4 ? 2 : 1];
+      g.font = cfont(px); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      var gr = g.createLinearGradient(0, y - px * 0.45, 0, y + px * 0.45);
+      gr.addColorStop(0, h[0]); gr.addColorStop(0.55, h[1]); gr.addColorStop(1, h[2]);
+      g.strokeStyle = t >= 5 ? "#02103a" : "#2a0a00"; g.lineWidth = 10; g.strokeText(text, 0, y);
+      g.fillStyle = gr; g.fillText(text, 0, y);
+      g.globalAlpha = 0.55; g.strokeStyle = "#ffffff"; g.lineWidth = 1.6; g.strokeText(text, 0, y - 1);
+      g.globalAlpha = 1;
+      if (white > 0) { g.globalAlpha = white; g.fillStyle = "#ffffff"; g.fillText(text, 0, y); g.globalAlpha = 1; }
+    }
+    function shatterCounter(n) {
+      var at = counterAt(), t = counterTier(n), px = CTIERS[t].size, text = "x" + n, pad = 22;
+      // The sprite is painted in the block's own units, at the pixels it is shown at.
+      var k = Math.max(1, (view.dpr || 1) * at.s);
+      ctx.font = cfont(px);
+      var w = Math.ceil(ctx.measureText(text).width) + pad * 2, h = Math.ceil(px * 1.1) + pad * 2;
+      // One sprite, kept: resized only when a bigger figure needs it.
+      if (!brkCv) brkCv = document.createElement("canvas");
+      if (brkCv.width < Math.round(w * k) || brkCv.height < Math.round(h * k)) {
+        brkCv.width = Math.round(w * k); brkCv.height = Math.round(h * k);
+      }
+      var g = brkCv.getContext("2d");
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, brkCv.width, brkCv.height);
+      g.setTransform(k, 0, 0, k, w / 2 * k, h / 2 * k);
+      paintFigure(g, text, px, t, true, 0, 0);
+      // Cut it: a grid of cells, each split along a diagonal into two shards.
+      var cols = clamp(Math.round(w / 66), 3, 7), rows = clamp(Math.round(h / 90), 2, 4), cw = w / cols, ch = h / rows, shards = [], r, c, half;
+      for (r = 0; r < rows; r++) {
+        for (c = 0; c < cols; c++) {
+          for (half = 0; half < 2; half++) {
+            var mx = (c + (half ? 0.67 : 0.33)) * cw - w / 2, my = (r + (half ? 0.67 : 0.33)) * ch - h / 2;
+            var d = Math.sqrt(mx * mx + my * my) || 1, sp = Rand.range(176, 462);
+            shards.push({ c: c, r: r, half: half, flip: (c + r) % 2,
+                          x: 0, y: 0, a: 0,
+                          vx: mx / d * sp + Rand.range(-70, 70),
+                          vy: my / d * sp * 0.7 - Rand.range(120, 380),
+                          va: Rand.range(-7, 7) });
+          }
+        }
+      }
+      // The cracks: five broken lines from the heart of the figure out to its edges.
+      var cracks = [], i, j;
+      for (i = 0; i < 5; i++) {
+        var x0 = Rand.range(-30, 30), y0 = Rand.range(-10, 10), x1 = Rand.range(-w / 2, w / 2), y1 = (i % 2 ? 1 : -1) * h / 2;
+        var dx = x1 - x0, dy = y1 - y0, l = Math.sqrt(dx * dx + dy * dy) || 1, pts = [x0, y0];
+        for (j = 1; j < 6; j++) {
+          var u = j / 6, o = Rand.range(-16, 16) * Math.sin(u * Math.PI);
+          pts.push(x0 + dx * u - dy / l * o, y0 + dy * u + dx / l * o);
+        }
+        pts.push(x1, y1);
+        cracks.push(pts);
+      }
+      cnt.brk = { t: 0, w: w, h: h, cw: cw, ch: ch, k: k, size: px, shards: shards, cracks: cracks };
+      sparks(at.x, at.y, { color: "#e8fbff", count: 10, speed: 420, size: 6, life: 0.6 });
+      sparks(at.x, at.y, { color: "#86d4ff", count: 8, speed: 300, size: 5, life: 0.5 });
+    }
+    function counterUpdate(dt) {
+      var b = cnt.brk, t = cnt.tier, i;
+      if (cnt.punch > 0) cnt.punch = Math.max(0, cnt.punch - dt * 6);
+      if (cnt.up > 0) cnt.up = Math.max(0, cnt.up - dt * 1.8);
+      if (b) {
+        var before = b.t;
+        b.t += dt;
+        if (before < BRK_BACK && b.t >= BRK_BACK) cnt.punch = Math.max(cnt.punch, 0.7);   // the new figure pops in
+        if (b.t > BRK_HOLD) {
+          for (i = 0; i < b.shards.length; i++) {
+            var sh = b.shards[i];
+            sh.vy += 1900 * dt; sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.a += sh.va * dt;
+          }
+        }
+        if (b.t >= BRK_HOLD + BRK_FALL) cnt.brk = null;
+      }
+      // The fire: born along the figure's foot, drawn in toward its middle as it climbs.
+      if (combo >= COUNTER_FROM && !held) {
+        var w = footOf(combo, t), blue = t >= 5;
+        cnt.spawn += FLAME_RATE[t] * FLAME_Q[Q] * dt;
+        while (cnt.spawn >= 1) {
+          cnt.spawn -= 1;
+          var big = Rand.range(9, 18) * (1 + t * 0.12), life = Rand.range(0.3, 0.6) * (1 + t * 0.14), fx = Rand.range(-w, w);
+          flame(0, fx, CTIERS[t].size * 0.3 + Rand.range(-8, 8), -fx * Rand.range(0.4, 1.1) + Rand.range(-24, 24),
+                -Rand.range(120, 250) * (1 + t * 0.22), -180, life, big, -big / life * 0.9, blue);
+        }
+      } else cnt.spawn = 0;
+      for (i = cnt.fl.length - 1; i >= 0; i--) {
+        var f = cnt.fl[i];
+        f.life += dt;
+        if (f.life >= f.max) { flPool.push(f); cnt.fl[i] = cnt.fl[cnt.fl.length - 1]; cnt.fl.pop(); continue; }
+        f.vy += f.ay * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+      }
+    }
+
+    function drawCounter(at, bc, beat) {
+      var t = cnt.tier, b = cnt.brk, i, f, k, sz;
+      ctx.save();
+      // The block's pose: its place, its size, its tilt, its slant (top to the right).
+      ctx.translate(at.x, at.y); ctx.scale(at.s, at.s); ctx.rotate(CTILT); ctx.transform(1, 0, -CSLANT, 1, 0, 0);
+
+      // The fire, under the figure: additive, so where flames cross they burn brighter.
+      ctx.globalCompositeOperation = "lighter";
+      for (i = 0; i < cnt.fl.length; i++) {
+        f = cnt.fl[i];
+        if (f.kind !== 0) continue;
+        k = f.life / f.max; sz = Math.max(0.5, f.size + f.grow * f.life);
+        ctx.globalAlpha = Math.min(1, (1 - k) * 2.4) * 0.36;
+        ctx.fillStyle = fireCol(f.blue, k);
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, sz * 0.72, sz * 1.55, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+
+      // The figure, from x3 — and after a break, not before the shards are falling.
+      if (combo >= COUNTER_FROM && (!b || b.t >= BRK_BACK)) {
+        var sc = 1 + cnt.punch * cnt.punch * 0.26 + cnt.up * cnt.up * 0.32 + (t >= 2 ? beat * beat * 0.05 : 0);
+        var fy = t >= 3 ? Math.sin(tAnim * 23) * 1.4 : 0;
+        // A tier's white flash is painted live, for the quarter second it lasts; the rest is the sprite.
+        if (cnt.up > 0.5) paintFigure(ctx, "x" + combo, CTIERS[t].size * sc, t, true, fy, (cnt.up - 0.5) * 2);
+        else blitFigure("x" + combo, t, true, sc, fy, at.s);
+      }
+
+      // The figure that broke: cracked and whole for a breath, then in shards.
+      if (b) {
+        var dw = b.w, dh = b.h, kk = b.k;
+        // It broke where it stood: lower than where a first tier's figure stands.
+        ctx.translate(0, (b.size - CTIERS[t].size) * COUNTER_MID);
+        if (b.t <= BRK_HOLD) {
+          var sx = Math.sin(tAnim * 95) * 3, grown = b.t / BRK_HOLD, j, m, cr;
+          ctx.drawImage(brkCv, 0, 0, dw * kk, dh * kk, -dw / 2 + sx, -dh / 2, dw, dh);
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2; ctx.lineJoin = "round";
+          for (i = 0; i < b.cracks.length; i++) {
+            cr = b.cracks[i]; m = Math.max(2, Math.ceil(cr.length / 2 * grown));
+            ctx.beginPath(); ctx.moveTo(cr[0] + sx, cr[1]);
+            for (j = 1; j < m; j++) ctx.lineTo(cr[j * 2] + sx, cr[j * 2 + 1]);
+            ctx.stroke();
+          }
+        } else {
+          var fade = clamp(1 - (b.t - BRK_HOLD) / BRK_FALL, 0, 1);
+          ctx.globalAlpha = Math.min(1, fade * 1.6) * 0.92;
+          for (i = 0; i < b.shards.length; i++) {
+            var sh = b.shards[i];
+            var cx0 = sh.c * b.cw, cy0 = sh.r * b.ch;          // the cell, in the sprite
+            ctx.save();
+            ctx.translate(sh.x + (cx0 + b.cw / 2 - dw / 2), sh.y + (cy0 + b.ch / 2 - dh / 2));
+            ctx.rotate(sh.a);
+            // One triangle of the cell: which diagonal alternates like a checker.
+            ctx.beginPath();
+            var hw = b.cw / 2, hh = b.ch / 2;
+            if (sh.flip) {
+              if (sh.half) { ctx.moveTo(hw, -hh); ctx.lineTo(hw, hh); ctx.lineTo(-hw, hh); }
+              else { ctx.moveTo(-hw, -hh); ctx.lineTo(hw, -hh); ctx.lineTo(-hw, hh); }
+            } else {
+              if (sh.half) { ctx.moveTo(-hw, -hh); ctx.lineTo(hw, hh); ctx.lineTo(-hw, hh); }
+              else { ctx.moveTo(-hw, -hh); ctx.lineTo(hw, -hh); ctx.lineTo(hw, hh); }
+            }
+            ctx.closePath(); ctx.clip();
+            ctx.drawImage(brkCv, cx0 * kk, cy0 * kk, b.cw * kk, b.ch * kk, -hw, -hh, b.cw, b.ch);
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      if (b) ctx.translate(0, -(b.size - CTIERS[t].size) * COUNTER_MID);
+
+      // The embers, over everything: dots that fall back.
+      for (i = 0; i < cnt.fl.length; i++) {
+        f = cnt.fl[i];
+        if (f.kind !== 1) continue;
+        ctx.globalAlpha = Math.min(1, (1 - f.life / f.max) * 1.6);
+        ctx.fillStyle = f.blue ? "#9fd8ff" : "#ffd166";
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
 
     /* =====================================================================
@@ -1431,13 +1974,24 @@
          warp     NOVA    a starburst, and streaks of light rushing out of the
                           centre, surging on the beat
 
-       Discs (a kaleidoscope, a spiral) are built ONCE, wide enough to cover
-       the frame from the arena's centre at any angle, and drawn as one rotated
-       blit — two at most a frame. Everything else is a few strokes in one
+       Discs (a kaleidoscope, a spiral, a set of rings) are built ONCE, wide
+       enough to cover the frame from the arena's centre at any angle, and
+       drawn as one rotated blit. Everything else is a few strokes in one
        path. The cache is keyed on what it is made of — the biome, the disc,
-       the device ratio — and rebuilt only when one of them changes. All of it
+       its resolution — and rebuilt only when one of them changes. All of it
        stays dark and in the hues opposite the rings: it moves under them, it
        never competes with them.
+
+       WHAT IT COSTS IS AREA, and it was most of the frame (measured:
+       tools/lab/bench-chainring.mjs). So: the first disc is opaque and
+       covers the frame, and nothing is filled under it; a disc is never
+       built past one texel per design pixel (the ground is soft and dark —
+       at 1.5 it was a 2900 px texture sampled across the whole screen, every
+       frame); the beat glow is a small sprite over the arena, not a gradient
+       over the frame; GLACIER's two sets of rings are two discs, where they
+       were a hundred and twenty circles stroked per frame; and the governor
+       (Q) lowers the resolution and takes the second layer out before the
+       frame rate goes.
        ===================================================================== */
     var discs = {};
     function disc(id, R, res, build) {
@@ -1458,40 +2012,49 @@
       for (i = 0; i < 2; i++) for (j = 0; j < 2; j++)
         far = Math.max(far, Math.sqrt((cx[i] - C.x) * (cx[i] - C.x) + (cy[j] - C.y) * (cy[j] - C.y)));
       far = Math.ceil(far + 40);                      // + the shake's reach
-      var res = Math.min(view.dpr || 1, 1.5), key = BIO.look + "|" + far + "|" + res;
-      if (key !== kalKey) {                           // a new biome or a new frame
+      // The first disc's texels per design px, and the layers over it (one step softer).
+      // On Qg, not Q: a level lost in mid-round must not rebuild the discs there (govFit).
+      var res = Math.min(view.dpr || 1, Qg > 1 ? 1 : Qg ? 0.75 : 0.5), res2 = res * 0.75;
+      var key = BIO.look + "|" + far + "|" + res;
+      if (key !== kalKey) {                           // a new biome, a new frame or a new level of quality
         for (k in discs) if (discs.hasOwnProperty(k)) freeCanvas(discs[k]);
         discs = {};
         kalKey = key;
-        glowGrad = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, arenaR * 1.3);
-        glowGrad.addColorStop(0, rgba(g.glow, 1));
-        glowGrad.addColorStop(1, rgba(g.glow, 0));
+        // The beat glow: a radial fade of the biome's light, small, stretched over the arena.
+        glowCv = freeCanvas(glowCv);
+        glowCv = document.createElement("canvas");
+        glowCv.width = glowCv.height = 128;
+        var gc = glowCv.getContext("2d"), gg = gc.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gg.addColorStop(0, rgba(g.glow, 1));
+        gg.addColorStop(1, rgba(g.glow, 0));
+        gc.fillStyle = gg;
+        gc.fillRect(0, 0, 128, 128);
       }
       var b = Beat.beats(), t = tAnim, seed = CONFIG.biomes.indexOf(BIO) * 7 + 1;
       var breath = 0.5 - 0.5 * Math.cos(b * Math.PI);  // 0..1 over two beats
-      ctx.fillStyle = g.base[1];
-      ctx.fillRect(0, 0, view.w, view.h);
+      /* No fill under it: the first disc is opaque, reaches past the farthest
+         corner at any angle (`far`) and is never drawn under scale 1. */
 
       if (g.style === "tunnel") {
         blit(disc("k", far, res, function () { return kaleido(g, far, res, seed, true); }), far, t * g.spin, 1, 1);
         tunnel(g, b, t, far);
       } else if (g.style === "hive") {
         blit(disc("k", far, res, function () { return kaleido(g, far, res, seed, true); }), far, t * g.spin, 1 + 0.05 * breath, 1);
-        blit(disc("k2", far, 1, function () { return kaleido(g, far, 1, seed + 3, false); }), far, -t * g.spin * 1.7, 1.12 - 0.05 * breath, 0.75);
+        if (Qg > 0) blit(disc("k2", far, res2, function () { return kaleido(g, far, res2, seed + 3, false); }), far, -t * g.spin * 1.7, 1.12 - 0.05 * breath, 0.75);
       } else if (g.style === "spiral") {
         blit(disc("s", far, res, function () { return spiral(g, far, res); }), far, -t * 0.9, 1, 1);
-        blit(disc("k", far, 1, function () { return kaleido(g, far, 1, seed, false); }), far, t * g.spin, 1 + 0.04 * breath, 0.7);
+        if (Qg > 0) blit(disc("k", far, res2, function () { return kaleido(g, far, res2, seed, false); }), far, t * g.spin, 1 + 0.04 * breath, 0.7);
       } else if (g.style === "frost") {
         blit(disc("k", far, res, function () { return kaleido(g, far, res, seed, true); }), far, t * g.spin, 1 + 0.03 * breath, 1);
-        fringes(g, t, far);
+        if (Qg > 0) fringes(g, t, far, res2);
       } else {
         blit(disc("k", far, res, function () { return kaleido(g, far, res, seed, true); }), far, t * g.spin, 1, 1);
         warp(g, b, t, far, beat);
       }
       // The ground breathes on the beat, under everything else.
+      var gr = arenaR * 1.3;
       ctx.globalAlpha = 0.05 + 0.12 * beat * beat;
-      ctx.fillStyle = glowGrad;
-      ctx.fillRect(0, 0, view.w, view.h);
+      ctx.drawImage(glowCv, C.x - gr, C.y - gr, gr * 2, gr * 2);
       ctx.globalAlpha = 1;
     }
 
@@ -1500,7 +2063,7 @@
     function tunnel(g, b, t, far) {
       var n = 10, k, v;
       ctx.lineJoin = "round";
-      for (k = 0; k < n; k++) {
+      for (k = 0; k < n; k += (Q ? 1 : 2)) {
         var age = (b - Math.floor(b)) + k;           // beats since it was born
         var r = 14 * Math.exp(age * Math.log(far / 14) / n);
         var a = Math.min(1, age) * (1 - age / n);
@@ -1517,31 +2080,36 @@
       }
       ctx.globalAlpha = 1;
     }
-    // GLACIER: two sets of rings, one fixed on the arena and one whose centre
-    // wanders in a slow loop — where they cross, fringes sweep the frame.
-    function fringes(g, t, far) {
-      var gap = 16, n = Math.ceil(far / gap), k, set;
-      ctx.lineWidth = 3;
-      for (set = 0; set < 2; set++) {
-        var ox = set ? Math.cos(t * 0.37) * 34 : 0, oy = set ? Math.sin(t * 0.53) * 34 : 0;
-        ctx.globalAlpha = 0.32;
-        ctx.strokeStyle = set ? g.glow : g.ink[2];
-        ctx.beginPath();
-        for (k = 1; k <= n; k++) {
-          var r = k * gap + (set ? 0 : (t * 6) % gap);
-          ctx.moveTo(C.x + ox + r, C.y + oy);
-          ctx.arc(C.x + ox, C.y + oy, r, 0, Math.PI * 2);
-        }
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
+    /* GLACIER: two sets of rings, one on the arena, breathing by a hair, and
+       one whose centre wanders in a slow loop — where they cross, fringes
+       sweep the frame. Each set is a disc built once (rings), blitted: as
+       strokes they were sixty circles a set in one path, the costliest
+       thing any biome drew per frame. The wandering set is built `wander`
+       wider, so its edge never shows. */
+    function fringes(g, t, far, res) {
+      var wander = 34, R = far + wander;
+      blit(disc("f0", R, res, function () { return ringsDisc(R, res, g.ink[2]); }), R, 0, 1 + 0.012 * Math.sin(t * 0.4), 0.32);
+      ctx.save();
+      ctx.translate(Math.cos(t * 0.37) * wander, Math.sin(t * 0.53) * wander);
+      blit(disc("f1", R, res, function () { return ringsDisc(R, res, g.glow); }), R, 0, 1, 0.32);
+      ctx.restore();
+    }
+    // Concentric rings 16 px apart out to R, on nothing.
+    function ringsDisc(R, res, col) {
+      var cv = document.createElement("canvas"), S = Math.ceil(R * 2 * res), gap = 16, k;
+      cv.width = S; cv.height = S;
+      var c = cv.getContext("2d");
+      c.scale(res, res); c.translate(R, R);
+      c.strokeStyle = col; c.lineWidth = 3;
+      for (k = 1; k * gap < R; k++) { c.beginPath(); c.arc(0, 0, k * gap, 0, Math.PI * 2); c.stroke(); }
+      return cv;
     }
     // NOVA: streaks of light rushing out of the centre, faster on the beat.
     // Stateless: every streak's place is a function of time and its index.
     function warp(g, b, t, far, beat) {
-      var n = 70, k;
-      ctx.lineCap = "round";
-      for (var pass = 0; pass < 2; pass++) {
+      var n = Q ? 70 : 36, k;
+      ctx.lineCap = Q > 1 ? "round" : "butt";
+      for (var pass = 0; pass < (Q > 1 ? 2 : 1); pass++) {
         ctx.strokeStyle = pass ? "#ffffff" : g.glow;
         ctx.globalAlpha = pass ? 0.25 : 0.45;
         ctx.lineWidth = pass ? 1.5 : 3;
@@ -1697,6 +2265,13 @@
       ctx.beginPath(); ctx.arc(C.x, C.y, Math.max(1, r), 0, TAU); ctx.stroke();
     }
     function pt(r, a) { return [C.x + Math.cos(a) * r, C.y + Math.sin(a) * r]; }
+    /* A ring is mostly OFF THE FRAME for most of its life — born past the
+       corners, it is wider than the screen until its last beat — and a tooth,
+       a link or a point nobody sees still went into the path: at 860 px a
+       chain is 225 ellipses, of which the frame shows a third. `seen` is the
+       test every design puts its parts through (40 px of slack for what a
+       part reaches past its own centre). */
+    function seen(x, y) { return x > -40 && x < view.w + 40 && y > -40 && y < view.h + 40; }
     // A hex colour pushed toward white (k > 0) or black (k < 0).
     function tone(hex, k) {
       var n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], i;
@@ -1709,16 +2284,18 @@
         circ(r, col, (s.hot ? 11 : 7) + s.pl * 6);
       },
       sprocket: function (r, col, s) {
-        var n = Math.max(12, Math.round(TAU * r / 30)), rot = s.t * 0.6 * s.dir, d = TAU / n * 0.32, i, a, p;
+        var n = Math.max(12, Math.round(TAU * r / 30)), rot = s.t * 0.6 * s.dir, d = TAU / n * 0.32, i, a;
+        var x = C.x, y = C.y, r0 = r + 2, r1 = r + 13;
         if (s.hot) circ(r + 6, col, 30, 0.18);
         ctx.globalAlpha = RA; ctx.fillStyle = col;
         ctx.beginPath();
         for (i = 0; i < n; i++) {
           a = rot + i * TAU / n;
-          p = pt(r + 2, a - d * 1.2); ctx.moveTo(p[0], p[1]);
-          p = pt(r + 13, a - d * 0.8); ctx.lineTo(p[0], p[1]);
-          p = pt(r + 13, a + d * 0.8); ctx.lineTo(p[0], p[1]);
-          p = pt(r + 2, a + d * 1.2); ctx.lineTo(p[0], p[1]);
+          if (!seen(x + Math.cos(a) * r1, y + Math.sin(a) * r1)) continue;
+          ctx.moveTo(x + Math.cos(a - d * 1.2) * r0, y + Math.sin(a - d * 1.2) * r0);
+          ctx.lineTo(x + Math.cos(a - d * 0.8) * r1, y + Math.sin(a - d * 0.8) * r1);
+          ctx.lineTo(x + Math.cos(a + d * 0.8) * r1, y + Math.sin(a + d * 0.8) * r1);
+          ctx.lineTo(x + Math.cos(a + d * 1.2) * r0, y + Math.sin(a + d * 1.2) * r0);
           ctx.closePath();
         }
         ctx.fill();
@@ -1727,31 +2304,43 @@
       },
       chain: function (r, col, s) {
         var n = Math.max(16, Math.round(TAU * r / 24) & ~1), rot = s.t * 0.4 * s.dir;
-        var L = TAU * r / n * 0.62, flat, i, a, p, e, ry;
+        var L = TAU * r / n * 0.62, flat, i, a, px, py, e, ry;
         if (s.hot) circ(r, col, 24, 0.2);
         ctx.globalAlpha = RA; ctx.strokeStyle = col; ctx.lineWidth = (s.hot ? 5 : 4) + s.pl * 2;
         for (flat = 0; flat < 2; flat++) {          // the links lying flat, then the ones edge-on
           ry = flat ? 2.5 : 7;
           ctx.beginPath();
           for (i = flat; i < n; i += 2) {
-            a = rot + i * TAU / n; p = pt(r, a); e = a + Math.PI / 2;
-            ctx.moveTo(p[0] + Math.cos(e) * L, p[1] + Math.sin(e) * L);
-            ctx.ellipse(p[0], p[1], L, ry, e, 0, TAU);
+            a = rot + i * TAU / n; px = C.x + Math.cos(a) * r; py = C.y + Math.sin(a) * r;
+            if (!seen(px, py)) continue;
+            e = a + Math.PI / 2;
+            ctx.moveTo(px + Math.cos(e) * L, py + Math.sin(e) * L);
+            ctx.ellipse(px, py, L, ry, e, 0, TAU);
           }
           ctx.stroke();
         }
       },
       crown: function (r, col, s) {
-        var n = Math.max(16, Math.round(TAU * r / 26)), rot = s.t * 0.5 * s.dir, i, p;
+        var n = Math.max(16, Math.round(TAU * r / 26)), rot = s.t * 0.5 * s.dir, i, a, rr, px, py;
+        var qx = 0, qy = 0, was = false, pen = false, whole = true, vis;
         if (s.hot) circ(r, col, 26, 0.2);
         ctx.globalAlpha = RA; ctx.lineJoin = "miter"; ctx.strokeStyle = col;
         ctx.lineWidth = (s.hot ? 6 : 4) + s.pl * 3;
+        // The zigzag, one run per stretch of it the frame shows.
         ctx.beginPath();
-        for (i = 0; i < n * 2; i++) {
-          p = pt(i % 2 ? r + 11 : r - 4, rot + i * Math.PI / n);
-          if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
+        for (i = 0; i <= n * 2; i++) {
+          a = rot + (i % (n * 2)) * Math.PI / n; rr = i % 2 ? r + 11 : r - 4;
+          px = C.x + Math.cos(a) * rr; py = C.y + Math.sin(a) * rr; vis = seen(px, py);
+          if (i) {
+            if (vis || was) {
+              if (!pen) { ctx.moveTo(qx, qy); pen = true; }
+              ctx.lineTo(px, py);
+            } else { pen = false; whole = false; }
+          }
+          qx = px; qy = py; was = vis;
         }
-        ctx.closePath(); ctx.stroke();
+        if (whole) ctx.closePath();
+        ctx.stroke();
       },
       ribbon: function (r, col, s) {
         var N = 120, tw = s.t * 1.2 * s.dir, wide = (s.hot ? 11 : 8) + s.pl * 4, i, a, w, p;
@@ -2067,10 +2656,14 @@
       ctx.globalAlpha = 1;
     }
 
-    // The clock hitting zero does not end the run: it releases the spiked ring.
-    function onTimeUp() { if (!doom) spawnDoom(); }
+    // The clock hitting zero does not end the run: the last rings are being
+    // counted down (planAhead, THE FINALE) and the ball then finds its way out
+    // (addExit).
+    function onTimeUp() {}
 
     function end() {
+      if (over) return;
+      over = true;
       // Stars by absolute score: 0 | 1–2999 | 3000–5999 | 6000+.
       var stars = score <= 0 ? 0 : score < 3000 ? 1 : score < 6000 ? 2 : 3;
       var perfect = maxScore > 0 && score >= maxScore;   // matched flawless play
@@ -2118,17 +2711,21 @@
        biome's last level — whose round is then as long as the song. The tempo
        goes into CONFIG.music.bpm because Beat reads it when the round starts
        (before reset), and the track is decoded now, while the level card is
-       up, so the round does not open on a decode. */
+       up, so the round does not open on a decode. `top` has the motor play
+       the stretch from its first bar on every round: the level again, from
+       the leave card or the end screen, is the same section, and a bed left
+       running would put the round anywhere inside it. */
     function bedFor(b, step) {
       var bed = CONFIG.beds[b], per = 60 / bed.bpm, st = bed.stages[step];
       FULL = !st;
       if (FULL) {
-        SEC = { track: bed.track, bpm: bed.bpm, beatOffset: bed.beatOffset, seam: 2 * per,
+        SEC = { track: bed.track, bpm: bed.bpm, beatOffset: bed.beatOffset, seam: 2 * per, top: true,
                 beats: Math.floor((bed.end - bed.beatOffset) / per) };
         CONFIG.gameSeconds = fullSeconds(bed);
       } else {
         var beats = st[1] * 4;
         SEC = { track: bed.track, bpm: bed.bpm, beatOffset: bed.beatOffset, beats: beats, seam: 2 * per,
+                top: true,
                 from: bed.beatOffset + (st[0] - 1) * 4 * per,
                 length: beats * per + CONFIG.stageFade, fade: CONFIG.stageFade };
       }
@@ -2136,8 +2733,8 @@
       Music.preload(bed.track);
     }
     /* A whole-track round: the clock starts once the lead-in is over (the bed's
-       first beat, then `leadInBeats` and the beat they wait on) and the spiked
-       ring takes ~1.4 s to close after it, so the round's own seconds are the
+       first beat, then `leadInBeats` and the beat they wait on) and the
+       ball takes up to ~1.4 s to leave the frame after it, so the round's own seconds are the
        song minus both — and it ends as the music does. */
     function fullSeconds(bed) {
       var per = 60 / bed.bpm;
@@ -2160,7 +2757,7 @@
 
     /* --- the guide: every rule, as pages (packages/webshell/guide.js) -----
        Every page SHOWS before it tells, and what it shows is drawn by the
-       round's own renderers — drawRing, drawBall, drawDoom, the biome's
+       round's own renderers — drawRing, drawBall, the biome's
        kaleidoscope — with the motor's `ctx` lent to a canvas of the page's
        own for the length of the call, so a ring read in the guide is the
        ring that closes in. The scene those renderers read (the arena's
@@ -2240,12 +2837,26 @@
         }
       });
     }
-    function doomPic() {
+    // The way out: the last arc, through the floor of the bowl where no ring
+    // is waiting, and the ball on its way off the picture.
+    function endPic() {
       return scenePic(320, 300, CONFIG.biomes[0], function (W, H) {
-        C = { x: W / 2, y: H / 2 };
-        ball = { x: W / 2, y: H / 2 + 40, vx: 0, vy: 0 };
-        drawBall(BIO.balls[6], 0.3);
-        drawDoom(128);
+        var cx = W / 2, cy = 112, R = 104, col = BIO.balls[2], i;
+        // the countdown's last figure, lying in the bowl
+        ctx.font = cfont(150); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.fillText("1", cx, cy + 6);
+        // where a ring would have stood: the rim, dashed
+        ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 4;
+        for (i = 0; i < 28; i++) {
+          ctx.beginPath(); ctx.arc(cx, cy, R, i / 28 * Math.PI * 2, (i + 0.55) / 28 * Math.PI * 2); ctx.stroke();
+        }
+        // the ball's last arc and its fall
+        ctx.strokeStyle = col; ctx.lineWidth = CONFIG.ballR * 0.5; ctx.lineCap = "round"; ctx.globalAlpha = 0.55;
+        ctx.beginPath(); ctx.moveTo(cx - 84, cy - 30);
+        ctx.quadraticCurveTo(cx - 10, cy - 96, cx + 34, H - 62);
+        ctx.stroke(); ctx.globalAlpha = 1;
+        ball = { x: cx + 36, y: H - 44, vx: 0, vy: 0 };
+        drawBall(col, 0.3);
       });
     }
     // A whole song of rings closing in, one ring a beat.
@@ -2281,8 +2892,8 @@
             { id: "timing", title: Lang.t("Timing"), pic: timingPic, rows: tierRows, text: Lang.t("Tapping off the beat or making a mistake breaks your combo, but costs no extra points.") },
             { id: "combo", title: Lang.t("Combo and mega bonus"), pic: comboPic,
               rows: [[Lang.t("Every {n} hits in a row").replace("{n}", CONFIG.chainEvery), Lang.t("+20 × combo"), GOLD]],
-              text: Lang.t("The combo multiplies every hit and every mega bonus.") },
-            { id: "doom", title: Lang.t("The spiked ring"), pic: doomPic, text: Lang.t("When the clock runs out, a red spiked ring closes in on the ball.\n\nNo tap can stop the spiked ring. Once it reaches the ball, the round is over.") },
+              text: Lang.t("The combo multiplies every successful hit.\n\nThe combo counter at the top of the screen grows with each success. A single miss can shatter it.") },
+            { id: "end", title: Lang.t("The end of the round"), pic: endPic, text: Lang.t("The last ten rings are counted down, announcing the end of the level.\n\nAfter the last ring, the ball inevitably ends up falling off the screen.") },
             { id: "clean", title: Lang.t("The third star"), pic: starsPic, text: Lang.t("Each stage asks for a score. The third star also limits your misses.\n\nA bad tap, a dark ring tapped or a ring let by is a miss.").replace("{a}", fMax).replace("{b}", fMin) },
             { id: "full", title: Lang.t("Full track"), lv: 6, pic: function () { return chartPic(false); }, text: Lang.t("The last stage of each world lasts its whole track, and asks for a bigger score.") }
           ] },
@@ -2327,6 +2938,28 @@
        motion, and the round ends through the game's own result so the end
        screen keeps these stat rows. Ignored by the playable, which has no
        levels — see docs/LEVELS.md. */
+    /* The bench's handle (`?bench=1` only): what a pilot needs to play the
+       chart — is a ring asking for a tap right now — and the round's state to
+       read. Inert otherwise. */
+    if (/[?&]bench=1/.test(location.search)) {
+      window.__CR = {
+        s: function () {
+          return { combo: combo, best: bestCombo, score: score, miss: stats.miss, held: held, leaving: leaving,
+                   over: over, rings: rings.length, segs: segs.length, tier: cnt.tier, left: Round.left(), finale: finale ? finale.n : -1,
+                   ball: { x: ball.x, y: ball.y }, view: { w: view.w, h: view.h } };
+        },
+        // the ring due within `win` beats that wants a tap, if any
+        due: function (win) {
+          var now = Beat.beats();
+          for (var i = 0; i < rings.length; i++) {
+            var r = rings[i];
+            if (!r.struck && !r.done && !noTap(r) && Math.abs(r.hit - now) <= (win || 0.06)) return true;
+          }
+          return false;
+        }
+      };
+    }
+
     return { reset: reset, onDown: onDown, update: update, render: render,
              onTimeUp: onTimeUp, onResize: onResize, applyLevel: applyLevel,
              levelWon: end, levelGoal: levelGoal, guide: guide,

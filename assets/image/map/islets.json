@@ -1,0 +1,2829 @@
+{
+  "note": "THE MAP LIBRARY (the file kept its first name). `pieces` is one sheet of the painted pieces that stand on a board's roads (portal, key, padlock, keep, bonus, star gate, boulder, jar), cut by name into assets/image/map/piece-<name>.webp and shared by every game. `grounds`, `clouds` and `floats` are the three other layers of a map: the tiled ground under the islets, the cover of clouds (a variant may be the theme's own sheet under a colour filter, `from` + `filter`) and the crumbs sailing past, nine pieces a sheet; each game names one ground, one cloud set and its float sets. THE ISLET LIBRARY. Every islet of the level map, shared by all games: floating islands, one camera, one canvas (lab/islet-template.html). An islet is `<family>-<name>`: its master is assets/image/master/game-map-<family>-islet-<name>.png and its cut assets/image/map/<family>-islet-<name>.webp. `games` gives each game its five islets in the order of its bands, then its summit. `brief` is what the image model was asked for (node tools/lab/islets.mjs prompt <id>). Read by lab/islet-library.html and checked by node tools/lab/islets.mjs check.",
+  "families": {
+    "sky": {
+      "label": "Sky",
+      "about": "Nature and fantasy, on a wedge of rock and earth",
+      "under": "a deep wedge of rock and packed earth that tapers downwards to a rough point, with a few roots hanging from it"
+    },
+    "space": {
+      "label": "Space",
+      "about": "Asteroids and stations, on a block of dark rock",
+      "under": "a deep jagged block of dark asteroid rock, cut in facets, that tapers downwards to a rough point"
+    },
+    "lava": {
+      "label": "Lava",
+      "about": "Volcanic and industrial, on a wedge of basalt",
+      "under": "a deep wedge of dark basalt that tapers downwards to a rough point, split by thin glowing orange lava cracks"
+    },
+    "sea": {
+      "label": "Sea",
+      "about": "Seaside and water, on a wedge of pale sandstone",
+      "under": "a deep wedge of pale sandstone that tapers downwards to a rough point, with a few shells and bits of coral set in it"
+    }
+  },
+  "islets": [
+    {
+      "id": "sky-camp",
+      "title": "Camp",
+      "tags": [
+        "medieval",
+        "earth",
+        "palisade"
+      ]
+    },
+    {
+      "id": "sky-castle",
+      "title": "Castle",
+      "tags": [
+        "medieval",
+        "stone",
+        "towers"
+      ]
+    },
+    {
+      "id": "sky-cathedral",
+      "title": "Cathedral",
+      "tags": [
+        "dark fantasy",
+        "purple",
+        "gothic"
+      ]
+    },
+    {
+      "id": "sky-citadel",
+      "title": "Citadel",
+      "tags": [
+        "dark fantasy",
+        "purple",
+        "castle"
+      ]
+    },
+    {
+      "id": "sky-crystal",
+      "title": "Crystal cave",
+      "tags": [
+        "crystals",
+        "blue",
+        "slate"
+      ]
+    },
+    {
+      "id": "sky-desert",
+      "title": "Desert",
+      "tags": [
+        "sand",
+        "cactus",
+        "warm"
+      ]
+    },
+    {
+      "id": "sky-forest",
+      "title": "Forest",
+      "tags": [
+        "grass",
+        "pines",
+        "mushrooms"
+      ]
+    },
+    {
+      "id": "sky-garden",
+      "title": "Japanese garden",
+      "tags": [
+        "grass",
+        "cherry trees",
+        "japan"
+      ]
+    },
+    {
+      "id": "sky-graveyard",
+      "title": "Graveyard",
+      "tags": [
+        "halloween",
+        "purple",
+        "tombstones"
+      ]
+    },
+    {
+      "id": "sky-haunted",
+      "title": "Haunted forest",
+      "tags": [
+        "halloween",
+        "purple",
+        "pumpkins"
+      ]
+    },
+    {
+      "id": "sky-jungle",
+      "title": "Jungle",
+      "tags": [
+        "grass",
+        "palms",
+        "tropical"
+      ]
+    },
+    {
+      "id": "sky-ruins",
+      "title": "Ruins",
+      "tags": [
+        "flagstones",
+        "columns",
+        "antique"
+      ]
+    },
+    {
+      "id": "sky-shadow-ruins",
+      "title": "Shadow ruins",
+      "tags": [
+        "dark fantasy",
+        "purple",
+        "arches"
+      ]
+    },
+    {
+      "id": "sky-snow",
+      "title": "Snow",
+      "tags": [
+        "snow",
+        "pines",
+        "ice"
+      ]
+    },
+    {
+      "id": "sky-cursed-swamp",
+      "title": "Cursed swamp",
+      "tags": [
+        "dark fantasy",
+        "purple",
+        "reeds"
+      ],
+      "from": "sky-swamp under a violet filter, alpha kept: ffmpeg hue=h=175:s=0.42, colorchannelmixer=rr=1.06:gg=0.74:bb=1.04, eq=brightness=-0.03:contrast=1.08"
+    },
+    {
+      "id": "sky-swamp",
+      "title": "Swamp",
+      "tags": [
+        "moss",
+        "reeds",
+        "murky"
+      ],
+      "brief": {
+        "place": "a murky swamp",
+        "ground": "flat, damp, mossy olive-green grass with a soft even texture",
+        "tall": "a twisted bare tree draped with hanging moss and a small pond with lily pads",
+        "side": "tall cattails, a small pond with lily pads and pink water lilies, mossy grey rocks, a few glowing blue mushrooms, a fallen mossy log",
+        "low": "small tufts of marsh grass and pebbles",
+        "wide": true,
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-village",
+      "title": "Village",
+      "tags": [
+        "cobbles",
+        "houses",
+        "lanterns"
+      ]
+    },
+    {
+      "id": "sky-volcano",
+      "title": "Volcano",
+      "tags": [
+        "basalt",
+        "lava",
+        "dark"
+      ]
+    },
+    {
+      "id": "sky-vortex",
+      "title": "Vortex",
+      "tags": [
+        "dark fantasy",
+        "purple",
+        "portal"
+      ]
+    },
+    {
+      "id": "sky-summit",
+      "title": "Marble summit",
+      "kind": "summit",
+      "tags": [
+        "marble",
+        "gold",
+        "laurels"
+      ]
+    },
+    {
+      "id": "sky-temple",
+      "title": "Jungle temple",
+      "tags": [
+        "flagstones",
+        "serpents",
+        "jungle"
+      ],
+      "brief": {
+        "place": "the courtyard of a jungle temple",
+        "ground": "large worn sandstone flagstones, warm beige, with thin lines of moss in the joints",
+        "tall": "a stepped stone pyramid shrine flanked by two carved pillars topped with stone serpent heads",
+        "side": "carved stone serpent statues, giant jungle leaves, stone braziers holding a small flame, golden idols",
+        "low": "broken stone blocks, ferns and small gold idols"
+      }
+    },
+    {
+      "id": "sky-lair",
+      "title": "Dragon's lair",
+      "tags": [
+        "rock",
+        "treasure",
+        "eggs"
+      ],
+      "brief": {
+        "place": "a dragon's lair on a rocky crag",
+        "ground": "dark slate-grey rock worn smooth, split into big irregular plates by thin cracks",
+        "tall": "a rocky cave mouth with stalagmites and a heap of gold coins and treasure spilling from it",
+        "side": "giant speckled eggs in nests of straw, rocks shaped like big curved horns, open treasure chests, coloured gems",
+        "low": "scattered gold coins and small gems"
+      }
+    },
+    {
+      "id": "sky-plains",
+      "title": "Golden plains",
+      "tags": [
+        "grass",
+        "wheat",
+        "farm"
+      ],
+      "brief": {
+        "place": "golden farmland plains",
+        "ground": "short mown golden-yellow grass with soft lighter tufts",
+        "tall": "a small wooden windmill and a row of tall ripe wheat",
+        "side": "round hay bales, sheaves of wheat, a low wooden fence, sunflowers",
+        "low": "tufts of wheat and small stones"
+      }
+    },
+    {
+      "id": "sky-golf",
+      "title": "Golf green",
+      "tags": [
+        "lawn",
+        "golf",
+        "bunkers"
+      ],
+      "brief": {
+        "place": "the green of a country-club golf course",
+        "ground": "a mown lawn in wide soft stripes of two very close shades of green, like a golf green",
+        "tall": "a small white clubhouse with a red roof and two round leafy trees",
+        "side": "bean-shaped sand bunkers, a golf bag full of clubs, a plain red flag on a thin pole, beds of flowers",
+        "low": "golf balls, small tee markers and low shrubs"
+      }
+    },
+    {
+      "id": "sky-warcamp",
+      "title": "War camp",
+      "tags": [
+        "medieval",
+        "siege",
+        "banners"
+      ],
+      "brief": {
+        "place": "a medieval siege camp",
+        "ground": "trampled earth and short grass, in soft brown and green patches",
+        "tall": "a wooden catapult and a striped commander's tent with a plain blue pennant",
+        "side": "weapon racks with spears and round shields, barricades of sharpened wooden stakes, plain red and blue banners on poles",
+        "low": "barrels, round shields and bundles of arrows"
+      }
+    },
+    {
+      "id": "sky-shrine",
+      "title": "Forest shrine",
+      "tags": [
+        "japan",
+        "torii",
+        "night"
+      ],
+      "brief": {
+        "place": "a Japanese forest shrine at dusk",
+        "ground": "grey stone paving slabs laid in neat rows, with thin lines of moss in the joints",
+        "tall": "a big red torii gate and two red maple trees",
+        "side": "stone lanterns with a warm light inside, small stone fox statues, red maple bushes, clumps of bamboo",
+        "low": "small paper lanterns and mossy stones",
+        "mood": "Dusk colours: cool blue-purple shadows, warm red and orange accents."
+      }
+    },
+    {
+      "id": "sky-school",
+      "title": "Night school",
+      "tags": [
+        "japan",
+        "yard",
+        "night"
+      ],
+      "brief": {
+        "place": "the yard of an old Japanese school at night",
+        "ground": "worn square concrete paving tiles, grey-beige, with small weeds in the joints",
+        "tall": "the front of a small two-storey school building with dark windows and a round clock face that has plain hands and no numbers, and a cherry tree in bloom",
+        "side": "bicycle racks with bicycles, a row of small metal lockers, a basketball hoop, street lamps with a dim green light",
+        "low": "a football, school bags and fallen pink petals",
+        "mood": "Night colours: deep blue shadows, dim green and warm yellow lights, gently spooky and never frightening."
+      }
+    },
+    {
+      "id": "sky-hospital",
+      "title": "Old hospital",
+      "tags": [
+        "tiles",
+        "beds",
+        "night"
+      ],
+      "brief": {
+        "place": "the courtyard of an old abandoned hospital at night",
+        "ground": "square floor tiles in a soft checker of pale green and off-white, scuffed and dull",
+        "tall": "a hospital entrance porch with a glowing green lamp and a plain green cross above the door",
+        "side": "wheeled hospital beds with white sheets, folding screens, drip stands, a wheelchair, potted dry plants",
+        "low": "medicine bottles with blank labels and rolls of bandage",
+        "mood": "Night colours: teal and deep blue shadows, dim green lights, gently spooky and never frightening."
+      }
+    },
+    {
+      "id": "sky-drowned",
+      "title": "Drowned village",
+      "tags": [
+        "planks",
+        "water",
+        "lanterns"
+      ],
+      "brief": {
+        "place": "a flooded fishing village at night",
+        "ground": "a wide deck of weathered grey-brown wooden planks laid lengthwise, with thin gaps between them",
+        "tall": "the tilted thatched roofs of two half-sunken wooden houses and a small wooden watchtower",
+        "side": "mooring posts carrying red paper lanterns, a small rowing boat, fishing nets, pools of dark still water with lily pads along the rim",
+        "low": "paper lanterns, coils of rope and small crates",
+        "mood": "Night colours: dark blue-violet shadows, warm red and orange lantern light."
+      }
+    },
+    {
+      "id": "sky-speedway",
+      "title": "Speedway",
+      "tags": [
+        "asphalt",
+        "racing",
+        "kerbs"
+      ],
+      "brief": {
+        "place": "the paddock of a racing circuit",
+        "ground": "smooth dark-grey asphalt with a fine grain and a few very faint lighter patches",
+        "tall": "a start gantry carrying a row of round lights and two chequered flags",
+        "side": "red and white striped kerbs along the rim, stacks of tyres, traffic cones, red fuel cans, a tool trolley",
+        "low": "traffic cones and low striped kerbs"
+      }
+    },
+    {
+      "id": "sky-synthwave",
+      "title": "Synthwave boulevard",
+      "tags": [
+        "neon",
+        "sunset",
+        "retro"
+      ],
+      "brief": {
+        "place": "a retro neon boulevard at sunset",
+        "ground": "dark purple floor tiles separated by thin dim magenta grid lines",
+        "tall": "a big half sun made of orange and pink horizontal bands, and two palm trees",
+        "side": "neon tube arches in pink and cyan, palm trees, a retro arcade cabinet with a blank screen, glowing cyan pyramids",
+        "low": "low neon tubes and small glowing cubes",
+        "mood": "Sunset colours: purple, magenta, orange and cyan."
+      }
+    },
+    {
+      "id": "sky-airfield",
+      "title": "Airfield",
+      "tags": [
+        "concrete",
+        "tower",
+        "grey"
+      ],
+      "brief": {
+        "place": "a small airfield under a grey sky",
+        "ground": "pale grey concrete slabs with thin joints and a few faint stains",
+        "tall": "a small control tower with a beacon lamp and a striped orange windsock on a mast",
+        "side": "runway lamps with a soft amber light, striped barriers, fuel drums, a small parked propeller plane",
+        "low": "small runway lights and traffic cones",
+        "mood": "Overcast colours: soft greys and muted blues, with orange and amber accents."
+      }
+    },
+    {
+      "id": "sky-casino-lobby",
+      "title": "Casino lobby",
+      "tags": [
+        "casino",
+        "marble",
+        "cat paws"
+      ],
+      "brief": {
+        "place": "the grand lobby of a lucky-cat casino",
+        "ground": "a polished marble floor in a soft, low-contrast checker of cream and very pale blue squares",
+        "tall": "a golden arch hung with red velvet curtains, with a golden cat-paw emblem at its top, between two golden lucky-cat statues (a sitting cat raising one paw)",
+        "side": "golden posts linked by red velvet ropes, and two potted palms",
+        "low": "the edge of a red carpet",
+        "under": "a deep wedge of dark polished stone trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-casino-felt",
+      "title": "Lucky felt",
+      "tags": [
+        "casino",
+        "felt",
+        "cat paws"
+      ],
+      "brief": {
+        "place": "a giant gaming table of green felt in a lucky-cat casino",
+        "ground": "green baize felt, soft and even, with a faint woven grain",
+        "tall": "one big golden lucky-cat statue (a sitting cat raising one paw) beside a tall, neat tower of casino chips stamped with a paw print",
+        "side": "a padded brown leather rail running around the rim, and a few neat stacks of casino chips stamped with a paw print",
+        "low": "a few single chips",
+        "under": "a deep wedge of dark polished wood trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-casino-highroller",
+      "title": "High-roller lounge",
+      "tags": [
+        "casino",
+        "purple",
+        "cat paws"
+      ],
+      "brief": {
+        "place": "a high-roller lounge in a lucky-cat casino",
+        "ground": "deep purple carpet with a faint diamond weave",
+        "tall": "a roulette wheel on a golden stand, its pockets plain red and black with no numbers, under a golden cat-paw emblem",
+        "side": "two purple velvet sofas trimmed with gold, golden posts with purple ropes, one golden lucky-cat statue",
+        "low": "a few gold chips",
+        "under": "a deep wedge of dark polished stone trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-casino-vault",
+      "title": "Vault",
+      "tags": [
+        "casino",
+        "steel",
+        "cat paws"
+      ],
+      "brief": {
+        "place": "the vault of a lucky-cat casino",
+        "ground": "brushed steel floor plates in cool grey, with a row of small rivets along each joint",
+        "tall": "a huge round vault door standing half open, whose handle is a golden wheel shaped like a cat paw",
+        "side": "a few neat stacks of gold bars, two small strongboxes, one golden lucky-cat statue",
+        "low": "a few gold coins stamped with a paw print",
+        "under": "a deep wedge of riveted dark steel and stone, tapering downwards to a rough point",
+        "sparse": true,
+        "wide": true
+      }
+    },
+    {
+      "id": "sky-casino-jackpot",
+      "title": "Jackpot stage",
+      "tags": [
+        "casino",
+        "red",
+        "cat paws"
+      ],
+      "brief": {
+        "place": "the jackpot stage of a lucky-cat casino",
+        "ground": "red carpet with a soft plush texture and a faint diamond weave",
+        "tall": "three golden slot machines whose reels show only cat paw prints, cherries and bells, under an arch of round light bulbs",
+        "side": "golden posts with red ropes, two golden lucky-cat statues, two small piles of gold coins",
+        "low": "a few gold coins",
+        "under": "a deep wedge of dark polished stone trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-casino-summit",
+      "title": "Lucky-cat podium",
+      "kind": "summit",
+      "tags": [
+        "casino",
+        "red",
+        "cat paws"
+      ],
+      "brief": {
+        "place": "the winner's podium of a lucky-cat casino, the last platform of a climb",
+        "ground": "red carpet with a soft plush texture and a faint diamond weave",
+        "tall": "one big golden lucky-cat statue (a sitting cat raising one paw) under an arch of round light bulbs topped with a golden cat-paw emblem",
+        "side": "golden posts linked by red velvet ropes, and two golden trophy cups",
+        "low": "three shallow golden steps",
+        "under": "a deep wedge of dark polished stone trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-cards-summit",
+      "title": "Champion's table",
+      "kind": "summit",
+      "tags": [
+        "cards",
+        "felt",
+        "midnight blue"
+      ],
+      "brief": {
+        "place": "the champion's table of a gaming room, the last platform of a climb",
+        "ground": "midnight-blue baize felt with a clearly visible woven grain and soft lighter patches, a deep blue that is never black",
+        "tall": "a golden trophy cup between two tall, neat towers of gold chips",
+        "side": "a padded black leather rail with gold studs around the rim, two golden candlesticks with a small flame, and four golden tokens shaped like a heart, a spade, a diamond and a club",
+        "low": "three shallow steps of dark wood with gold edges",
+        "under": "a deep wedge of dark polished wood trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-cards-lounge",
+      "title": "Felt lounge",
+      "tags": [
+        "cards",
+        "felt",
+        "dark green"
+      ],
+      "brief": {
+        "place": "a gaming table of dark green felt in a quiet, wood-panelled lounge",
+        "ground": "dark bottle-green baize felt, soft and even, with a faint woven grain",
+        "tall": "two leather armchairs and a brass lamp with a green glass shade",
+        "side": "a brass rail running around the rim, small potted plants, a small neat stack of chips, one golden token shaped like a spade",
+        "low": "a few single chips",
+        "under": "a deep wedge of dark polished wood trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-cards-emerald",
+      "title": "Emerald table",
+      "tags": [
+        "cards",
+        "felt",
+        "green"
+      ],
+      "brief": {
+        "place": "a gaming table of bright emerald felt",
+        "ground": "bright emerald-green baize felt, soft and even, with a faint woven grain",
+        "tall": "a wooden chip tray full of chips and a big golden token shaped like a club",
+        "side": "a rail of gilded wood with fine gold scrollwork around the rim, and two small stacks of chips",
+        "low": "a few single chips",
+        "under": "a deep wedge of dark polished wood trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-cards-sapphire",
+      "title": "Sapphire table",
+      "tags": [
+        "cards",
+        "felt",
+        "blue"
+      ],
+      "brief": {
+        "place": "a gaming table of deep blue felt",
+        "ground": "deep sapphire-blue baize felt, soft and even, with a faint woven grain",
+        "tall": "a brass hourglass and a big golden token shaped like a spade",
+        "side": "a padded navy leather rail with brass studs around the rim, two small stacks of blue and white chips, one brass lamp",
+        "low": "a few single chips",
+        "under": "a deep wedge of dark polished wood trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-cards-ruby",
+      "title": "Ruby table",
+      "tags": [
+        "cards",
+        "felt",
+        "red"
+      ],
+      "brief": {
+        "place": "a gaming table of ruby-red felt",
+        "ground": "ruby-red baize felt, soft and even, with a faint woven grain",
+        "tall": "a golden trophy cup and a tall, neat tower of red and gold chips",
+        "side": "a rail of dark wood with gold corner caps around the rim, two golden candlesticks with a small flame, one golden token shaped like a heart",
+        "low": "a few single gold chips",
+        "under": "a deep wedge of dark polished wood trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-cards-amethyst",
+      "title": "Amethyst table",
+      "tags": [
+        "cards",
+        "felt",
+        "purple"
+      ],
+      "brief": {
+        "place": "a gaming table of purple felt, home of the jester",
+        "ground": "deep amethyst-purple baize felt, soft and even, with a faint woven grain",
+        "tall": "a jester's hat with bells on a small stand and a big golden token shaped like a diamond",
+        "side": "a padded purple velvet rail with gold trim around the rim, two small stacks of purple and gold chips, one purple lamp",
+        "low": "a few single chips",
+        "under": "a deep wedge of dark polished wood trimmed with gold bands, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-paper-isles",
+      "title": "Paper isles",
+      "tags": [
+        "origami",
+        "paper",
+        "army"
+      ],
+      "brief": {
+        "place": "a coastal landing of an army of the 1800s, built of folded paper",
+        "ground": "flat sheets of pale sand-yellow paper with a soft paper grain and a few faint fold creases",
+        "tall": "a small paper pier with a three-masted paper warship with red sails moored at its left end, and a small paper lighthouse on the right",
+        "side": "on the left side the red camp, two red and white striped tents and a red flag on a pole; on the right side the blue camp, two blue and white striped tents and a blue flag on a pole; two faceted paper palm trees",
+        "low": "a few paper cannonballs and small faceted paper rocks",
+        "under": "a deep wedge of layered cut paper and corrugated cardboard strata in tan and brown, folded into facets and tapering downwards to a folded point",
+        "mood": "Everything is made of folded paper in a low-poly style, like the paper miniatures of a war game set in the 1800s: the ground, every object and the cliff are folded, cut and layered sheets of coloured paper, with crisp fold lines, flat facets and clean cut edges. Two armies face each other: the red army, in red and white, on the left side, and the blue army, in blue and white, on the right side. No people, no soldiers, no animals, no birds, no creatures of any kind: only objects and buildings. No real plant, wood, stone, metal or water anywhere.",
+        "sparse": true,
+        "wide": true
+      }
+    },
+    {
+      "id": "sky-paper-plains",
+      "title": "Paper plains",
+      "tags": [
+        "origami",
+        "paper",
+        "army"
+      ],
+      "brief": {
+        "place": "farmland where two armies of the 1800s meet, built of folded paper",
+        "ground": "flat sheets of golden-yellow paper with a soft paper grain and a few faint fold creases",
+        "tall": "a paper windmill and a small paper farmhouse with a red roof",
+        "side": "on the left side a red cannon on wooden wheels, a red flag on a pole and a stack of paper barrels; on the right side a blue cannon on wooden wheels, a blue flag on a pole and a covered paper supply wagon with no horse",
+        "low": "a few small rolled paper hay bales",
+        "under": "a deep wedge of layered cut paper and corrugated cardboard strata in tan and brown, folded into facets and tapering downwards to a folded point",
+        "mood": "Everything is made of folded paper in a low-poly style, like the paper miniatures of a war game set in the 1800s: the ground, every object and the cliff are folded, cut and layered sheets of coloured paper, with crisp fold lines, flat facets and clean cut edges. Two armies face each other: the red army, in red and white, on the left side, and the blue army, in blue and white, on the right side. No people, no soldiers, no animals, no birds, no creatures of any kind: only objects and buildings. No real plant, wood, stone, metal or water anywhere.",
+        "sparse": true,
+        "wide": true
+      }
+    },
+    {
+      "id": "sky-paper-woods",
+      "title": "Paper woods",
+      "tags": [
+        "origami",
+        "paper",
+        "army"
+      ],
+      "brief": {
+        "place": "a forest outpost of two armies of the 1800s, built of folded paper",
+        "ground": "flat sheets of leaf-green paper with a soft paper grain and a few faint fold creases",
+        "tall": "tall faceted paper fir trees and a wooden paper watchtower",
+        "side": "on the left side a red and white striped tent and a red flag on a pole; on the right side a short paper palisade of pointed stakes and a blue flag on a pole; a few faceted paper bushes and grey faceted paper rocks",
+        "low": "small faceted paper rocks and paper tree stumps",
+        "under": "a deep wedge of layered cut paper and corrugated cardboard strata in tan and brown, folded into facets and tapering downwards to a folded point",
+        "mood": "Everything is made of folded paper in a low-poly style, like the paper miniatures of a war game set in the 1800s: the ground, every object and the cliff are folded, cut and layered sheets of coloured paper, with crisp fold lines, flat facets and clean cut edges. Two armies face each other: the red army, in red and white, on the left side, and the blue army, in blue and white, on the right side. No people, no soldiers, no animals, no birds, no creatures of any kind: only objects and buildings. No real plant, wood, stone, metal or water anywhere.",
+        "sparse": true,
+        "wide": true
+      }
+    },
+    {
+      "id": "sky-paper-north",
+      "title": "Paper north",
+      "tags": [
+        "origami",
+        "paper",
+        "army"
+      ],
+      "brief": {
+        "place": "a snowy frontier held by two armies of the 1800s, built of folded paper",
+        "ground": "flat sheets of white and very pale blue paper with a soft paper grain and a few faint fold creases, like snow drifts",
+        "tall": "faceted white paper mountains and a round stone paper fort tower",
+        "side": "on the left side a red and white striped tent dusted with white paper snow and a red flag on a pole; on the right side a blue and white striped tent and a blue flag on a pole; paper firs capped with white paper",
+        "low": "small shards of pale blue paper ice",
+        "under": "a deep wedge of layered cut paper and corrugated cardboard strata in tan and brown, folded into facets and tapering downwards to a folded point",
+        "mood": "Everything is made of folded paper in a low-poly style, like the paper miniatures of a war game set in the 1800s: the ground, every object and the cliff are folded, cut and layered sheets of coloured paper, with crisp fold lines, flat facets and clean cut edges. Two armies face each other: the red army, in red and white, on the left side, and the blue army, in blue and white, on the right side. No people, no soldiers, no animals, no birds, no creatures of any kind: only objects and buildings. No real plant, wood, stone, metal or water anywhere.",
+        "sparse": true,
+        "wide": true
+      }
+    },
+    {
+      "id": "sky-paper-world",
+      "title": "Paper capital",
+      "tags": [
+        "origami",
+        "paper",
+        "army"
+      ],
+      "brief": {
+        "place": "the capital two armies of the 1800s fight for, built of folded paper",
+        "ground": "a sheet of cream paper embossed with a faint pattern of paving stones",
+        "tall": "a big paper fortress with pointed towers, a red flag on its left tower and a blue flag on its right tower",
+        "side": "on the left side two red cannons on wooden wheels and a red banner; on the right side two blue cannons on wooden wheels and a blue banner; a few small paper houses",
+        "low": "small piles of paper cannonballs",
+        "under": "a deep wedge of layered cut paper and corrugated cardboard strata in tan and brown, folded into facets and tapering downwards to a folded point",
+        "mood": "Everything is made of folded paper in a low-poly style, like the paper miniatures of a war game set in the 1800s: the ground, every object and the cliff are folded, cut and layered sheets of coloured paper, with crisp fold lines, flat facets and clean cut edges. Two armies face each other: the red army, in red and white, on the left side, and the blue army, in blue and white, on the right side. No people, no soldiers, no animals, no birds, no creatures of any kind: only objects and buildings. No real plant, wood, stone, metal or water anywhere.",
+        "sparse": true,
+        "wide": true
+      }
+    },
+    {
+      "id": "sky-paper-summit",
+      "title": "Paper summit",
+      "kind": "summit",
+      "tags": [
+        "origami",
+        "paper",
+        "army"
+      ],
+      "brief": {
+        "place": "the summit of a paper war of the 1800s, the last platform of a climb",
+        "ground": "a sheet of cream paper embossed with a faint pattern of paving stones",
+        "tall": "a folded paper triumphal arch with a golden paper crown on top, a red flag on its left and a blue flag on its right",
+        "side": "a paper cannon on wooden wheels on each side, pointing outwards, and folded paper laurel branches in gold",
+        "low": "three shallow steps of folded paper",
+        "under": "a deep wedge of layered cut paper and corrugated cardboard strata in tan and brown, folded into facets and tapering downwards to a folded point",
+        "mood": "Everything is made of folded paper in a low-poly style, like the paper miniatures of a war game set in the 1800s: the ground, every object and the cliff are folded, cut and layered sheets of coloured paper, with crisp fold lines, flat facets and clean cut edges. Two armies face each other: the red army, in red and white, on the left side, and the blue army, in blue and white, on the right side. No people, no soldiers, no animals, no birds, no creatures of any kind: only objects and buildings. No real plant, wood, stone, metal or water anywhere.",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-race-summit",
+      "title": "Winner's podium",
+      "kind": "summit",
+      "tags": [
+        "racing",
+        "futuristic",
+        "gold"
+      ],
+      "brief": {
+        "place": "the winner's podium of a futuristic anti-gravity racing league, the last platform of a climb",
+        "ground": "glossy white deck panels with thin seams and a faint sheen",
+        "tall": "a three-step winner's podium under a chequered arch, with a big golden trophy cup on its top step",
+        "side": "one sleek hover racing car on each side, light barriers in gold and cyan, chequered flags on poles",
+        "low": "low golden light barrier segments",
+        "under": "a deep wedge of dark rock clad in angular metal hull plates with glowing thruster vents, tapering downwards to a point",
+        "mood": "A futuristic anti-gravity racing league, sleek and fast: hover racing cars have no wheels, a pointed nose and glowing thrusters. Colours: white, gold and cyan."
+      }
+    },
+    {
+      "id": "sky-race-grid",
+      "title": "Starting grid",
+      "tags": [
+        "racing",
+        "futuristic",
+        "dusk"
+      ],
+      "brief": {
+        "place": "the starting grid of a futuristic anti-gravity racing circuit at dusk",
+        "ground": "a smooth dark-violet track surface made of large metal panels with thin seams and a faint sheen",
+        "tall": "a start gantry arch carrying a row of round lights, with a sleek hover racing car parked on each side of it",
+        "side": "orange and magenta light barriers, glowing chevron boost plates set into the rim, slim beacon pylons",
+        "low": "low glowing barrier segments",
+        "under": "a deep wedge of dark rock clad in angular metal hull plates with glowing thruster vents, tapering downwards to a point",
+        "mood": "A futuristic anti-gravity racing league, sleek and fast: hover racing cars have no wheels, a pointed nose and glowing thrusters. Dusk colours: orange, magenta and deep purple."
+      }
+    },
+    {
+      "id": "sky-race-pits",
+      "title": "Pit lane",
+      "tags": [
+        "racing",
+        "futuristic",
+        "day"
+      ],
+      "brief": {
+        "place": "the pit lane of a futuristic anti-gravity racing circuit in bright daylight",
+        "ground": "clean pale grey track panels with thin seams and a faint sheen",
+        "tall": "a white pit garage with open bays and a hover racing car raised on a service lift",
+        "side": "racks of glowing blue energy cells, robot arms, tool towers, blue and white barriers",
+        "low": "low blue and white barrier segments and small energy cells",
+        "under": "a deep wedge of dark rock clad in angular metal hull plates with glowing thruster vents, tapering downwards to a point",
+        "mood": "A futuristic anti-gravity racing league, sleek and fast: hover racing cars have no wheels, a pointed nose and glowing thrusters. Daylight colours: white, sky blue and red accents."
+      }
+    },
+    {
+      "id": "sky-race-skyway",
+      "title": "Skyway",
+      "tags": [
+        "racing",
+        "futuristic",
+        "teal"
+      ],
+      "brief": {
+        "place": "a raised skyway section of a futuristic anti-gravity racing circuit",
+        "ground": "pale teal metallic track panels with thin seams and a faint sheen",
+        "tall": "a tall banked wall carrying a row of teal lights and a suspension pylon with cables",
+        "side": "glass guard rails with teal light strips, magnetic rail coils, signal lamps, one hover racing car",
+        "low": "low glass rail segments and small guide lamps",
+        "under": "a deep wedge of dark rock clad in angular metal hull plates with glowing thruster vents, tapering downwards to a point",
+        "mood": "A futuristic anti-gravity racing league, sleek and fast: hover racing cars have no wheels, a pointed nose and glowing thrusters. Hazy-day colours: pale teal, mint and soft grey."
+      }
+    },
+    {
+      "id": "sky-race-hangar",
+      "title": "Hangar deck",
+      "tags": [
+        "racing",
+        "futuristic",
+        "grey"
+      ],
+      "brief": {
+        "place": "the hangar deck of a futuristic anti-gravity racing team",
+        "ground": "matte steel-grey deck plates with thin seams and a slightly worn surface",
+        "tall": "a big hangar door standing half open with a hover racing car inside, and a radar mast",
+        "side": "fuel cell tanks, muted yellow cargo containers, a crane arm, amber warning beacons",
+        "low": "amber beacons and low grey barriers",
+        "under": "a deep wedge of dark rock clad in angular metal hull plates with glowing thruster vents, tapering downwards to a point",
+        "mood": "A futuristic anti-gravity racing league, sleek and fast: hover racing cars have no wheels, a pointed nose and glowing thrusters. Overcast colours: steel grey, muted blue and amber."
+      }
+    },
+    {
+      "id": "sky-race-finish",
+      "title": "Finish line",
+      "tags": [
+        "racing",
+        "futuristic",
+        "night"
+      ],
+      "brief": {
+        "place": "the finish line of a futuristic anti-gravity racing circuit, at night in a neon city",
+        "ground": "glossy black track panels with thin dark seams and a faint sheen",
+        "tall": "a finish arch with a chequered band and bright cyan and pink neon tubes, and a winner's podium of three steps",
+        "side": "small neon skyscrapers with lit windows, billboards with blank glowing screens, cyan and pink light barriers, one hover racing car",
+        "low": "low neon barrier segments",
+        "under": "a deep wedge of dark rock clad in angular metal hull plates with glowing thruster vents, tapering downwards to a point",
+        "mood": "A futuristic anti-gravity racing league, sleek and fast: hover racing cars have no wheels, a pointed nose and glowing thrusters. Night colours: black, cyan and hot pink."
+      }
+    },
+    {
+      "id": "sky-clock-summit",
+      "title": "Great astrolabe",
+      "kind": "summit",
+      "tags": [
+        "clockwork",
+        "violet",
+        "beads"
+      ],
+      "brief": {
+        "place": "the top of a clock tower, the last platform of a climb",
+        "ground": "deep violet floor tiles with thin, dim gold seams",
+        "tall": "a great golden armillary sphere holding one large glossy bead at its centre",
+        "side": "golden gears, glass domes each holding one glossy bead, golden pendulums on stands",
+        "low": "three shallow golden steps",
+        "under": "a deep cluster of dark violet clockwork, golden gears, springs and plates, tapering downwards to a point",
+        "mood": "Fine clockmaking in deep violet and gold, elegant and precise. The beads are glossy balls the size of a big marble, each with its own colour and pattern (plain, striped, swirled, speckled, ringed)."
+      }
+    },
+    {
+      "id": "sky-clock-atelier",
+      "title": "Clockmaker's atelier",
+      "tags": [
+        "clockwork",
+        "violet",
+        "beads"
+      ],
+      "brief": {
+        "place": "a clockmaker's atelier",
+        "ground": "deep indigo floor tiles with thin, dim gold seams",
+        "tall": "a watchmaker's desk with a magnifying lamp and a big open clock mechanism",
+        "side": "golden gears of several sizes, glass domes each holding one glossy bead, a small cabinet of tiny drawers",
+        "low": "small gears and a few glossy beads",
+        "under": "a deep cluster of dark violet clockwork, golden gears, springs and plates, tapering downwards to a point",
+        "mood": "Fine clockmaking in deep violet and gold, elegant and precise. The beads are glossy balls the size of a big marble, each with its own colour and pattern (plain, striped, swirled, speckled, ringed)."
+      }
+    },
+    {
+      "id": "sky-clock-lagoon",
+      "title": "Water clock",
+      "tags": [
+        "clockwork",
+        "teal",
+        "beads"
+      ],
+      "brief": {
+        "place": "a water clock in a lagoon pavilion",
+        "ground": "deep teal floor tiles with thin, dim gold seams",
+        "tall": "a water clock: glass vessels of turquoise water, a small paddle wheel and golden gears",
+        "side": "golden cups each holding one glossy turquoise or blue bead, golden astrolabe rings, small turquoise basins",
+        "low": "small gears and a few glossy blue beads",
+        "under": "a deep cluster of dark violet clockwork, golden gears, springs and plates, tapering downwards to a point",
+        "mood": "Fine clockmaking in deep violet and gold, elegant and precise. The beads are glossy balls the size of a big marble, each with its own colour and pattern (plain, striped, swirled, speckled, ringed). Here the accent colour is turquoise."
+      }
+    },
+    {
+      "id": "sky-clock-reliquary",
+      "title": "Reliquary",
+      "tags": [
+        "clockwork",
+        "gold",
+        "beads"
+      ],
+      "brief": {
+        "place": "a golden reliquary",
+        "ground": "dark burgundy-violet floor tiles with thin, dim gold seams",
+        "tall": "a golden shrine with a glass case holding one large jewel-like bead",
+        "side": "glossy jewel-coloured beads resting on small velvet cushions, golden candlesticks with a small flame, golden gears",
+        "low": "small gears and a few glossy red and gold beads",
+        "under": "a deep cluster of dark violet clockwork, golden gears, springs and plates, tapering downwards to a point",
+        "mood": "Fine clockmaking in deep violet and gold, elegant and precise. The beads are glossy balls the size of a big marble, each with its own colour and pattern (plain, striped, swirled, speckled, ringed). Here the accent colours are ruby red and gold.",
+        "wide": true,
+        "sparse": true
+      }
+    },
+    {
+      "id": "sky-clock-sumi",
+      "title": "Ink clock",
+      "tags": [
+        "clockwork",
+        "ink",
+        "beads"
+      ],
+      "brief": {
+        "place": "an ink-painter's clock pavilion",
+        "ground": "pale grey stone tiles with a soft ink-wash shading and thin joints",
+        "tall": "a black lacquer clock tower with a round blank paper face and a tall brush stand",
+        "side": "ink stones, big ink brushes, bowls of glossy black and white marbled beads, bamboo painted in black ink",
+        "low": "small gears and a few black and white beads",
+        "under": "a deep cluster of dark violet clockwork, golden gears, springs and plates, tapering downwards to a point",
+        "mood": "Fine clockmaking in deep violet and gold, elegant and precise. The beads are glossy balls the size of a big marble, each with its own colour and pattern (plain, striped, swirled, speckled, ringed). Here the palette is ink black, white and grey, with small gold accents."
+      }
+    },
+    {
+      "id": "sky-clock-circuit",
+      "title": "Electric clock",
+      "tags": [
+        "clockwork",
+        "cyan",
+        "beads"
+      ],
+      "brief": {
+        "place": "an electric clock workshop",
+        "ground": "deep indigo floor panels with fine, faint gold traces running in straight lines and right angles",
+        "tall": "an electric clock mechanism with golden gears and glowing cyan vacuum tubes",
+        "side": "glossy beads glowing cyan in golden sockets, copper coils, golden gears, small cyan lamps",
+        "low": "small gears and a few glowing cyan beads",
+        "under": "a deep cluster of dark violet clockwork, golden gears, springs and plates, tapering downwards to a point",
+        "mood": "Fine clockmaking in deep violet and gold, elegant and precise. The beads are glossy balls the size of a big marble, each with its own colour and pattern (plain, striped, swirled, speckled, ringed). Here the accent colour is electric cyan."
+      }
+    },
+    {
+      "id": "space-crystal",
+      "title": "Crystal asteroid",
+      "tags": [
+        "crystals",
+        "purple",
+        "rock"
+      ]
+    },
+    {
+      "id": "space-ice",
+      "title": "Ice comet",
+      "tags": [
+        "ice",
+        "snow",
+        "blue"
+      ]
+    },
+    {
+      "id": "space-molten",
+      "title": "Molten core",
+      "tags": [
+        "basalt",
+        "lava",
+        "spikes"
+      ]
+    },
+    {
+      "id": "space-moon",
+      "title": "Moon",
+      "tags": [
+        "regolith",
+        "craters",
+        "lander"
+      ]
+    },
+    {
+      "id": "space-neon",
+      "title": "Grid station",
+      "tags": [
+        "grid",
+        "station",
+        "blue"
+      ]
+    },
+    {
+      "id": "space-void",
+      "title": "Void",
+      "tags": [
+        "dark",
+        "purple",
+        "horns"
+      ]
+    },
+    {
+      "id": "space-summit",
+      "title": "Star station summit",
+      "kind": "summit",
+      "tags": [
+        "white",
+        "gold",
+        "station"
+      ]
+    },
+    {
+      "id": "space-ember",
+      "title": "Red planet",
+      "tags": [
+        "sand",
+        "orange",
+        "rover"
+      ],
+      "brief": {
+        "place": "a red desert asteroid",
+        "ground": "rust-orange dust and sand with soft wind ripples and a few tiny pebbles",
+        "tall": "layered red rock mesas and a small rover with a dish antenna",
+        "side": "glowing amber crystals, small craters, layered red rocks, a probe with two solar panels",
+        "low": "pebbles and small amber crystals"
+      }
+    },
+    {
+      "id": "space-tesla",
+      "title": "Tesla arena",
+      "tags": [
+        "electric",
+        "copper",
+        "coils"
+      ],
+      "brief": {
+        "place": "an electric test arena built on an asteroid",
+        "ground": "dark blue-grey metal floor plates joined by thin copper seams",
+        "tall": "two big tesla coils with copper rings, joined by one bright arc of lightning that stays between them",
+        "side": "stacks of white ceramic insulators, capacitor drums, small coils with a cyan glow, yellow and black hazard edging along the rim",
+        "low": "thick cables and copper studs"
+      }
+    },
+    {
+      "id": "space-reactor",
+      "title": "Reactor",
+      "tags": [
+        "power",
+        "orange",
+        "hexagons"
+      ],
+      "brief": {
+        "place": "a power core platform in space",
+        "ground": "dark gunmetal hexagonal floor plates with thin dark seams between them",
+        "tall": "a reactor core glowing orange-red inside a ring-shaped housing",
+        "side": "coolant tanks, thick power conduits glowing orange, pylons with yellow and black warning stripes",
+        "low": "floor vents and cable ducts"
+      }
+    },
+    {
+      "id": "space-circuit",
+      "title": "Circuit board",
+      "tags": [
+        "green",
+        "chips",
+        "gold traces"
+      ],
+      "brief": {
+        "place": "a giant circuit board floating in space",
+        "ground": "a dark green circuit-board surface with fine, faint gold traces running in straight lines and right angles",
+        "tall": "big black microchips with gold legs and a row of tall cylindrical capacitors",
+        "side": "resistors with coloured bands, small coloured LEDs, gold connector pins, copper coils",
+        "low": "solder dots and tiny chips"
+      }
+    },
+    {
+      "id": "space-nova",
+      "title": "Nova",
+      "tags": [
+        "white",
+        "gold",
+        "star"
+      ],
+      "brief": {
+        "place": "a star forge on a white-hot asteroid",
+        "ground": "pale cream-gold stone slabs with thin joints, bright and warm",
+        "tall": "a big golden ring holding a bright white-gold sphere, like a small sun in a cradle",
+        "side": "white crystal spires with golden tips, golden mirrors on stands, glowing white-gold orbs set in stone cups",
+        "low": "small golden crystals and pebbles"
+      }
+    },
+    {
+      "id": "space-music-neon",
+      "title": "Neon stage",
+      "tags": [
+        "music",
+        "city",
+        "cyan"
+      ],
+      "brief": {
+        "place": "a neon concert plaza in a futuristic city",
+        "ground": "dark violet metallic floor tiles with thin seams and a faint sheen",
+        "tall": "a DJ booth with two turntables under a big glowing music-note sign, between two speaker towers",
+        "side": "small futuristic skyscrapers with lit windows, speaker stacks, columns of equaliser bars glowing cyan and magenta, glowing music-note sculptures",
+        "low": "low neon tubes and small speaker cubes",
+        "under": "a deep block of dark asteroid rock clad in glossy tech plating with thin neon light strips, tapering downwards to a rough point",
+        "mood": "A futuristic city of music. Music notes and clefs are symbols, not writing, and are welcome as sculptures and signs. Colours: cyan and magenta on dark violet."
+      }
+    },
+    {
+      "id": "space-music-amber",
+      "title": "Amber hall",
+      "tags": [
+        "music",
+        "city",
+        "orange"
+      ],
+      "brief": {
+        "place": "a golden music hall plaza in a futuristic city",
+        "ground": "warm amber-brown polished floor tiles with thin seams and a faint sheen",
+        "tall": "a giant golden gramophone horn and a row of golden brass trumpets standing upright",
+        "side": "small amber glass towers with lit windows, bronze speakers, golden music-note sculptures, glowing amber lamps",
+        "low": "low amber light strips and small golden notes",
+        "under": "a deep block of dark asteroid rock clad in glossy tech plating with thin neon light strips, tapering downwards to a rough point",
+        "mood": "A futuristic city of music. Music notes and clefs are symbols, not writing, and are welcome as sculptures and signs. Colours: amber, orange and gold."
+      }
+    },
+    {
+      "id": "space-music-eclipse",
+      "title": "Eclipse arena",
+      "tags": [
+        "music",
+        "city",
+        "dark"
+      ],
+      "brief": {
+        "place": "a concert arena under an eclipse, in a futuristic city",
+        "ground": "glossy black floor tiles with thin dark seams and a faint violet sheen",
+        "tall": "a big black disc ringed by a thin bright white-violet corona, like an eclipse, standing above a synthesizer keyboard",
+        "side": "small dark towers with violet windows, black speaker stacks rimmed in violet light, silver music-note sculptures",
+        "low": "low violet light strips and small silver notes",
+        "under": "a deep block of dark asteroid rock clad in glossy tech plating with thin neon light strips, tapering downwards to a rough point",
+        "mood": "A futuristic city of music. Music notes and clefs are symbols, not writing, and are welcome as sculptures and signs. Colours: black, silver and violet."
+      }
+    },
+    {
+      "id": "space-music-glacier",
+      "title": "Ice organ",
+      "tags": [
+        "music",
+        "city",
+        "ice"
+      ],
+      "brief": {
+        "place": "a frozen concert plaza in a futuristic city",
+        "ground": "pale ice-blue frosted floor tiles with thin seams",
+        "tall": "a pipe organ whose pipes are tall ice crystals",
+        "side": "small frozen crystal towers with lit windows, ice-blue speakers, a xylophone of ice bars, crystal music-note sculptures",
+        "low": "low ice-blue light strips and small crystal notes",
+        "under": "a deep block of dark asteroid rock clad in glossy tech plating with thin neon light strips, tapering downwards to a rough point",
+        "mood": "A futuristic city of music. Music notes and clefs are symbols, not writing, and are welcome as sculptures and signs. Colours: ice blue, white and pale cyan."
+      }
+    },
+    {
+      "id": "space-music-nova",
+      "title": "Nova stage",
+      "tags": [
+        "music",
+        "city",
+        "gold"
+      ],
+      "brief": {
+        "place": "a radiant concert stage in a futuristic city",
+        "ground": "bright white-gold floor tiles with thin seams and a soft sheen",
+        "tall": "a golden stage shell shaped like a rising sunburst fan, with a golden harp in front of it",
+        "side": "small white and gold towers with lit windows, pink and gold speakers, a drum kit, golden music-note sculptures",
+        "low": "low pink light strips and small golden notes",
+        "under": "a deep block of dark asteroid rock clad in glossy tech plating with thin neon light strips, tapering downwards to a rough point",
+        "mood": "A futuristic city of music. Music notes and clefs are symbols, not writing, and are welcome as sculptures and signs. Colours: white, gold and hot pink."
+      }
+    },
+    {
+      "id": "space-music-summit",
+      "title": "Grand finale stage",
+      "kind": "summit",
+      "tags": [
+        "music",
+        "city",
+        "gold"
+      ],
+      "brief": {
+        "place": "the grand finale stage of a futuristic city of music, the last platform of a climb",
+        "ground": "glossy deep-blue floor tiles with thin seams and a faint sheen",
+        "tall": "a giant golden treble clef standing between two tall speaker towers",
+        "side": "small futuristic towers with lit windows, golden music-note sculptures, speakers rimmed in cyan and magenta light",
+        "low": "three shallow steps edged with neon light",
+        "under": "a deep block of dark asteroid rock clad in glossy tech plating with thin neon light strips, tapering downwards to a rough point",
+        "mood": "A futuristic city of music. Music notes and clefs are symbols, not writing, and are welcome as sculptures and signs. Colours: gold on deep blue, with cyan and magenta accents."
+      }
+    },
+    {
+      "id": "space-maze-dark",
+      "title": "Dark maze",
+      "tags": [
+        "maze",
+        "electric fence",
+        "blue"
+      ],
+      "brief": {
+        "place": "a dark maze platform ringed by a blue electric fence",
+        "ground": "dark navy metal floor panels with thin seams",
+        "tall": "a gateway of two tall fence pylons joined by blue electric arcs, and a blue beacon tower",
+        "side": "fence posts linked by thin blue electric arcs along the rim, short maze wall segments with blue light strips",
+        "low": "low wall segments with blue light strips",
+        "under": "a deep block of dark asteroid rock clad in black armoured tech panels with thin light strips of the same colour as the fence, tapering downwards to a rough point",
+        "mood": "A dark, high-tech maze. The electric arcs are thin, bright lightning lines strung between the fence posts on the rim, and stay there. The one colour here is electric blue."
+      }
+    },
+    {
+      "id": "space-maze-exits",
+      "title": "False exits",
+      "tags": [
+        "maze",
+        "electric fence",
+        "green"
+      ],
+      "brief": {
+        "place": "a maze platform of false exits, ringed by a green electric fence",
+        "ground": "dark teal-black metal floor panels with thin seams",
+        "tall": "three identical metal doorways side by side, each with a glowing green frame",
+        "side": "fence posts linked by thin green electric arcs along the rim, green signal lamps, vent blocks with green light strips",
+        "low": "low wall segments with green light strips",
+        "under": "a deep block of dark asteroid rock clad in black armoured tech panels with thin light strips of the same colour as the fence, tapering downwards to a rough point",
+        "mood": "A dark, high-tech maze. The electric arcs are thin, bright lightning lines strung between the fence posts on the rim, and stay there. The one colour here is electric green."
+      }
+    },
+    {
+      "id": "space-maze-crystal",
+      "title": "Crystal lock",
+      "tags": [
+        "maze",
+        "electric fence",
+        "purple"
+      ],
+      "brief": {
+        "place": "a maze platform locked by a crystal, ringed by a purple electric fence",
+        "ground": "dark violet-black metal floor panels with thin seams",
+        "tall": "a big purple crystal gripped by a metal claw on a lock pedestal",
+        "side": "fence posts linked by thin purple electric arcs along the rim, clusters of purple crystals set in metal sockets",
+        "low": "low wall segments with purple light strips and small crystals",
+        "under": "a deep block of dark asteroid rock clad in black armoured tech panels with thin light strips of the same colour as the fence, tapering downwards to a rough point",
+        "mood": "A dark, high-tech maze. The electric arcs are thin, bright lightning lines strung between the fence posts on the rim, and stay there. The one colour here is electric purple."
+      }
+    },
+    {
+      "id": "space-maze-fence",
+      "title": "Live fence",
+      "tags": [
+        "maze",
+        "electric fence",
+        "orange"
+      ],
+      "brief": {
+        "place": "a maze platform behind a live fence of orange electricity",
+        "ground": "dark charcoal metal floor panels with thin seams",
+        "tall": "a heavy power gate of four tall pylons laced with orange electric arcs",
+        "side": "tall fence pylons linked by thin orange electric arcs along the rim, plates with plain orange chevrons, stacks of ceramic insulators",
+        "low": "low wall segments with orange light strips",
+        "under": "a deep block of dark asteroid rock clad in black armoured tech panels with thin light strips of the same colour as the fence, tapering downwards to a rough point",
+        "mood": "A dark, high-tech maze. The electric arcs are thin, bright lightning lines strung between the fence posts on the rim, and stay there. The one colour here is electric orange."
+      }
+    },
+    {
+      "id": "space-maze-surge",
+      "title": "Full surge",
+      "tags": [
+        "maze",
+        "electric fence",
+        "yellow"
+      ],
+      "brief": {
+        "place": "a maze platform at full power, ringed by a yellow electric fence",
+        "ground": "dark olive-black metal floor panels with thin seams",
+        "tall": "an overloaded generator with a big glowing yellow coil",
+        "side": "fence posts linked by thin yellow electric arcs along the rim, battery banks glowing yellow, thick cables",
+        "low": "low wall segments with yellow light strips",
+        "under": "a deep block of dark asteroid rock clad in black armoured tech panels with thin light strips of the same colour as the fence, tapering downwards to a rough point",
+        "mood": "A dark, high-tech maze. The electric arcs are thin, bright lightning lines strung between the fence posts on the rim, and stay there. The one colour here is electric yellow."
+      }
+    },
+    {
+      "id": "space-maze-summit",
+      "title": "Maze exit",
+      "kind": "summit",
+      "tags": [
+        "maze",
+        "electric fence",
+        "five colours"
+      ],
+      "brief": {
+        "place": "the way out of a high-tech maze, the last platform of a climb",
+        "ground": "dark metal floor panels with thin seams",
+        "tall": "a big open exit gate with a bright white-cyan glowing doorway between two tall pylons",
+        "side": "fence posts linked by thin electric arcs, one stretch in each of five colours (blue, green, purple, orange, yellow), and small beacon lamps",
+        "low": "three shallow metal steps with thin light strips",
+        "under": "a deep block of dark asteroid rock clad in black armoured tech panels with thin light strips in blue, green, purple, orange and yellow, tapering downwards to a rough point",
+        "mood": "A dark, high-tech maze. The electric arcs are thin, bright lightning lines strung between the fence posts on the rim, and stay there. Here the five fence colours of the maze meet."
+      }
+    },
+    {
+      "id": "space-comet",
+      "title": "Comet",
+      "tags": [
+        "ice",
+        "comet",
+        "turquoise"
+      ],
+      "brief": {
+        "place": "the icy surface of a comet",
+        "ground": "a pale blue-white ice crust dusted with dark grit, in soft frosted plates with thin cracks",
+        "tall": "tall spires of solid ice glowing turquoise inside, all leaning the same way as if swept back by speed",
+        "side": "ice spires swept back in the same direction, glowing turquoise crystals, dark rock chunks frosted white",
+        "low": "ice shards and frosted pebbles",
+        "under": "a deep block of dark dusty ice and rock streaked with glowing turquoise veins, tapering downwards into a long point swept to one side like a comet's tail"
+      }
+    },
+    {
+      "id": "space-substation",
+      "title": "Substation",
+      "tags": [
+        "industrial",
+        "urban",
+        "blue"
+      ],
+      "brief": {
+        "place": "a grimy power substation",
+        "ground": "worn grey concrete slabs with thin cracks and a few faint stains",
+        "tall": "two old transformers with coils glowing blue and a rusty lattice pylon",
+        "side": "a chain-link fence along the rim, rusty barrels, a street lamp with a blue-white light, old electric meter boxes with blank dials",
+        "low": "loose bricks, cable ends and a dented bucket",
+        "under": "a deep block of cracked concrete, rusty steel beams and broken pipes, tapering downwards to a rough point",
+        "mood": "A grimy industrial district: worn, rusty, stained and patched, dirty but friendly. The light here is electric blue."
+      }
+    },
+    {
+      "id": "space-cableyard",
+      "title": "Cable yard",
+      "tags": [
+        "industrial",
+        "urban",
+        "green"
+      ],
+      "brief": {
+        "place": "a grimy cable yard",
+        "ground": "rusty grey-green steel deck plates with thin seams and a few faint stains",
+        "tall": "big wooden cable reels wound with thick green rubber cable and a small yard crane",
+        "side": "coils of green rubber-sheathed cable, stacks of rubber mats, a dented skip, lamps with a green light",
+        "low": "cable ends, rubber offcuts and bolts",
+        "under": "a deep block of cracked concrete, rusty steel beams and broken pipes, tapering downwards to a rough point",
+        "mood": "A grimy industrial district: worn, rusty, stained and patched, dirty but friendly. The light here is green."
+      }
+    },
+    {
+      "id": "space-switchyard",
+      "title": "Switchyard",
+      "tags": [
+        "industrial",
+        "urban",
+        "yellow"
+      ],
+      "brief": {
+        "place": "a grimy electrical switchyard",
+        "ground": "old dark asphalt with faint lighter patches and thin cracks",
+        "tall": "a row of big lever switches on a rusty frame and a forked power pylon whose two arms split apart",
+        "side": "yellow and black striped barriers, rusty junction boxes, yellow warning lamps, a brick wall stub with pipes",
+        "low": "loose bricks, bolts and a traffic cone",
+        "under": "a deep block of cracked concrete, rusty steel beams and broken pipes, tapering downwards to a rough point",
+        "mood": "A grimy industrial district: worn, rusty, stained and patched, dirty but friendly. The light here is warning yellow."
+      }
+    },
+    {
+      "id": "lava-foundry",
+      "title": "Foundry",
+      "tags": [
+        "factory",
+        "lava",
+        "orange"
+      ],
+      "brief": {
+        "place": "a foundry platform among lava fields",
+        "ground": "dark riveted iron floor plates with thin seams",
+        "tall": "two thick black pipes pouring bright lava into a stone basin, and a small volcano cone",
+        "side": "blocks of black basalt with glowing orange seams, short pipes with orange glowing vents, iron railings",
+        "low": "low iron railing segments and small basalt blocks",
+        "mood": "A heavy factory built over lava: thick pipes, riveted steel, catwalks and furnace light.",
+        "wide": true
+      }
+    },
+    {
+      "id": "lava-nightworks",
+      "title": "Night works",
+      "tags": [
+        "factory",
+        "lava",
+        "blue"
+      ],
+      "brief": {
+        "place": "a factory platform at night",
+        "ground": "dark blue-grey riveted steel floor plates with thin seams",
+        "tall": "a refinery tower with blue glowing windows and two tall chimneys",
+        "side": "tanks with blue lights, racks of pipes, catwalk railings, blue lamps",
+        "low": "low railings with small blue lights",
+        "mood": "A heavy factory built over lava: thick pipes, riveted steel, catwalks. The lights here are electric blue, against the orange of the lava below.",
+        "wide": true
+      }
+    },
+    {
+      "id": "lava-greenforge",
+      "title": "Green forge",
+      "tags": [
+        "factory",
+        "lava",
+        "green"
+      ],
+      "brief": {
+        "place": "a chemical forge platform",
+        "ground": "dark green-grey riveted steel floor plates with thin seams",
+        "tall": "a big forge machine with green glowing glass tubes and a large cog wheel",
+        "side": "vats of green glowing liquid behind glass, pipes with green lights, red valve wheels",
+        "low": "low railings with small green lights",
+        "mood": "A heavy factory built over lava: thick pipes, riveted steel, catwalks. The lights here are acid green, against the orange of the lava below.",
+        "wide": true
+      }
+    },
+    {
+      "id": "lava-machine",
+      "title": "Machine hall",
+      "tags": [
+        "factory",
+        "lava",
+        "purple"
+      ],
+      "brief": {
+        "place": "a machine hall platform",
+        "ground": "dark purple-grey riveted steel floor plates with thin seams",
+        "tall": "a huge machine with purple glowing glass cylinders and a hanging chain hook",
+        "side": "control pillars with blank purple screens, steel crates, hanging chains, purple lamps",
+        "low": "low railings with small purple lights",
+        "mood": "A heavy factory built over lava: thick pipes, riveted steel, catwalks. The lights here are violet, against the orange of the lava below.",
+        "wide": true
+      }
+    },
+    {
+      "id": "lava-furnace",
+      "title": "Furnace core",
+      "tags": [
+        "factory",
+        "lava",
+        "yellow"
+      ],
+      "brief": {
+        "place": "the furnace core of a factory",
+        "ground": "dark bronze-brown riveted steel floor plates with thin seams",
+        "tall": "a great furnace with a glowing yellow-orange door and two thick pipes",
+        "side": "conduits glowing orange, crucibles of molten metal, neat stacks of ingots",
+        "low": "low railings with small orange lights",
+        "mood": "A heavy factory built over lava: thick pipes, riveted steel, catwalks. Everything here glows yellow and orange with heat.",
+        "wide": true
+      }
+    },
+    {
+      "id": "lava-marble-workshop",
+      "title": "Marble workshop",
+      "tags": [
+        "gears",
+        "marbles",
+        "violet"
+      ],
+      "brief": {
+        "place": "the workshop of a marble machine",
+        "ground": "violet-grey riveted metal floor plates with thin seams",
+        "tall": "a tall screw lift and a curved rail track carrying shiny steel marbles, driven by big gears",
+        "side": "meshing brass and violet gears of several sizes, short rail ramps with marbles on them, a rack of tools",
+        "low": "small gears and loose steel and glass marbles",
+        "under": "a deep cluster of big interlocking metal cogs, shafts and riveted plates, tapering downwards to a point",
+        "mood": "A marble machine: gears mesh with each other and shiny marbles ride on rails and in chutes. The metal here is violet and brass."
+      }
+    },
+    {
+      "id": "lava-marble-glass",
+      "title": "Marble glassworks",
+      "tags": [
+        "gears",
+        "marbles",
+        "blue"
+      ],
+      "brief": {
+        "place": "the glassworks of a marble machine",
+        "ground": "pale blue frosted glass floor tiles set in a thin metal grid",
+        "tall": "tall glass tubes and a big glass funnel full of coloured glass marbles, with blue gears",
+        "side": "glass pipes with marbles rolling inside, blue cogs, glass jars full of marbles",
+        "low": "small blue gears and loose glass marbles",
+        "under": "a deep cluster of big interlocking metal cogs, shafts and riveted plates, tapering downwards to a point",
+        "mood": "A marble machine: gears mesh with each other and shiny marbles ride on rails and in chutes. The metal here is steel blue, with clear glass.",
+        "wide": true,
+        "sparse": true
+      }
+    },
+    {
+      "id": "lava-marble-maelstrom",
+      "title": "Marble maelstrom",
+      "tags": [
+        "gears",
+        "marbles",
+        "green"
+      ],
+      "brief": {
+        "place": "the whirlpool room of a marble machine",
+        "ground": "dark green riveted metal floor plates with thin seams",
+        "tall": "a big spiral funnel bowl with marbles circling inside it, driven by green gears",
+        "side": "turbine wheels, green cogs, curved rail loops with marbles on them",
+        "low": "small green gears and loose marbles",
+        "under": "a deep cluster of big interlocking metal cogs, shafts and riveted plates, tapering downwards to a point",
+        "mood": "A marble machine: gears mesh with each other and shiny marbles ride on rails and in chutes. The metal here is deep green and brass.",
+        "wide": true,
+        "sparse": true
+      }
+    },
+    {
+      "id": "lava-marble-depths",
+      "title": "Marble depths",
+      "tags": [
+        "gears",
+        "marbles",
+        "copper"
+      ],
+      "brief": {
+        "place": "the deep engine room of a marble machine",
+        "ground": "copper-brown riveted metal floor plates with thin seams",
+        "tall": "a chain-and-bucket lift carrying marbles upward, turned by large copper gears",
+        "side": "copper cogs, pistons, pressure cylinders, rail chutes with marbles on them",
+        "low": "small copper gears and loose marbles",
+        "under": "a deep cluster of big interlocking metal cogs, shafts and riveted plates, tapering downwards to a point",
+        "mood": "A marble machine: gears mesh with each other and shiny marbles ride on rails and in chutes. The metal here is copper and orange brass."
+      }
+    },
+    {
+      "id": "lava-marble-clockwork",
+      "title": "Marble clockwork",
+      "tags": [
+        "gears",
+        "marbles",
+        "magenta"
+      ],
+      "brief": {
+        "place": "the clockwork heart of a marble machine",
+        "ground": "polished brass floor plates with thin seams",
+        "tall": "a big clock mechanism with a pendulum, an escapement wheel and golden gears, its dial plain with no numbers",
+        "side": "golden and magenta cogs, coiled springs, balance wheels, brass rails with marbles on them",
+        "low": "small golden gears and loose marbles",
+        "under": "a deep cluster of big interlocking metal cogs, shafts and riveted plates, tapering downwards to a point",
+        "mood": "A marble machine: gears mesh with each other and shiny marbles ride on rails and in chutes. The metal here is gold and magenta.",
+        "wide": true,
+        "sparse": true
+      }
+    },
+    {
+      "id": "lava-marble-summit",
+      "title": "Marble crown",
+      "kind": "summit",
+      "tags": [
+        "gears",
+        "marbles",
+        "gold"
+      ],
+      "brief": {
+        "place": "the crown of a marble machine, the last platform of a climb",
+        "ground": "polished brass floor plates with thin seams",
+        "tall": "a great golden gear standing upright like an arch, with a rail looping over it that carries shiny marbles, and one large golden marble on a pedestal",
+        "side": "meshing gears in brass, violet, blue and green, glass tubes of marbles, short rail ramps",
+        "low": "three shallow brass steps",
+        "under": "a deep cluster of big interlocking metal cogs, shafts and riveted plates, tapering downwards to a point",
+        "mood": "A marble machine: gears mesh with each other and shiny marbles ride on rails and in chutes. The metal here is gold and brass, with gears in every colour of the machine."
+      }
+    },
+    {
+      "id": "lava-workshop",
+      "title": "Workshop",
+      "tags": [
+        "wood",
+        "tools",
+        "brass"
+      ],
+      "brief": {
+        "place": "a tinkerer's workshop built on a slab of volcanic rock",
+        "ground": "wide wooden floor planks in a warm brown, with thin joints and a few nail heads",
+        "tall": "a workbench with a vice, a tool board hung with wrenches and a brass lantern",
+        "side": "wooden crates, a barrel, coils of rope, brass gears leaning on the rim, an oil can",
+        "low": "small gears, bolts and wood shavings"
+      }
+    },
+    {
+      "id": "lava-pipeworks",
+      "title": "Pipeworks",
+      "tags": [
+        "industrial",
+        "copper",
+        "green"
+      ],
+      "brief": {
+        "place": "a pumping station of old copper pipes",
+        "ground": "square steel floor grating panels in dark green-grey, each framed by a riveted band",
+        "tall": "a big copper boiler covered in green patina, with a round blank dial and thick bent pipes",
+        "side": "copper pipes with green patina and red valve wheels, small tanks with green glowing windows, brass pressure caps",
+        "low": "pipe elbows, bolts and small valve wheels"
+      }
+    },
+    {
+      "id": "lava-sulphur",
+      "title": "Frozen sulphur",
+      "tags": [
+        "yellow",
+        "frost",
+        "crystals"
+      ],
+      "brief": {
+        "place": "a sulphur flat inside a volcano, dusted with frost",
+        "ground": "a pale yellow sulphur crust cracked into soft plates, with a light dusting of white frost",
+        "tall": "clusters of big yellow sulphur crystals and frosted grey boulders hung with icicles",
+        "side": "yellow crystals, frosted rocks, small pools of bubbling yellow mud",
+        "low": "small yellow crystals and frosted pebbles",
+        "wide": true,
+        "sparse": true
+      }
+    },
+    {
+      "id": "lava-geysers",
+      "title": "Hot springs",
+      "tags": [
+        "travertine",
+        "pools",
+        "turquoise"
+      ],
+      "brief": {
+        "place": "a field of hot springs",
+        "ground": "pale grey-white travertine stone in wide smooth plates with thin cracks",
+        "tall": "white mineral cones and stepped white terraces holding turquoise pools",
+        "side": "small turquoise hot-spring pools ringed with orange and yellow mineral crust, rounded white stone mounds",
+        "low": "little rimmed pools and rounded white stones"
+      }
+    },
+    {
+      "id": "lava-obsidian",
+      "title": "Obsidian field",
+      "tags": [
+        "black glass",
+        "purple",
+        "shards"
+      ],
+      "brief": {
+        "place": "a field of black volcanic glass",
+        "ground": "dark charcoal obsidian slabs with a soft satin sheen, split into large polygon plates by thin joints",
+        "tall": "tall shards of black and purple obsidian crystal",
+        "side": "obsidian shards, clusters of purple crystals, dark rocks with thin glowing orange seams",
+        "low": "small shards and dark pebbles"
+      }
+    },
+    {
+      "id": "lava-summit",
+      "title": "Forge-master's summit",
+      "kind": "summit",
+      "tags": [
+        "steel",
+        "brass",
+        "pennants"
+      ],
+      "brief": {
+        "place": "the forge-master's dais, the last platform of a climb",
+        "ground": "polished dark steel plates with thin brass inlay lines",
+        "tall": "a great brass gear standing as an arch between two short brass chimneys",
+        "side": "brass railings carrying small plain red pennants, brass lanterns",
+        "low": "three shallow brass steps"
+      }
+    },
+    {
+      "id": "sea-beach",
+      "title": "Beach",
+      "tags": [
+        "sand",
+        "parasol",
+        "shells"
+      ]
+    },
+    {
+      "id": "sea-grove",
+      "title": "Olive grove",
+      "tags": [
+        "grass",
+        "olive tree",
+        "lavender"
+      ]
+    },
+    {
+      "id": "sea-harbour",
+      "title": "Harbour square",
+      "tags": [
+        "flagstones",
+        "lamps",
+        "quay"
+      ]
+    },
+    {
+      "id": "sea-reef",
+      "title": "Reef",
+      "tags": [
+        "sand",
+        "coral",
+        "pools"
+      ]
+    },
+    {
+      "id": "sea-terrace",
+      "title": "Terrace",
+      "tags": [
+        "tiles",
+        "flowers",
+        "pergola"
+      ]
+    },
+    {
+      "id": "sea-bath",
+      "title": "Bubble bath",
+      "tags": [
+        "tiles",
+        "foam",
+        "ducks"
+      ],
+      "brief": {
+        "place": "a bubble bath in a tiled bathroom",
+        "ground": "small glossy bathroom tiles in a soft, low-contrast checker of pastel blue and white, with thin joints",
+        "tall": "a big white claw-foot bathtub heaped with foam, with a curved brass shower pipe: it is by far the largest object",
+        "side": "three small rubber ducks, two small bars of pink soap and small heaps of white foam on the rim",
+        "low": "two small heaps of foam",
+        "under": "a deep wedge of pale stone faced with white and blue tiles, tapering downwards to a rough point",
+        "sparse": true
+      }
+    },
+    {
+      "id": "sea-paddies",
+      "title": "Rice terraces",
+      "tags": [
+        "grass",
+        "rice",
+        "bamboo"
+      ],
+      "brief": {
+        "place": "terraced rice fields",
+        "ground": "short bright green grass with a few soft patches of pale packed earth",
+        "tall": "stepped rice terraces filled with shallow water and bright green shoots, and a small thatched farm hut",
+        "side": "small flooded rice paddies with green shoots, clumps of bamboo, a scarecrow with a straw hat, woven baskets",
+        "low": "tufts of rice shoots and small stones"
+      }
+    },
+    {
+      "id": "sea-summit",
+      "title": "Lighthouse summit",
+      "kind": "summit",
+      "tags": [
+        "stone",
+        "lighthouse",
+        "shells"
+      ],
+      "brief": {
+        "place": "a lighthouse terrace, the last platform of a climb",
+        "ground": "pale cream stone slabs with thin joints",
+        "tall": "a small red and white lighthouse",
+        "side": "strings of plain red pennants on golden posts, golden shells, red hibiscus flowers",
+        "low": "three shallow stone steps"
+      }
+    }
+  ],
+  "grounds": [
+    {
+      "id": "lava-background-brass"
+    },
+    {
+      "id": "lava-background-crust"
+    },
+    {
+      "id": "lava-background-gears"
+    },
+    {
+      "id": "lava-background-slime"
+    },
+    {
+      "id": "lava-background"
+    },
+    {
+      "id": "sea-background-arctic"
+    },
+    {
+      "id": "sea-background-lagoon"
+    },
+    {
+      "id": "sea-background"
+    },
+    {
+      "id": "sky-background-canopy"
+    },
+    {
+      "id": "sky-background-city"
+    },
+    {
+      "id": "sky-background-dawn"
+    },
+    {
+      "id": "sky-background-dunes"
+    },
+    {
+      "id": "sky-background-dusk"
+    },
+    {
+      "id": "sky-background-felt"
+    },
+    {
+      "id": "sky-background-fields"
+    },
+    {
+      "id": "sky-background-glacier"
+    },
+    {
+      "id": "sky-background-mist"
+    },
+    {
+      "id": "sky-background-night"
+    },
+    {
+      "id": "sky-background-ocean"
+    },
+    {
+      "id": "sky-background-storm"
+    },
+    {
+      "id": "sky-background"
+    },
+    {
+      "id": "space-background-grid"
+    },
+    {
+      "id": "space-background-nebula"
+    },
+    {
+      "id": "space-background-plasma"
+    },
+    {
+      "id": "space-background-void"
+    },
+    {
+      "id": "space-background"
+    },
+    {
+      "id": "sky-background-paper",
+      "title": "Paper sea",
+      "brief": {
+        "what": "a sea made of paper, seen from straight above: rows of layered strips of cut paper in teal, turquoise and deep blue with scalloped wave edges, each row overlapping the next, with a few small white paper wave crests",
+        "look": "Everything is made of paper, like an origami diorama: the whole picture are folded, cut and layered sheets of coloured paper, with crisp fold lines, flat facets and clean cut edges. No real plant, wood, stone, metal or water anywhere."
+      }
+    },
+    {
+      "id": "sky-background-clockwork",
+      "title": "Clockwork plate",
+      "brief": {
+        "what": "a deep violet metal plate seen from straight above, engraved with fine golden clockwork lines and circles, with flat golden and dark-violet gears of several sizes set flush into it",
+        "look": "Fine clockmaking in deep violet and gold, elegant and quiet."
+      }
+    }
+  ],
+  "clouds": [
+    {
+      "id": "sky-cloud",
+      "title": "White clouds",
+      "count": 9,
+      "fog": "236,243,255"
+    },
+    {
+      "id": "space-cloud",
+      "title": "Nebulae",
+      "count": 10,
+      "fog": "86,58,190"
+    },
+    {
+      "id": "lava-cloud",
+      "title": "Ash clouds",
+      "count": 9,
+      "fog": "70,56,60"
+    },
+    {
+      "id": "sea-cloud",
+      "title": "Sea clouds",
+      "count": 9,
+      "fog": "214,244,242"
+    },
+    {
+      "id": "sky-cloud-dusk",
+      "title": "Dusk clouds",
+      "count": 9,
+      "fog": "255,196,170",
+      "from": "sky-cloud",
+      "filter": "eq=contrast=1.15,colorchannelmixer=rr=1.0:gg=0.78:bb=0.74,eq=saturation=1.4"
+    },
+    {
+      "id": "sky-cloud-night",
+      "title": "Night clouds",
+      "count": 9,
+      "fog": "110,130,200",
+      "from": "sky-cloud",
+      "filter": "eq=contrast=1.35:brightness=-0.10,colorchannelmixer=rr=0.50:gg=0.62:bb=0.98"
+    },
+    {
+      "id": "sky-cloud-storm",
+      "title": "Storm clouds",
+      "count": 9,
+      "fog": "120,106,140",
+      "from": "sky-cloud",
+      "filter": "eq=contrast=1.35:brightness=-0.10,colorchannelmixer=rr=0.66:gg=0.58:bb=0.76"
+    },
+    {
+      "id": "sky-cloud-violet",
+      "title": "Violet clouds",
+      "count": 9,
+      "fog": "190,170,225",
+      "from": "sky-cloud",
+      "filter": "eq=contrast=1.25:brightness=-0.06,colorchannelmixer=rr=0.84:gg=0.72:bb=0.98"
+    },
+    {
+      "id": "sky-cloud-felt",
+      "title": "Felt clouds",
+      "count": 9,
+      "fog": "226,246,226",
+      "from": "sky-cloud",
+      "filter": "colorchannelmixer=rr=0.90:gg=1.0:bb=0.88"
+    },
+    {
+      "id": "sky-cloud-paper",
+      "title": "Paper clouds",
+      "count": 9,
+      "fog": "244,246,250",
+      "brief": {
+        "look": "Everything is made of paper, like an origami diorama: every cloud are folded, cut and layered sheets of coloured paper, with crisp fold lines, flat facets and clean cut edges. No real plant, wood, stone, metal or water anywhere.",
+        "what": "clouds made of layered cut white paper with scalloped edges and soft pale-blue paper shadows between the layers"
+      }
+    }
+  ],
+  "floats": [
+    {
+      "id": "sky-float-rocks",
+      "title": "Grassy rocks",
+      "count": 9
+    },
+    {
+      "id": "sky-float-relics",
+      "title": "Ancient relics",
+      "count": 9
+    },
+    {
+      "id": "space-float-asteroids",
+      "title": "Asteroids",
+      "count": 9
+    },
+    {
+      "id": "space-float-wreckage",
+      "title": "Station wreckage",
+      "count": 9
+    },
+    {
+      "id": "lava-float-cinders",
+      "title": "Lava cinders",
+      "count": 9
+    },
+    {
+      "id": "lava-float-scrap",
+      "title": "Metal scrap",
+      "count": 9
+    },
+    {
+      "id": "sea-float-flotsam",
+      "title": "Flotsam",
+      "count": 9
+    },
+    {
+      "id": "sky-float-race",
+      "title": "Racing gear",
+      "count": 9,
+      "brief": {
+        "look": "Futuristic anti-gravity racing: sleek metal with glowing cyan, orange and magenta light strips.",
+        "pieces": [
+          "a small hover racing car with no wheels, a pointed nose and glowing thrusters",
+          "a floating piece of race track with a glowing chevron boost plate set into it",
+          "a hovering start gantry piece carrying a row of round lights",
+          "a hovering camera drone with one lens",
+          "a stack of two glowing blue energy cells",
+          "a floating barrier segment with a magenta light strip",
+          "a small hovering beacon with an orange lamp",
+          "a small chequered flag on a short pole planted in a tiny rock",
+          "a small glowing chevron arrow plate"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-cursed",
+      "title": "Cursed rocks",
+      "count": 9,
+      "brief": {
+        "look": "Dark fantasy in violet and purple, with thin glowing magenta veins. Gently eerie, never frightening.",
+        "pieces": [
+          "a chunk of purple rock carrying a broken gothic stone arch",
+          "a chunk of purple rock carrying a twisted dead tree",
+          "a chunk of purple rock carrying a cluster of glowing violet crystals",
+          "a broken stone column wrapped in thorny vines",
+          "a flat purple stone carved with one glowing spiral",
+          "a stone lantern holding a small violet flame",
+          "a small purple rock",
+          "a small violet crystal shard",
+          "a small ball of thorny brambles"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-shrine",
+      "title": "Shrine charms",
+      "count": 9,
+      "brief": {
+        "look": "A Japanese ghost story at night: deep blue-violet shadows, warm red and orange lantern light. Gently spooky, never frightening.",
+        "pieces": [
+          "a chunk of mossy rock carrying a small red torii gate",
+          "a chunk of mossy rock carrying a stone lantern with a warm light inside",
+          "a big red paper lantern with a plain face",
+          "a red paper umbrella, open",
+          "a small stone fox statue sitting on a mossy stone",
+          "a plain strip of cream paper with a red border, hanging from a short cord",
+          "a small mossy stone",
+          "a red maple leaf",
+          "a small candle with a flame"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-golf",
+      "title": "Golf turf",
+      "count": 9,
+      "brief": {
+        "look": "A cartoon golf course with a friendly spooky touch: bright green turf, pale sand and mossy stone.",
+        "pieces": [
+          "a chunk of green turf with a golf hole and a plain red flag on a thin pole",
+          "a chunk of green turf with a sand bunker",
+          "a chunk of green turf with a small rounded blank tombstone and a golf ball beside it",
+          "a golf bag full of clubs",
+          "a golf ball on a tee planted in a tiny clump of turf",
+          "a clump of sand carrying a small cactus",
+          "a single golf ball",
+          "a small clump of turf",
+          "a small clump of snowy turf"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-haunted",
+      "title": "Halloween bits",
+      "count": 9,
+      "brief": {
+        "look": "A friendly Halloween: purple, orange and dark teal. Gently spooky, never frightening.",
+        "pieces": [
+          "a chunk of dark earth carrying a carved pumpkin lantern with a smiling face",
+          "a chunk of dark earth carrying a rounded blank tombstone and a bit of iron fence",
+          "a chunk of dark earth carrying a twisted dead tree",
+          "a witch's cauldron full of green brew",
+          "a crooked wooden signpost with a blank board",
+          "a lantern hanging from a crooked post",
+          "a small pumpkin",
+          "a small candle with a flame",
+          "a small cluster of purple mushrooms"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-casino",
+      "title": "Lucky-cat tokens",
+      "count": 9,
+      "brief": {
+        "look": "A lucky-cat casino: gold, red and cream, with cat paw prints.",
+        "pieces": [
+          "a neat stack of casino chips stamped with a cat paw print",
+          "a golden bell on a red ribbon",
+          "a golden cat-paw emblem on a small golden stand",
+          "a golden coin stamped with a cat paw print, standing on its edge",
+          "a red velvet cushion with gold tassels",
+          "a golden horseshoe",
+          "a single casino chip",
+          "a single small gold coin",
+          "a four-leaf clover"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-cards",
+      "title": "Card room bits",
+      "count": 9,
+      "brief": {
+        "look": "A card room: felt colours, polished wood, brass and gold.",
+        "pieces": [
+          "a neat tower of red and blue casino chips",
+          "a jester's hat with bells",
+          "a golden trophy cup",
+          "a brass hourglass",
+          "a golden token shaped like a heart",
+          "a brass lamp with a green glass shade",
+          "a single chip",
+          "a small golden token shaped like a spade",
+          "a small golden token shaped like a diamond"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-clock",
+      "title": "Clockwork and beads",
+      "count": 9,
+      "brief": {
+        "look": "Fine clockmaking in deep violet and gold. The beads are glossy balls, each with its own colour and pattern.",
+        "pieces": [
+          "a big golden gear with a violet hub",
+          "a glass dome on a golden base holding one glossy striped bead",
+          "a golden balance wheel with its coiled spring",
+          "a glossy blue bead with a swirl pattern",
+          "a glossy green speckled bead",
+          "a pair of small meshing golden gears",
+          "a small glossy red bead with a gold ring",
+          "a coiled golden spring",
+          "a small golden gear"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-war",
+      "title": "War camp bits",
+      "count": 9,
+      "brief": {
+        "look": "A medieval war camp: wood, canvas and iron, with plain red and blue heraldry.",
+        "pieces": [
+          "a chunk of grassy earth carrying a small striped tent",
+          "a chunk of grassy earth carrying a palisade of sharpened stakes and a plain blue banner",
+          "a chunk of grassy earth carrying a small wooden watchtower",
+          "a round shield over two crossed spears",
+          "a barrel beside a wooden crate",
+          "a plain red banner on a pole planted in a rock",
+          "a small round shield",
+          "a bundle of arrows",
+          "a small grassy rock"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-jungle",
+      "title": "Jungle temple bits",
+      "count": 9,
+      "brief": {
+        "look": "A jungle temple: mossy sandstone, big leaves and gold.",
+        "pieces": [
+          "a chunk of mossy rock carrying a palm tree",
+          "a chunk of mossy rock carrying a carved stone serpent head",
+          "a chunk of mossy rock carrying a small stepped stone shrine",
+          "a golden idol",
+          "a stone brazier holding a small flame",
+          "a mossy rock carrying giant jungle leaves and a red flower",
+          "a small mossy stone block",
+          "a speckled green egg",
+          "a small gold coin"
+        ]
+      }
+    },
+    {
+      "id": "sky-float-paper",
+      "title": "Paper war",
+      "count": 9,
+      "brief": {
+        "look": "Everything is made of folded paper in a low-poly style, like the paper miniatures of a war game set in the 1800s: every object is folded, cut and layered sheets of coloured paper, with crisp fold lines, flat facets and clean cut edges. The red army is red and white, the blue army blue and white. No people, no soldiers, no animals, no birds, no creatures of any kind. No real plant, wood, stone, metal or water anywhere.",
+        "pieces": [
+          "a chunk of folded paper ground carrying a faceted paper fir tree",
+          "a red and white striped paper army tent",
+          "a blue and white striped paper army tent",
+          "a small paper cannon on wooden wheels",
+          "a small red flag on a stick planted in a chunk of folded paper rock",
+          "a small blue flag on a stick planted in a chunk of folded paper rock",
+          "a small paper barrel",
+          "a small pile of three paper cannonballs",
+          "a small folded paper rock with flat facets"
+        ]
+      }
+    },
+    {
+      "id": "space-float-music",
+      "title": "Music gear",
+      "count": 9,
+      "brief": {
+        "look": "A futuristic city of music: glossy, with neon cyan, magenta and gold. Music notes are symbols, not writing.",
+        "pieces": [
+          "a big speaker cabinet with a neon rim",
+          "a vinyl record with a plain gold label",
+          "a chunk of dark tech rock carrying a small neon skyscraper",
+          "a golden treble clef sculpture",
+          "a golden sculpture of two joined music notes",
+          "a pair of headphones",
+          "a small single golden music note",
+          "a small block of neon equaliser bars",
+          "a small microphone"
+        ]
+      }
+    },
+    {
+      "id": "space-float-maze",
+      "title": "Maze blocks",
+      "count": 9,
+      "brief": {
+        "look": "Dark high-tech maze blocks with thin light strips. Each object carries one colour among electric blue, green, purple, orange and yellow.",
+        "pieces": [
+          "a corner piece of maze wall with blue light strips",
+          "two short fence pylons joined by a thin green electric arc that stays between them",
+          "a chunk of dark rock carrying a purple crystal held in a metal claw",
+          "a battery block glowing yellow",
+          "a metal plate with plain orange chevrons",
+          "a small metal door frame with a glowing green rim",
+          "a small tech cube with a blue light",
+          "a small stack of ceramic insulators",
+          "a small glowing yellow cell"
+        ]
+      }
+    },
+    {
+      "id": "space-float-planets",
+      "title": "Small worlds",
+      "count": 9,
+      "brief": {
+        "look": "Outer space: small stylised worlds, clean and colourful.",
+        "pieces": [
+          "a small orange planet with a ring",
+          "a small blue and green planet",
+          "a cratered grey moon",
+          "a small satellite with two solar panels",
+          "a chunk of comet ice glowing turquoise inside",
+          "a small red desert planet",
+          "a tiny pale moon",
+          "a small ice shard",
+          "a tiny purple planet"
+        ]
+      }
+    },
+    {
+      "id": "space-float-junk",
+      "title": "Industrial junk",
+      "count": 9,
+      "brief": {
+        "look": "A grimy industrial district: worn, rusty, stained and patched, dirty but friendly, with small electric blue, green and yellow lights.",
+        "pieces": [
+          "a chunk of cracked concrete carrying a rusty transformer with a coil glowing blue",
+          "a wooden cable reel wound with thick green cable",
+          "a piece of rusty lattice pylon with ceramic insulators",
+          "a rusty barrel",
+          "a yellow and black striped barrier segment",
+          "an old meter box with a blank dial",
+          "a brick",
+          "a ceramic insulator",
+          "a small coil of cable"
+        ]
+      }
+    },
+    {
+      "id": "lava-float-marbles",
+      "title": "Gears and marbles",
+      "count": 9,
+      "brief": {
+        "look": "A marble machine in brass, violet, blue and green metal, with shiny glass and steel marbles.",
+        "pieces": [
+          "a big brass gear with a steel marble sitting in its hub",
+          "a curved piece of rail track carrying three marbles",
+          "a section of glass tube full of coloured marbles",
+          "two meshing gears, one violet and one brass",
+          "a small brass funnel with a marble in it",
+          "a coiled spring",
+          "a single steel marble",
+          "a single blue glass marble with a swirl",
+          "a small brass gear"
+        ]
+      }
+    },
+    {
+      "id": "lava-float-sulphur",
+      "title": "Volcanic minerals",
+      "count": 9,
+      "brief": {
+        "look": "Volcanic minerals: yellow sulphur, white travertine, black obsidian, and dark basalt with glowing orange seams.",
+        "pieces": [
+          "a chunk of dark basalt carrying big yellow sulphur crystals",
+          "a chunk of white travertine holding a small turquoise hot-spring pool",
+          "a cluster of tall black and purple obsidian shards on dark rock",
+          "a cluster of yellow crystals",
+          "a white mineral cone",
+          "a frosted grey boulder hung with icicles",
+          "a small obsidian shard",
+          "a small yellow crystal",
+          "a small basalt pebble with a glowing orange seam"
+        ]
+      }
+    },
+    {
+      "id": "sea-float-riviera",
+      "title": "Riviera floats",
+      "count": 9,
+      "brief": {
+        "look": "A Riviera seaside in the 1960s: coral, teal, cream and pale wood.",
+        "pieces": [
+          "a red and white striped life buoy",
+          "a small empty rowing boat",
+          "a striped beach ball",
+          "a coral-coloured inflatable swim ring",
+          "a wooden crate full of lemons",
+          "a green glass fishing float in a rope net",
+          "a straw hat",
+          "a single lemon",
+          "an orange sea star"
+        ]
+      }
+    },
+    {
+      "id": "sea-float-bath",
+      "title": "Bath toys",
+      "count": 9,
+      "brief": {
+        "look": "Soft, glossy and pastel: bath toys, jelly and tropical fruit.",
+        "pieces": [
+          "a big heap of white soap foam",
+          "a yellow rubber duck",
+          "a wobbly, glossy pink jelly cube",
+          "a coconut cut in half",
+          "a small cluster of pale blue crystals on a rock",
+          "a wobbly, glossy blue jelly cube",
+          "a single clear soap bubble",
+          "a small yellow rubber duck",
+          "a small yellow sponge"
+        ]
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "id": "pieces",
+      "title": "Map pieces",
+      "names": [
+        "portal",
+        "key",
+        "lock",
+        "lock-open",
+        "keep",
+        "bonus",
+        "gate",
+        "rock",
+        "jar"
+      ],
+      "brief": {
+        "ref": "the shell's own painted pieces (gift boxes, trophy, medal, star, coin), attached with -i",
+        "pieces": [
+          "A magic portal: an upright round ring of carved grey stone trimmed with gold and set with four small violet gems, its inside filled with a swirling vortex of violet and cyan energy. The swirl stays inside the ring.",
+          "A golden key: a big ornate gold key lying slightly tilted, a round bow with a red ruby set in its middle, a short shaft and two square teeth.",
+          "A closed padlock: a chunky gold padlock with a rounded body, a red enamel front plate and a dark keyhole, its shackle closed.",
+          "The same padlock open: the same gold padlock with its red front plate, its shackle lifted out of the body and turned aside.",
+          "A castle keep: a small round tower of light grey stone with crenellations at the top, a red cone roof and a small plain red pennant on a pole, a wooden door at its foot.",
+          "A bonus crystal: a big faceted violet crystal gem cut in the shape of a plump five-pointed star, held in a thin gold mount.",
+          "A star gate: a small arched double gate of wood banded with gold, closed, with one big gold five-pointed star set in the middle of its two doors.",
+          "A breakable boulder: a round grey boulder with three deep cracks across its face and a small tuft of green moss on top.",
+          "A mystery jar: a round ceramic jar with a domed lid, glazed deep teal with two gold bands, sealed shut."
+        ]
+      }
+    },
+    {
+      "id": "pieces-more",
+      "title": "Map pieces, second sheet",
+      "names": [
+        "rock-broken",
+        "portal-blue",
+        "portal-orange"
+      ],
+      "brief": {
+        "ref": "the first sheet of map pieces (game-map-pieces.png), attached with -i, so the boulder's rubble and the portals belong to the same family",
+        "pieces": [
+          "A broken boulder: the same round grey boulder as the attached sheet's, smashed into a small low heap of five or six chunky broken pieces of grey stone with sharp fresh faces, one of them still carrying the small tuft of green moss, lying close together as one compact pile.",
+          "A blue portal, the way in: an upright oval portal standing on its narrow end, its edge a thick ring of bright glowing sky-blue light set in a slim band of polished dark steel, its inside a deep swirling vortex of blue and white. The glow is part of the portal itself, its glowing edge, and stays inside the portal's outline.",
+          "An orange portal, the way out: the very same upright oval portal, its edge a thick ring of bright glowing orange light set in the same slim band of polished dark steel, its inside a deep swirling vortex of orange and pale yellow. The glow is part of the portal itself, its glowing edge, and stays inside the portal's outline."
+        ]
+      }
+    },
+    {
+      "id": "pieces-boulder",
+      "title": "Map pieces, the boulder struck",
+      "names": [
+        "boulder-1",
+        "boulder-2",
+        "boulder-3"
+      ],
+      "brief": {
+        "ref": "the second sheet of map pieces (game-map-pieces-more.png), attached with -i: the boulder is the stone of its rubble, so the four read as one rock breaking",
+        "pieces": [
+          "A round grey boulder, whole: the same grey stone with the same small tuft of green moss on top as the rubble in the attached picture, its face smooth, with no crack at all.",
+          "The very same boulder, same size, same pose, same moss: one thin crack now runs across its face.",
+          "The very same boulder, same size, same pose, same moss: a web of deep wide cracks branches all over its face and a small chip is missing from one edge; it still stands as one rock, about to fall apart."
+        ]
+      }
+    },
+    {
+      "id": "pieces-pebbles",
+      "title": "Map pieces, the boulder's pebbles",
+      "names": [
+        "pebble-1",
+        "pebble-2",
+        "pebble-3",
+        "pebble-4",
+        "pebble-5",
+        "pebble-6"
+      ],
+      "brief": {
+        "ref": "the struck boulder sheet (game-map-pieces-boulder.png), attached with -i: the pebbles are what is left of that boulder, laid along both edges of the road it freed",
+        "pieces": [
+          "The biggest fragment, chunky and angular: the same grey stone as the boulder in the attached picture, but a solid FRAGMENT of it: an angular chip with a few flat, sharp, freshly broken faces, no crack line drawn on it anywhere, a small tuft of green moss on its top.",
+          "A wedge-shaped fragment: the same grey stone as the boulder in the attached picture, but a solid FRAGMENT of it: an angular chip with a few flat, sharp, freshly broken faces, no crack line drawn on it anywhere.",
+          "A flat slab-like fragment lying down: the same grey stone as the boulder in the attached picture, but a solid FRAGMENT of it: an angular chip with a few flat, sharp, freshly broken faces, no crack line drawn on it anywhere.",
+          "A small angular fragment: the same grey stone as the boulder in the attached picture, but a solid FRAGMENT of it: an angular chip with a few flat, sharp, freshly broken faces, no crack line drawn on it anywhere, a tiny tuft of green moss on it.",
+          "A small pointed shard: the same grey stone as the boulder in the attached picture, but a solid FRAGMENT of it: an angular chip with a few flat, sharp, freshly broken faces, no crack line drawn on it anywhere.",
+          "The smallest chip: the same grey stone as the boulder in the attached picture, but a solid FRAGMENT of it: an angular chip with a few flat, sharp, freshly broken faces, no crack line drawn on it anywhere."
+        ]
+      }
+    }
+  ],
+  "games": {
+    "arcider": {
+      "theme": "sky",
+      "ground": "sky-background-dusk",
+      "clouds": "sky-cloud-dusk",
+      "floats": [
+        "sky-float-race"
+      ],
+      "islets": [
+        "sky-race-grid",
+        "sky-race-pits",
+        "sky-race-skyway",
+        "sky-race-hangar",
+        "sky-race-finish"
+      ],
+      "summit": "sky-race-summit"
+    },
+    "blight": {
+      "theme": "sky",
+      "ground": "sky-background-mist",
+      "clouds": "sky-cloud-violet",
+      "floats": [
+        "sky-float-cursed"
+      ],
+      "islets": [
+        "sky-cursed-swamp",
+        "sky-shadow-ruins",
+        "sky-vortex",
+        "sky-citadel",
+        "sky-cathedral"
+      ],
+      "summit": "sky-summit"
+    },
+    "bouncetry": {
+      "theme": "lava",
+      "ground": "lava-background",
+      "clouds": "lava-cloud",
+      "floats": [
+        "lava-float-cinders",
+        "lava-float-scrap"
+      ],
+      "islets": [
+        "lava-foundry",
+        "lava-nightworks",
+        "lava-greenforge",
+        "lava-machine",
+        "lava-furnace"
+      ],
+      "summit": "lava-summit"
+    },
+    "bridgessa": {
+      "theme": "sea",
+      "ground": "sea-background",
+      "clouds": "sea-cloud",
+      "floats": [
+        "sea-float-riviera",
+        "sea-float-flotsam"
+      ],
+      "islets": [
+        "sea-beach",
+        "sea-reef",
+        "sea-terrace",
+        "sea-grove",
+        "sea-harbour"
+      ],
+      "summit": "sea-summit"
+    },
+    "chainring": {
+      "theme": "space",
+      "ground": "space-background-nebula",
+      "clouds": "space-cloud",
+      "floats": [
+        "space-float-music"
+      ],
+      "islets": [
+        "space-music-neon",
+        "space-music-amber",
+        "space-music-eclipse",
+        "space-music-glacier",
+        "space-music-nova"
+      ],
+      "summit": "space-music-summit"
+    },
+    "echomaze": {
+      "theme": "space",
+      "ground": "space-background-void",
+      "clouds": "space-cloud",
+      "floats": [
+        "space-float-maze"
+      ],
+      "islets": [
+        "space-maze-dark",
+        "space-maze-exits",
+        "space-maze-crystal",
+        "space-maze-fence",
+        "space-maze-surge"
+      ],
+      "summit": "space-maze-summit"
+    },
+    "foldiers": {
+      "theme": "sky",
+      "ground": "sky-background-paper",
+      "clouds": "sky-cloud-paper",
+      "floats": [
+        "sky-float-paper"
+      ],
+      "islets": [
+        "sky-paper-isles",
+        "sky-paper-plains",
+        "sky-paper-woods",
+        "sky-paper-north",
+        "sky-paper-world"
+      ],
+      "summit": "sky-paper-summit"
+    },
+    "gearball": {
+      "theme": "lava",
+      "ground": "lava-background-brass",
+      "clouds": "lava-cloud",
+      "floats": [
+        "lava-float-marbles",
+        "lava-float-scrap"
+      ],
+      "islets": [
+        "lava-marble-workshop",
+        "lava-marble-glass",
+        "lava-marble-maelstrom",
+        "lava-marble-depths",
+        "lava-marble-clockwork"
+      ],
+      "summit": "lava-marble-summit"
+    },
+    "gelatile": {
+      "theme": "sea",
+      "ground": "sea-background-lagoon",
+      "clouds": "sea-cloud",
+      "floats": [
+        "sea-float-bath",
+        "sea-float-flotsam"
+      ],
+      "islets": [
+        "sea-bath",
+        "sky-jungle",
+        "sky-crystal",
+        "sea-paddies",
+        "sea-beach"
+      ],
+      "summit": "sea-summit"
+    },
+    "grudgeon": {
+      "theme": "sky",
+      "ground": "sky-background-night",
+      "clouds": "sky-cloud-night",
+      "floats": [
+        "sky-float-shrine"
+      ],
+      "islets": [
+        "sky-school",
+        "sky-hospital",
+        "sky-shrine",
+        "sky-drowned",
+        "sky-vortex"
+      ],
+      "summit": "sky-summit"
+    },
+    "holepocalypse": {
+      "theme": "sky",
+      "ground": "sky-background-fields",
+      "clouds": "sky-cloud",
+      "floats": [
+        "sky-float-golf",
+        "sky-float-rocks"
+      ],
+      "islets": [
+        "sky-golf",
+        "sky-desert",
+        "sky-swamp",
+        "sky-snow",
+        "sky-graveyard"
+      ],
+      "summit": "sky-summit"
+    },
+    "marshmelt": {
+      "theme": "lava",
+      "ground": "lava-background-crust",
+      "clouds": "lava-cloud",
+      "floats": [
+        "lava-float-sulphur",
+        "lava-float-cinders"
+      ],
+      "islets": [
+        "sky-volcano",
+        "lava-sulphur",
+        "lava-geysers",
+        "lava-obsidian",
+        "space-molten"
+      ],
+      "summit": "lava-summit"
+    },
+    "orbinity": {
+      "theme": "space",
+      "ground": "space-background",
+      "clouds": "space-cloud",
+      "floats": [
+        "space-float-planets",
+        "space-float-asteroids"
+      ],
+      "islets": [
+        "space-ember",
+        "space-moon",
+        "space-comet",
+        "space-void",
+        "space-crystal"
+      ],
+      "summit": "space-summit"
+    },
+    "parrynormal": {
+      "theme": "sky",
+      "ground": "sky-background-storm",
+      "clouds": "sky-cloud-storm",
+      "floats": [
+        "sky-float-haunted"
+      ],
+      "islets": [
+        "sky-haunted",
+        "sky-graveyard",
+        "sky-swamp",
+        "sky-citadel",
+        "sky-lair"
+      ],
+      "summit": "sky-summit"
+    },
+    "pawko": {
+      "theme": "sky",
+      "ground": "sky-background-city",
+      "clouds": "sky-cloud-violet",
+      "floats": [
+        "sky-float-casino"
+      ],
+      "islets": [
+        "sky-casino-lobby",
+        "sky-casino-felt",
+        "sky-casino-highroller",
+        "sky-casino-vault",
+        "sky-casino-jackpot"
+      ],
+      "summit": "sky-casino-summit"
+    },
+    "radiam": {
+      "theme": "sky",
+      "ground": "sky-background-clockwork",
+      "clouds": "sky-cloud-violet",
+      "floats": [
+        "sky-float-clock"
+      ],
+      "islets": [
+        "sky-clock-atelier",
+        "sky-clock-lagoon",
+        "sky-clock-reliquary",
+        "sky-clock-sumi",
+        "sky-clock-circuit"
+      ],
+      "summit": "sky-clock-summit"
+    },
+    "slipdeck": {
+      "theme": "sky",
+      "ground": "sky-background-felt",
+      "clouds": "sky-cloud-felt",
+      "floats": [
+        "sky-float-cards"
+      ],
+      "islets": [
+        "sky-cards-lounge",
+        "sky-cards-emerald",
+        "sky-cards-sapphire",
+        "sky-cards-ruby",
+        "sky-cards-amethyst"
+      ],
+      "summit": "sky-cards-summit",
+      "bands": [
+        "Warm-up",
+        "Pressure",
+        "Squeeze",
+        "Overdrive",
+        "Meltdown"
+      ]
+    },
+    "spinshock": {
+      "theme": "space",
+      "ground": "space-background-plasma",
+      "clouds": "space-cloud",
+      "floats": [
+        "space-float-junk",
+        "space-float-wreckage"
+      ],
+      "islets": [
+        "space-substation",
+        "space-cableyard",
+        "space-switchyard",
+        "space-neon",
+        "space-reactor"
+      ],
+      "summit": "space-summit"
+    },
+    "stratideck": {
+      "theme": "sky",
+      "ground": "sky-background",
+      "clouds": "sky-cloud",
+      "floats": [
+        "sky-float-war",
+        "sky-float-rocks"
+      ],
+      "islets": [
+        "sky-forest",
+        "sky-camp",
+        "sky-warcamp",
+        "sky-ruins",
+        "sky-castle"
+      ],
+      "summit": "sky-summit"
+    },
+    "triverse": {
+      "theme": "space",
+      "ground": "space-background-grid",
+      "clouds": "space-cloud",
+      "floats": [
+        "space-float-planets",
+        "space-float-asteroids"
+      ],
+      "islets": [
+        "space-neon",
+        "space-crystal",
+        "space-void",
+        "space-comet",
+        "space-nova"
+      ],
+      "summit": "space-summit",
+      "bands": [
+        "Neon",
+        "Prism",
+        "Storm",
+        "Comets",
+        "Fusion"
+      ]
+    },
+    "vipera": {
+      "theme": "sky",
+      "ground": "sky-background-canopy",
+      "clouds": "sky-cloud",
+      "floats": [
+        "sky-float-jungle",
+        "sky-float-relics"
+      ],
+      "islets": [
+        "sky-jungle",
+        "sky-swamp",
+        "sky-temple",
+        "sky-volcano",
+        "sky-lair"
+      ],
+      "summit": "sky-summit"
+    }
+  }
+}

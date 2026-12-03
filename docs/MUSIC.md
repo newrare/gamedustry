@@ -238,7 +238,9 @@ bed reports itself as playing while scheduling nothing. Single-file builds
 What to check, in order: the menu has a bed and it is *quiet*; PLAY crossfades
 into the round's without a restart; two levels in different biomes are audibly
 different stretches; MENU from the end screen goes back to the menu bed; a
-replay of the same level does not restart the music.
+replay of the same level does not restart the music — unless the round is
+written on its stretch and the section says `top: true` (`games/chainring`),
+where the replay must open on the stretch's first bar.
 
 ______________________________________________________________________
 

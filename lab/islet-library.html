@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Islet library</title>
+<meta name="lab-group" content="tools">
+<style>
+/* ===========================================================================
+   ISLET LIBRARY — every floating island of the level map, on one page.
+
+   The library is assets/image/map/islets.json: the islets, the brief each
+   picture was asked for, and the five islets (plus a summit) every game takes,
+   in the order of its bands. An islet belongs to no game: `sky-forest` is the
+   forest of whichever game has one. This page lists it three ways:
+
+     Library   every islet by family, with the games and bands that take it,
+               then the grounds, the cloud sets and the floater sheets;
+     By game   one row a game, its five bands and its summit, then its kit:
+               its ground, its clouds and its floaters;
+     One       the islet alone, large, under the template of
+               lab/islet-template.html (the keep-clear zone and the 20 places
+               a level can stand on) and with sample level markers on it.
+
+   `#view=games` opens the second view and `#islet=<id>` the third.
+
+   It writes nothing. A hole (a dashed card) is an islet the library lists
+   and nobody has painted yet. The check is `node tools/lab/islets.mjs check`,
+   the brief `node tools/lab/islets.mjs prompt <id>` and the cut
+   `node tools/lab/islets.mjs cut`. The page fetches the JSON and the games'
+   manifests, so it is opened through `make lab`, not over file://.
+   =========================================================================== */
+* { box-sizing:border-box; margin:0; padding:0; }
+body { min-height:100vh; display:flex; background:#0b0b12; color:#e8e6f5; font:600 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+
+#panel { flex:0 0 280px; padding:22px 20px; background:#12121c; border-right:1px solid #23233a; position:sticky; top:0; height:100vh; overflow:auto; }
+#panel h1 { font-size:16px; letter-spacing:1px; text-transform:uppercase; }
+#panel p.hint { margin:8px 0 18px; font-weight:500; font-size:12px; color:#8b8ba7; }
+.row { margin-bottom:14px; }
+.row label { display:flex; justify-content:space-between; font-size:12px; color:#9c9cba; }
+.row label b { color:#e8e6f5; font-variant-numeric:tabular-nums; }
+.row input[type=range] { width:100%; margin-top:6px; accent-color:#7ea6ff; }
+.row select, .row input[type=text] { width:100%; margin-top:6px; padding:6px 8px; background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; border-radius:6px; font:inherit; }
+.row.check label { justify-content:flex-start; gap:8px; align-items:center; color:#e8e6f5; cursor:pointer; }
+.seg { display:flex; gap:4px; margin-top:6px; }
+.seg button { flex:1; margin:0; }
+button { width:100%; margin-top:6px; padding:8px 10px; background:#7ea6ff; color:#0b0b12; border:0; border-radius:8px; font:700 13px/1 inherit; cursor:pointer; }
+button.alt { background:#23233a; color:#c9c9e0; }
+#sum { margin-top:18px; padding-top:14px; border-top:1px solid #23233a; font-weight:500; font-size:12px; color:#9c9cba; }
+#sum b { color:#e8e6f5; }
+#sum .bad { color:#ff8f8f; }
+
+#stage { flex:1; min-width:0; padding:26px 28px 60px; }
+h2 { margin:26px 0 4px; font-size:15px; letter-spacing:.5px; }
+h2:first-child { margin-top:0; }
+h2 small { margin-left:8px; font-weight:500; font-size:12px; color:#8b8ba7; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--card, 190px), 1fr)); gap:14px; margin-top:12px; }
+
+/* a card: the islet on its backdrop, its name, who takes it */
+.card { position:relative; border-radius:12px; background:#151522; border:1px solid #23233a; overflow:hidden; cursor:pointer; }
+.card:hover { border-color:#7ea6ff; }
+.card .pic { position:relative; aspect-ratio:720 / 1056; }
+.card .pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.card .cap { padding:8px 10px 10px; }
+.card .cap b { display:block; font-size:13px; }
+.card .cap code { font:500 11px/1.4 ui-monospace,Menlo,monospace; color:#8b8ba7; }
+.card .who { margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; }
+.chip { display:inline-flex; align-items:center; gap:4px; padding:1px 7px 1px 2px; border-radius:20px; background:#23233a; font-weight:500; font-size:11px; color:#c9c9e0; }
+.chip img { width:16px; height:16px; border-radius:50%; }
+.chip.none { padding:1px 7px; color:#8b8ba7; background:none; border:1px dashed #33334f; }
+.card.hole { border-style:dashed; border-color:#5a4660; }
+.card.hole .pic { display:flex; align-items:center; justify-content:center; text-align:center; padding:14px; font-weight:500; font-size:12px; color:#b78fb0; }
+.tag { position:absolute; top:8px; left:8px; padding:1px 8px; border-radius:20px; font-size:11px; background:rgba(11,11,18,.72); color:#ffd27a; }
+
+/* the backdrop behind every picture */
+.bd-check .pic, .bd-check #big { background-color:#0f0f18; background-image:linear-gradient(45deg, #1b1b28 25%, transparent 25% 75%, #1b1b28 75%), linear-gradient(45deg, #1b1b28 25%, transparent 25% 75%, #1b1b28 75%); background-size:24px 24px; background-position:0 0, 12px 12px; }
+.bd-dark .pic, .bd-dark #big { background:#0a0a12; }
+.bd-light .pic, .bd-light #big { background:#dfe6f2; }
+.bd-ground .pic, .bd-ground #big { background-size:cover; background-position:center; }
+
+/* by game */
+.game { display:grid; grid-template-columns:150px repeat(6, minmax(0, 1fr)); gap:10px; align-items:start; margin-top:14px; padding-top:14px; border-top:1px solid #1c1c2c; }
+.game .name { display:flex; align-items:center; gap:8px; font-size:13px; }
+.game .name img { width:34px; height:34px; border-radius:8px; }
+.game .name small { display:block; font-weight:500; font-size:11px; color:#8b8ba7; }
+.game .card .cap b { font-size:12px; }
+/* a game's kit: its ground with its clouds and its floaters laid on it */
+.kit { grid-column:2 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; border-radius:12px; border:1px solid #23233a; background-size:360px auto; }
+.kit img { height:46px; width:auto; }
+.kit img.cl { height:40px; }
+.kit span { padding:1px 8px; border-radius:20px; background:rgba(11,11,18,.72); font-weight:500; font-size:11px; color:#e8e6f5; }
+.strip { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:12px 14px; background-size:360px auto; }
+.strip img { height:60px; width:auto; }
+.sw { aspect-ratio:1 / 1; background-size:100% auto; }
+.game .band { margin-bottom:4px; font-weight:500; font-size:11px; color:#9c9cba; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* one islet, large */
+#one { display:none; gap:26px; align-items:flex-start; }
+.v-one #one { display:flex; } .v-one #lists { display:none; }
+#big { position:relative; flex:0 0 auto; border-radius:14px; overflow:hidden; border:1px solid #23233a; }
+#big img, #big canvas { display:block; position:absolute; inset:0; width:100%; height:100%; }
+#info { flex:1; min-width:240px; max-width:520px; }
+#info h3 { font-size:20px; }
+#info code { font:500 12px/1.5 ui-monospace,Menlo,monospace; color:#9fb6ff; }
+#info dl { margin-top:14px; display:grid; grid-template-columns:90px 1fr; gap:6px 12px; font-weight:500; font-size:13px; }
+#info dt { color:#8b8ba7; } #info dd { color:#e8e6f5; }
+#info .who { margin-top:14px; display:flex; flex-direction:column; gap:6px; font-weight:500; font-size:13px; }
+#info .who span { display:flex; align-items:center; gap:8px; }
+#info .who img { width:22px; height:22px; border-radius:6px; }
+#info pre { margin-top:14px; padding:10px 12px; border-radius:8px; background:#12121c; border:1px solid #23233a; font:500 12px/1.5 ui-monospace,Menlo,monospace; color:#c9c9e0; white-space:pre-wrap; }
+#info p.note { margin-top:12px; color:#9aa0bf; font-size:13px; line-height:1.45; }
+#info .nav { display:flex; gap:6px; margin-top:16px; } #info .nav button { margin:0; }
+#fail { display:none; margin-top:40px; text-align:center; color:#ff8f8f; font-weight:500; }
+</style>
+</head>
+<body class="bd-ground">
+
+<div id="panel">
+  <h1>Islet library</h1>
+  <p class="hint">Every floating island of the level map, and which band of which game takes it.</p>
+
+  <div class="row">
+    <label>View</label>
+    <div class="seg"><button data-view="lib">Library</button><button class="alt" data-view="games">By game</button></div>
+  </div>
+  <div class="row">
+    <label for="q">Search</label>
+    <input id="q" type="text" placeholder="grass, casino, vipera…">
+  </div>
+  <div class="row">
+    <label for="fam">Family</label>
+    <select id="fam"><option value="">All families</option></select>
+  </div>
+  <div class="row">
+    <label for="bd">Backdrop</label>
+    <select id="bd"><option value="ground">The family's ground</option><option value="check">Checkerboard</option><option value="dark">Dark</option><option value="light">Light</option></select>
+  </div>
+  <div class="row">
+    <label for="size">Card size <b id="size-v">190</b></label>
+    <input id="size" type="range" min="120" max="360" step="10" value="190">
+  </div>
+  <div class="row check"><label><input id="zone" type="checkbox"> Template (keep-clear zone)</label></div>
+  <div class="row check"><label><input id="bare" type="checkbox" checked> Bare ground (where a board may stand)</label></div>
+  <div class="row check"><label><input id="marks" type="checkbox" checked> Level markers</label></div>
+  <div class="row check"><label><input id="master" type="checkbox"> Show the master, not the cut</label></div>
+  <div id="sum"></div>
+</div>
+
+<div id="stage">
+  <div id="lists"></div>
+  <div id="one">
+    <div id="big"><img alt=""><canvas></canvas></div>
+    <div id="info"></div>
+  </div>
+  <div id="fail">The library could not be read. Open this page through <b>make lab</b>: it fetches assets/image/map/islets.json.</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+  /* the template's numbers (lab/islet-template.html, `T`), as percentages of the master */
+  const T = { clear:{ x0:18, x1:82, y0:15, y1:75 }, corner:14, cols:[24.4, 41.5, 58.5, 75.6], rows:[20, 30, 40, 50, 60, 70], summit:{ x:50, y:42, r:22 } };
+  const P = { view:"lib", q:"", fam:"", bd:"ground", zone:false, bare:true, marks:true, master:false, one:null };
+  let LIB = null, BANDS = {}, MISSING = {}, ZONES = null;
+
+  const split = (id) => { const i = id.indexOf("-"); return { family:id.slice(0, i), name:id.slice(i + 1) }; };
+  const cutSrc = (id) => { const s = split(id); return "../assets/image/map/" + s.family + "-islet-" + s.name + ".webp"; };
+  const masterSrc = (id) => { const s = split(id); return "../assets/image/master/game-map-" + s.family + "-islet-" + s.name + ".png"; };
+  const src = (id) => (P.master ? masterSrc(id) : cutSrc(id));
+  const ground = (id) => "url(../assets/image/map/" + split(id).family + "-background.webp)";
+  const mapFile = (name) => "../assets/image/map/" + name + ".webp";
+  const asset = (key, id) => LIB[key].find((x) => x.id === id) || { id, count:0 };
+  const nn = (v) => (v < 10 ? "0" : "") + v;
+  /* the pieces of a cloud or float sheet */
+  const pcs = (x, cls) => Array.from({ length:x.count }, (_, k) => '<img loading="lazy"' + (cls ? ' class="' + cls + '"' : "") + ' src="' + mapFile(x.id + "-" + nn(k + 1)) + '" alt="">').join("");
+  const icon = (g) => "../assets/image/icon/thumb/" + g + ".png";
+  const byId = (id) => LIB.islets.find((i) => i.id === id);
+  /* who takes an islet: [{ game, band }] */
+  function takers(id) {
+    const out = [];
+    Object.keys(LIB.games).forEach((g) => {
+      const row = LIB.games[g];
+      row.islets.forEach((x, k) => { if (x === id) out.push({ game:g, band:(BANDS[g] || [])[k] || "Band " + (k + 1) }); });
+      if (row.summit === id) out.push({ game:g, band:"Summit" });
+    });
+    return out;
+  }
+  const matches = (it) => {
+    if (P.fam && split(it.id).family !== P.fam) return false;
+    if (!P.q) return true;
+    const hay = (it.id + " " + it.title + " " + (it.tags || []).join(" ") + " " + takers(it.id).map((t) => t.game + " " + t.band).join(" ")).toLowerCase();
+    return P.q.toLowerCase().split(/\s+/).every((w) => hay.indexOf(w) >= 0);
+  };
+
+  /* in the by-game view an islet stands on the GAME's ground: bouncetry's volcano over the lava */
+  function card(id, band, gnd) {
+    const it = byId(id), hole = !it || MISSING[id];
+    const who = takers(id), games = Array.from(new Set(who.map((t) => t.game)));
+    const chips = band != null ? "" : '<div class="who">' + (games.length ? games.map((g) => '<span class="chip"><img src="' + icon(g) + '" alt="" onerror="this.remove()">' + g + "</span>").join("") : '<span class="chip none">Free</span>') + "</div>";
+    return '<div class="card' + (hole ? " hole" : "") + '" data-id="' + id + '">' +
+      (hole ? '<div class="pic">' + (it ? "Not painted yet" : "Not in the library") + "</div>"
+            : '<div class="pic" style="background-image:' + (P.bd === "ground" ? gnd || ground(id) : "") + '"><img loading="lazy" src="' + src(id) + '" alt="">' + (it.kind === "summit" ? '<span class="tag">Summit</span>' : "") + "</div>") +
+      '<div class="cap"><b>' + esc(it ? it.title : id) + "</b><code>" + id + "</code>" + chips + "</div></div>";
+  }
+
+  function render() {
+    document.body.className = "bd-" + P.bd + (P.one ? " v-one" : "");
+    document.documentElement.style.setProperty("--card", $("#size").value + "px");
+    document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("alt", b.dataset.view !== P.view));
+    if (P.one) return renderOne();
+    let html = "";
+    if (P.view === "lib") {
+      Object.keys(LIB.families).forEach((f) => {
+        const list = LIB.islets.filter((i) => split(i.id).family === f && matches(i));
+        if (!list.length) return;
+        html += "<h2>" + esc(LIB.families[f].label) + "<small>" + esc(LIB.families[f].about) + " · " + list.length + "</small></h2><div class=\"grid\">" + list.map((i) => card(i.id)).join("") + "</div>";
+      });
+      /* the three other layers: the grounds, the cloud sets and the floater sheets */
+      const users = (key, id) => Object.keys(LIB.games).filter((g) => [].concat(LIB.games[g][key]).indexOf(id) >= 0);
+      const chips = (gs) => '<div class="who">' + (gs.length ? gs.map((g) => '<span class="chip"><img src="' + icon(g) + '" alt="" onerror="this.remove()">' + g + "</span>").join("") : '<span class="chip none">Free</span>') + "</div>";
+      const hit = (x, gs) => !P.q || (x.id + " " + (x.title || "") + " " + gs.join(" ")).toLowerCase().indexOf(P.q.toLowerCase()) >= 0;
+      const inFam = (x) => !P.fam || x.id.indexOf(P.fam + "-") === 0;
+      const gnd = LIB.grounds.filter((x) => inFam(x) && hit(x, users("ground", x.id)));
+      if (gnd.length) html += "<h2>Grounds<small>the tile repeated under the islets · " + gnd.length + '</small></h2><div class="grid">' + gnd.map((x) =>
+        '<div class="card" style="cursor:default"><div class="sw" style="background-image:url(' + mapFile(x.id) + ')"></div><div class="cap"><b>' + esc(x.title || x.id.replace(/^\w+-background-?/, "") || "The theme's own") + "</b><code>" + x.id + "</code>" + chips(users("ground", x.id)) + "</div></div>").join("") + "</div>";
+      const sets = (list, key, label, about, bg) => {
+        const l = list.filter((x) => inFam(x) && hit(x, users(key, x.id)));
+        if (l.length) html += "<h2>" + label + "<small>" + about + " · " + l.length + '</small></h2><div class="grid" style="grid-template-columns:repeat(auto-fill, minmax(420px, 1fr))">' + l.map((x) =>
+          '<div class="card" style="cursor:default"><div class="strip" style="background-image:url(' + mapFile(x.id.split("-")[0] + "-background") + ')">' + pcs(x) + '</div><div class="cap"><b>' + esc(x.title) + "</b><code>" + x.id + " · " + x.count + " pieces</code>" + chips(users(key, x.id)) + "</div></div>").join("") + "</div>";
+      };
+      sets(LIB.clouds, "clouds", "Clouds", "the cover over what is not explored, and what sails past");
+      sets(LIB.floats, "floats", "Floaters", "crumbs sailing past the islets, nine a sheet");
+      /* the pieces that stand on a board's roads, one sheet shared by every game */
+      if (!P.fam && !P.q) (LIB.pieces || []).forEach((x) => {
+        html += "<h2>" + esc(x.title) + "<small>what stands on the roads of layout F, in every game · " + x.names.length + '</small></h2><div class="grid" style="grid-template-columns:repeat(auto-fill, minmax(420px, 1fr))">' +
+          '<div class="card" style="cursor:default"><div class="strip" style="background-image:url(' + mapFile("sky-background") + ')">' + x.names.map((n) => '<img loading="lazy" src="' + mapFile("piece-" + n) + '" alt="" title="' + n + '">').join("") +
+          '</div><div class="cap"><b>' + esc(x.title) + "</b><code>piece-" + x.names.join(", piece-") + "</code></div></div></div>";
+      });
+    } else {
+      Object.keys(LIB.games).filter((g) => !P.q || (g + " " + (BANDS[g] || []).join(" ") + " " + LIB.games[g].islets.join(" ")).toLowerCase().indexOf(P.q.toLowerCase()) >= 0).forEach((g) => {
+        const row = LIB.games[g];
+        html += '<div class="game"><div class="name"><img src="' + icon(g) + '" alt="" onerror="this.remove()"><span>' + g + "<small>" + row.theme + "</small></span></div>" +
+          row.islets.concat(row.summit).map((id, k) => '<div><div class="band">' + (k < 5 ? (k + 1) + " · " + esc((BANDS[g] || [])[k] || "") : "Summit") + "</div>" + card(id, k, "url(" + mapFile(row.ground) + ")") + "</div>").join("") +
+          '<div></div><div class="kit" style="background-image:url(' + mapFile(row.ground) + ')"><span>' + row.ground + "</span>" + pcs(asset("clouds", row.clouds), "cl") + "<span>" + row.clouds + "</span>" +
+          row.floats.map((id) => pcs(asset("floats", id)) + "<span>" + id + "</span>").join("") + "</div></div>";
+      });
+    }
+    $("#lists").innerHTML = html || '<p style="margin-top:40px;color:#8b8ba7">Nothing matches.</p>';
+  }
+
+  /* one islet, large, under the template and the sample markers */
+  function renderOne() {
+    const it = byId(P.one), big = $("#big"), img = big.querySelector("img"), cv = big.querySelector("canvas");
+    /* as tall as the window allows, and never so wide that the notes beside it are pushed out */
+    const room = $("#stage").clientWidth - 56 - 26 - 300;
+    const H = Math.max(420, Math.min(window.innerHeight - 70, Math.round(room * 1056 / 720))), W = Math.round(H * 720 / 1056);
+    big.style.width = W + "px"; big.style.height = H + "px";
+    big.style.backgroundImage = P.bd === "ground" ? ground(P.one) : "";
+    img.style.objectFit = "contain"; img.src = MISSING[P.one] ? "" : src(P.one); img.style.display = MISSING[P.one] ? "none" : "block";
+    const dpr = window.devicePixelRatio || 1, c = cv.getContext("2d");
+    cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    /* a percentage of the master, on the 720 x 1056 box (the master is fitted by its height, 8 px each side) */
+    const X = (p) => (8 + 7.04 * p) / 720 * W, Y = (p) => p / 100 * H, summit = it.kind === "summit";
+    if (P.zone) {
+      c.strokeStyle = "#ff4646"; c.lineWidth = 3; c.fillStyle = "rgba(255,70,70,.12)"; c.beginPath();
+      if (summit) c.arc(X(T.summit.x), Y(T.summit.y), X(T.summit.r) - X(0), 0, 7);
+      else { const C = T.clear, k = T.corner, ky = k * 1024 / 1536; c.moveTo(X(C.x0 + k), Y(C.y0)); c.lineTo(X(C.x1 - k), Y(C.y0)); c.lineTo(X(C.x1), Y(C.y0 + ky)); c.lineTo(X(C.x1), Y(C.y1 - ky)); c.lineTo(X(C.x1 - k), Y(C.y1)); c.lineTo(X(C.x0 + k), Y(C.y1)); c.lineTo(X(C.x0), Y(C.y1 - ky)); c.lineTo(X(C.x0), Y(C.y0 + ky)); c.closePath(); }
+      c.fill(); c.stroke();
+    }
+    /* the bare ground read off the picture (assets/image/map/zones.json): a board is laid there and nowhere else */
+    const z = ZONES && ZONES.zones[P.one];
+    if (P.bare && z && !P.master) {
+      const [nx, ny] = ZONES.grid, cw = ZONES.cell / 720 * W, ch = ZONES.cell / 1056 * H;
+      c.fillStyle = "rgba(64,230,140,.28)"; c.strokeStyle = "rgba(64,230,140,.9)"; c.lineWidth = 1;
+      for (let k = 0; k < nx * ny; k++) if ((parseInt(z[k >> 2], 16) >> (3 - (k & 3))) & 1) { c.fillRect((k % nx) * cw, Math.floor(k / nx) * ch, cw, ch); c.strokeRect((k % nx) * cw + 0.5, Math.floor(k / nx) * ch + 0.5, cw - 1, ch - 1); }
+    }
+    if (P.marks) {
+      const r = W * 0.043, dot = (x, y, n, gold) => {
+        c.beginPath(); c.arc(x, y + r * 0.16, r, 0, 7); c.fillStyle = "rgba(0,0,0,.35)"; c.fill();
+        c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = gold ? "#ffcf4a" : "#ffffff"; c.fill(); c.lineWidth = r * 0.16; c.strokeStyle = gold ? "#a86a00" : "#3b4a78"; c.stroke();
+        c.fillStyle = gold ? "#5a3600" : "#22305c"; c.font = "800 " + Math.round(r * 0.95) + "px -apple-system,Segoe UI,Roboto,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, x, y + 1);
+      };
+      if (summit) dot(X(T.summit.x), Y(T.summit.y), "★", true);
+      else [[1, 5], [2, 4], [1, 3], [2, 2], [3, 3], [2, 1]].forEach((p, k) => dot(X(T.cols[p[0]]), Y(T.rows[p[1]]), k + 1, k === 5));   // six levels, a sample road
+    }
+    const b = it.brief, who = takers(P.one), ids = LIB.islets.map((i) => i.id), at = ids.indexOf(P.one);
+    $("#info").innerHTML = "<h3>" + esc(it.title) + "</h3><code>" + P.one + "</code>" +
+      "<dl><dt>Family</dt><dd>" + esc(LIB.families[split(P.one).family].label) + (summit ? " · summit" : "") + "</dd>" +
+      "<dt>Tags</dt><dd>" + esc((it.tags || []).join(", ")) + "</dd>" +
+      "<dt>Master</dt><dd><code>" + masterSrc(P.one).replace("../", "") + "</code></dd>" +
+      "<dt>Cut</dt><dd><code>" + cutSrc(P.one).replace("../", "") + "</code></dd>" +
+      (b ? "<dt>Place</dt><dd>" + esc(b.place) + "</dd><dt>Ground</dt><dd>" + esc(b.ground) + "</dd><dt>Back</dt><dd>" + esc(b.tall) + "</dd><dt>Sides</dt><dd>" + esc(b.side) + "</dd><dt>Front</dt><dd>" + esc(b.low) + "</dd>" : "") + "</dl>" +
+      '<div class="who">' + (who.length ? who.map((t) => '<span><img src="' + icon(t.game) + '" alt="" onerror="this.remove()">' + t.game + " · " + esc(t.band) + "</span>").join("") : "<span>Taken by no game yet.</span>") + "</div>" +
+      (b ? "<pre>node tools/lab/islets.mjs prompt " + P.one + "</pre>" : "") +
+      (z ? '<p class="note">The green cells are the bare ground layout F lays a board on (' + z.split("").reduce((s, d) => s + (parseInt(d, 16).toString(2).match(/1/g) || []).length, 0) + " of " + ZONES.grid[0] * ZONES.grid[1] + ", read by <code>islets.mjs zones</code>).</p>" : "") +
+      '<div class="nav"><button class="alt" id="prev">Previous</button><button class="alt" id="next">Next</button><button id="back">Back to the list</button></div>';
+    $("#prev").onclick = () => { P.one = ids[(at + ids.length - 1) % ids.length]; render(); };
+    $("#next").onclick = () => { P.one = ids[(at + 1) % ids.length]; render(); };
+    $("#back").onclick = () => { P.one = null; location.hash = ""; render(); };
+    location.hash = "islet=" + P.one;
+  }
+
+  function summary() {
+    const holes = LIB.islets.filter((i) => MISSING[i.id]).length, used = {};
+    let slots = 0, open = 0;
+    Object.values(LIB.games).forEach((r) => r.islets.concat(r.summit).forEach((id) => { used[id] = 1; slots++; if (!byId(id) || MISSING[id]) open++; }));
+    const free = LIB.islets.filter((i) => !used[i.id]).length;
+    $("#sum").innerHTML = "<b>" + LIB.islets.length + "</b> islets in " + Object.keys(LIB.families).length + " families · <b>" + Object.keys(LIB.games).length + "</b> games, " + slots + " places (five bands and a summit each)<br>" +
+      (holes ? '<span class="bad">' + holes + " not painted yet</span>, " + open + " places waiting on them" : "Every islet is painted and every band has its islet") + "<br>" + free + " taken by no game.";
+  }
+
+  /* ---- wiring ---- */
+  document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => { P.view = b.dataset.view; P.one = null; location.hash = P.view === "games" ? "view=games" : ""; render(); }));
+  $("#q").addEventListener("input", (e) => { P.q = e.target.value.trim(); P.one = null; render(); });
+  $("#fam").addEventListener("change", (e) => { P.fam = e.target.value; P.one = null; render(); });
+  $("#bd").addEventListener("change", (e) => { P.bd = e.target.value; render(); });
+  $("#size").addEventListener("input", (e) => { $("#size-v").textContent = e.target.value; document.documentElement.style.setProperty("--card", e.target.value + "px"); });
+  [["zone", "zone"], ["bare", "bare"], ["marks", "marks"], ["master", "master"]].forEach((p) => $("#" + p[0]).addEventListener("change", (e) => { P[p[1]] = e.target.checked; render(); }));
+  $("#lists").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c && byId(c.dataset.id)) { P.one = c.dataset.id; render(); window.scrollTo(0, 0); } });
+  window.addEventListener("resize", () => { if (P.one) renderOne(); });
+  window.addEventListener("keydown", (e) => { if (!P.one || e.target.tagName === "INPUT") return; if (e.key === "Escape") $("#back").click(); if (e.key === "ArrowLeft") $("#prev").click(); if (e.key === "ArrowRight") $("#next").click(); });
+
+  /* which cuts exist: a page cannot list a folder, so each is asked for once */
+  const probe = (id, again) => new Promise((done) => {
+    const im = new Image(); im.onload = () => done();
+    im.onerror = () => { if (again) { MISSING[id] = 1; done(); } else probe(id, 1).then(done); };   // one retry: a busy local server drops a request now and then
+    im.src = cutSrc(id) + (again ? "?retry" : "");
+  });
+
+  fetch("../assets/image/map/islets.json").then((r) => r.json()).then(async (lib) => {
+    LIB = lib;
+    $("#fam").innerHTML += Object.keys(lib.families).map((f) => '<option value="' + f + '">' + esc(lib.families[f].label) + "</option>").join("");
+    await Promise.all(Object.keys(lib.games).map((g) => fetch("../games/" + g + "/manifest.json").then((r) => r.json()).then((m) => {
+      const b = m.web && m.web.levels && m.web.levels.bands; BANDS[g] = (b && b.en) || lib.games[g].bands || [];
+    }).catch(() => { BANDS[g] = lib.games[g].bands || []; })));
+    await Promise.all(lib.islets.map((i) => probe(i.id)));
+    ZONES = await fetch("../assets/image/map/zones.json").then((r) => r.json()).catch(() => null);
+    const h = location.hash.match(/islet=([a-z0-9-]+)/); if (h && byId(h[1])) P.one = h[1];
+    if (/view=games/.test(location.hash)) P.view = "games";
+    summary(); render();
+  }).catch(() => { $("#fail").style.display = "block"; });
+})();
+</script>
+</body>
+</html>

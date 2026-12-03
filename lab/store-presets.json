@@ -5353,6 +5353,94 @@
           "w": 200
         }
       ]
+    },
+    "foldiers/desk": {
+      "ground": {
+        "kind": "art",
+        "role": "background-desk",
+        "bright": 66,
+        "scrim": "left",
+        "scrimK": 100
+      },
+      "items": [
+        {
+          "kind": "decor",
+          "ref": 1,
+          "w": 178.88888888888889,
+          "rot": -12,
+          "op": 0.92,
+          "cx": 850,
+          "cy": 150
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "decor",
+          "ref": 5,
+          "cx": 700,
+          "cy": 150,
+          "w": 200,
+          "flip": true
+        },
+        {
+          "kind": "logo",
+          "w": 560,
+          "op": 1,
+          "rot": 0,
+          "cx": 800,
+          "cy": 250
+        },
+        {
+          "kind": "face",
+          "ref": 0,
+          "w": 315,
+          "op": 1,
+          "rot": 0,
+          "cx": 250,
+          "cy": 450
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "army-green",
+          "ref": 3,
+          "cx": 1150,
+          "cy": 550,
+          "w": 150,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "decor",
+          "ref": 2,
+          "cx": 650,
+          "cy": 500,
+          "w": 100
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "army-green",
+          "ref": 8,
+          "cx": 1100,
+          "cy": 400,
+          "w": 100,
+          "flip": true
+        },
+        {
+          "op": 1,
+          "rot": 0,
+          "kind": "cut",
+          "sheet": "army-green",
+          "ref": 14,
+          "cx": 1250,
+          "cy": 50,
+          "w": 200
+        }
+      ]
     }
   }
 }

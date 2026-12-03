@@ -1,0 +1,33 @@
+/* ===========================================================================
+   FRONT — CASUAL · the TOY of the home (toy.js): a canvas behind the buttons
+   — over the scene and the dock's shade, under the column, the rails and the
+   arc — a second one over the top bar for what is in the air, and what the
+   character wears when it is asleep. Everything that moves a BUTTON is a Web
+   Animation added on top of its own transform (composite: add), so no rule
+   here touches one.
+   =========================================================================== */
+#cz-menu { touch-action:none; }
+.cz-toy-cv { position:absolute; left:0; top:0; z-index:2; width:720px; height:100%; pointer-events:none; }
+/* what is OUT of the wallet or off the board flies in front of everything
+   but a card: over the band (41), under a card (44) */
+#frame > .cz-toy-front { z-index:42; }
+.cz-toy-front[hidden] { display:none; }
+#cz-menu .cz-char img {
+  transform-origin:50% 100%;
+  filter:brightness(1) drop-shadow(0 14px 18px rgba(0,0,0,.5));
+  transition:filter .3s ease, opacity .3s ease;                 /* woken fast… */
+}
+/* asleep, the character is its own SHADOW: the same pose with the light off,
+   so nothing has to be drawn for it and no face has to pass for a sleeper's */
+#cz-menu .cz-char.cz-toy-sleep img {
+  animation:cz-toy-snore 3.2s ease-in-out infinite;
+  filter:brightness(0) drop-shadow(0 0 7px rgba(160,190,255,.55));
+  opacity:.72;
+  transition:filter 1.4s ease, opacity 1.4s ease;               /* …and gone slowly */
+}
+@keyframes cz-toy-snore { 0%,100% { transform:rotate(-5deg) scale(1, .97); } 50% { transform:rotate(-5deg) scale(1.02, 1.01); } }
+.cz-toy-zzz { position:absolute; left:74%; top:8%; font-size:46px; line-height:1; color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.55); pointer-events:none; }
+.cz-toy-zzz i { position:absolute; font-style:normal; opacity:0; animation:cz-toy-z 2.4s ease-out infinite; }
+.cz-toy-zzz i:nth-child(2) { animation-delay:.8s; }
+.cz-toy-zzz i:nth-child(3) { animation-delay:1.6s; }
+@keyframes cz-toy-z { 0% { transform:translate(0, 0) scale(.5); opacity:0; } 20% { opacity:.95; } 100% { transform:translate(48px, -116px) scale(1.25); opacity:0; } }

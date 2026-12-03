@@ -366,7 +366,8 @@ next arrival at the hub instead. One function, two doors, and the offer is
 never silently dropped.
 
 It is **neither dismissed nor escaped** — the tiles are a choice and a choice
-has no default, the same rule the three gift boxes are opened under. The way
+has no default. (The three gift boxes are the other case: identical from the
+outside, so a tap beside them opens one; these tiles show what they hold.) The way
 past it is a line under them, not another control shaped like the tiles.
 
 **It is always at least two tiles.** A battle that left two enemies standing
@@ -458,7 +459,8 @@ in this order: **IN MEMORIAM** (the cards lost), **WOUNDED** (the cards sent to
 the infirmary, the wait on each and the beds left), **the prisoner** to pick
 (§5), then **PROMOTION** (§5b). Losses before gains, and the choice before the
 congratulations, so the last card before the scores is good news. Each card is
-put away by a tap anywhere — except the prisoner, which is a choice — and a
+put away by its cross, or by a tap anywhere when it carries something to
+collect — except the prisoner, which is a choice — and a
 card on them opens its officer's file; none of them leaves the round for a
 screen of the camp. The end screen then arrives with everything already
 written.

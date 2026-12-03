@@ -1,0 +1,409 @@
+/* ===========================================================================
+   FRONT — CASUAL · the kit: the look, a view's ground, and THE BUTTON.
+
+   packages/front-casual is a FRONT (docs/FRONTS.md): a game's home, its level
+   selection and its score screen drawn the way a mobile player already knows
+   them. Its files reach only the games whose manifest says
+   `web.front: "casual"` (tools/build/build.mjs, FRONTS), so nothing here can
+   touch a game on the village.
+
+     kit.css      this file — what the four screens share
+     topbar.css   the wallet band, re-dressed as a mobile top bar
+     menu.css     the home: a round Play, the doors on an arc
+     stages.css   the levels: the bands as cards that open
+     end.css      the score screen: ribbon, character, a card, one way on
+
+   THE BUTTON block is lab/mobile-kit.css's, renamed into this shell's
+   namespace (`.mb` is `.czb`, a material `.cz-mt-<name>`, a colour scheme
+   `.cz-cl-<name>`: `.mt-` is the meta layer's prefix here). A change to the
+   button is made in the lab first, then ported.
+
+   Everything is in the 720x1280 design space, like every other rule inside
+   `#frame`: no vw, no vh, no clamp. No text under its floor (18 px bold
+   capitals, 20 bold, 22 regular).
+   =========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   THE LOOK — written on #frame by casual.js, so a button anywhere in the
+   frame (a view, a card, the end screen) wears the same material.
+   --------------------------------------------------------------------------- */
+#frame.cz {
+  --cz-k:1;                              /* the buttons' size                  */
+  --cz-rad:.3;                           /* corner, as a share of the button   */
+  --cz-pl-a:var(--cta-a); --cz-pl-b:var(--cta-b); --cz-pl-t:var(--cta-text); --cz-pl-sh:rgba(255,255,255,.35);
+  --cz-accent2:var(--accent2, var(--accent));
+  --cz-sys:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  /* THE GLASS: the top bar's material (topbar.css). It is the MOTOR's
+     (packages/shell/motor.css, BUTTON — --glass-*), where the one button of
+     every game is cut from it too, so the bar, a button in a card and a count
+     standing off the bar — the stages' foot, the score's way out — are one
+     sheet. --cz-gh is the bar's own height. */
+  --cz-gl-bg:var(--glass-gloss), var(--glass-bg);
+  --cz-gl-bd:var(--glass-bd);
+  --cz-gl-sh:var(--glass-sh);
+  --cz-gl-blur:var(--glass-blur);
+  --cz-gh:calc(76px * var(--czu, 1));
+}
+
+/* ===========================================================================
+   A VIEW of this front: `display:none` until the view system opens it, as
+   #web-village and #lv-screen are — the stack writes the z-index, the class
+   says it is up.
+   =========================================================================== */
+.cz-view {
+  position:absolute; inset:0; display:none; overflow:hidden;
+  font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900);
+  color:#f3f1ff; background:var(--bg); isolation:isolate;
+  --cz-veil:.5;
+}
+.cz-view.on { display:block; animation:cz-view-in .22s ease both; }
+@keyframes cz-view-in { from { opacity:0; } to { opacity:1; } }
+.cz-scene { position:absolute; inset:0; background-size:cover; background-position:center; }
+/* ONE veil, and it only works the two ends: the band and the thumb zone are
+   where words are read, the middle is where the painting is looked at. */
+.cz-veil {
+  position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg,
+    rgba(2,2,10,var(--cz-veil)) 0,
+    rgba(2,2,10,calc(var(--cz-veil) * .2)) 24%,
+    rgba(2,2,10,calc(var(--cz-veil) * .2)) 52%,
+    rgba(2,2,10,calc(var(--cz-veil) * 1.25)) 100%);
+}
+/* three stars in a row, lit or not — a level's, a card's */
+.cz-st3 { display:flex; align-items:flex-end; justify-content:center; gap:2px; }
+.cz-st3 img, .cz-st3 svg { display:block; width:var(--sz, 34px); height:var(--sz, 34px); object-fit:contain; filter:drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.cz-st3 .off { filter:grayscale(1) brightness(.38) opacity(.85); }
+.cz-st3 svg { color:var(--gold); fill:currentColor; }
+.cz-st3 svg.off { color:#555b76; filter:none; }
+
+/* ===========================================================================
+   THE BUTTON
+   =========================================================================== */
+.czb {
+  --lip:10px; --w:calc(104px * var(--cz-k)); --ink:#fff; --lsh:rgba(0,0,0,.45);
+  --c1:var(--r1, #74c0fc); --c2:var(--r2, #1c7ed6); --nl:var(--c1);
+  position:relative; display:flex; flex-direction:column; align-items:center;
+  margin:0; padding:0 0 var(--lip); border:0; background:none; cursor:pointer; outline:none;
+  color:#fff; font:inherit; font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900);
+  -webkit-appearance:none; appearance:none; -webkit-tap-highlight-color:transparent;
+}
+.czb-face {
+  position:relative; display:flex; align-items:center; justify-content:center;
+  color:var(--ink); border-radius:var(--rr);
+  background:linear-gradient(180deg, var(--c1), var(--c2));
+  transition:transform .08s ease, box-shadow .08s ease, filter .14s ease;
+}
+@media (hover:hover) { .czb:hover .czb-face { filter:brightness(1.1); } }
+.czb-ic { display:block; flex:0 0 auto; }
+.czb-ic img, .czb-ic svg { display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
+.czb-lb { display:block; font-size:18px; line-height:1.08; letter-spacing:.5px; text-align:center; }
+
+/* ---- THE COLOURS -------------------------------------------------------
+   --r1 / --r2 is the pair a button was GIVEN (its role, its band), --g1 /
+   --g2 its step on the ramp from the game's accent to its second colour.
+   --ink is what a pictogram and a word INSIDE the face are drawn in, --lsh
+   the edge under that word, --nl the line a neon tube or a glow is lit in. */
+.cz-cl-role .czb    { --c1:var(--r1); --c2:var(--r2); }
+.cz-cl-pastel .czb  { --c1:color-mix(in srgb, var(--r1) 48%, #fff); --c2:color-mix(in srgb, var(--r1) 80%, #fff);
+                  --ink:color-mix(in srgb, var(--r2) 52%, #0c0e26); --lsh:rgba(255,255,255,.5); --nl:var(--r1); }
+.cz-cl-deep .czb    { --c1:var(--r2); --c2:color-mix(in srgb, var(--r2) 50%, #07081c); --nl:var(--r1); }
+.cz-cl-tint .czb    { --c1:color-mix(in srgb, var(--r2) 36%, #171a36); --c2:color-mix(in srgb, var(--r2) 14%, #0a0c1e);
+                  --ink:var(--r1); --lsh:rgba(0,0,0,.6); --nl:var(--r1); }
+.cz-cl-ramp .czb    { --c1:var(--g1); --c2:var(--g2); }
+.cz-cl-duo .czb     { --c1:color-mix(in srgb, var(--cz-accent2) 72%, #fff); --c2:var(--cz-accent2); }
+.cz-cl-duo .czb.alt { --c1:color-mix(in srgb, var(--accent) 84%, #fff); --c2:color-mix(in srgb, var(--accent) 70%, #000); }
+.cz-cl-accent .czb  { --c1:color-mix(in srgb, var(--cz-accent2) 70%, #fff); --c2:var(--cz-accent2); }
+.cz-cl-brand .czb   { --c1:var(--cta-a); --c2:var(--cta-b); --ink:var(--cta-text); --lsh:rgba(255,255,255,.35); }
+.cz-cl-gold .czb    { --c1:#ffe680; --c2:#f59f00; --ink:#4a2a00; --lsh:rgba(255,255,255,.45); }
+.cz-cl-plate .czb   { --c1:#2b3160; --c2:#10132c; --nl:var(--accent); }
+.cz-cl-light .czb   { --c1:#ffffff; --c2:#dbe3f4; --ink:color-mix(in srgb, var(--r2) 72%, #0c0e26); --lsh:rgba(255,255,255,.6); --nl:#ffffff; }
+/* PLAY is outside the scheme, and so is what is closed. */
+#frame.cz .czb.is-play { --c1:var(--cz-pl-a); --c2:var(--cz-pl-b); --ink:var(--cz-pl-t); --lsh:var(--cz-pl-sh); --nl:var(--cz-pl-a); }
+#frame.cz .czb.is-lock { --c1:#5c6480; --c2:#33384f; --ink:rgba(255,255,255,.55); --lsh:rgba(0,0,0,.4); --nl:#8088a8; }
+#frame.cz .czb.is-lock .czb-ic img { filter:grayscale(1) brightness(.8); }
+
+/* ---- THE MATERIALS ------------------------------------------------------ */
+/* FLAT is the motor's own BUTTON block (packages/shell/motor.css): no depth,
+   a squash under the finger. */
+.cz-mt-flat .czb { --lip:0px; }
+.cz-mt-flat .czb-face { box-shadow:0 8px 18px rgba(0,0,0,.4); }
+.cz-mt-flat .czb:active .czb-face { transform:scale(1.04, .9); }
+
+/* RAISED: a rim lighter than the fill, a lip darker than it, and the face
+   travels the height of the lip when it is pressed. */
+.cz-mt-raised .czb-face, .cz-mt-gloss .czb-face {
+  border:3px solid color-mix(in srgb, var(--c1) 55%, #fff);
+  box-shadow:0 var(--lip) 0 color-mix(in srgb, var(--c2) 55%, #000), 0 calc(var(--lip) + 8px) 16px rgba(0,0,0,.5);
+}
+.cz-mt-raised .czb:active .czb-face, .cz-mt-gloss .czb:active .czb-face,
+.cz-mt-candy .czb:active .czb-face, .cz-mt-royal .czb:active .czb-face {
+  transform:translateY(var(--lip));
+  box-shadow:0 0 0 color-mix(in srgb, var(--c2) 55%, #000), 0 4px 8px rgba(0,0,0,.45);
+}
+.cz-cl-plate.cz-mt-raised .czb:not(.is-play) .czb-face, .cz-cl-plate.cz-mt-gloss .czb:not(.is-play) .czb-face { border-color:rgba(255,255,255,.3); }
+/* GLOSSY: the raised one with a sheen over its top half. */
+.cz-mt-gloss .czb-face::before {
+  content:""; position:absolute; left:5%; right:5%; top:4%; height:44%; pointer-events:none;
+  border-radius:calc(var(--rr) * .78) calc(var(--rr) * .78) 46% 46% / calc(var(--rr) * .78) calc(var(--rr) * .78) 100% 100%;
+  background:linear-gradient(180deg, rgba(255,255,255,.44), rgba(255,255,255,.05));
+}
+
+/* CANDY: a jelly sweet. No rim: the light comes from inside the top, the
+   shade sits inside the foot, and one wet highlight rides the corner. */
+.cz-mt-candy .czb { --lip:8px; }
+.cz-mt-candy .czb-face {
+  background:
+    radial-gradient(120% 86% at 50% 0%, rgba(255,255,255,.6), rgba(255,255,255,0) 58%),
+    linear-gradient(180deg, var(--c1), var(--c2));
+  box-shadow:
+    inset 0 -10px 0 rgba(0,0,0,.15), inset 0 3px 0 rgba(255,255,255,.65),
+    0 var(--lip) 0 color-mix(in srgb, var(--c2) 58%, #000), 0 calc(var(--lip) + 8px) 16px rgba(0,0,0,.45);
+}
+.cz-mt-candy .czb-face::before {
+  content:""; position:absolute; left:11%; top:11%; width:min(24%, 46px); height:min(16%, 20px); pointer-events:none;
+  border-radius:50%; background:rgba(255,255,255,.82); rotate:-20deg; filter:blur(.6px);
+}
+
+/* CLAY: matte and soft, modelled by two inner shadows and nothing else. */
+.cz-mt-clay .czb { --lip:0px; }
+.cz-mt-clay .czb-face {
+  box-shadow:
+    inset 0 -14px 18px rgba(0,0,0,.26), inset 0 12px 16px rgba(255,255,255,.42),
+    0 18px 26px rgba(0,0,0,.42);
+}
+.cz-mt-clay .czb:active .czb-face { transform:scale(.93); box-shadow:inset 0 -6px 12px rgba(0,0,0,.3), inset 0 14px 18px rgba(0,0,0,.2), 0 6px 10px rgba(0,0,0,.4); }
+
+/* GLASS: THE MOTOR'S ONE GLASS (packages/shell/motor.css, BUTTON, --glass-*)
+   and the look this front ships (defaults.json), so a door, the bar over it
+   and a button in a card are one sheet. A door is the clear pane — its
+   picture is what tells it from its neighbour, not a colour. What is OFFERED
+   (`.is-play`: Play, the level to play, the way on) is coloured glass in its
+   own colour, held at a fraction so the painting still shows through, the
+   colour gathering along its foot. What is closed is the glass gone out. One
+   ink for all of them: white, on the dark stroke of the bar's figures. */
+.cz-mt-glass .czb { --lip:0px; --ink:#fff; --lsh:var(--glass-ink-st); }
+#frame.cz.cz-mt-glass .czb.is-play { --ink:#fff; --lsh:var(--glass-ink-st); }
+.cz-mt-glass .czb-face {
+  background:var(--glass-plate);
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  border:2px solid var(--glass-bd);
+  box-shadow:var(--glass-sh);
+}
+/* NO BACKDROP BLUR AND NO INSET SHADOW ON WHAT IS OFFERED: it MOVES. Play
+   breathes (cz-breath scales its face), a glint crosses it and a ring leaves
+   it, and a blurred backdrop under a face that changes scale is re-read and
+   re-cut every frame — the browser's tiles show as lines of the glass's own
+   colour, flashing across the button. So this glass is paint only: the
+   colour gathering along its foot is a gradient of the fill, not a shadow
+   (an ellipse out of the foot, never a band: a band's upper edge is a line
+   across the face, and it shimmers as the face breathes),
+   and the face is a layer of its own, scaled by the compositor rather than
+   drawn again (the phone's rule for every glass, view.css). */
+.cz-mt-glass .czb.is-play .czb-face {
+  /* named, because the home's Play paints it on a layer of its own (menu.css) */
+  --cz-play-fill:var(--glass-gloss),
+    radial-gradient(ellipse 95% 62% at 50% 100%, color-mix(in srgb, var(--c2) var(--glass-tint-glow), transparent), transparent),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--c1) var(--glass-tint-a), transparent),
+      color-mix(in srgb, var(--c2) var(--glass-tint), transparent));
+  background:var(--cz-play-fill);
+  box-shadow:var(--glass-sh);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+.cz-idle.cz-mt-glass .czb-play.is-play .czb-face { will-change:transform; }
+#frame.cz.cz-mt-glass .czb.is-lock { --ink:rgba(255,255,255,.45); }
+.cz-mt-glass .czb.is-lock .czb-face {
+  background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2); box-shadow:none;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+/* the word and the figure INSIDE a face: the stroke, not a drop edge */
+.cz-mt-glass .czb-pill .czb-lb, .cz-mt-glass .czb-tx, .cz-mt-glass .czb .cz-n {
+  text-shadow:none; -webkit-text-stroke:5px var(--glass-ink-st); paint-order:stroke fill;
+}
+.cz-mt-glass .czb.is-lock .cz-n { -webkit-text-stroke-color:rgba(8,8,20,.35); }
+.cz-mt-glass .czb-ic svg { filter:var(--glass-ico); }
+.cz-mt-glass .czb:active .czb-face { transform:translateY(3px) scale(.96); }
+@media (hover: none) and (pointer: coarse) {
+  .cz-mt-glass .czb-face { -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
+
+/* NEON: a dark plate and a lit tube. The colour is the light. */
+.cz-mt-neon .czb { --lip:0px; }
+.cz-mt-neon .czb:not(.is-play):not(.is-lock) { --ink:var(--nl); --lsh:rgba(0,0,0,.7); }
+.cz-mt-neon .czb-face {
+  background:rgba(6,7,20,.82);
+  border:3px solid var(--nl);
+  box-shadow:0 0 16px var(--nl), inset 0 0 22px color-mix(in srgb, var(--nl) 38%, transparent);
+}
+.cz-mt-neon .czb.is-play .czb-face {
+  background:linear-gradient(180deg, var(--c1), var(--c2)); border-color:#fff;
+  box-shadow:0 0 26px var(--c1), 0 0 64px color-mix(in srgb, var(--c1) 55%, transparent);
+}
+.cz-mt-neon .czb.is-lock .czb-face { box-shadow:none; }
+.cz-mt-neon .czb:not(.is-play) .czb-ic svg { filter:drop-shadow(0 0 6px currentColor); }
+.cz-mt-neon .czb:active .czb-face { transform:scale(.94); filter:brightness(1.3); }
+
+/* STICKER: a white edge, a hard shadow, and nothing sits quite straight. */
+.cz-mt-sticker .czb { --lip:0px; }
+.cz-mt-sticker .czb-face { border:5px solid #fff; box-shadow:5px 8px 0 rgba(0,0,0,.6); rotate:-2deg; }
+.cz-mt-sticker .czb.alt .czb-face { rotate:2deg; }
+.cz-mt-sticker .czb.is-play .czb-face { rotate:-1deg; }
+.cz-mt-sticker .czb:active .czb-face { transform:translate(4px, 6px); box-shadow:1px 2px 0 rgba(0,0,0,.6); }
+
+/* GLOW: no edge at all, and the shadow is the button's own colour. */
+.cz-mt-glow .czb { --lip:0px; }
+.cz-mt-glow .czb-face {
+  background:linear-gradient(145deg, var(--c1), var(--c2));
+  box-shadow:0 16px 30px -6px color-mix(in srgb, var(--nl) 72%, transparent), inset 0 2px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.16);
+}
+.cz-mt-glow .czb:active .czb-face { transform:scale(.94); box-shadow:0 6px 12px -4px color-mix(in srgb, var(--nl) 72%, transparent), inset 0 2px 0 rgba(255,255,255,.4); }
+
+/* ROYAL: the fill set in a gold frame. */
+.cz-mt-royal .czb { --lip:8px; }
+.cz-mt-royal .czb-face {
+  border:5px solid transparent;
+  background:
+    linear-gradient(180deg, var(--c1), var(--c2)) padding-box,
+    linear-gradient(180deg, #fff6c2, #f7b500 42%, #9b5d00) border-box;
+  box-shadow:
+    inset 0 3px 0 rgba(255,255,255,.45), inset 0 -7px 0 rgba(0,0,0,.2),
+    0 var(--lip) 0 #5a3600, 0 calc(var(--lip) + 8px) 16px rgba(0,0,0,.5);
+}
+
+/* A BARE button has no face: a tab, a glyph in a header. No material paints it. */
+.czb.czb-bare { --lip:0px; --ink:currentColor; }
+.czb.czb-bare .czb-face {
+  background:none !important; border:0 !important; box-shadow:none !important; rotate:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+.czb.czb-bare .czb-face::before { display:none !important; }
+.czb.czb-bare:active .czb-face { transform:scale(.9); }
+
+/* ---- GLASS: the top bar's own button, off the bar -------------------------
+   A way home, a way out: round, the bar's height (--cz-gh), a white
+   pictogram, and no look repaints it — it is the bar's family, not the
+   doors'. `cls: "czb-glass"` on an icon button (core.js, `button`). */
+#frame.cz .czb.czb-glass { --lip:0px; --ink:#fff; --lsh:rgba(0,0,0,.45); }
+#frame.cz .czb.czb-glass .czb-face {
+  width:var(--cz-gh); height:var(--cz-gh); --rr:50%; rotate:none;
+  background:var(--cz-gl-bg);
+  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
+  border:2px solid var(--cz-gl-bd); box-shadow:var(--cz-gl-sh);
+}
+#frame.cz .czb.czb-glass .czb-face::before { display:none; }
+#frame.cz .czb.czb-glass .czb-ic { width:52.6%; height:52.6%; }
+#frame.cz .czb.czb-glass .czb-ic svg { filter:none; }
+#frame.cz .czb.czb-glass:active .czb-face { transform:translateY(3px) scale(.96); box-shadow:var(--cz-gl-sh); filter:none; }
+
+/* ---- a COUNT in the same glass: the piece inside the left end, the figure
+   after it, as the bar's own pills are drawn (topbar.css) ----------------- */
+.cz-gpill {
+  position:relative; box-sizing:border-box; flex:0 0 auto; height:var(--cz-gh);
+  display:flex; align-items:center; justify-content:center;
+  padding:0 calc(18px * var(--czu, 1)) 0 calc(56px * var(--czu, 1)); border-radius:calc(30px * var(--czu, 1));
+  background:var(--cz-gl-bg);
+  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
+  border:2px solid var(--cz-gl-bd); box-shadow:var(--cz-gl-sh);
+  font-size:max(18px, calc(30px * var(--czu, 1))); line-height:1.3; letter-spacing:.5px; color:#fff;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+  -webkit-text-stroke:5px rgba(8,8,20,.8); paint-order:stroke fill;
+}
+.cz-gpill b { font-weight:inherit; }
+.cz-gpill > img, .cz-gpill > svg {
+  position:absolute; left:calc(2px * var(--czu, 1)); top:50%;
+  width:calc(50px * var(--czu, 1)); height:calc(50px * var(--czu, 1)); margin-top:calc(-25px * var(--czu, 1));
+  object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.45));
+}
+
+/* ---- the badge: a number, never a mark ---------------------------------
+   `--cz-nx` is where the figure's INK stands off the middle of its own box
+   (core.js, `count`): the two paddings take it, so the figure is centred on
+   what is drawn and the badge keeps its width. No tabular figures here — one
+   number has no column to hold, and the canvas that measures it draws the
+   proportional ones. */
+.czb-badge {
+  position:absolute; z-index:2; top:-10px; right:-8px;
+  min-width:38px; height:38px; border-radius:19px;
+  padding:0 calc(8px + var(--cz-nx, 0px)) 0 calc(8px - var(--cz-nx, 0px));
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; line-height:1; letter-spacing:0; color:#fff;
+  background:#ff2d55; border:3px solid #fff; box-shadow:0 3px 0 rgba(0,0,0,.35);
+}
+.czb-timer {
+  position:absolute; z-index:2; top:-14px; left:-6px;
+  height:32px; padding:0 10px; border-radius:16px; white-space:nowrap;
+  display:flex; align-items:center; font-size:20px; line-height:1; color:#fff;
+  background:#10132c; border:2px solid var(--gold);
+}
+.cz-nobadge .czb-badge { display:none; }
+.cz-idle .czb-badge { animation:cz-hop 2.8s ease-in-out infinite; }
+@keyframes cz-hop { 0%,70%,100% { transform:translateY(0); } 78% { transform:translateY(-9px); } 86% { transform:translateY(0); } 92% { transform:translateY(-4px); } }
+
+/* ---- SQUARE: the word stands under it ---------------------------------- */
+.czb-sq { width:148px; }
+.czb-sq .czb-face { width:var(--w); height:var(--w); --rr:calc(var(--w) * var(--cz-rad)); }
+.czb-sq .czb-ic { width:66%; height:66%; }
+.czb-sq .czb-lb {
+  max-width:148px; margin-top:calc(var(--lip) + 8px); letter-spacing:0;
+  text-shadow:0 2px 0 rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.8);
+}
+.czb-sq .czb-badge { right:calc(74px - var(--w) / 2 - 12px); }
+.czb-sq .czb-timer { left:calc(74px - var(--w) / 2 - 14px); }
+.cz-nolab .czb-sq .czb-lb { display:none; }
+
+/* ---- ICON: a small square with no word, for a header or a corner ------- */
+.czb-ico { --lip:6px; }
+.czb-ico .czb-face { width:calc(76px * var(--cz-k)); height:calc(76px * var(--cz-k)); --rr:calc(76px * var(--cz-k) * var(--cz-rad)); }
+.czb-ico .czb-ic { width:58%; height:58%; }
+
+/* ---- PLAY: the word, and what it starts -------------------------------- */
+.czb-play { --lip:14px; z-index:4; }
+.czb-play .czb-face { width:420px; height:132px; gap:20px; padding:0 34px; --rr:calc(132px * var(--cz-rad) * 1.5); }
+.czb-play .czb-ic { width:56px; height:56px; }
+.czb-tx { display:flex; flex-direction:column; align-items:flex-start; gap:4px; white-space:nowrap; text-shadow:0 2px 0 var(--lsh); }
+.czb-tx b { font-weight:inherit; font-size:58px; line-height:.95; letter-spacing:2px; }
+.czb-tx i { font-style:normal; font-size:24px; line-height:1; letter-spacing:1.5px; opacity:.85; }
+.cz-idle .czb-play.is-play .czb-face { animation:cz-breath 2.4s ease-in-out infinite; }
+.cz-idle .czb-play:active .czb-face { animation:none; }
+@keyframes cz-breath { 0%,100% { scale:1; } 50% { scale:1.035; } }
+/* the ring of the shiny one, as the motor's .btn-shiny draws it */
+.cz-idle .czb-play.is-play .czb-face::after {
+  content:""; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none;
+  border:3px solid var(--cz-pl-a); animation:cz-ring 1.8s ease-out infinite;
+}
+@keyframes cz-ring { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.14, 1.4); opacity:0; } }
+/* …and a glint crossing it, clipped to the face by a layer of its own (the
+   face cannot clip: a character may lean out of it, and its ring grows). */
+.czb-glint { position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none; }
+/* THE GLINT MOVES BY TRANSFORM, NEVER BY `left`. Moved by `left` it was a
+   layout change inside the face: the face was painted again on every frame
+   of the sweep, while its own scale was breathing. Under an opaque fill that
+   cost nothing anyone saw; under a GLASS one, a disc drawn again at a
+   changing scale shows the seams of how it is drawn — a hairline across its
+   middle and another down it, there for a frame and gone. A transform is the
+   compositor's: the face is painted once and only ever moved. The travel is
+   170 % of the face on a band 26 % of it wide, so 654 % of the band. */
+.cz-idle .is-play .czb-glint::before {
+  content:""; position:absolute; top:-20%; bottom:-20%; left:-40%; width:26%;
+  background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.6), rgba(255,255,255,0));
+  transform:translateX(0) skewX(-22deg); will-change:transform;
+  animation:cz-glint 3.6s ease-in-out infinite;
+}
+@keyframes cz-glint {
+  0%,55% { transform:translateX(0) skewX(-22deg); }
+  85%,100% { transform:translateX(654%) skewX(-22deg); }
+}
+
+/* ---- PILL: a wide button with its word inside, smaller than Play -------- */
+.czb-pill { --lip:9px; }
+.czb-pill .czb-face { height:92px; padding:0 34px; gap:14px; --rr:calc(92px * var(--cz-rad) * 1.5); white-space:nowrap; }
+.czb-pill .czb-ic { width:44px; height:44px; }
+.czb-pill .czb-lb { font-size:30px; letter-spacing:1.5px; text-shadow:0 2px 0 var(--lsh); }
+
+/* ---- the entrance: every button lands, one after the other ------------- */
+.cz-enter .czb { animation:cz-in .42s cubic-bezier(.2,1.5,.4,1) both; animation-delay:calc(var(--i, 0) * 45ms + 120ms); }
+@keyframes cz-in { 0% { transform:scale(.4); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+/* a filled pictogram on Play: the triangle is a shape, not an outline */
+.czb-play .czb-ic.solid svg { fill:currentColor; }
+.czb-ic svg { color:var(--ink); }
+.czb-badge[hidden], .czb-timer[hidden] { display:none; }

@@ -1,0 +1,194 @@
+/* =========================================================================
+   THE TOWER — the album's third page (packages/webshell/tower.js): a stage
+   the bricks are stacked on by hand, with the forge, its gauge and the basket
+   in a dock at its foot, and under it the forge's three controls: coins in,
+   a ticket in, and the one that starts it.
+   ========================================================================= */
+
+/* The page takes all the sheet leaves it and does not scroll: a brick is
+   dragged here, and a body that slid under the finger would take it away. */
+#al-scroll.al-still { overflow:hidden; padding-bottom:18px; -webkit-mask-image:none; mask-image:none; }
+#tw-page { flex:1 1 auto; min-height:0; gap:12px; }
+
+.tw-stage {
+  position:relative; flex:1 1 auto; min-height:0; overflow:hidden;
+  border-radius:20px; border:2px solid var(--panel-line); background:#05040f;
+  touch-action:none; cursor:grab;
+  -webkit-user-select:none; user-select:none;
+  font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900);
+}
+.tw-stage.holding { cursor:grabbing; }
+/* the game's world from the side, and the sky that goes on above it */
+.tw-bg {
+  position:absolute; left:0; width:100%; pointer-events:none; will-change:transform;
+  background-repeat:no-repeat; background-position:center bottom;
+}
+.tw-cv { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; }
+.tw-world { z-index:1; }
+.tw-over { z-index:6; }
+
+/* the height is what this page is about */
+.tw-read { position:absolute; z-index:3; left:18px; top:12px; pointer-events:none; color:var(--text); }
+.tw-read small { display:block; font-size:20px; letter-spacing:2.5px; opacity:.85; text-shadow:0 2px 0 rgba(0,0,0,.6); }
+.tw-read b {
+  display:block; font-weight:inherit; font-size:58px; line-height:1; white-space:nowrap;
+  font-variant-numeric:tabular-nums; text-shadow:0 4px 0 rgba(0,0,0,.5); transition:opacity .25s;
+}
+/* a tower that is still moving has no height yet */
+.tw-read.moving b { opacity:.5; }
+.tw-hint {
+  position:absolute; z-index:3; left:40px; right:40px; top:38%; margin:0; text-align:center; pointer-events:none;
+  font-size:26px; line-height:1.25; color:var(--text); text-shadow:0 3px 0 rgba(0,0,0,.6);
+}
+.tw-hint:empty { display:none; }
+/* THE TAB'S PICTURE: three of the game's own bricks, stacked a little out of
+   true — a tower, in the art the page is made of (tower.js, `tabIcon`). */
+.wv-tab .tw-ti { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; transform:scale(1.3); }
+.tw-ti img { display:block; width:100%; height:auto; flex:0 0 auto; }
+.tw-ti img:nth-child(1) { width:74%; transform:translateX(9%) rotate(-3deg); }
+.tw-ti img:nth-child(2) { width:88%; transform:translateX(-6%); }
+
+/* the stage's corner: the stage over the whole frame, then the whole tower */
+.tw-view.tw-zm { top:90px; }
+.tw-view {
+  position:absolute; z-index:4; right:14px; top:14px; width:64px; height:64px; padding:0;
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  /* round, in the glass of every button (motor.css, BUTTON — --glass-*) */
+  border-radius:50%; color:#fff;
+  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh);
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+}
+/* the view that is on: what is picked is the coloured glass (motor.css) */
+.tw-view.on { background:var(--glass-pick); box-shadow:var(--glass-pick-sh), var(--glass-sh); }
+.tw-vi { filter:var(--glass-ico); }
+.tw-view:active { transform:translateY(3px) scale(.96); }
+.tw-vi { width:32px; height:32px; }
+
+/* ---- the dock: the forge, and the basket it throws into ----------------- */
+.tw-dock {
+  position:absolute; z-index:2; left:0; right:0; bottom:0; height:196px;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, #0e0e22), #07070f);
+  border-top:3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow:0 -10px 26px rgba(0,0,0,.45);
+}
+.tw-forge {
+  position:absolute; z-index:5; pointer-events:none;
+  filter:drop-shadow(0 6px 8px rgba(0,0,0,.5)); transform-origin:50% 100%;
+}
+/* the forge at work: it swells and shakes until the brick is out */
+.tw-forge.tw-work { animation:tw-work .95s ease-in-out; }
+@keyframes tw-work {
+  0% { transform:scale(1,1) rotate(0); }
+  12% { transform:scale(1.07,.93) rotate(0); }
+  24% { transform:scale(.97,1.05) rotate(-2deg); }
+  36% { transform:scale(1.03,.98) rotate(2deg); }
+  48% { transform:scale(.98,1.03) rotate(-2deg); }
+  60% { transform:scale(1.02,.98) rotate(2deg); }
+  72% { transform:scale(.99,1.02) rotate(-1.5deg); }
+  86% { transform:scale(1.1,.9) rotate(0); }
+  100% { transform:scale(1,1) rotate(0); }
+}
+/* ---- the gauge: how good a brick the load is likely to make --------------
+   A half dial over the forge's hopper, red to green, and a needle on three
+   nested turns: where the load stands (`--tw-q`, 0 to 1, eased when it
+   moves), then two swings of 2.9 s and 0.83 s that never come back into step
+   — ±18° of a dial of 180°, so a needle in the yellow is a brick that may
+   well come out orange or green. The needle of an empty forge lies at rest. */
+.tw-gauge {
+  position:absolute; z-index:5; width:136px; height:80px; pointer-events:none;
+  border-radius:68px 68px 14px 14px;
+  background:rgba(8,8,20,.82); border:2px solid var(--panel-line);
+  box-shadow:0 6px 14px rgba(0,0,0,.5);
+}
+.tw-gauge svg { position:absolute; left:-2px; top:-2px; width:136px; height:76px; }
+.tw-gauge.idle svg { opacity:.4; }
+.tw-nd, .tw-nw, .tw-nn, .tw-nh { position:absolute; display:block; }
+.tw-nd {
+  left:66px; top:64px; width:0; height:0;
+  transform:rotate(calc(-66deg + var(--tw-q, 0) * 132deg));
+  transition:transform .5s cubic-bezier(.3,1.6,.5,1);
+}
+.tw-nw { left:0; top:0; width:0; height:0; animation:tw-wob-a 2.9s ease-in-out infinite; }
+.tw-nn {
+  left:-3px; bottom:0; width:6px; height:50px; border-radius:3px 3px 1px 1px;
+  background:#fff; box-shadow:0 0 0 2px rgba(0,0,0,.55);
+  transform-origin:50% 100%; animation:tw-wob-b .83s ease-in-out infinite;
+}
+.tw-nh {
+  left:57px; top:55px; width:18px; height:18px; border-radius:50%;
+  background:#fff; box-shadow:0 0 0 3px #10132c, 0 0 0 5px rgba(255,255,255,.3);
+}
+@keyframes tw-wob-a {
+  0%, 100% { transform:rotate(-12deg); }
+  21% { transform:rotate(8deg); }
+  39% { transform:rotate(-5deg); }
+  63% { transform:rotate(13deg); }
+  82% { transform:rotate(-9deg); }
+}
+@keyframes tw-wob-b { 0%, 100% { transform:rotate(-5deg); } 50% { transform:rotate(5deg); } }
+.tw-gauge.idle .tw-nd { transform:rotate(-86deg); }
+.tw-gauge.idle .tw-nw, .tw-gauge.idle .tw-nn { animation:none; }
+.tw-gauge.idle .tw-nn, .tw-gauge.idle .tw-nh { opacity:.5; }
+/* the forge at work on its load: the needle races */
+.tw-gauge.work .tw-nw { animation-duration:.5s; }
+.tw-gauge.work .tw-nn { animation-duration:.19s; }
+@media (prefers-reduced-motion: reduce) { .tw-nw, .tw-nn { animation:none; } }
+
+/* what was paid, dropped into the hopper */
+.tw-drop {
+  position:absolute; z-index:7; width:44px; height:44px; margin:-22px 0 0 -22px; pointer-events:none;
+  animation:tw-drop .5s cubic-bezier(.5,0,.9,.4) both;
+}
+.tw-di { display:block; width:100%; height:100%; }
+@keyframes tw-drop {
+  0% { transform:translateY(-120px) scale(1.15) rotate(-20deg); opacity:0; }
+  20% { opacity:1; }
+  100% { transform:translateY(8px) scale(.5) rotate(40deg); opacity:.2; }
+}
+.tw-basket {
+  position:absolute; top:22px; bottom:10px; border-radius:20px;
+  background:rgba(255,255,255,.06); border:2px dashed rgba(255,255,255,.22);
+}
+.tw-lbl {
+  position:absolute; left:50%; top:-15px; transform:translateX(-50%); height:30px; padding:0 14px; border-radius:15px;
+  display:flex; align-items:center; white-space:nowrap;
+  background:#10132c; border:2px solid rgba(255,255,255,.22);
+  font-size:20px; letter-spacing:1.5px; color:var(--text);
+}
+.tw-pg {
+  position:absolute; top:-18px; width:44px; height:36px; padding:0; border-radius:12px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; color:var(--text);
+  background:var(--glass-plate); border:2px solid var(--glass-bd);
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+}
+.tw-pg.prev { left:10px; } .tw-pg.next { right:10px; }
+.tw-pg:disabled { opacity:.35; cursor:default; }
+.tw-pi { width:22px; height:22px; }
+
+/* ---- the forge's controls: coins in, a ticket in, and START -------------
+   What goes in is a "+" and its price on the macaron; the start takes the
+   rest of the row. The gap clears the macaron, which hangs off its button. */
+.tw-feed { flex:0 0 auto; display:flex; gap:26px; padding-right:2px; }
+.tw-fb { flex:0 0 auto; }
+.tw-fb > span:first-child { font-size:1.3em; line-height:1; }
+.tw-go { flex:1 1 0; min-width:0; }
+
+/* ---- FULL SCREEN (tower.js, 6b): the stage over the whole frame ----------
+   A card of the shell with no card in it. The stage is the same node, moved:
+   it runs edge to edge between the device's insets, the forge and its gauge
+   stay in the sheet, and the frame's top-right corner is the cross's — the
+   way out — so the stage's own control stands under it. */
+.mt-modal.tw-fullbox { display:block; padding:0; overflow:hidden; background:#05040f; }
+.tw-stage.full {
+  position:absolute; z-index:1; left:0; right:0;
+  top:var(--inset-top); bottom:var(--inset-bottom);
+  border:0; border-radius:0;
+}
+.tw-stage.full .tw-forge, .tw-stage.full .tw-gauge, .tw-stage.full .tw-fs { display:none; }
+.tw-stage.full .tw-read { left:26px; top:24px; }
+.tw-stage.full .tw-view.tw-zm { right:26px; top:110px; }
+
+/* no backdrop blur on a phone (view.css) */
+@media (hover: none) and (pointer: coarse) {
+  .tw-view, .tw-pg { -webkit-backdrop-filter:none; backdrop-filter:none; }
+}

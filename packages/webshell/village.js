@@ -78,22 +78,12 @@
 
   var CONFIG = W.CONFIG;
   var SPEC = (CONFIG.web && CONFIG.web.village) || null;
-  if (!SPEC || !SPEC.houses || !SPEC.houses.length) return;
 
   var VW = window.__VIEW__;
   var MENU = window.__MENU__;
-  var LV = window.__LEVELS__ || null;
   var MT = window.__META__ || null;
-  var DL = window.__DAILY__ || null;
-  /* The barracks is loaded BEFORE this file (the builder's order) for exactly
-     one reason: a village lists its doors and has to know which of them
-     answer. A game with no `web.army` never publishes it. */
-  var AR = window.__ARMY__ || null;
 
-  function levelled() { return !!(LV && LV.active()); }
   function metaed() { return !!(MT && MT.active()); }
-  function armied() { return !!(AR && AR.active()); }
-  var CX = window.__CODEX__ || null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -103,80 +93,25 @@
     return n;
   }
 
-  /* ── 1. what is waiting behind each door ──────────────────────────────── */
+  /* ── 1. the doors ─────────────────────────────────────────────────────── */
 
-  /* One entry per door that can have something to say, and every one of them
-     reads a number the shell ALREADY keeps — nothing here is a second counter
-     to keep in step with the first.
+  /* What is waiting behind a door, the word it wears and what a tap on it does
+     are the SHELL's answers, not a painted hub's: packages/webshell/doors.js
+     holds them, for this front and for any other. */
+  var DOORS = window.__DOORS__;
+  if (!DOORS) return;
+  var waiting = DOORS.waiting, label = DOORS.label, doorOf = DOORS.open;
 
-     `count` returns how many, and 0 is "nothing to say": it is what the badge
-     writes and what decides whether the pulse runs at all. A door with no
-     entry is never loud, which is most of them — a leaderboard, a shop and an
-     options card have nothing to hand over.
-
-     The collection reads `MT.unseen()`, which is the SAME signal the wallet
-     band's album chip already wears a dot for (meta.js): two places saying the
-     same thing from one source rather than two rules that drift apart. */
-  /* A BADGE IS ABOUT THE NUMBER, so every one of these counts the thing the
-     player would walk in and USE — not the fact that something is there. The
-     collection used to report `MT.unseen()`, which is a boolean, and a boolean
-     written into a badge is the word "true" standing over a house. */
-  var DOORS = {
-    /* THE COLLECTION COUNTS WHAT PULLS THE MACHINE: ordinary tickets and
-       super tickets together, because both are spent on that one screen and a
-       player looking at the hub is asking "can I draw?" rather than "which
-       currency do I hold?". The two are told apart inside, on the bet row that
-       spends them. */
-    album: function () { return metaed() ? MT.tickets() + MT.supers() : 0; },
-    /* THE DAILY ROAD COUNTS TODAY'S GIFTS — one, or none once it is taken. */
-    daily: function () { return (metaed() && DL && DL.active() && DL.pending()) ? 1 : 0; },
-    /* THE SHOP COUNTS WHAT IS FOR SALE, which is every copy of a sticker past
-       the first: the shelf of doubles is the whole of what that screen buys,
-       and a shop with nothing on the shelf has nothing to announce. */
-    shop: function () { return metaed() ? sellable() : 0; },
-    /* The map, once, for a board nobody has opened: the one moment it is
-       really true that there is something there the player has not had. After
-       the first star it is the loudest building on the hub saying what the
-       player already knows. */
-    map: function () { return (levelled() && !LV.total()) ? 1 : 0; },
-    /* THE BARRACKS' FOUR, and every one of them counts what the player would
-       walk in and ACT on rather than what is merely in the room. The deck says
-       how many slots are empty — a deck that is not full is the one thing on
-       that screen that has to be finished before a battle; the infirmary and
-       the prison count who is IN them, the cards the screen behind the door
-       lists, because both rooms have six places and a full one is the news;
-       the camp the recruits
-       the wallet can actually pay for plus the squads back from a mission with
-       a report to read. A roster of forty cards sitting quietly is not news,
-       and a badge that reported it would never go out. */
-    deck:      function () { return armied() ? AR.deckShort() : 0; },
-    infirmary: function () { return armied() ? AR.inInfirmary() : 0; },
-    prison:    function () { return armied() ? AR.inPrison() : 0; },
-    recruit:   function () { return armied() ? (AR.camp ? AR.camp() : AR.affordable()) : 0; },
-    /* the defense counts one thing, once: a camp with no defense standing,
-       which is a flag nobody has planted yet */
-    defense:   function () { return armied() && AR.defenseTodo ? AR.defenseTodo() : 0; }
-  };
-
-  /* How many stickers the shop would buy back: the EXTRA copies, which is what
-     `sellAll` empties and what the shelf is priced on (packages/webshell/
-     meta.js, sellAll). */
-  function sellable() {
-    var list = MT.dupes(), n = 0;
-    for (var i = 0; i < list.length; i++) n += MT.count(list[i]) - 1;
-    return n;
-  }
-
-  function waiting(role) {
-    var fn = DOORS[role];
-    if (!fn) return 0;
-    var n = 0;
-    /* Coerced rather than trusted: a door that answers with a boolean is
-       answering the wrong question, and `Number` is what stops the answer
-       reaching the screen as a word. */
-    try { n = Number(fn()) || 0; } catch (e) { n = 0; }
-    return n > 0 ? n : 0;
-  }
+  /* WHO DRAWS THE HOME is the manifest's (docs/FRONTS.md). A front of its own
+     package draws the same doors its own way, and this file then steps aside
+     whole — unless the game asks to keep the painted hub as its home under
+     that front, `web.home: "village"`: the hub then stands as it always did,
+     with the title screen's two seconds in front of it, and the front dresses
+     everything around it. The composition stays in the manifest either way,
+     so switching is that one value. */
+  var FRONTED = !!(CONFIG.web && CONFIG.web.front && CONFIG.web.front !== "village");
+  if (FRONTED && CONFIG.web.home !== "village") return;
+  if (!SPEC || !SPEC.houses || !SPEC.houses.length) return;
 
   /* ── 1b. the light, breathing ─────────────────────────────────────────── */
 
@@ -436,42 +371,6 @@
 
     box.appendChild(n);
     nodes.push({ spec: h, node: n, badge: badge, word: word });
-  }
-
-  function doorOf(role, h) {
-    if (role === "play") return function () { if (levelled()) LV.playTop(); else W.start(); };
-    /* A MODE IS A DOOR TO A ROUND OF ITS OWN: the house names one key of
-       `web.modes` (`"role": "mode", "mode": "classic"`) and the menu arms it
-       and starts a free round, exactly as the title screen's mode entry does. */
-    if (role === "mode") return function () { MENU.startMode(h && h.mode); };
-    return MENU.doors[role] || function () {};
-  }
-
-  /* A house's word is the ROLE'S, and it comes out of the strings this shell
-     already writes — nothing in a village is typed twice. */
-  function label(role, h) {
-    /* PLAY IS NAMED AFTER WHAT IT DOES and the map after where it goes. They
-       shared one word while the play house WAS the map's door, and a levelled
-       village then had a building labelled LEVELS / NIVEAUX where the player
-       reads "play" — the verb, not the destination. The map keeps its own
-       word; this one is the shell's PLAY in every language. */
-    if (role === "play") return MENU.text("play");
-    if (role === "mode") return MENU.modeLabel(h && h.mode);
-    if (role === "map") {
-      return levelled() ? LV.text("levelsEntry") : MENU.text("play");
-    }
-    if (role === "ranking") return MENU.text("leaderboard");
-    if (role === "options") return MENU.text("options");
-    if (role === "help") return MENU.text("help");
-    /* The barracks names its own four, out of its own strings — a house's word
-       is the ROLE'S and nothing in a village is typed twice. */
-    if (armied() && AR.label(role)) return AR.label(role);
-    if (role === "cards") return CX && CX.active() ? CX.label() : "";
-    if (!metaed()) return "";
-    if (role === "album") return MT.text("stickersEntry");
-    if (role === "shop") return MT.text("shop");
-    if (role === "daily") return DL && DL.active() ? DL.text("title") : "";
-    return "";
   }
 
   /* ── 3. what is loud right now ────────────────────────────────────────── */

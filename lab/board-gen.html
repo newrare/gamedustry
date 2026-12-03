@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Board generator</title>
+<meta name="lab-group" content="tools">
+<style>
+/* ===========================================================================
+   BOARD GENERATOR — the five boards of the level map (layout F, the casual
+   front's `board.js`) as packages/front-casual/boardgen.js draws them for
+   every game, side by side, as a diagram: no islet, no cloud, no fog — the
+   roads, what stands on them and what is hidden, read at a glance.
+
+   Every game's boards are drawn from its slug and its `stages.seed`
+   (web.casual.stages.seed in its manifest, 42 when it names none — the same
+   default board.js reads). The panel can force one seed for all, or the
+   lab's own mode (the far level with no portal of its own, as
+   lab/mobile-stages.html draws it). Each card says whether the boards keep
+   the generator's rules (`check`), and *Mark the optional* dims everything a
+   player can leave aside: what stands behind a rock, a curiosity, a gate, a
+   bridge or a secret. The gold line is the shortest road from the way in to
+   the way out with nothing broken.
+
+   It reads assets/image/map/islets.json for the list of games and each
+   game's manifest for its seed, so it is opened through `make lab`.
+   Nothing is written.
+   =========================================================================== */
+
+* { box-sizing:border-box; margin:0; padding:0; }
+:root { --bg:#0b0b12; --panel:#12121c; --line:#23233a; --text:#e8e6f5; --dim:#8b8ba7; --accent:#7ea6ff; }
+body { min-height:100vh; display:flex; background:var(--bg); color:var(--text); font:600 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+
+#panel { flex:0 0 280px; padding:22px 20px; background:var(--panel); border-right:1px solid var(--line); position:sticky; top:0; height:100vh; overflow:auto; }
+#panel h1 { font-size:16px; letter-spacing:1px; }
+#panel p.hint { margin:8px 0 18px; font-weight:500; font-size:12px; color:var(--dim); }
+.row { margin-bottom:14px; }
+.row > label { display:flex; justify-content:space-between; font-size:12px; color:#9c9cba; }
+.row > label b { color:var(--text); font-variant-numeric:tabular-nums; }
+.row input[type=range] { width:100%; margin-top:6px; accent-color:var(--accent); }
+.row select { width:100%; margin-top:6px; padding:6px 8px; background:var(--bg); color:var(--text); border:1px solid #2c2c47; border-radius:6px; font:inherit; }
+.chk { display:flex; gap:8px; align-items:center; font-size:12px; color:#c9c9e0; cursor:pointer; }
+.seg { display:flex; margin-top:6px; border:1px solid #2c2c47; border-radius:8px; overflow:hidden; }
+.seg button { flex:1; padding:6px 4px; background:transparent; color:#9c9cba; border:0; font:600 12px/1.2 inherit; cursor:pointer; }
+.seg button.on { background:var(--accent); color:#0b0b12; }
+button.act { width:100%; margin-top:6px; padding:8px 10px; background:var(--accent); color:#0b0b12; border:0; border-radius:8px; font:700 13px/1 inherit; cursor:pointer; }
+#sum { margin-top:6px; font-size:12px; color:var(--dim); }
+#sum b.ok { color:#69db7c; } #sum b.ko { color:#ff8787; }
+
+#legend { margin-top:18px; display:grid; grid-template-columns:28px 1fr; gap:6px 8px; align-items:center; font-size:12px; font-weight:500; color:#c9c9e0; }
+#legend svg { width:28px; height:22px; overflow:visible; }
+
+#stage { flex:1; padding:24px; display:flex; flex-wrap:wrap; gap:20px; align-content:flex-start; }
+#msg { color:var(--dim); font-size:13px; }
+.card { background:#12121c; border:1px solid var(--line); border-radius:14px; padding:12px 14px 10px; }
+.card header { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+.card header img { width:34px; height:34px; border-radius:9px; }
+.card header h2 { font-size:15px; }
+.card header span { font-size:12px; font-weight:500; color:var(--dim); }
+.card header .st { margin-left:auto; font-size:12px; padding:2px 9px; border-radius:20px; }
+.st.ok { background:#1d3a26; color:#8ce99a; } .st.ko { background:#3a1d22; color:#ffa8a8; }
+.card ul { margin:4px 0 0 18px; font-size:12px; color:#ffa8a8; font-weight:500; }
+.card svg.boards { display:block; }
+.card.big svg.boards { width:100%; height:auto; }
+.card .cp { margin-left:8px; padding:3px 9px; font:600 11px/1.2 inherit; background:#23233a; color:#c9c9e0; border:0; border-radius:6px; cursor:pointer; }
+
+/* the diagram */
+.rd { stroke:#c9c9e0; stroke-width:4; stroke-linecap:round; }
+.rd.br { stroke:#ffc078; stroke-dasharray:2 7; stroke-width:4.5; }
+.rd.hd { stroke:#c9c9e0; stroke-dasharray:1 6; stroke-width:3; opacity:.6; }
+.main { stroke:#ffd43b; stroke-width:12; stroke-linecap:round; stroke-linejoin:round; fill:none; opacity:.28; }
+.wp { stroke:#66d9e8; stroke-width:2; stroke-dasharray:5 5; fill:none; opacity:.8; }
+.nd text { font:800 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+.nd .em { font-size:15px; }
+.nd.hid { opacity:.5; }
+.nd.hid .sh { stroke-dasharray:3 3; }
+.opt { opacity:.32; }
+.gridpt { fill:#23233a; }
+.wl { font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; fill:#8b8ba7; text-anchor:middle; }
+.vb { font:800 9px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; text-anchor:middle; dominant-baseline:central; fill:#0b0b12; }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Board generator</h1>
+  <p class="hint">The level map's five boards as boardgen.js draws them for each game, and whether they keep its rules.</p>
+
+  <div class="row">
+    <label>Game</label>
+    <select id="game"><option value="all">All games</option></select>
+  </div>
+  <div class="row">
+    <label>Seed</label>
+    <div class="seg" data-k="seedMode"><button data-v="game">The game's</button><button data-v="one">One for all</button></div>
+  </div>
+  <div class="row" id="seedRow">
+    <label for="seed">Seed <b id="seed-v">42</b></label>
+    <input id="seed" type="range" min="1" max="60" value="42">
+  </div>
+  <div class="row">
+    <label>Far level</label>
+    <div class="seg" data-k="mode"><button data-v="game">As the game (Y)</button><button data-v="lab">As the lab</button></div>
+  </div>
+  <div class="row"><label class="chk"><input type="checkbox" id="opt" checked> Mark the optional</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="road" checked> The road out (gold)</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="grid"> Grid points</label></div>
+  <div class="row"><button class="act" id="reroll">Random seed for all</button></div>
+  <div id="sum"></div>
+  <div id="legend"></div>
+</div>
+
+<div id="stage"><p id="msg">Loading…</p></div>
+
+<script src="../packages/front-casual/boardgen.js"></script>
+<script>
+(function () {
+  "use strict";
+  const BG = window.__BOARDGEN__;
+  const $ = (id) => document.getElementById(id);
+  const P = { game:"all", seedMode:"game", seed:42, mode:"game", opt:true, road:true, grid:false };
+  const GAMES = [], SEEDS = {}, NAMES = {};
+
+  /* ---- the state lives in the hash, so a reload comes back to it ---- */
+  function readHash() {
+    new URLSearchParams(location.hash.slice(1)).forEach((v, k) => {
+      if (!(k in P)) return;
+      P[k] = typeof P[k] === "boolean" ? v === "1" : typeof P[k] === "number" ? +v : v;
+    });
+  }
+  function writeHash() {
+    const q = new URLSearchParams();
+    Object.keys(P).forEach((k) => q.set(k, typeof P[k] === "boolean" ? (P[k] ? "1" : "0") : P[k]));
+    history.replaceState(null, "", "#" + q);
+  }
+
+  /* ---- what a place looks like: [shape, fill, label] ---- */
+  const KIND = {
+    S:{ name:"Start (world 1's way in)", shape:"circle", fill:"#51cf66", label:"▲" },
+    v:{ name:"Way in (from the world below)", shape:"circle", fill:"#51cf66", label:"▲" },
+    "^":{ name:"Way out (to the world above)", shape:"tri", fill:"#51cf66", label:"" },
+    o:{ name:"Junction", shape:"dot", fill:"#adb5bd", label:"" },
+    L:{ name:"Level", shape:"dia", fill:"#5c7cfa", label:"n" },
+    F:{ name:"Keep (the world's sixth level)", shape:"castle", fill:"#f59f00", label:"n" },
+    Q:{ name:"Far level (a level of world 4)", shape:"dia", fill:"#9775fa", label:"n", dash:true },
+    X:{ name:"Lock — opens when the keep falls", shape:"sq", fill:"#e8590c", label:"🔒" },
+    D:{ name:"Door — opens with a key", shape:"sq", fill:"#a0522d", label:"🚪" },
+    K:{ name:"Key", shape:"circle", fill:"#fab005", label:"🔑" },
+    G:{ name:"Gate — asks for stars", shape:"sq", fill:"#be4bdb", label:"⭐" },
+    R:{ name:"Rock — three taps", shape:"circle", fill:"#868e96", label:"🪨" },
+    C:{ name:"Curiosity — break it, see what it hides", shape:"circle", fill:"#a9744f", label:"🏺" },
+    H:{ name:"Gift house", shape:"circle", fill:"#f06595", label:"🎁" },
+    T:{ name:"Treasure", shape:"circle", fill:"#e67700", label:"💰" },
+    B:{ name:"Bonus level", shape:"hex", fill:"#22b8cf", label:"B" },
+    P:{ name:"Portal (blue way in, orange way out)", shape:"ring", fill:"#339af0", label:"" },
+    Y:{ name:"The far level's portal", shape:"ring", fill:"#ff922b", label:"" },
+    W:{ name:"The far level's way in (hidden)", shape:"ring", fill:"#339af0", label:"" }
+  };
+  const VC = ["#ffd43b", "#63e6be", "#ff8787", "#74c0fc", "#e599f7", "#ffa94d"];
+
+  /* ---- one game's boards, read back into places and roads ---- */
+  const CELL = 40, PAD = 22, BW = CELL * 3 + PAD * 2, BH = CELL * 5 + PAD * 2, GAP = 26, TOP = 18;
+  function parse(map, veil) {
+    const cells = {}, roads = [];
+    const vch = (l, c) => ((veil || {})[l] || "").charAt(c) || " ";
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) {
+      const ch = map[r * 2].charAt(c * 2);
+      if (ch && ch !== " ") cells[r + "," + c] = { r, c, ch, v:vch(r * 2, c * 2), adj:[] };
+    }
+    const way = (a, b, ch, v) => {
+      if (!a || !b || !ch || ch === " ") return;
+      const e = { a, b, broken:ch === "=" || ch === ":", hid:v >= "a" && v <= "z", v };
+      roads.push(e); a.adj.push(e); b.adj.push(e);
+    };
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) way(cells[r + "," + c], cells[r + "," + (c + 1)], map[r * 2].charAt(c * 2 + 1), vch(r * 2, c * 2 + 1));
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) way(cells[r + "," + c], cells[(r + 1) + "," + c], map[r * 2 + 1].charAt(c * 2), vch(r * 2 + 1, c * 2));
+    return { cells:Object.values(cells), roads };
+  }
+  /* the numbers board.js gives: by distance from the way in, the keep sixth;
+     the far level takes its number on world 4, where its way in is */
+  function number(boards) {
+    let farN = null;
+    boards.forEach((B, b) => {
+      const entry = B.cells.find((n) => n.ch === "S" || n.ch === "v"), seen = new Set([entry]), q = [entry];
+      let n = b * 6;
+      while (q.length) {
+        const at = q.shift();
+        if (at.ch === "L") at.n = ++n;
+        if (at.ch === "W") farN = ++n;
+        at.adj.forEach((e) => { const o = e.a === at ? e.b : e.a; if (!seen.has(o)) { seen.add(o); q.push(o); } });
+      }
+      B.cells.forEach((c) => { if (c.ch === "F") c.n = b * 6 + 6; });
+    });
+    boards.forEach((B) => B.cells.forEach((c) => { if (c.ch === "Q") c.n = farN; }));
+  }
+  /* what a player reaches with nothing broken, built, bought or shown — the
+     rest is optional (the generator's own rule, boardgen.js `checkOne`) */
+  function free(B) {
+    const entry = B.cells.find((n) => n.ch === "S" || n.ch === "v"), got = new Set([entry]), via = new Map();
+    const ports = B.cells.filter((n) => n.ch === "P");
+    for (let grew = true; grew;) {
+      grew = false;
+      const keyed = [...got].some((n) => n.ch === "K"), kept = [...got].some((n) => n.ch === "F");
+      [...got].forEach((n) => {
+        n.adj.forEach((e) => {
+          const o = e.a === n ? e.b : e.a;
+          if (got.has(o) || e.hid || e.broken || (o.v >= "a" && o.v <= "z")) return;
+          if ("RCG".includes(o.ch) || (o.ch === "D" && !keyed) || (o.ch === "X" && !kept)) return;
+          got.add(o); via.set(o, n); grew = true;
+        });
+        if (n.ch === "P") ports.forEach((p) => { if (!got.has(p)) { got.add(p); via.set(p, n); grew = true; } });
+      });
+    }
+    return got;
+  }
+  /* the shortest road out, nothing broken (a breadth-first search over the free places) */
+  function roadOut(B, got) {
+    const entry = B.cells.find((n) => n.ch === "S" || n.ch === "v"), out = B.cells.find((n) => n.ch === "^");
+    const prev = new Map([[entry, null]]), q = [entry];
+    while (q.length) {
+      const at = q.shift();
+      if (at === out) break;
+      const next = at.adj.filter((e) => !e.hid && !e.broken).map((e) => (e.a === at ? e.b : e.a));
+      if (at.ch === "P") B.cells.forEach((p) => { if (p.ch === "P" && p !== at) next.push(p); });
+      next.forEach((o) => { if (got.has(o) && !prev.has(o)) { prev.set(o, at); q.push(o); } });
+    }
+    if (!prev.has(out)) return [];
+    const path = [];
+    for (let n = out; n; n = prev.get(n)) path.unshift(n);
+    return path;
+  }
+
+  /* ---- the drawing ---- */
+  function shape(k, x, y, hidden) {
+    const f = k.fill, st = ' class="sh" stroke="#0b0b12" stroke-width="2"' + (k.dash ? ' stroke-dasharray="3 3"' : "");
+    switch (k.shape) {
+      case "dot": return `<circle cx="${x}" cy="${y}" r="5" fill="${f}"/>`;
+      case "circle": return `<circle cx="${x}" cy="${y}" r="13" fill="${f}"${st}/>`;
+      case "sq": return `<rect x="${x - 12}" y="${y - 12}" width="24" height="24" rx="5" fill="${f}"${st}/>`;
+      case "dia": return `<rect x="${x - 11}" y="${y - 11}" width="22" height="22" rx="3" fill="${f}" transform="rotate(45 ${x} ${y})"${st}/>`;
+      case "castle": return `<path d="M${x - 13} ${y + 12}V${y - 8}h5v4h5v-4h6v4h5v-4h5v20z" fill="${f}"${st}/>`;
+      case "hex": { const p = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; p.push((x + 14 * Math.cos(a)).toFixed(1) + "," + (y + 14 * Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(" ")}" fill="${f}"${st}/>`; }
+      case "ring": return `<ellipse cx="${x}" cy="${y}" rx="11" ry="14" fill="#0b0b12" stroke="${f}" stroke-width="5" class="sh"/>`;
+      case "tri": return `<path d="M${x} ${y - 13}L${x + 13} ${y + 10}H${x - 13}z" fill="${f}"${st}/>`;
+    }
+    return "";
+  }
+  function place(n, x, y, colourOf) {
+    let k = KIND[n.ch] || { name:n.ch, shape:"circle", fill:"#fff", label:n.ch };
+    if (n.ch === "P" && n.out) k = Object.assign({}, k, { fill:"#ff922b" });
+    const hidden = n.v >= "a" && n.v <= "z";
+    const lab = k.label === "n" ? (n.n != null ? n.n : "") : k.label;
+    const em = /[←-⯿\ud800-\udfff]/.test(lab) && lab !== "▲";
+    const tip = k.name + (n.n != null ? " · level " + n.n : "") + (hidden ? " · hidden, secret " + n.v.toUpperCase() : n.v !== " " ? " · holds secret " + n.v : "");
+    let h = `<g class="nd${hidden ? " hid" : ""}"><title>${tip}</title>${shape(k, x, y, hidden)}`;
+    if (lab !== "") h += `<text x="${x}" y="${y + (k.shape === "castle" ? 3 : 0)}" class="${em ? "em" : ""}" fill="#fff">${lab}</text>`;
+    if (n.v !== " ") {
+      const c = colourOf(n.v.toLowerCase());
+      if (hidden) h += `<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="3 3"/>`;
+      else h += `<circle cx="${x + 13}" cy="${y - 13}" r="7" fill="${c}"/><text class="vb" x="${x + 13}" y="${y - 13}">${n.v.toUpperCase()}</text>`;
+    }
+    return h + "</g>";
+  }
+
+  function draw(slug) {
+    const seed = P.seedMode === "one" ? P.seed : SEEDS[slug];
+    const opts = { farPortal:P.mode === "game" };
+    const gen = BG.make(slug, seed, opts), bad = BG.check(gen.maps, gen.veils, opts);
+    const boards = gen.maps.map((m, b) => parse(m, gen.veils[b]));
+    number(boards);
+    /* the portal pair: the way in is the one a road reaches first (board.js) */
+    boards.forEach((B) => {
+      const ps = B.cells.filter((n) => n.ch === "P");
+      if (ps.length !== 2) return;
+      const entry = B.cells.find((n) => n.ch === "S" || n.ch === "v"), d = new Map([[entry, 0]]), q = [entry];
+      while (q.length) { const at = q.shift(); at.adj.forEach((e) => { const o = e.a === at ? e.b : e.a; if (!d.has(o)) { d.set(o, d.get(at) + 1); q.push(o); } }); }
+      const far = (d.get(ps[0]) ?? 1e9) > (d.get(ps[1]) ?? 1e9) ? ps[0] : ps[1];
+      far.out = true;
+    });
+    const W = boards.length * (BW + GAP) - GAP, H = BH + TOP;
+    let svg = `<svg class="boards" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+    const colours = {}; let ci = 0;
+    const colourOf = (v) => colours[v] || (colours[v] = VC[ci++ % VC.length]);
+    boards.forEach((B, b) => {
+      const ox = b * (BW + GAP), oy = TOP, X = (c) => ox + PAD + c * CELL, Y = (r) => oy + PAD + r * CELL;
+      const got = free(B), optional = (n) => P.opt && !got.has(n) && n.ch !== "Q" && n.ch !== "Y";
+      svg += `<text class="wl" x="${ox + BW / 2}" y="11">World ${b + 1}${b === 0 ? " · start" : ""}</text>`;
+      svg += `<rect x="${ox}" y="${oy}" width="${BW}" height="${BH}" rx="12" fill="#0e0e18" stroke="#23233a"/>`;
+      if (P.grid) for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) svg += `<circle class="gridpt" cx="${X(c)}" cy="${Y(r)}" r="2.5"/>`;
+      if (P.road) {
+        const path = roadOut(B, got);
+        if (path.length) svg += `<polyline class="main" points="${path.map((n) => X(n.c) + "," + Y(n.r)).join(" ")}"/>`;
+      }
+      B.roads.forEach((e) => {
+        const cls = e.broken ? "rd br" : e.hid ? "rd hd" : "rd", o = P.opt && (!got.has(e.a) || !got.has(e.b)) && !e.broken;
+        svg += `<line class="${cls}${o ? " opt" : ""}" x1="${X(e.a.c)}" y1="${Y(e.a.r)}" x2="${X(e.b.c)}" y2="${Y(e.b.r)}"${e.v !== " " ? ` stroke="${colourOf(e.v)}"` : ""}><title>${e.broken ? "Bridge that is down — laid by secret " + e.v.toUpperCase() : e.hid ? "Hidden road — shown by secret " + e.v.toUpperCase() : "Road"}</title></line>`;
+      });
+      const ps = B.cells.filter((n) => n.ch === "P");
+      if (ps.length === 2) {
+        const [a, c] = ps, mx = (X(a.c) + X(c.c)) / 2, my = (Y(a.r) + Y(c.r)) / 2 - 18;
+        svg += `<path class="wp" d="M${X(a.c)} ${Y(a.r)}Q${mx} ${my} ${X(c.c)} ${Y(c.r)}"><title>Through the portals</title></path>`;
+      }
+      B.cells.forEach((n) => {
+        const g = place(n, X(n.c), Y(n.r), colourOf);
+        svg += optional(n) ? `<g class="opt">${g}</g>` : g;
+      });
+    });
+    svg += "</svg>";
+
+    const card = document.createElement("section");
+    card.className = "card" + (P.game !== "all" ? " big" : "");
+    card.innerHTML = `<header><img src="../assets/image/icon/thumb/${slug}.png" alt="" onerror="this.remove()"><div><h2>${NAMES[slug] || slug}</h2><span>${slug} · seed ${seed}${P.seedMode === "game" && SEEDS.own[slug] == null ? " (default)" : ""} · ${gen.tries} draws</span></div>` +
+      `<button class="cp" type="button">Copy text</button><span class="st ${bad.length ? "ko" : "ok"}">${bad.length ? bad.length + " broken" : "Rules kept"}</span></header>` +
+      (bad.length ? "<ul>" + bad.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "") + svg;
+    card.querySelector(".cp").addEventListener("click", (ev) => {
+      navigator.clipboard.writeText(JSON.stringify({ maps:gen.maps, veils:gen.veils }, null, 1));
+      ev.target.textContent = "Copied";
+      setTimeout(() => { ev.target.textContent = "Copy text"; }, 1200);
+    });
+    return { card, ok:!bad.length };
+  }
+
+  function render() {
+    writeHash();
+    $("seedRow").style.display = P.seedMode === "one" ? "" : "none";
+    $("seed-v").textContent = P.seed;
+    document.querySelectorAll(".seg").forEach((s) => s.querySelectorAll("button").forEach((b) => b.classList.toggle("on", P[s.dataset.k] === b.dataset.v)));
+    const stage = $("stage");
+    stage.innerHTML = "";
+    let ok = 0;
+    const list = P.game === "all" ? GAMES : [P.game];
+    list.forEach((slug) => { const r = draw(slug); stage.appendChild(r.card); if (r.ok) ok++; });
+    $("sum").innerHTML = `<b class="${ok === list.length ? "ok" : "ko"}">${ok} / ${list.length}</b> games keep every rule`;
+  }
+
+  function legend() {
+    const rows = [];
+    ["S", "^", "L", "F", "Q", "o", "X", "D", "K", "G", "R", "C", "H", "T", "B", "P", "Y"].forEach((ch) => {
+      const k = KIND[ch], lab = k.label === "n" ? "7" : k.label;
+      rows.push(`<svg viewBox="-14 -14 28 28">${shape(k, 0, 0)}${lab ? `<text x="0" y="0" style="font:800 ${/[\ud800-\udfff]/.test(lab) ? 12 : 10}px sans-serif;text-anchor:middle;dominant-baseline:central" fill="#fff">${lab}</text>` : ""}</svg><span>${k.name}</span>`);
+    });
+    rows.push(`<svg viewBox="0 -11 28 22"><line class="rd" x1="2" y1="0" x2="26" y2="0"/></svg><span>Road</span>`);
+    rows.push(`<svg viewBox="0 -11 28 22"><line class="rd br" x1="2" y1="0" x2="26" y2="0"/></svg><span>Bridge that is down (three stars lay it)</span>`);
+    rows.push(`<svg viewBox="0 -11 28 22"><line class="rd hd" x1="2" y1="0" x2="26" y2="0"/></svg><span>Hidden road (a secret shows it)</span>`);
+    rows.push(`<svg viewBox="-14 -14 28 28"><circle cx="0" cy="0" r="8" fill="${VC[0]}"/><text class="vb" x="0" y="0">A</text></svg><span>Holds secret A; what it reveals wears the same colour, dashed</span>`);
+    rows.push(`<svg viewBox="0 -11 28 22"><line class="main" x1="4" y1="0" x2="24" y2="0"/></svg><span>The road out, nothing broken</span>`);
+    rows.push(`<svg viewBox="-14 -14 28 28"><g class="opt"><circle cx="0" cy="0" r="10" fill="#c9c9e0"/></g></svg><span>Optional: behind a rock, a curiosity, a gate, a bridge or a secret</span>`);
+    $("legend").innerHTML = rows.join("");
+  }
+
+  /* ---- the panel ---- */
+  function bindAll() {
+    $("game").value = P.game;
+    $("game").addEventListener("change", (e) => { P.game = e.target.value; render(); });
+    $("seed").value = P.seed;
+    $("seed").addEventListener("input", (e) => { P.seed = +e.target.value; render(); });
+    document.querySelectorAll(".seg").forEach((s) => s.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; P[s.dataset.k] = b.dataset.v; render(); }));
+    ["opt", "road", "grid"].forEach((k) => { $(k).checked = P[k]; $(k).addEventListener("change", (e) => { P[k] = e.target.checked; render(); }); });
+    $("reroll").addEventListener("click", () => { P.seedMode = "one"; P.seed = 1 + Math.floor(Math.random() * 60); $("seed").value = P.seed; render(); });
+  }
+
+  async function start() {
+    readHash();
+    legend();
+    let lib;
+    try { lib = await (await fetch("../assets/image/map/islets.json")).json(); }
+    catch (e) { $("msg").textContent = "Open this page through make lab: it reads assets/image/map/islets.json and the games' manifests."; return; }
+    Object.keys(lib.games).sort().forEach((s) => GAMES.push(s));
+    SEEDS.own = {};
+    await Promise.all(GAMES.map(async (s) => {
+      let seed = null;
+      try {
+        const m = await (await fetch("../games/" + s + "/manifest.json")).json();
+        NAMES[s] = m.title || s;
+        const st = m.web && m.web.casual && m.web.casual.stages;
+        if (st && st.seed != null) seed = +st.seed;
+      } catch (e) { /* a game with no manifest keeps the default */ }
+      SEEDS.own[s] = seed;
+      SEEDS[s] = seed != null ? seed : 42;
+    }));
+    GAMES.forEach((s) => { const o = document.createElement("option"); o.value = s; o.textContent = NAMES[s] || s; $("game").appendChild(o); });
+    bindAll();
+    render();
+  }
+  start();
+})();
+</script>
+</body>
+</html>

@@ -108,12 +108,12 @@
     en: {
       button: "All the rules", title: "All the rules", contents: "Contents",
       prev: "Previous", next: "Next", locked: "Reach level {n}", lockedSay: "Locked",
-      noteTip: "Tap {book} for more help", fresh: "New"
+      noteTip: "Tap {book} for more help", fresh: "New", readAll: "Mark all as read"
     },
     fr: {
       button: "Toutes les règles", title: "Toutes les règles", contents: "Sommaire",
       prev: "Précédente", next: "Suivante", locked: "Atteins le stage {n}", lockedSay: "Verrouillée",
-      noteTip: "Appuie sur {book} pour plus d'aide", fresh: "Nouveau"
+      noteTip: "Appuie sur {book} pour plus d'aide", fresh: "Nouveau", readAll: "Tout marquer comme lu"
     }
   };
   W.Desk.table(STRINGS);       // a desk says "click" where a finger says "tap" (engine, Desk)
@@ -247,6 +247,31 @@
       box.appendChild(list);
     }
     card.body.appendChild(box);
+    /* ALL READ, IN ONE TAP. A first round learns a dozen pages, and a player
+       who knows the game does not owe each of them a visit to quiet the count
+       on the book: while a page is NEW the contents carry one button, pinned
+       to the foot of the body so it is there wherever the list is scrolled
+       to. It is gone with the last tag, and the tags go where they stand —
+       no repaint, so the list does not jump under the thumb. */
+    if (freshCount()) {
+      var foot = el("div", "gu-nav gu-foot");
+      foot.setAttribute("data-foot", "");
+      var all = el("button", "btn btn-sm btn-plate gu-readall", icon("check", "ico"));
+      all.appendChild(text("span", "", W.upper(T.readAll)));
+      all.addEventListener("click", function () {
+        if (W.Notify.readAll) W.Notify.readAll();
+        var rows = box.querySelectorAll(".gu-row.fresh");
+        for (var r = 0; r < rows.length; r++) {
+          rows[r].classList.remove("fresh");
+          var tag = rows[r].querySelector(".gu-new");
+          if (tag) tag.parentNode.removeChild(tag);
+        }
+        if (foot.parentNode) foot.parentNode.removeChild(foot);
+        W.Sound.ui("tap", 0.35);
+      });
+      foot.appendChild(all);
+      card.body.appendChild(foot);
+    }
     /* BACK TO THE CONTENTS IS BACK TO WHERE YOU WERE. A player who read the
        defense and asks for the contents wants the page next to it, not the
        top of a list of fifty: the contents land with the page read last in

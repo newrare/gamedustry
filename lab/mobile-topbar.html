@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Top bar</title>
+<meta name="lab-group" content="css">
+<meta name="lab-game" content="all">
+<link rel="stylesheet" href="mobile-kit.css">
+<style>
+/* ===========================================================================
+   LAB — MOBILE TOP BAR. The top bar of the casual front, as twenty different
+   IDEAS of how to present what it holds. The sibling of mobile-navbar.html
+   (eleven styles, from which A · Nested shipped): that page asked what the bar
+   looks like, this one asks how to make it BIG.
+
+   The problem. The shipped bar (packages/front-casual/topbar.{css,js}) puts up
+   to eight things on ONE line of a 720 design-px frame, 26 px margin each side,
+   so about 668 px of room: the DEV pill (local only), the house (only over a
+   room with no other way home), the level (bolt, figure, the xp), the coins and
+   the tickets, each with a "+", the stickers (clover, "4/20"), the "!" notice
+   log (only after a notice) and the gear. With all of them on, a pill can only
+   be ~49 design px tall: far under the 44 pt (81 design px on a 390 pt phone)
+   a thumb wants. Shrinking the pills while their contents keep their size read
+   as inconsistent, and the bar must stay IDENTICAL on every screen while the
+   house and the "!" come and go.
+
+   The rule of the page. Every element of every style is drawn with ONE unit,
+   the item height (--u): the icon, the figure, the "+", the glyphs, the gaps
+   are fractions of it, so nothing is ever out of proportion and SIZE scales the
+   whole bar. Every frame says whether the bar fits on one line or by how many
+   design px it overflows, the item height in design px and in pt on a 390 pt
+   phone, and the BIGGEST item height at which it would still fit with what the
+   panel puts on it (an estimate: the widths are linear in the unit, but the
+   20 px figure floor is not). That last number is the answer to "how big can
+   the buttons be".
+
+   The twenty. Each one is a different idea, not a recolour:
+
+     A · Nested             the baseline, as shipped: one capsule filled by the
+                            xp, pills inside, the "+" astride the pill's end
+     B · Gear holds the log "!" is a badge on the gear: one round button less
+     C · Short figures      coins written 12.3K / 1.2M past 9 999: pills never widen
+     D · Corner plus        the "+" a small tag on the pill's corner: no width
+     E · XP ring            the level a round medal, the xp a ring around it
+     F · Tiles              square tiles, icon over its figure, "+" a corner tag
+     G · Figure under icon  big icons, the figure a plate over their bottom edge
+     H · Slab               one plate edge to edge, thin dividers, no padding
+     I · One wallet         coins and tickets in ONE pill with ONE "+"
+     J · Drawer             house, "!" and gear in ONE menu button: a drop-down
+     K · Two sizes          currencies big, the round buttons smaller, at the end
+     L · Bare               no plate: big icons, figures outlined like a title
+     M · Tabs               tabs hung from the top edge, the "+" hanging below
+     N · Slant              racing parallelograms with a colour stripe
+     O · Candy              each item a chunky coloured button with a lip
+     P · Glass              frosted pills, a light rim
+     Q · Neon               dark plates with a lit edge in the game's accent
+     R · Sticker            bright fills, a thick white rim, a slight tilt
+     S · Split bar          identity capsule left, wallet capsule right, gear free
+     T · Overlap            pills tucked like cards, each icon over the last end
+
+   Every item is a real button and answers a tap (a press, the "+" pays, the
+   level gains xp, the gear turns, the "!" is read, the drawer opens). The
+   screen switch (home / map / sheet / score) only changes which optional items
+   stand — the house on a sheet — and what is behind the bar, so a style can be
+   judged on whether it stays the same bar. Nothing ships from here: Copy
+   settings is the panel's JSON.
+
+   It shares the frame, the games and the shell's painted pieces with the other
+   mobile pages (mobile-kit.css / mobile-kit.js). Open it through `make lab`.
+   =========================================================================== */
+
+@property --xp { syntax:"<number>"; inherits:true; initial-value:0; }
+
+/* ---- the stage ---------------------------------------------------------- */
+.nv-veil { position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg, rgba(2,2,10,.55) 0, rgba(2,2,10,.08) 22%, rgba(2,2,10,.05) 60%, rgba(2,2,10,.45) 100%); }
+.nv-logo { position:absolute; left:110px; right:110px; top:300px; width:500px; height:260px; object-fit:contain; }
+.nv-hero { position:absolute; left:160px; bottom:90px; width:400px; height:480px; object-fit:contain; object-position:bottom; }
+.nv-road { position:absolute; inset:0; width:720px; height:1280px; }
+.nv-sheet { position:absolute; left:0; right:0; top:190px; bottom:0; padding:30px 34px; border-radius:44px 44px 0 0; background:rgba(14,14,34,.92); border:3px solid rgba(255,255,255,.2); border-bottom:0; }
+.nv-sheet h3 { font-size:44px; letter-spacing:1px; }
+.nv-sheet p { margin:6px 0 24px; font:600 24px/1.3 var(--sys); color:#b9b9d6; }
+.nv-sheet div { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+.nv-sheet i { display:block; height:240px; border-radius:28px; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.14); }
+.nv-score { position:absolute; left:0; right:0; top:330px; text-align:center; }
+.nv-score p { font-size:44px; letter-spacing:2px; text-shadow:0 4px 0 rgba(0,0,0,.5); }
+.nv-score b { display:block; margin:14px 0 24px; font-size:130px; line-height:1; color:var(--gold); text-shadow:0 6px 0 rgba(0,0,0,.5); }
+.nv-score .st3 { justify-content:center; }
+.nv-views { display:flex; gap:6px; margin-top:-14px; }
+.nv-views button { padding:7px 16px; border-radius:7px; cursor:pointer; background:#0b0b12; color:#b9b9d6; border:1px solid #2c2c47; font:600 12px/1 inherit; }
+.nv-views button.on { background:#7ea6ff; color:#0b0b12; border-color:#7ea6ff; }
+#fit { margin-top:8px; font-weight:600; font-size:12px; color:#8ce99a; }
+#fit.bad { color:#ff6b81; }
+.nv-links { display:flex; gap:4px; margin:0 0 12px; }
+.nv-links a { flex:1 1 0; padding:6px 4px; text-align:center; text-decoration:none; border-radius:6px; background:#0b0b12; color:#b9b9d6; border:1px solid #2c2c47; font-size:11px; }
+.nv-links a.on { background:#23233a; color:#fff; border-color:#7ea6ff; }
+#presets { grid-template-columns:1fr 1fr 1fr; }
+#presets button { padding:6px; font-size:11px; }
+
+/* All styles: a scrolling list of strips, two to a row */
+#grid.all { justify-content:flex-start; align-items:stretch; overflow-y:auto; gap:0; padding:16px 20px 56px; }
+.nv-list { display:grid; grid-template-columns:1fr 1fr; gap:14px 22px; }
+.nv-cell { min-width:0; }
+.nv-lb { display:flex; justify-content:space-between; gap:10px; width:100%; margin-bottom:5px; padding:5px 8px; text-align:left; border:0; border-radius:6px; background:none; color:#e8e6f5; cursor:pointer; font:700 12px/1.3 inherit; }
+.nv-lb:hover { background:#1c1c2c; }
+.nv-lb span { font-weight:600; color:#8ce99a; text-align:right; }
+.nv-lb.bad span { color:#ff6b81; }
+.nv-lb.on { box-shadow:0 0 0 1px #7ea6ff inset; }
+.nv-sbox { position:relative; }
+.nv-sbox > .fit { position:absolute; left:0; top:0; transform-origin:top left; }
+.frame.strip { border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+.frame.strip .scene { background-size:720px auto; background-position:center 12%; }
+
+/* ===========================================================================
+   THE BAR — the markup every style shares, authored in design px on ONE unit:
+   --u, the item height (the style's own height at size 1, times the SIZE knob).
+   An icon, a figure, a "+", a glyph and a gap are all fractions of it. The
+   figure keeps its 20 px floor (CLAUDE.md, hard constraint 8).
+   =========================================================================== */
+.nb {
+  --u:64px; --bw:max(2px, calc(var(--u) * .045)); --ink:rgba(8,8,20,.92);
+  position:absolute; z-index:6; left:26px; right:26px; top:calc(var(--it) + 18px);
+  height:var(--u); display:flex; align-items:center; gap:calc(var(--u) * .14);
+  color:#fff; font-family:var(--web-font); font-weight:var(--web-fw); font-variant-numeric:tabular-nums;
+}
+.nb button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:0; -webkit-tap-highlight-color:transparent; }
+.it, .dev { --tf:translate(0); transform:var(--tf); transition:transform .08s; }
+.it:active, .dev:active { transform:var(--tf) translateY(calc(var(--u) * .05)) scale(.96); }
+.it {
+  flex:0 0 auto; position:relative; display:flex; align-items:center; justify-content:center;
+  height:var(--u); gap:calc(var(--u) * .08);
+}
+.it > * { pointer-events:none; }
+.it > .pl { pointer-events:auto; }
+.sp { flex:1 1 0; min-width:0; }
+.dev {
+  flex:0 0 auto; height:calc(var(--u) * .56); padding:0 calc(var(--u) * .18); border-radius:calc(var(--u) * .16);
+  background:#e03131; border:var(--bw) solid #ffc9c9; color:#fff;
+  font-size:max(18px, calc(var(--u) * .3)); line-height:1; letter-spacing:1px;
+}
+/* the pieces: an icon (painted or stroked), a figure, a "+" , a badge */
+.ic { flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:calc(var(--u) * var(--ics, .7)); height:calc(var(--u) * var(--ics, .7)); }
+.ic img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+.ic svg { width:100%; height:100%; stroke-width:2.3; }
+.ic b { font-size:calc(var(--u) * .68); line-height:1; }
+.fg { font-size:max(20px, calc(var(--u) * .46)); line-height:1; white-space:nowrap; letter-spacing:.5px; }
+.pl {
+  flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:calc(var(--u) * var(--pls, .6)); height:calc(var(--u) * var(--pls, .6)); border-radius:50%; color:#fff;
+  background:linear-gradient(180deg,#8ce99a,#2f9e44); border:var(--bw) solid #d3f9d8; box-shadow:0 calc(var(--u) * .045) 0 #1b6b2c;
+}
+.pl svg { width:62%; height:62%; stroke-width:3.8; pointer-events:none; }
+.pl:active { transform:translateY(calc(var(--u) * .04)); box-shadow:none; }
+.bd {
+  position:absolute; top:calc(var(--u) * -.1); right:calc(var(--u) * -.1); min-width:calc(var(--u) * .44); height:calc(var(--u) * .44); padding:0 calc(var(--u) * .08); border-radius:99px;
+  background:#ff3b5c; border:var(--bw) solid #fff; color:#fff; text-align:center; font-style:normal;
+  font:900 max(18px, calc(var(--u) * .27))/calc(var(--u) * .36) var(--sys); font-variant-numeric:tabular-nums;
+}
+/* the level: the medal (the bolt and its figure) and its xp bar */
+.md { position:relative; flex:0 0 auto; width:calc(var(--u) * .9); height:calc(var(--u) * .9); display:flex; align-items:center; justify-content:center; }
+.md img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+.md b { position:absolute; left:-30%; right:-30%; bottom:-4%; text-align:center; -webkit-text-stroke:calc(var(--u) * .1) var(--ink); paint-order:stroke fill; }
+.md-row .md { width:auto; height:auto; gap:calc(var(--u) * .06); }
+.md-row .md img { width:calc(var(--u) * .7); height:calc(var(--u) * .7); }
+.md-row .md b { position:static; min-width:3ch; text-align:left; -webkit-text-stroke:0; }
+.md-col .md { width:auto; height:auto; flex-direction:column; }
+.md-col .md b { position:static; -webkit-text-stroke:0; }
+.xb { display:none; position:absolute; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.2); pointer-events:none; }
+.xb s { display:block; height:100%; width:calc(var(--xp) * 1%); border-radius:inherit; background:linear-gradient(180deg,#ffe066,#f59f00); transition:width .35s; }
+.nb.nt .xb s { transition:none; }
+.nb-spin .ic svg { animation:nv-spin .6s cubic-bezier(.3,1.4,.5,1); }
+.k-gear.spin .ic svg { animation:nv-spin .6s cubic-bezier(.3,1.4,.5,1); }
+@keyframes nv-spin { to { transform:rotate(180deg); } }
+.it.bump { animation:nv-bump .35s cubic-bezier(.2,1.8,.4,1); }
+@keyframes nv-bump { 40% { transform:var(--tf) scale(1.12); } }
+.lvup .md { animation:nv-lvup .6s cubic-bezier(.2,1.8,.4,1); }
+@keyframes nv-lvup { 30% { transform:scale(1.35) rotate(-8deg); filter:brightness(1.6); } }
+
+/* ---- the pill make most styles share (bp): a dark pill, the painted piece
+   bursting out of its left edge, round pills for the glyphs ---------------- */
+.bp { gap:calc(var(--u) * .2); }
+.bp .it { border-radius:999px; background:rgba(8,8,20,.82); border:var(--bw) solid rgba(255,255,255,.2); }
+.bp .cur { padding:0 calc(var(--u) * .1) 0 calc(var(--u) * .86); }
+.bp .cur:not(.hp) { padding-right:calc(var(--u) * .3); }
+.bp .cur > .ic { --ics:1.1; position:absolute; left:calc(var(--u) * -.2); top:50%; margin-top:calc(var(--u) * -.55); }
+.bp .rd { width:var(--u); padding:0; }
+.bp .rd .ic { --ics:.56; }
+.bp .lv { padding:0 calc(var(--u) * .3) 0 calc(var(--u) * .2); }
+.bp .lv .xb { display:block; left:calc(var(--u) * .24); right:calc(var(--u) * .24); bottom:calc(var(--u) * .1); height:calc(var(--u) * .1); }
+.bp .lv .md { margin-top:calc(var(--u) * -.06); }
+
+/* ---- A · NESTED ---------------------------------------------------------- */
+.s-a { isolation:isolate; height:calc(var(--u) * 1.34); padding:0 calc(var(--u) * .17); gap:calc(var(--u) * .18); border-radius:999px;
+  --fade:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.1) 15%, rgba(0,0,0,.85) 42%, #000 55%); transition:--xp .6s cubic-bezier(.3,1,.4,1); }
+.s-a.nt { transition:none; }
+.s-a::before, .s-a::after { content:""; position:absolute; pointer-events:none; -webkit-mask-image:var(--fade); mask-image:var(--fade); }
+.s-a::after { z-index:-1; inset:0; border-radius:999px; background:rgba(8,8,20,.84); border:var(--bw) solid rgba(255,255,255,.24); box-shadow:inset 0 -3px 0 rgba(255,255,255,.1); }
+.s-a::before { z-index:0; left:var(--bw); top:var(--bw); bottom:var(--bw); border-radius:999px; width:calc((100% - 2 * var(--bw)) * var(--xp) / 100);
+  background:linear-gradient(90deg, rgba(255,170,30,.08), rgba(255,184,40,.3) 70%, rgba(255,214,96,.6)); box-shadow:inset -3px 0 0 rgba(255,226,140,.95); }
+.s-a .it { z-index:1; }
+.s-a .lv { background:none; border:0; padding:0 0 0 calc(var(--u) * .1); }
+.s-a .md { width:calc(var(--u) * .95); height:calc(var(--u) * .95); }
+.s-a .lv .xb { display:none; }
+.s-a .cur.hp { padding-right:calc(var(--u) * .5); margin-right:calc(var(--u) * .3); }
+.s-a .cur .pl { position:absolute; right:calc(var(--u) * -.3); top:50%; margin-top:calc(var(--u) * -.3); --pls:.6; }
+
+/* ---- B · GEAR HOLDS THE LOG --------------------------------------------- */
+.s-b .cur .pl { --pls:.62; }
+
+/* ---- C · SHORT FIGURES --------------------------------------------------- */
+.s-c .k-coin .fg { min-width:4.4ch; text-align:center; }
+
+/* ---- D · CORNER PLUS ----------------------------------------------------- */
+.s-d .cur.hp { padding-right:calc(var(--u) * .3); }
+.s-d .cur .pl { position:absolute; top:calc(var(--u) * -.2); right:calc(var(--u) * -.08); --pls:.46; }
+
+/* ---- E · XP RING --------------------------------------------------------- */
+.s-e .lv { background:none; border:0; padding:0; }
+.s-e .md { width:var(--u); height:var(--u); margin:0; border-radius:50%;
+  background:conic-gradient(var(--gold) calc(var(--xp) * 1%), rgba(255,255,255,.22) 0); }
+.s-e .md::after { content:""; position:absolute; inset:calc(var(--u) * .09); border-radius:50%; background:#161a3e; }
+.s-e .md img { position:absolute; z-index:1; width:calc(var(--u) * .42); height:calc(var(--u) * .42); left:50%; top:calc(var(--u) * -.14); margin-left:calc(var(--u) * -.21); }
+.s-e .md b { z-index:2; position:static; font-size:max(20px, calc(var(--u) * .4)); -webkit-text-stroke:0; }
+.s-e .lv .xb { display:none; }
+
+/* ---- F · TILES ----------------------------------------------------------- */
+.s-f { gap:calc(var(--u) * .14); }
+.s-f .it {
+  flex-direction:column; gap:calc(var(--u) * .03); min-width:calc(var(--u) * .9); padding:calc(var(--u) * .08) calc(var(--u) * .16); border-radius:calc(var(--u) * .22);
+  background:linear-gradient(180deg,#262b4d,#121530); border:var(--bw) solid rgba(255,255,255,.2); box-shadow:inset 0 calc(var(--u) * .07) 0 var(--c1);
+}
+.s-f .ic { --ics:.5; }
+.s-f .fg { font-size:max(20px, calc(var(--u) * .27)); }
+.s-f .rd { min-width:calc(var(--u) * .8); }
+.s-f .rd .ic { --ics:.54; }
+.s-f .pl { position:absolute; top:calc(var(--u) * -.14); right:calc(var(--u) * -.1); --pls:.4; }
+.s-f .md img { width:calc(var(--u) * .5); height:calc(var(--u) * .5); }
+.s-f .lv .md { margin-bottom:calc(var(--u) * .1); }
+.s-f .lv .xb { display:block; left:calc(var(--u) * .16); right:calc(var(--u) * .16); bottom:calc(var(--u) * .08); height:calc(var(--u) * .08); }
+
+/* ---- G · FIGURE UNDER ICON ----------------------------------------------- */
+.s-g { gap:calc(var(--u) * .16); align-items:flex-start; }
+.s-g .it { flex-direction:column; justify-content:flex-start; gap:0; }
+.s-g .ic { --ics:.74; }
+.s-g .rd .ic { border-radius:50%; background:rgba(8,8,20,.82); border:var(--bw) solid rgba(255,255,255,.22); }
+.s-g .rd .ic svg { width:58%; height:58%; }
+.s-g .fg, .s-g .md b {
+  position:relative; z-index:1; margin-top:calc(var(--u) * -.24); padding:calc(var(--u) * .03) calc(var(--u) * .14); border-radius:calc(var(--u) * .18);
+  background:rgba(8,8,20,.9); border:var(--bw) solid rgba(255,255,255,.3); font-size:max(20px, calc(var(--u) * .3)); -webkit-text-stroke:0;
+}
+.s-g .md img { width:calc(var(--u) * .74); height:calc(var(--u) * .74); }
+.s-g .md b { left:auto; right:auto; bottom:auto; }
+.s-g .pl { position:absolute; top:0; right:calc(var(--u) * -.1); --pls:.4; }
+.s-g .lv .xb { display:block; left:12%; right:12%; bottom:0; height:calc(var(--u) * .08); }
+
+/* ---- H · SLAB ------------------------------------------------------------ */
+.s-h { height:calc(var(--u) * 1.06); gap:0; padding:0 calc(var(--u) * .06); border-radius:calc(var(--u) * .4); overflow:visible;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--accent2) 55%, #10102a), color-mix(in srgb, var(--accent2) 28%, #070714));
+  border:var(--bw) solid color-mix(in srgb, var(--accent2) 45%, #fff); box-shadow:0 calc(var(--u) * .08) 0 rgba(0,0,0,.35), inset 0 3px 0 rgba(255,255,255,.18); }
+.s-h .it { height:100%; padding:0 calc(var(--u) * .14); }
+.s-h .it:not(:first-child), .s-h .sp { border-left:max(2px, calc(var(--u) * .04)) solid rgba(255,255,255,.16); }
+.s-h .sp { height:62%; }
+.s-h .ic { --ics:.72; }
+.s-h .rd { width:calc(var(--u) * .9); padding:0; }
+.s-h .rd .ic { --ics:.54; }
+.s-h .pl { --pls:.5; border-radius:28%; }
+.s-h .lv .xb { display:block; left:calc(var(--u) * .14); right:calc(var(--u) * .14); bottom:calc(var(--u) * .08); height:calc(var(--u) * .1); }
+.s-h .lv .md { margin-top:calc(var(--u) * -.08); }
+
+/* ---- I · ONE WALLET ------------------------------------------------------ */
+.s-i .wal .ic.t { --ics:.62; position:static; margin:0; }
+.s-i .wal .dv { width:max(2px, calc(var(--u) * .04)); height:56%; margin:0 calc(var(--u) * .1); background:rgba(255,255,255,.26); border-radius:2px; }
+.s-i .wal .pl { --pls:.62; margin-left:calc(var(--u) * .04); }
+
+/* ---- J · DRAWER ---------------------------------------------------------- */
+.mw { position:relative; flex:0 0 auto; height:var(--u); }
+.dr { position:absolute; z-index:9; right:0; top:calc(100% + var(--u) * .16); display:none; flex-direction:column; gap:calc(var(--u) * .1); padding:calc(var(--u) * .12);
+  border-radius:calc(var(--u) * .42); background:rgba(8,8,20,.94); border:var(--bw) solid rgba(255,255,255,.22); box-shadow:0 12px 30px rgba(0,0,0,.45); }
+.nb.open .dr { display:flex; }
+.dr .it { width:100%; min-width:calc(var(--u) * 3.1); height:calc(var(--u) * .88); justify-content:flex-start; gap:calc(var(--u) * .2); padding:0 calc(var(--u) * .3) 0 calc(var(--u) * .1);
+  border-radius:calc(var(--u) * .34); background:rgba(255,255,255,.07); border:0; }
+.dr .it .ic { --ics:.6; }
+.dr .lb { font-size:max(20px, calc(var(--u) * .34)); line-height:1; white-space:nowrap; }
+.dr .bd { position:static; margin-left:auto; }
+
+/* ---- K · TWO SIZES ------------------------------------------------------- */
+.s-k .grp { flex:0 0 auto; display:flex; align-items:center; gap:calc(var(--u) * .1); margin-left:calc(var(--u) * .1); }
+.s-k .grp .it { width:calc(var(--u) * .74); height:calc(var(--u) * .74); }
+.s-k .grp .rd .ic { --ics:.46; }
+.s-k .grp .bd { top:calc(var(--u) * -.14); right:calc(var(--u) * -.12); }
+
+/* ---- L · BARE ------------------------------------------------------------ */
+.s-l { gap:calc(var(--u) * .16); }
+.s-l .fg { font-size:max(20px, calc(var(--u) * .5)); -webkit-text-stroke:calc(var(--u) * .14) var(--ink); paint-order:stroke fill; }
+.s-l .cur { gap:calc(var(--u) * .04); }
+.s-l .ic { --ics:1; }
+.s-l .rd .ic { --ics:.86; filter:drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 0 2px var(--ink)); }
+.s-l .rd .ic svg { stroke-width:2.5; }
+.s-l .pl { --pls:.5; margin-left:calc(var(--u) * .04); }
+.s-l .md { width:calc(var(--u) * 1); height:calc(var(--u) * 1); }
+.s-l .md b { font-size:max(20px, calc(var(--u) * .5)); }
+.s-l .lv .xb { display:block; left:0; right:0; bottom:calc(var(--u) * -.04); height:calc(var(--u) * .14); border:calc(var(--u) * .04) solid var(--ink); }
+
+/* ---- M · TABS ------------------------------------------------------------ */
+.s-m { top:0; height:calc(var(--u) + var(--it)); align-items:stretch; gap:calc(var(--u) * .12); }
+.s-m .it { height:auto; padding:calc(var(--it) + var(--u) * .08) calc(var(--u) * .2) calc(var(--u) * .08); border-radius:0 0 calc(var(--u) * .42) calc(var(--u) * .42);
+  background:linear-gradient(180deg, color-mix(in srgb, var(--c2) 45%, #0b0b1e), color-mix(in srgb, var(--c2) 80%, #0b0b1e));
+  border:var(--bw) solid color-mix(in srgb, var(--c1) 70%, #fff); border-top:0; box-shadow:0 calc(var(--u) * .08) 0 rgba(0,0,0,.35), inset 0 -5px 0 rgba(255,255,255,.14); }
+.s-m .ic { --ics:.64; }
+.s-m .rd { min-width:calc(var(--u) * .82); padding-left:calc(var(--u) * .1); padding-right:calc(var(--u) * .1); }
+.s-m .rd .ic { --ics:.5; }
+.s-m .pl { position:absolute; left:50%; bottom:calc(var(--u) * -.3); margin-left:calc(var(--u) * -.25); --pls:.5; z-index:2; }
+.s-m .dev { align-self:flex-start; margin-top:calc(var(--it) + var(--u) * .1); }
+.s-m .lv .xb { display:block; left:calc(var(--u) * .2); right:calc(var(--u) * .2); bottom:calc(var(--u) * .1); height:calc(var(--u) * .1); }
+.s-m .lv { padding-bottom:calc(var(--u) * .2); }
+
+/* ---- N · SLANT ----------------------------------------------------------- */
+.s-n { gap:calc(var(--u) * .12); padding:0 calc(var(--u) * .12) 0 calc(var(--u) * .04); }
+.s-n .it { --tf:skewX(-12deg); padding:0 calc(var(--u) * .16) 0 calc(var(--u) * .28); border-radius:calc(var(--u) * .1); overflow:hidden;
+  background:linear-gradient(180deg,#2c3156,#13162c); border:var(--bw) solid rgba(255,255,255,.24); box-shadow:calc(var(--u) * .08) calc(var(--u) * .08) 0 rgba(0,0,0,.38); }
+.s-n .it::before { content:""; position:absolute; left:0; top:0; bottom:0; width:calc(var(--u) * .14); background:linear-gradient(180deg, var(--c1), var(--c2)); }
+.s-n .it > * { transform:skewX(12deg); }
+.s-n .it > .xb { transform:none; }
+.s-n .fg { font-style:italic; }
+.s-n .ic { --ics:.72; }
+.s-n .rd { width:calc(var(--u) * .94); padding:0 0 0 calc(var(--u) * .06); }
+.s-n .rd .ic { --ics:.54; }
+.s-n .pl { --pls:.56; border-radius:calc(var(--u) * .1); background:var(--accent); border:0; box-shadow:none; color:#0b0b1e; }
+.s-n .lv .xb { display:block; left:calc(var(--u) * .3); right:calc(var(--u) * .16); bottom:calc(var(--u) * .08); height:calc(var(--u) * .1); border-radius:2px; }
+
+/* ---- O · CANDY ----------------------------------------------------------- */
+.s-o { gap:calc(var(--u) * .2); align-items:flex-start; }
+.s-o .it { height:calc(var(--u) * .9); padding:0 calc(var(--u) * .22); border-radius:calc(var(--u) * .34);
+  background:linear-gradient(180deg, var(--c1), var(--c2)); border:var(--bw) solid #1b1030;
+  box-shadow:0 calc(var(--u) * .1) 0 #1b1030, inset 0 calc(var(--u) * .09) 0 rgba(255,255,255,.35), inset 0 calc(var(--u) * -.08) 0 rgba(0,0,0,.18); }
+.s-o .fg, .s-o .md b { -webkit-text-stroke:calc(var(--u) * .12) #1b1030; paint-order:stroke fill; }
+.s-o .cur { padding-left:calc(var(--u) * .1); }
+.s-o .cur .ic { --ics:.78; margin-left:calc(var(--u) * -.14); }
+.s-o .pl { --pls:.54; background:#fff; color:var(--c2); border:var(--bw) solid #1b1030; box-shadow:none; }
+.s-o .rd { width:calc(var(--u) * .9); padding:0; }
+.s-o .rd .ic { --ics:.56; filter:drop-shadow(0 3px 0 #1b1030); }
+.s-o .lv .xb { display:block; left:calc(var(--u) * .22); right:calc(var(--u) * .22); bottom:calc(var(--u) * .08); height:calc(var(--u) * .13); background:#1b1030; }
+
+/* ---- P · GLASS ----------------------------------------------------------- */
+.s-p { gap:calc(var(--u) * .16); }
+.s-p .it { padding:0 calc(var(--u) * .2); border-radius:999px; background:rgba(255,255,255,.14); -webkit-backdrop-filter:blur(14px) saturate(1.5); backdrop-filter:blur(14px) saturate(1.5);
+  border:max(2px, calc(var(--u) * .03)) solid rgba(255,255,255,.4); box-shadow:inset 0 2px 0 rgba(255,255,255,.35), 0 10px 24px rgba(0,0,0,.25); }
+.s-p .fg { text-shadow:0 2px 6px rgba(0,0,0,.55); }
+.s-p .cur { padding-left:calc(var(--u) * .12); }
+.s-p .ic { --ics:.72; }
+.s-p .pl { --pls:.56; background:rgba(255,255,255,.22); border:max(2px, calc(var(--u) * .03)) solid rgba(255,255,255,.65); box-shadow:none; }
+.s-p .rd { width:var(--u); padding:0; }
+.s-p .rd .ic { --ics:.56; }
+.s-p .lv .xb { display:block; left:calc(var(--u) * .28); right:calc(var(--u) * .28); bottom:calc(var(--u) * .1); height:calc(var(--u) * .08); background:rgba(255,255,255,.25); }
+
+/* ---- Q · NEON ------------------------------------------------------------ */
+.s-q { gap:calc(var(--u) * .12); }
+.s-q .it { padding:0 calc(var(--u) * .16); border-radius:calc(var(--u) * .22); color:var(--accent); background:rgba(4,4,14,.88); border:var(--bw) solid var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 22px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--accent) 30%, transparent); }
+.s-q .fg { color:#fff; text-shadow:0 0 10px var(--accent), 0 0 2px var(--accent); }
+.s-q .ic { --ics:.7; }
+.s-q .ic img { filter:drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 70%, transparent)); }
+.s-q .pl { --pls:.54; border-radius:calc(var(--u) * .14); background:none; color:var(--accent2); border:var(--bw) solid var(--accent2); box-shadow:0 0 12px var(--accent2), inset 0 0 8px color-mix(in srgb, var(--accent2) 50%, transparent); }
+.s-q .rd { width:var(--u); padding:0; }
+.s-q .rd .ic { --ics:.56; }
+.s-q .lv .xb { display:block; left:calc(var(--u) * .16); right:calc(var(--u) * .16); bottom:calc(var(--u) * .1); height:calc(var(--u) * .1); border-radius:2px; background:rgba(255,255,255,.1); }
+.s-q .lv .xb s { background:repeating-linear-gradient(90deg, var(--accent) 0 calc(var(--u) * .12), transparent calc(var(--u) * .12) calc(var(--u) * .16)); border-radius:0; }
+
+/* ---- R · STICKER --------------------------------------------------------- */
+.s-r { gap:calc(var(--u) * .16); padding:0 calc(var(--u) * .06); }
+.s-r .it { height:var(--u); padding:0 calc(var(--u) * .18); border-radius:calc(var(--u) * .3); color:#21133a; background:var(--c1); border:max(4px, calc(var(--u) * .09)) solid #fff;
+  box-shadow:0 calc(var(--u) * .09) 0 rgba(0,0,0,.28), 0 0 0 2px rgba(0,0,0,.14); }
+.s-r .it:nth-child(odd) { --tf:rotate(-2.5deg); }
+.s-r .it:nth-child(even) { --tf:rotate(2deg); }
+.s-r .fg, .s-r .md b { color:#21133a; -webkit-text-stroke:0; }
+.s-r .cur { padding-left:calc(var(--u) * .66); }
+.s-r .cur > .ic { --ics:.94; position:absolute; left:calc(var(--u) * -.2); top:50%; margin-top:calc(var(--u) * -.47); }
+.s-r .pl { --pls:.52; background:#21133a; border:max(3px, calc(var(--u) * .06)) solid #fff; box-shadow:none; }
+.s-r .rd { width:var(--u); padding:0; }
+.s-r .rd .ic { --ics:.56; }
+.s-r .lv .xb { display:block; left:calc(var(--u) * .24); right:calc(var(--u) * .24); bottom:calc(var(--u) * .06); height:calc(var(--u) * .1); background:rgba(33,19,58,.25); }
+.s-r .lv .xb s { background:#21133a; }
+.s-r .bd { border-color:#21133a; }
+
+/* ---- S · SPLIT BAR ------------------------------------------------------- */
+.s-s .cap { flex:0 0 auto; display:flex; align-items:center; height:var(--u); padding:0 calc(var(--u) * .12); gap:calc(var(--u) * .1); border-radius:999px;
+  background:rgba(8,8,20,.82); border:var(--bw) solid rgba(255,255,255,.2); }
+.s-s .cap .it { height:100%; border:0; background:none; padding:0 calc(var(--u) * .06); }
+.s-s .cap .cur { padding:0 calc(var(--u) * .06); }
+.s-s .cap .cur > .ic { --ics:.78; position:static; margin:0; }
+.s-s .cap .pl { --pls:.6; margin-left:calc(var(--u) * .04); }
+.s-s .cap .rd { width:calc(var(--u) * .74); padding:0; }
+.s-s .cap .rd .ic { --ics:.56; }
+.s-s .cap .lv { padding:0 calc(var(--u) * .1); }
+.s-s .cap .lv .xb { left:calc(var(--u) * .14); right:calc(var(--u) * .14); bottom:calc(var(--u) * .06); }
+
+/* ---- T · OVERLAP --------------------------------------------------------- */
+.s-t { gap:calc(var(--u) * .2); }
+.s-t .it + .it { margin-left:calc(var(--u) * -.4); }
+.s-t .cur.hp { padding-right:calc(var(--u) * .58); }
+.s-t .cur:not(.hp) { padding-right:calc(var(--u) * .5); }
+.s-t .cur .pl { --pls:.6; }
+.s-t .rd { width:calc(var(--u) * 1.1); padding:0 0 0 calc(var(--u) * .1); }
+.s-t .lv { padding-right:calc(var(--u) * .5); }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Mobile top bar</h1>
+  <p class="hint">Twenty ways to present the casual front's top bar on ONE line, as big as it can be. Every item is drawn on one unit, the item height. Every item answers a tap.</p>
+  <div class="nv-links">
+    <a href="mobile-menu.html">Menu</a><a href="mobile-stages.html">Stages</a><a href="mobile-end-screen.html">End screen</a><a href="mobile-navbar.html">Nav bar</a><a href="mobile-topbar.html" class="on">Top bar</a>
+  </div>
+
+  <div class="row"><label for="game">Game</label><select id="game"></select></div>
+  <div class="row"><label>View</label><div class="seg" data-k="view" data-opts="all:All styles,one:One style"></div></div>
+
+  <h2>Style</h2>
+  <div class="presets" id="presets"></div>
+  <p id="why"></p>
+  <p id="fit"></p>
+
+  <h2>Screen</h2>
+  <div class="row"><div class="seg" data-k="screen" data-opts="home:Home,map:Map,sheet:Sheet,score:Score"></div></div>
+  <p class="hint">Only changes what stands in the bar (the house on a sheet) and what is behind it.</p>
+
+  <h2>What the bar holds</h2>
+  <div class="row chk" data-check="dev" data-label="DEV pill (local only)"></div>
+  <div class="row chk" data-check="house" data-label="House"></div>
+  <div class="row chk" data-check="notif" data-label="Notice log (!)"></div>
+
+  <h2>Values</h2>
+  <div class="row"><label>Coins</label><div class="seg" data-k="coins" data-opts="0:0,864:864,12345:12 345,999999:999 999"></div></div>
+  <div class="row"><label>Tickets</label><div class="seg" data-k="tickets" data-opts="0:0,3:3,12:12,120:120"></div></div>
+  <div class="row"><label>Stickers</label><div class="seg" data-k="stickers" data-opts="0:0/20,4:4/20,20:20/20"></div></div>
+  <div class="row"><label>Level</label><div class="seg" data-k="level" data-opts="1:1,14:14,140:140"></div></div>
+  <div class="row" data-range="xp" data-label="Xp (%)" data-min="0" data-max="100" data-step="5"></div>
+
+  <h2>Size</h2>
+  <div class="row chk" data-check="fit" data-label="Fit each bar to the line (the biggest item that holds)"></div>
+  <div class="row" data-range="size" data-label="Bar size (1 = the fit, or the style's own height)" data-min="0.6" data-max="1.5" data-step="0.05"></div>
+
+  <h2>Scene</h2>
+  <div class="row"><label>Backdrop</label><div class="seg" data-k="bg" data-opts="background-phone:Round,background-home:Village,background-desk:Desk"></div></div>
+  <div class="row chk" data-check="notch" data-label="Device insets (notch)"></div>
+
+  <div id="look" hidden></div>
+
+  <h2>Hand over</h2>
+  <button class="pbtn" id="worst">Worst case (everything on, biggest values)</button>
+  <button class="pbtn ghost" id="normal">Normal case</button>
+  <button class="pbtn ghost" id="replay">Redraw</button>
+  <button class="pbtn ghost" id="copy">Copy settings</button>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<div id="stage">
+  <div id="grid"></div>
+  <div id="stage-note">Tap a "+" to buy, the level to gain xp, the gear to turn it, the "!" to read it · a caption picks its style · red means the bar no longer fits on one line</div>
+</div>
+
+<script src="mobile-kit.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const MK = window.MK, $ = MK.$, svg = MK.svg, img = MK.img, shell = MK.shell, num = MK.num;
+
+  /* ---- the twenty. `u` is the item height at size 1, in design px; `cls` the
+     classes the bar wears (bp: the shared pill make; md-*: how the level's
+     medal is laid); the flags change what is BUILT, not only how it looks. --- */
+  const STYLES = {
+    a: { label:"A · Nested", small:"as shipped", u:66, cls:"bp s-a md-over", why:"The baseline, as shipped: one capsule across the frame whose fill is the xp, the pills standing inside it, the level a medal on its left end and the \"+\" astride each pill's right end. The house comes in on the left and the \"!\" before the gear: the wallet, anchored right, only moves for the \"!\"." },
+    b: { label:"B · Gear holds the log", small:"! is a badge on the gear", u:62, cls:"bp s-b md-row", gearBadge:true, why:"The notice log stops being a button: it is the badge of the gear, which opens it. One round button less on the line, and the \"!\" arriving moves nothing at all." },
+    c: { label:"C · Short figures", small:"12.3K, 1.2M", u:62, cls:"bp s-c md-row", short:true, why:"Coins are written 12.3K and 1.2M past 9 999, so the coin pill has a fixed width whatever the wallet holds and the bar is the same width from the first coin to the millionth." },
+    d: { label:"D · Corner plus", small:"+ costs no width", u:62, cls:"bp s-d md-row", why:"The \"+\" is a small tag on the pill's top-right corner: it takes no room on the line, so the pills grow by what the \"+\" used to cost. The tag is smaller than a thumb, but the pill itself is the way to the shop." },
+    e: { label:"E · XP ring", small:"level medal + ring", u:62, cls:"bp s-e", ring:true, why:"No capsule: the level is a round medal and the xp a ring around it, which frees the middle of the line and keeps the level readable at a glance. The house and the \"!\" are round pills of the same height." },
+    f: { label:"F · Tiles", small:"icon over its figure", u:96, cls:"s-f md-col", why:"Square tiles, the icon over its figure and the \"+\" a corner tag: tall and narrow, so the bar holds more but eats height instead of width. Round items are narrower tiles of the same height." },
+    g: { label:"G · Figure under icon", small:"plate over the icon", u:84, cls:"s-g md-col", why:"Big painted icons with the figure as a small plate overlapping their bottom edge: the icon is the target and the number is a caption, so nothing is wider than its icon." },
+    h: { label:"H · Slab", small:"one plate, dividers", u:72, cls:"s-h md-row", why:"One plate across the whole frame, the items split by thin dividers and given no padding of their own: the bar reads as one object and wastes nothing between items." },
+    i: { label:"I · One wallet", small:"coins + tickets, one +", u:62, cls:"bp s-i md-row", wallet:true, why:"Coins and tickets live in ONE pill with one \"+\": a single button for the shop, one pill less on the line. The tickets are still counted, in the same pill." },
+    j: { label:"J · Drawer", small:"one menu button", u:72, cls:"bp s-j md-row", drawer:true, why:"The house, the \"!\" and the gear are collapsed into ONE menu button that opens a small drop-down, so the room goes to the currencies. The badge of the \"!\" rides on the menu button; the bar is the same on every screen, only the drop-down changes." },
+    k: { label:"K · Two sizes", small:"currencies big, round small", u:66, cls:"bp s-k md-row", grp:true, why:"The currencies and the level keep the big height; the three round buttons are smaller and grouped at the end. Their size says they are the secondary controls, and the group is where the house and the \"!\" come and go." },
+    l: { label:"L · Bare", small:"no plate, outlined figures", u:64, cls:"s-l md-over", why:"No plate at all: big icons and figures outlined like a title, straight on the painting. The lightest and the biggest on screen, and it needs the scene's veil behind it." },
+    m: { label:"M · Tabs", small:"hung from the top edge", u:80, cls:"s-m md-row", why:"Tabs hung from the top edge of the glass, flush with it, the \"+\" hanging under each one. Nothing floats, and the notch inset is the tab's own top padding." },
+    n: { label:"N · Slant", small:"racing parallelograms", u:64, cls:"s-n md-row", why:"Parallelograms with a colour stripe and italic figures, like a racing game's HUD: speed and attitude, at the cost of a little width on each slant." },
+    o: { label:"O · Candy", small:"a chunky button each", u:68, cls:"s-o md-row", why:"Every item its own chunky button in its own colour, with an ink outline, a lip and outlined figures: the loudest, the most toy-like." },
+    p: { label:"P · Glass", small:"frosted pills", u:64, cls:"s-p md-row", why:"Frosted pills that let the painting through, with a light rim: the quietest, and the bar never competes with the scene." },
+    q: { label:"Q · Neon", small:"dark plates, lit edge", u:64, cls:"s-q md-row", why:"Dark plates with a lit edge in the game's accent and a segmented xp gauge: arcade, and it follows each game's palette by itself." },
+    r: { label:"R · Sticker", small:"white rim, tilted", u:64, cls:"bp s-r md-row", why:"Bright fills with a thick white rim, each one a little tilted, the icon peeling off the edge: playful, and the album's own vocabulary." },
+    s: { label:"S · Split bar", small:"identity | wallet | gear", u:66, cls:"bp s-s md-row", split:true, why:"Two capsules instead of one row: the identity (level, house) on the left, the wallet on the right, the \"!\" and the gear floating at the end. Items inside a capsule need no plate of their own." },
+    t: { label:"T · Overlap", small:"pills tucked like cards", u:62, cls:"bp s-t md-row", why:"Pills tucked one under the next like a stack of cards, each one's icon sitting over the previous one's end: the tail of a pill is hidden by its neighbour, which is the width this style saves." }
+  };
+  const KEYS = Object.keys(STYLES);
+
+  /* what each item is: its colours (light, dark) for the styles that paint one per item */
+  const KIND = {
+    dev:["#ff8787", "#e03131"], house:["#9be7ff", "#1971c2"], lv:["#c39bff", "#7b2ff7"], coin:["#ffd166", "#f08c00"], ticket:["#74c0fc", "#1c7ed6"],
+    sticker:["#8ce99a", "#2b8a3e"], notif:["#ff8787", "#e03131"], gear:["#ced4da", "#5c677d"], menu:["#ced4da", "#5c677d"], wallet:["#ffd166", "#f08c00"]
+  };
+  const MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>';
+
+  const P = MK.state("lab:mobile-topbar", {
+    view:"all", style:"a", screen:"home", size:1, fit:true,
+    dev:false, house:false, notif:true, notifs:2,
+    coins:864, tickets:3, stickers:4, level:14, xp:42,
+    game:"triverse", bg:"background-phone"
+  });
+  if (!STYLES[P.style]) P.style = "a";
+  if (["all", "one"].indexOf(P.view) < 0) P.view = "all";
+  if (["home", "map", "sheet", "score"].indexOf(P.screen) < 0) P.screen = "home";
+  let drawerOpen = false;
+
+  /* ---- the figures, the way the bar writes them ---------------------------- */
+  function short(n) {
+    if (n <= 9999) return num(n);
+    if (n >= 999500) return "1M";
+    if (n < 100000) return (Math.floor(n / 100) / 10).toFixed(1).replace(/\.0$/, "") + "K";
+    return Math.round(n / 1000) + "K";
+  }
+  const figText = (kind, k) => {
+    if (kind === "coin") return STYLES[k || P.style].short ? short(P.coins) : num(P.coins);
+    if (kind === "ticket") return String(P.tickets);
+    if (kind === "sticker") return P.stickers + "/20";
+    return String(P.level);
+  };
+
+  /* ---- one bar: the same pieces in every style, laid by the style --------- */
+  function bar(k) {
+    const S = STYLES[k];
+    let i = 0;
+    const it = (kind, cls, inner) => {
+      const c = KIND[kind];
+      return '<button class="it k-' + kind + " " + cls + '" data-act="' + kind + '" style="--i:' + (i++) + ";--c1:" + c[0] + ";--c2:" + c[1] + '">' + inner + "</button>";
+    };
+    const badge = () => (P.notif && P.notifs > 0 ? '<em class="bd">' + P.notifs + "</em>" : "");
+    const ic = (kind, extra) => {
+      if (kind === "house") return '<span class="ic">' + svg("house") + "</span>";
+      if (kind === "gear") return '<span class="ic">' + svg("settings") + "</span>";
+      if (kind === "notif") return '<span class="ic"><b>!</b></span>';
+      const f = { coin:"coin", ticket:"ticket", sticker:"sticker" }[kind];
+      return '<span class="ic' + (extra ? " " + extra : "") + '">' + img(shell(f)) + "</span>";
+    };
+    const fg = (kind) => '<b class="fg" data-fig="' + kind + '">' + figText(kind, k) + "</b>";
+    const plus = (kind) => '<span class="pl" data-buy="' + kind + '">' + svg("plus") + "</span>";
+    const cur = (kind, buy) => it(kind, "cur" + (buy ? " hp" : ""), ic(kind) + fg(kind) + (buy ? plus(kind) : ""));
+    const lv = () => it("lv", "lv", '<span class="md">' + img(shell("xp"), "mi") + '<b class="fg" data-fig="lv">' + P.level + '</b></span><i class="xb"><s></s></i>');
+    const house = () => it("house", "rd", ic("house"));
+    const notif = () => it("notif", "rd", ic("notif") + badge());
+    const gear = () => it("gear", "rd", ic("gear") + (S.gearBadge ? badge() : ""));
+    const dev = P.dev ? '<button class="dev" data-act="dev">DEV</button>' : "";
+    const sp = '<i class="sp"></i>';
+    let h = dev;
+
+    if (S.split) {
+      h += '<span class="cap l">' + lv() + (P.house ? house() : "") + "</span>" + sp +
+        '<span class="cap r">' + cur("coin", true) + cur("ticket", true) + cur("sticker", false) + "</span>" +
+        (P.notif ? notif() : "") + gear();
+    } else if (S.drawer) {
+      const row = (kind, label, extra) => '<button class="it k-' + kind + '" data-act="' + kind + '">' + ic(kind) + '<b class="lb">' + label + "</b>" + (extra || "") + "</button>";
+      h += lv() + sp + cur("coin", true) + cur("ticket", true) + cur("sticker", false) +
+        '<span class="mw">' + it("menu", "rd", '<span class="ic">' + MENU + "</span>" + badge()) +
+        '<span class="dr">' + (P.house ? row("house", "Home") : "") + (P.notif ? row("notif", "Notices", badge()) : "") + row("gear", "Options") + "</span></span>";
+    } else {
+      h += (P.house ? house() : "") + lv() + sp;
+      if (S.wallet) {
+        h += it("wallet", "cur hp wal", ic("coin") + fg("coin") + '<i class="dv"></i>' + ic("ticket", "t") + fg("ticket") + plus("coin"));
+      } else {
+        h += cur("coin", true) + cur("ticket", true);
+      }
+      h += cur("sticker", false);
+      if (S.grp) {
+        h += '<span class="grp">' + (P.house ? house() : "") + (P.notif ? notif() : "") + gear() + "</span>";
+      } else {
+        h += (P.notif && !S.gearBadge ? notif() : "") + gear();
+      }
+    }
+    return '<div class="nb ' + S.cls + (drawerOpen ? " open" : "") + '" data-k="' + k + '" style="--u:' + S.u * P.size + "px;--xp:" + P.xp + '">' + h + "</div>";
+  }
+
+  /* ---- what is behind the bar, per screen (One style only) ---------------- */
+  function behind() {
+    const g = P.game;
+    if (P.screen === "home") return img(MK.embed(g, "title"), "nv-logo") + img(MK.embed(g, "character-happy"), "nv-hero");
+    if (P.screen === "map") {
+      return '<svg class="nv-road" viewBox="0 0 720 1280"><path d="M360 1130 C 160 1020 560 900 360 780 S 150 560 360 440 S 560 260 400 190" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 26"/>' +
+        [[360, 1130, 1], [360, 780, 2], [360, 440, 3]].map((p) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="44" fill="#1d2150" stroke="#ffd43b" stroke-width="6"/><text x="' + p[0] + '" y="' + (p[1] + 14) + '" text-anchor="middle" font-size="40" font-weight="800" fill="#fff" font-family="Arial,sans-serif">' + p[2] + "</text>").join("") + "</svg>";
+    }
+    if (P.screen === "sheet") return '<div class="nv-sheet"><h3>' + MK.upper("Shop") + "</h3><p>Coins, tickets and gifts</p><div><i></i><i></i><i></i><i></i></div></div>";
+    return '<div class="nv-score"><p>' + MK.upper("Scores") + "</p><b>14 800</b>" + MK.stars(3, 96) + "</div>";
+  }
+  function frameHTML(k) {
+    return MK.frame("", MK.scene(P.bg) + '<div class="nv-veil"></div>' + behind() + bar(k));
+  }
+  const STRIP = 150;
+  function stripHTML(k) {
+    return MK.frame("strip", MK.scene(P.bg) + '<div class="nv-veil"></div>' + bar(k), null, "height:" + STRIP + "px");
+  }
+
+  /* ---- does it hold on one line? Measured, in design px -------------------
+     `right` is the rightmost layout edge of the bar's children (a "+" astride a
+     pill counts through the pill's margin; the spring and the open drawer are
+     out). Over the limit it overflows by the difference; under it, the spring
+     is the room still spare. The biggest unit that would still fit is the unit
+     scaled by room over need: widths are linear in the unit but for the 20 px
+     figure floor, so it is an estimate. */
+  function metrics(nb) {
+    /* layout boxes, not painted ones: offsetLeft / offsetWidth ignore the
+       skew and the tilt of a style and the badge sticking out of a button, and
+       they are already in design px (the bar is authored in them) */
+    const cs = getComputedStyle(nb), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+    const lim = nb.clientWidth - pr;
+    let right = pl;
+    Array.from(nb.children).forEach((c) => {
+      if (c.classList.contains("sp") || !c.getClientRects().length) return;
+      right = Math.max(right, c.offsetLeft + c.offsetWidth + Math.max(0, parseFloat(getComputedStyle(c).marginRight) || 0));
+    });
+    const room = lim - pl, over = Math.round(right - lim);
+    const sp = nb.querySelector(":scope > .sp");
+    const spare = over > 0 ? 0 : (sp ? sp.offsetWidth : 0);
+    const need = over > 0 ? room + over : Math.max(1, room - spare);
+    const u = parseFloat(nb.style.getPropertyValue("--u"));
+    return { over, spare:Math.round(spare), u, raw:u * room / need, max:Math.round(u * room / need), barH:Math.round(nb.offsetHeight) };
+  }
+  /* "fit": settle each bar on the biggest unit that holds (the widths are
+     nearly linear in the unit, so a few passes converge), then apply SIZE */
+  function fitBar(nb) {
+    const k = nb.dataset.k;
+    if (!P.fit) { nb.style.setProperty("--u", STYLES[k].u * P.size + "px"); return; }
+    let u = STYLES[k].u;
+    for (let n = 0; n < 5; n++) {
+      nb.style.setProperty("--u", u + "px");
+      const next = Math.max(14, Math.min(130, Math.floor(metrics(nb).raw * 0.995)));
+      if (next === Math.round(u)) break;
+      u = next;
+    }
+    /* the 20 px figure floor is not linear in the unit: step down until it holds */
+    nb.style.setProperty("--u", u + "px");
+    while (u > 14 && metrics(nb).over > 0) { u -= 1; nb.style.setProperty("--u", u + "px"); }
+    nb.style.setProperty("--u", u * P.size + "px");
+  }
+  const pt = (px) => Math.round(px * 390 / 720);
+  const verdict = (m) => (m.over > 0 ? "overflows by " + m.over + " px" : "fits · " + m.spare + " px spare") + " · item " + Math.round(m.u) + " px = " + pt(m.u) + " pt" + (P.fit && P.size === 1 ? "" : " · max " + m.max + " px = " + pt(m.max) + " pt");
+  const last = {};
+
+  /* ---- the stage ----------------------------------------------------------- */
+  function render(enter) {
+    const grid = $("grid");
+    grid.classList.toggle("all", P.view === "all");
+    if (P.view === "all") {
+      const cw = (grid.clientWidth - 40 - 22) / 2, s = Math.max(0.2, cw / 720);
+      grid.innerHTML = '<div class="nv-list">' + KEYS.map((k) =>
+        '<div class="nv-cell"><button class="nv-lb' + (k === P.style ? " on" : "") + '" data-style="' + k + '"><b>' + STYLES[k].label + "</b><span></span></button>" +
+        '<div class="nv-sbox" style="width:' + 720 * s + "px;height:" + STRIP * s + 'px"><div class="fit" style="transform:scale(' + s + ')">' + stripHTML(k) + "</div></div></div>").join("") + "</div>";
+    } else {
+      const W = grid.clientWidth - 40, H = grid.clientHeight - 68 - 40, s = Math.max(0.1, Math.min(W / 720, H / 1280));
+      grid.innerHTML = '<div class="slot" style="width:' + 720 * s + "px;height:" + 1280 * s + 'px"><div class="fit" style="transform:scale(' + s + ')">' + frameHTML(P.style) + "</div></div>" +
+        '<div class="nv-views">' + [["home", "Home"], ["map", "Map"], ["sheet", "Sheet"], ["score", "Score"]].map((v) =>
+          '<button data-screen="' + v[0] + '"' + (v[0] === P.screen ? ' class="on"' : "") + ">" + v[1] + "</button>").join("") + "</div>";
+    }
+    grid.querySelectorAll(".frame").forEach((f) => f.classList.remove("enter"));
+    measure();
+  }
+  function measure() {
+    const grid = $("grid");
+    grid.querySelectorAll(".nb").forEach((nb) => {
+      fitBar(nb);
+      const k = nb.dataset.k, m = metrics(nb), text = verdict(m);
+      last[k] = m;
+      const lb = grid.querySelector('.nv-lb[data-style="' + k + '"]');
+      if (lb) { lb.querySelector("span").textContent = text.replace(" · item", " · item"); lb.classList.toggle("bad", m.over > 0); }
+      if (k === P.style) { $("fit").textContent = STYLES[k].label + " — " + text; $("fit").classList.toggle("bad", m.over > 0); }
+    });
+    sync();
+  }
+
+  /* ---- a tap on the bar ---------------------------------------------------- */
+  function countTo(kind, from, to) {
+    const t0 = performance.now(), D = 520;
+    (function step(t) {
+      const u = Math.min(1, (t - t0) / D), v = from + (to - from) * (1 - Math.pow(1 - u, 3));
+      const x = u < 1 ? Math.round(v) : to;
+      $("grid").querySelectorAll('[data-fig="' + kind + '"]').forEach((n) => {
+        n.textContent = kind === "coin" ? (STYLES[n.closest(".nb").dataset.k].short ? short(x) : num(x)) : x;
+      });
+      if (u < 1) requestAnimationFrame(step); else measure();
+    })(t0);
+  }
+  const bump = (kind) => $("grid").querySelectorAll('[data-act="' + kind + '"]').forEach((n) => { n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump"); });
+  const keep = () => { MK.save(); MK.sync(); };
+  function setScreen(s) { P.screen = s; P.house = s === "sheet"; }
+
+  $("grid").addEventListener("click", (e) => {
+    const pick = e.target.closest("[data-style]");
+    if (pick) { P.style = pick.dataset.style; P.view = "one"; MK.refresh(); return; }
+    const scr = e.target.closest("[data-screen]");
+    if (scr) { setScreen(scr.dataset.screen); MK.refresh(false); return; }
+    const buy = e.target.closest("[data-buy]"), hit = e.target.closest("[data-act]");
+    if (!hit) return;
+    const kind = buy ? buy.dataset.buy : hit.dataset.act;
+    if (buy && kind === "coin") { const a = P.coins; P.coins = Math.min(999999, P.coins + 500); countTo("coin", a, P.coins); bump(hit.dataset.act); keep(); return; }
+    if (buy && kind === "ticket") { const a = P.tickets; P.tickets = Math.min(120, P.tickets + 1); countTo("ticket", a, P.tickets); bump(hit.dataset.act); keep(); return; }
+    if (kind === "menu") { drawerOpen = !drawerOpen; $("grid").querySelectorAll(".nb").forEach((n) => n.classList.toggle("open", drawerOpen)); return; }
+    if (hit.closest(".dr")) { drawerOpen = false; $("grid").querySelectorAll(".nb").forEach((n) => n.classList.remove("open")); }
+    if (kind === "lv") {
+      const bars = $("grid").querySelectorAll(".nb"), next = P.xp + 25;
+      if (next < 100) { P.xp = next; bars.forEach((b) => b.style.setProperty("--xp", P.xp)); keep(); return; }
+      bars.forEach((b) => b.style.setProperty("--xp", 100));
+      setTimeout(() => {
+        P.level = Math.min(999, P.level + 1); P.xp = next - 100;
+        bars.forEach((b) => {
+          b.classList.add("nt"); b.style.setProperty("--xp", P.xp);
+          b.querySelectorAll('[data-fig="lv"]').forEach((n) => { n.textContent = P.level; });
+          const lv = b.querySelector(".lv"); if (lv) { lv.classList.remove("lvup"); void lv.offsetWidth; lv.classList.add("lvup"); }
+          requestAnimationFrame(() => b.classList.remove("nt"));
+        });
+        keep(); measure();
+      }, 380);
+      return;
+    }
+    if (kind === "notif") { P.notifs = 0; $("grid").querySelectorAll(".bd").forEach((n) => n.remove()); keep(); return; }
+    if (kind === "gear") { $("grid").querySelectorAll(".k-gear").forEach((n) => { n.classList.remove("spin"); void n.offsetWidth; n.classList.add("spin"); }); return; }
+    bump(hit.dataset.act);
+  });
+
+  /* ---- the panel ------------------------------------------------------------ */
+  const pr = $("presets");
+  KEYS.forEach((k) => {
+    const b = document.createElement("button");
+    b.dataset.v = k;
+    b.innerHTML = STYLES[k].label.replace(" · ", " · ") + "<small>" + STYLES[k].small + "</small>";
+    b.addEventListener("click", () => { P.style = k; MK.refresh(); });
+    pr.appendChild(b);
+  });
+  $("worst").addEventListener("click", () => {
+    Object.assign(P, { dev:true, house:true, notif:true, notifs:12, coins:999999, tickets:120, stickers:20, level:140, xp:90 });
+    MK.refresh(false);
+  });
+  $("normal").addEventListener("click", () => {
+    Object.assign(P, { dev:false, house:false, notif:true, notifs:2, coins:864, tickets:3, stickers:4, level:14, xp:42, screen:"home" });
+    MK.refresh(false);
+  });
+  function sync() {
+    pr.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === P.style));
+    const S = STYLES[P.style], m = last[P.style], h = Math.round(m ? m.u : S.u * P.size);
+    $("why").textContent = S.why + " Item height " + h + " design px — " + pt(h) + " pt on a 390 pt phone (44 pt is 81 px).";
+    const items = ["lv", "coin", "ticket", "sticker", "gear"];
+    if (P.dev) items.unshift("dev");
+    if (P.house) items.splice(P.dev ? 1 : 0, 0, "house");
+    if (P.notif) items.splice(items.length - 1, 0, "notif");
+    $("out").value = JSON.stringify({
+      game:P.game, style:P.style, label:S.label, screen:P.screen, fit:P.fit, size:P.size, itemPx:h, itemPt:pt(h),
+      barPx:m ? m.barH : null, fits:m ? m.over <= 0 : null, maxItemPx:m ? m.max : null, items,
+      values:{ coins:P.coins, tickets:P.tickets, stickers:P.stickers + "/20", level:P.level, xp:P.xp }
+    }, null, 2);
+  }
+
+  MK.panel({ render, sync, change:(k) => { if (k === "screen") P.house = P.screen === "sheet"; } });
+  MK.fold({ open:["Style", "Screen", "Values"] });
+  /* a face that finishes loading after the first measure changes every width */
+  window.addEventListener("load", () => measure());
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => measure());
+})();
+</script>
+</body>
+</html>

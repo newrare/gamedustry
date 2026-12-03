@@ -1,0 +1,28 @@
+A sprite sheet of sixteen separate interface icons for the buttons of a casual mobile game.
+Canvas: square, 1024 x 1024 pixels. The sixteen icons stand in a grid of four rows and four columns, each one centred in its own cell, all about the same size (about 170 pixels across), with a wide empty gap between any two: no icon touches or overlaps another, and none touches the edge of the canvas.
+The sixteen icons, from left to right and from top to bottom:
+1. Play: a triangle pointing to the right, with rounded corners.
+2. Pause: two thick vertical bars side by side, with rounded ends.
+3. Replay: one thick arrow bent into an almost closed circle, turning clockwise, with its arrowhead at the top right.
+4. Next: a thick straight arrow pointing to the right.
+5. Home: a small simple house, a pitched roof over a square body with a door.
+6. Map: a folded paper map in three panels, with a location pin standing on it.
+7. Menu: three thick horizontal bars stacked one above the other, with rounded ends.
+8. Settings: a gear wheel with eight teeth and a round hole in its middle.
+9. Help: a big thick question mark.
+10. Guide: an open book seen from the front.
+11. Sound on: a loudspeaker facing right with two curved sound waves in front of it.
+12. Sound off: the same loudspeaker facing right, with a small diagonal cross in front of it in place of the waves.
+13. Shop: a shopping bag with two handles.
+14. Close: a thick diagonal cross, two bars crossing in an X, with rounded ends.
+15. Confirm: a thick check mark.
+16. Lock: a closed padlock.
+Material: every icon is made of the same single material, a glossy cream-white enamel, thick and puffy like a moulded sweet, with a soft pale-blue shade on its lower half, a bright highlight along its upper edge, and one even dark navy-blue outline all around it. Where an icon needs an inner detail (the door of the house, the folds of the map, the pages of the book, the keyhole of the padlock), it is drawn in that same navy blue. No other colour anywhere: the icons are white on purpose, because each one will be laid on a coloured button.
+Style: match the rendering quality of the attached reference picture, a sheet of reward icons of the same game: glossy, polished cartoon icons with smooth rounded volumes, soft gradients and bright specular highlights. Take only the rendering from it: none of its objects, none of its colours and none of its glows are part of this picture. The sixteen icons look like one family made by the same artist.
+All sixteen are seen straight from the front, flat on, at the same angle, lit softly from the top left. No drop shadow under any icon, no ground under them, no pedestal.
+The background is fully transparent everywhere between the icons: no haze, no gradient, no tint, no backdrop. The coloured background of the reference picture is not part of this picture.
+No text anywhere: no letters, no numbers, no words, no logo. The question mark of icon 9 is the only glyph in the picture.
+Only the object itself, free-standing: no badge, no disc, no button, no frame, no rim, no backing plate, no border, no sticker outline around it.
+Nothing around the subject: no sparkles, no stars, no glow, no aura, no halo, no smileys, no floating objects, no confetti, no motion lines, no decorative effects of any kind.
+Family-friendly cartoon art for an all-ages casual mobile game, made in line with the image platform's content policy and guidelines: no gore, no blood, no wounds, no realistic violence, no sexual content; playful, colorful and friendly.
+On a real transparent background, in PNG format.

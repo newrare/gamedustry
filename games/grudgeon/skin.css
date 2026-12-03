@@ -65,6 +65,8 @@
      fires is lifted over the card instead of landing behind its veil. */
   #frame.gd-shopping #overlay { z-index:31; }
   #gd-card.on { opacity:1; }
+  /* the card runs to 34 px of the glass: its cross keeps the house margin */
+  #gd-card .mt-card > .mt-x { right:-8px; }
   #gd-card.off { opacity:0; pointer-events:none; transition-duration:.25s; }
   .gd-text { margin:0; font-size:24px; line-height:1.4; text-align:center; color:var(--text); opacity:.88; }
   .gd-picks { display:flex; flex-direction:column; gap:14px; width:100%; }

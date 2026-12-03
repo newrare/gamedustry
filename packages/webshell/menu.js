@@ -152,6 +152,7 @@
       rankRecords: "Records", rankLevels: "Levels", rankModes: "Modes",
       rankPlayer: "Level", rankXpAll: "{n} xp in all", rankXpNext: "{n} xp to level {l}",
       rankStars: "Stars", rankStickers: "Stickers", rankCleared: "Levels cleared",
+      rankPieces: "Puzzle pieces", rankTower: "Tower height", rankTowerRec: "Record {h}",
       rankSum: "Total score", rankRounds: "{n} rounds played", rankRound: "1 round played",
       rankLevel: "Level", rankBest: "Best", rankTries: "Tries",
       rankTuto: "How to play", rankTutoSeen: "Read", rankTutoNew: "Not read yet",
@@ -175,8 +176,9 @@
       soonTitle: "Classements en ligne",
       soonScores: "Prévus dans une prochaine mise à jour — tes scores face aux joueurs du monde entier.",
       rankRecords: "Records", rankLevels: "Stages", rankModes: "Modes",
-      rankPlayer: "Niveau", rankXpAll: "{n} xp au total", rankXpNext: "{n} xp avant le niveau {l}",
+      rankPlayer: "Niveau", rankXpAll: "{n} xp au total", rankXpNext: "Encore {n} xp",
       rankStars: "Étoiles", rankStickers: "Stickers", rankCleared: "Stages réussis",
+      rankPieces: "Pièces de puzzle", rankTower: "Hauteur de la tour", rankTowerRec: "Record {h}",
       rankSum: "Score cumulé", rankRounds: "{n} parties jouées", rankRound: "1 partie jouée",
       rankLevel: "Stage", rankBest: "Record", rankTries: "Essais",
       rankTuto: "Comment jouer", rankTutoSeen: "Lu", rankTutoNew: "Pas encore lu",
@@ -205,6 +207,7 @@
     play: 1, leaderboard: 1, options: 1, help: 1,
     scoresTitle: 1, optionsTitle: 1, helpTitle: 1, best: 1,
     soonTitle: 1, rankPlayer: 1, rankStars: 1, rankStickers: 1, rankCleared: 1,
+    rankPieces: 1, rankTower: 1,
     rankSum: 1, rankLevel: 1, rankBest: 1, rankTries: 1, rankTuto: 1, rankEndless: 1,
     again: 1, menu: 1, resume: 1, leaveTitle: 1, leaveVillage: 1
   };
@@ -268,14 +271,16 @@
 
   /* The few words the MOTOR writes on its own and no game declares: the
      names of the keys and the mouse actions of the how-to-play legend
-     (packages/shell, Demo), the record beaten mid-round (Record) and the
-     discoveries the guide names (Notify.learn). They ride in the same dictionary as the game's,
+     (packages/shell, Demo), the record beaten mid-round (Record), the
+     discoveries the guide names (Notify.learn) and the name of a card's
+     cross (Cross). They ride in the same dictionary as the game's,
      under it, so a game can still word one its own way. */
   var MOTOR_WORDS = {
     fr: { "Space": "Espace", "or": "ou", "Aim": "Viser", "Click": "Cliquer", "Hold": "Maintenir",
           "Drag": "Glisser", "Click, hold and release": "Cliquer, maintenir et relâcher",
           "New record": "Nouveau record", "Previous: {n}": "Précédent : {n}",
-          "New: {title}": "Nouveau : {title}", "{n} pages to read in the guide": "{n} pages à lire dans le guide" }
+          "New: {title}": "Nouveau : {title}", "{n} pages to read in the guide": "{n} pages à lire dans le guide",
+          "Close": "Fermer" }
   };
 
   /* Everything the motor wrote once and would otherwise keep in English: the
@@ -494,7 +499,13 @@
     /* the album's gallery (album.js, section 5b): its tab, and the pieces it
        is counted in */
     image:  '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    /* the album's TOWER tab (assets/motor/lucide/layers.svg) */
+    layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
     puzzle: '<path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/>',
+    /* the album's viewer (album.js, section 5c): the mark on a frame that opens */
+    expand: '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>',
+    zoomOut: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M8 11h6"/>',
+    zoomIn: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M8 11h6"/><path d="M11 8v6"/>',
     /* the guide's two (packages/webshell/guide.js): the book the Help card
        opens, and its contents */
     book:   '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
@@ -655,6 +666,21 @@
      the doors, and the daily road it carries is a line of that menu. */
   function splash() { return villaged(); }
 
+  /* ...AND THERE IS NO TITLE SCREEN AT ALL WHERE THE HOME WEARS THE LOGOTYPE.
+     A front whose home already carries the game's title (docs/FRONTS.md,
+     `__FRONT__.splash === false` — the casual front's menu does) made the
+     splash the same picture twice, two seconds apart: the title screen is
+     then never shown, the home opens the moment the motor has finished
+     loading, and every later arrival on `intro` with nothing standing on it
+     opens the home again rather than a screen nobody was ever shown. The
+     intro's nodes are still built, for the reasons above — they are cloaked
+     (`web-direct`, menu.css), and ESCAPE stops on the home instead of peeling
+     it off (View.root). Read lazily: the front is loaded after this file. */
+  function direct() {
+    var f = window.__FRONT__ || null;
+    return villaged() && !!f && f.splash === false;
+  }
+
   /* How long the front door stands open. Two seconds is a look at the
      logotype, not a wait: the village is where the session actually starts. */
   var SPLASH_MS = 2000;
@@ -671,12 +697,24 @@
   var splashArmed = false;
 
   function armSplash() {
+    if (direct()) { openDirect(); return; }
     if (!splash() || splashArmed) return;
     splashArmed = true;
     setTimeout(function () {
       if (W.state() !== "intro" || VW.depth() || MD.any()) return;
       front();
     }, SPLASH_MS);
+  }
+
+  /* No title screen (`direct`, above): the home, at once. Out of the state
+     hook's own turn — at boot the front has not mounted its view yet when
+     this file does, and on a way back from a round whoever asked for `intro`
+     usually opens the home itself on the next line, which the guard reads. */
+  function openDirect() {
+    setTimeout(function () {
+      if (W.state() !== "intro" || VW.depth() || MD.any()) return;
+      front();
+    }, 0);
   }
 
   /* ── 4c. the first launch ─────────────────────────────────────────────── */
@@ -941,10 +979,9 @@
      the panel version needed when it stood on the scene rather than on a
      modal of its own. */
   function cardPanel(body, fill) {
-    /* NO CROSS, and no head: the title is the card's own slot and the way out
-       is the tap line under the rows, which says a tap closes it — anywhere
-       but on a control (packages/webshell/view.js, `dismiss`). A cross was a
-       second answer to a question that line already answers. */
+    /* NO HEAD: the title is the card's own slot, and the way out is the
+       card's own cross on its top-right corner (packages/webshell/view.js,
+       `way`). */
     var rows = el("div", "web-pbody plain");
     fill(rows);
     body.appendChild(rows);
@@ -961,9 +998,8 @@
     var h = MD.open({
       kind: "web-card " + kind,
       title: title,
-      /* Dismissed by a tap anywhere but on a control — the scrim, the card,
-         the tap line — like every card, since the line under it says "tap";
-         the key closes it too. */
+      /* Put away by its cross and by the veil around it, like every card
+         that carries no tap line (view.js, `way`); the key closes it too. */
       dismiss: true, esc: true,
       fill: function (body, close, handle) {
         cardPanel(body, fill);
@@ -971,14 +1007,13 @@
         /* One of the game's own painted objects beside the card. A card is the
            plainest thing this shell draws — a list of rows — and the scene
            behind it is pushed back by the scrim precisely where the card is,
-           so this is where a picture is worth the most. NOT top-left: the head
-           is inside the card now and that is where the back arrow is, so a
-           piece there is a picture over a control. Not bottom-right either —
-           that corner is the shell's own. */
+           so this is where a picture is worth the most. NEVER top-right:
+           that corner is the cross's on every card (motor.css, CARD), and a
+           piece there is a picture over the way out. */
         /* The leave card's left edge is a column of buttons from the note
-           down, so its piece keeps to the top-right corner. */
+           down, so its piece keeps to the right, at the foot. */
         W.Decor.dress(card, {
-          count: 1, spots: kind === "leave" ? ["tr"] : ["tr", "l", "bl"],
+          count: 1, spots: kind === "leave" ? ["br"] : ["tl", "l", "bl"],
           size: 140, opacity: 0.45, front: 0.4
         });
       },
@@ -1157,6 +1192,7 @@
      OPTIONS and the card that opens over a paused round (section 5b) — one
      options screen, reached from two places. The wipe is not one of them: it
      is openOptions' foot, under the card. */
+  var extraRows = [];
   function fillOptions(box) {
     row(box, "music", COPY.music, toggle("music"));
     row(box, "sfx",   COPY.sfx,   toggle("sfx"));
@@ -1167,6 +1203,11 @@
        has no chrome of its own to hang it from. */
     if (window.__VILLAGE__) row(box, "tag", COPY.labels, toggle("labels"));
     row(box, "lang",  COPY.language, langPair());
+    /* ROWS A FRONT ADDS (docs/FRONTS.md): the shell knows no front by name, so
+       a front that moves a control of the band into this card — the casual
+       one's notice log and DEV door — hands over a function that writes its
+       rows with the same `row` every option is made of. */
+    for (var x = 0; x < extraRows.length; x++) extraRows[x](box, row);
     /* The signature closes the settings. */
     var sig = brandSig();
     if (sig) box.appendChild(sig);
@@ -1306,7 +1347,9 @@
     });
   }
   function toLevels(node) { door(node, COPY.rankLevels, function () { rankPick("lv"); }); }
-  function toAlbum(node) { door(node, MT.text("album"), function () { AL.open(); }); }
+  function toAlbum(node, tab) {
+    door(node, MT.text("album"), function () { if (tab && AL.openTab) AL.openTab(tab); else AL.open(); });
+  }
 
   function showRanking() {
     RK.tab = "rec";
@@ -1391,33 +1434,62 @@
     rankBody.appendChild(hero);
 
     /* THE PLAYER'S LEVEL, at the size the band over this screen cannot give
-       it: a ring round the number, the bar, and the two figures the chip
-       dropped when the band became one line — how far into this level, and
-       how much xp the whole account holds. */
+       it: a ring round the number, then three rows on the same two edges —
+       the name and how far into this level, the bar, and under it the whole
+       account's xp on the left and what is left before the next level on the
+       right, under the part of the bar still empty. */
     if (metaed()) {
       var p = MT.levelAt(), pc = Math.max(0, Math.min(100, 100 * p.into / p.need));
-      var card = el("div", "rk-player rk-in",
+      var card = el("div", "rk-player rk-wide rk-in",
         '<span class="rk-ring" style="--p:' + pc.toFixed(1) + '"><b>' + p.level + "</b></span>" +
         '<span class="rk-pl">' +
-          '<span class="rk-pl-t">' + COPY.rankPlayer + "</span>" +
-          '<span class="rk-bar"><u style="width:' + pc.toFixed(1) + '%"></u></span>' +
-          '<span class="rk-pl-n">' + rkArt("xp", "xp", "rk-xp-i") +
-            "<i>" + rkNum(p.into) + " / " + rkNum(p.need) + "</i>" +
-            "<em>" + rkFill(COPY.rankXpNext, { n: rkNum(p.need - p.into), l: p.level + 1 }) + "</em>" +
+          '<span class="rk-pl-row">' +
+            '<span class="rk-pl-t">' + COPY.rankPlayer + "</span>" +
+            '<span class="rk-pl-fig">' + rkArt("xp", "xp", "rk-xp-i") +
+              "<b>" + rkNum(p.into) + "</b><i>/ " + rkNum(p.need) + "</i></span>" +
           "</span>" +
-          '<span class="rk-pl-all">' + rkFill(COPY.rankXpAll, { n: rkNum(MT.xp()) }) + "</span>" +
+          '<span class="rk-bar"><u style="width:' + pc.toFixed(1) + '%"></u></span>' +
+          '<span class="rk-pl-row rk-pl-sub">' +
+            "<span>" + rkFill(COPY.rankXpAll, { n: rkNum(MT.xp()) }) + "</span>" +
+            "<span>" + rkFill(COPY.rankXpNext, { n: rkNum(p.need - p.into), l: p.level + 1 }) + "</span>" +
+          "</span>" +
         "</span>");
       rankBody.appendChild(card);
     }
 
-    /* THREE FIGURES OUT OF A TOTAL, one row, each on its own bar. The sum
-       has no tile: it is the number under the cup. */
+    /* THE TOWER, for a game that has one (tower.js): the same card as the
+       player's, on the same two edges — the game's own bricks where the ring
+       is, its name, then the height it stands at as the big figure with the
+       record on the right edge. It opens the album on the tower. */
+    var TWR = window.__TOWER__;
+    if (metaed() && TWR && TWR.active() && TWR.stats) {
+      var ts = TWR.stats();
+      var tw = el("div", "rk-player rk-wide rk-tower rk-in",
+        '<span class="rk-tw-pic">' + TWR.tabIcon() + "</span>" +
+        '<span class="rk-pl">' +
+          '<span class="rk-pl-t">' + COPY.rankTower + "</span>" +
+          '<span class="rk-pl-row rk-tw-row">' +
+            '<b class="rk-tw-h">' + ts.height + "</b>" +
+            '<span class="rk-pl-fig">' + rkArt("trophy", "trophy", "rk-xp-i") +
+              "<i>" + rkFill(COPY.rankTowerRec, { h: ts.record }) + "</i></span>" +
+          "</span>" +
+        "</span>");
+      tw.style.setProperty("--i", 1);
+      toAlbum(tw, "tower");
+      rankBody.appendChild(tw);
+    }
+
+    /* FIGURES OUT OF A TOTAL, one row, each on its own bar. The sum has no
+       tile: it is the number under the cup. */
     var tiles = [];
     if (BD) {
       tiles.push({ k: "star", art: rkArt("star", "star", "rk-t-i"), v: BD.stars, of: BD.max, lbl: COPY.rankStars });
     }
     if (metaed()) {
       tiles.push({ k: "sticker", art: rkArt("sticker", "sticker", "rk-t-i"), v: MT.owned(), of: MT.total(), lbl: COPY.rankStickers });
+      if (MT.piecesTotal && MT.piecesTotal()) {
+        tiles.push({ k: "puzzle", art: rkArt("puzzle", "puzzle", "rk-t-i"), v: MT.pieces(), of: MT.piecesTotal(), lbl: COPY.rankPieces });
+      }
     }
     if (BD) {
       tiles.push({ k: "cleared", art: icon("check", "rk-t-i"), v: BD.cleared, of: BD.levels, lbl: COPY.rankCleared });
@@ -1427,7 +1499,7 @@
       for (var i = 0; i < tiles.length; i++) {
         var t = tiles[i];
         var tile = el("div", "rk-tile rk-in k-" + t.k);
-        tile.style.setProperty("--i", i + 1);
+        tile.style.setProperty("--i", i + 2);
         tile.appendChild(el("span", "rk-t-ico", t.art));
         var fig = el("span", "rk-t-fig");
         var v = counted("", t.v);
@@ -1442,6 +1514,7 @@
         }
         if (t.of && t.v >= t.of) tile.classList.add("full");
         if (t.k === "sticker") toAlbum(tile);
+        else if (t.k === "puzzle") toAlbum(tile, "gallery");
         else toLevels(tile);
         grid.appendChild(tile);
       }
@@ -1645,7 +1718,7 @@
   }
 
   /* THE ONE QUESTION THAT THROWS A RUN AWAY, and it answers with where to go:
-     RESUME first, said as a button as well as by the tap line, then the three
+     RESUME first, said as a button as well as by the cross, then the three
      exits — the round again, home, the map — each of which loses the score. Same
      card as the options, and the only one in this shell with a column of
      buttons under it. */
@@ -2048,6 +2121,9 @@
     /* Asked once the climb is mounted, which is what `fresh` reads (4c). */
     firstRun = firstLaunch();
     if (firstRun) $("screen-intro").classList.add("web-first");
+    /* A front with no title screen: cloaked for good, and the home is the
+       bottom of the stack (section 4, `direct`). */
+    if (direct()) { $("screen-intro").classList.add("web-direct"); VW.root(true); }
     dressBackground();
     buildControls();
     rewireEnd();
@@ -2160,6 +2236,13 @@
        keys — keeps working on nodes that are still there. */
     node: function () { return menu; },
     text: function (k) { return COPY[k]; },
+    /* The shell's one pictogram function — painted where the build carries
+       the piece, stroked otherwise — for a front that draws its own doors
+       (docs/FRONTS.md). */
+    icon: icon,
+    art: artImg,
+    /* fn(box, row) writes rows of its own into OPTIONS, after the language */
+    optionRows: function (fn) { extraRows.push(fn); },
     /* A MODE STARTED FROM A HOUSE (village.js, `"role": "mode"`): the same
        three steps as the title screen's mode entry — arm the key, drop the
        level the last round was armed with, start — and its word is the

@@ -168,22 +168,55 @@ async function run(url) {
      purpose. */
   await evalJs("if (window.__ARMY__ && __ARMY__.quietDays) __ARMY__.quietDays(true); return 1;");
 
-  console.log("\nthe floor — the title screen");
+  /* NO TITLE SCREEN AT ALL where the front's home wears the logotype
+     (`__FRONT__.splash === false`, docs/FRONTS.md — menu.js, `direct`): the
+     home opens the moment the motor has loaded, the title screen under it is
+     cloaked, and ESCAPE stops on the home. `BARE` is the depth the stack
+     rests at once everything that can be peeled has been. */
+  const direct = await evalJs("return !!(window.__VILLAGE__ && window.__FRONT__ && __FRONT__.splash === false);");
+  const BARE = direct ? 1 : 0;
+
+  console.log("\nthe floor — " + (direct ? "the home, with no title screen in front of it" : "the title screen"));
   await check("the view system is published", "!!window.__VIEW__", true);
   await check("the modal system is published", "!!window.__MODAL__", true);
-  await check("nothing is stacked over the title", "__VIEW__.depth()", 0);
+  if (direct) {
+    /* The home opens when the motor reaches `intro`, which is when its
+       preload ends — after the poll that let this run start. */
+    for (let i = 0; i < 60; i++) {
+      if (await evalJs("return __VILLAGE__.isOpen();")) break;
+      await sleep(100);
+    }
+    await check("the home opens by itself, and alone", "__VIEW__.top() + ':' + __VIEW__.depth()", "village:1");
+    await check("the title screen under it is never shown",
+      "getComputedStyle(document.getElementById('screen-intro')).visibility", "hidden");
+  } else {
+    await check("nothing is stacked over the title", "__VIEW__.depth()", 0);
+  }
   await check("no card is open", "__MODAL__.count()", 0);
   /* THE CORNER IS THE ROUND'S ON THE TITLE SCREEN, VILLAGE OR NOT: a village
      is a VIEW now, reached from PLAY, and the title screen it is reached from
      is the stacked menu it always was. */
   await check("the corner is hidden on the title screen",
     "document.getElementById('web-ctls').hidden", true);
-  await check("the band is down on the title screen",
+  if (!direct) await check("the band is down on the title screen",
     "!document.getElementById('web-hud') || document.getElementById('web-hud').hidden", true);
 
   const levelled = await evalJs("return !!(window.__LEVELS__ && __LEVELS__.active());");
   const metaed = await evalJs("return !!(window.__META__ && __META__.active());");
   const villaged = await evalJs("return !!window.__VILLAGE__;");
+  /* WHICH FRONT (docs/FRONTS.md). `web.front: "casual"` (packages/front-casual)
+     draws the same doors as BUTTONS, the levels as cards that open, and the
+     band as a mobile top bar: the contract below is the same one — the same
+     view names, the same stack, the same doors — read off that front's own
+     nodes. */
+  const casual = villaged && await evalJs("return !!(window.__FRONT__ && __FRONT__.name === 'casual');");
+  /* ...AND WHO DRAWS THE HOME is a second question (`web.home`): the casual
+     front's own buttons, or the painted hub kept under that front — its
+     houses then, with the front's top bar, level map and score screen. */
+  const czHome = casual && direct;
+  const HUB = czHome ? "#cz-menu" : "#web-village";
+  const doorSel = (role) => HUB + ' [data-role="' + role + '"]' + (czHome ? "" : " .vg-hit");
+  const MAP_ID = casual ? "cz-map" : "lv-screen";
   /* THE FLOOR OF THE STACK. A village is a view the player lives on, so every
      screen opened from it stands one higher and `home` peels back TO it rather
      than to nothing. Every depth below is counted from here. */
@@ -207,7 +240,7 @@ async function run(url) {
 
        Nothing above this line has waited: the timer is armed when the motor
        finishes preloading, well after the poll that let this run start. */
-    console.log("\nthe title screen — a splash, and then it opens itself");
+    console.log("\nthe title screen — " + (direct ? "built, cloaked, and the home already open" : "a splash, and then it opens itself"));
     await check("the menu is built and not shown",
       `(function () { var m = document.getElementById('web-menu'); return !!m && m.hidden; })()`, true);
     await check("...and the daily road is not a line of it",
@@ -229,22 +262,29 @@ async function run(url) {
       `(function () { document.getElementById('btn-start').click(); return __VILLAGE__.isOpen(); })()`, true);
     await check("...and it is the only thing on the stack", "__VIEW__.depth()", 1);
     await check("...carrying the band", "!document.getElementById('web-hud').hidden", true);
+    const HITS = czHome ? "#cz-menu .czb[data-role]" : "#web-village .vg-hit";
     await check("...and a door for every house it declares",
-      `(function () {
+      czHome
+        /* the casual front declares no house: Play and the ranking are the
+           two doors every game of it has */
+        ? `['play', 'ranking'].every(function (r) {
+             return !!document.querySelector('#cz-menu .czb[data-role="' + r + '"]'); })`
+        : `(function () {
         var houses = (__WEB__.CONFIG.web.village.houses || [])
           .filter(function (h) { return h.role !== 'decor'; }).length;
         return document.querySelectorAll('#web-village .vg-hit').length === houses;
       })()`, true);
     await check("...every one of them reachable by keyboard",
-      `[].filter.call(document.querySelectorAll('#web-village .vg-hit'),
+      `[].filter.call(document.querySelectorAll('` + HITS + `'),
          function (b) { return b.tabIndex < 0 || !b.getAttribute('aria-label'); }).length`, 0);
     /* OPTIONS has no second way in — the band leads to the ranking, the shop,
        the collection and the map, and level 0 of that map opens the help — so
        it is a house or it is the corner, never neither and never both. */
     await check("options is reachable from the village, exactly once",
       `(function () {
-        var built = (__WEB__.CONFIG.web.village.houses || [])
-          .some(function (h) { return h.role === 'options'; });
+        var built = ` + (casual ? `!!document.querySelector('#web-hud .mt-band.full .cz-gear')`
+          : `(__WEB__.CONFIG.web.village.houses || [])
+          .some(function (h) { return h.role === 'options'; })`) + `;
         var bar = document.getElementById('web-ctls');
         var corner = !bar.hidden && [].some.call(bar.querySelectorAll('[data-ctl]'),
           function (b) { return !b.hidden && b.getAttribute('data-ctl') === 'options'; });
@@ -258,7 +298,9 @@ async function run(url) {
       await check("the village carries the house chip, inert",
         `(function () {
           var h = document.querySelector('#web-hud .mt-band.full .mt-chip.home');
-          return getComputedStyle(h).display !== "none" && h.classList.contains("inert");
+          /* the casual top bar puts the house away on the home it leads to:
+             inert there too, and not drawn */
+          return ` + (casual ? `getComputedStyle(h).display === "none"` : `getComputedStyle(h).display !== "none"`) + ` && h.classList.contains("inert");
         })()`, true);
     }
     /* THE PLAY HOUSE STARTS A REAL LEVEL — the highest the board has opened —
@@ -267,9 +309,9 @@ async function run(url) {
        and the board the rest of this run reads is still a fresh one — and the
        armed level is cleared, since the rounds below are free ones. */
     if (levelled) {
-      const hasPlay = await evalJs("return !!document.querySelector('#web-village [data-role=play] .vg-hit');");
+      const hasPlay = await evalJs("return !!document.querySelector('" + doorSel("play") + "');");
       if (hasPlay) {
-        await evalJs("document.querySelector('#web-village [data-role=play] .vg-hit').click(); return 1;");
+        await evalJs("document.querySelector('" + doorSel("play") + "').click(); return 1;");
         await sleep(400);
         await check("the play house starts a round", "__WEB__.state()", "playing");
         await check("...on the highest level the board has opened",
@@ -288,9 +330,13 @@ async function run(url) {
     await check("the map is the top view", "__VIEW__.top()", "map");
     await check("...and the only one", "__VIEW__.depth()", FLOOR + 1);
     await check("the map node carries `on`",
-      "document.getElementById('lv-screen').classList.contains('on')", true);
+      "document.getElementById('" + MAP_ID + "').classList.contains('on')", true);
+    /* the casual stages carry the way home themselves, since that front's
+       top bar has no house on this screen (beside the title on the cards,
+       at the foot of the board): ONE button, and it is it */
     await check("its header carries no button where the band is the way home",
-      "document.querySelectorAll('#lv-head button').length", metaed ? 0 : 1);
+      casual ? "document.querySelectorAll('#cz-map .cz-head button:not([data-role=home])').length"
+             : "document.querySelectorAll('#lv-head button').length", casual ? 0 : (metaed ? 0 : 1));
     await check("...and no longer writes the game's own name",
       "!document.getElementById('lv-title')", true);
     await check("the corner belongs to the round, not to a view",
@@ -332,9 +378,13 @@ async function run(url) {
       "document.getElementById('web-hud').className", "on hud-full");
     await check("...and the album stands in the one sheet every view wears",
       "!!document.querySelector('#al-screen.wv-screen .wv-sheet .wv-title')", true);
+    /* ...and on the casual front too: its top bar counts the TICKETS in a pill
+       of its own beside that chip (packages/front-casual/topbar.js). */
     await check("...the collection's chip counts the stickers and no ticket",
       "(function () { var c = document.querySelector('#web-hud .mt-band.full .mt-chip.collection');" +
-      " return !!c.querySelector('.mt-cnt') && c.querySelectorAll('b').length === 1; })()", true);
+      (casual ? " return !!c.querySelector('.mt-cnt') && !c.querySelector('.cz-tkn') &&" +
+                " !!document.querySelector('#web-hud .mt-band.full .cz-tk .cz-tkn'); })()"
+              : " return !!c.querySelector('.mt-cnt') && c.querySelectorAll('b').length === 1; })()"), true);
     /* THE TICKETS ARE COUNTED WHERE THEY ARE SPENT, since the band dropped
        them: two pills in the album's header, four in the shop's. */
     await check("...and the album's header counts the tickets and the super tickets",
@@ -396,12 +446,16 @@ async function run(url) {
     /* OVER A SHEET THE BAND'S HOUSE IS THE WAY HOME, and the sheet's own bar
        carries the MAP in that slot, bottom right — one way home, never two
        (view.js, `sheet`). */
-    await check("over a sheet the band's house stays up",
-      "getComputedStyle(document.querySelector('#web-hud .mt-band.full .mt-chip.home')).display !== 'none'", true);
-    await check("...and the sheet's bar carries map / help / options",
-      "[].map.call(document.querySelectorAll('.wv-screen.on .wv-ctls [data-ctl]')," +
+    /* ...save on the casual front, whose top bar carries no house: its way
+       home is the sheet's bottom-right button, where the options were (they
+       are the bar's gear; packages/front-casual/topbar.js, `foot`). */
+    await check(casual ? "over a sheet the casual bar carries no house" : "over a sheet the band's house stays up",
+      "getComputedStyle(document.querySelector('#web-hud .mt-band.full .mt-chip.home')).display !== 'none'", !casual);
+    await check(casual ? "...and the sheet's bar carries map / help / home" : "...and the sheet's bar carries map / help / options",
+      "[].filter.call(document.querySelectorAll('.wv-screen.on .wv-ctls [data-ctl]')," +
+      " function (b) { return b.getClientRects().length > 0; }).map(" +
       " function (b) { return b.getAttribute('data-ctl'); }).join()",
-      levelled ? "map,help,options" : "home,help,options");
+      casual ? (levelled ? "map,help,home" : "home,help") : (levelled ? "map,help,options" : "home,help,options"));
     /* The geometry is read where the house is up: the map, which is not a
        sheet. */
     if (levelled) { await evalJs("__LEVELS__.open(); return 1;"); await sleep(400); }
@@ -412,13 +466,16 @@ async function run(url) {
     if (levelled) await check("the row's first node sits against the left gutter",
       "(function () {" +
       "  var f = document.getElementById('frame').getBoundingClientRect();" +
-      "  var h = document.querySelector('#web-hud .mt-band.full').firstElementChild.getBoundingClientRect();" +
+      /* the casual bar is ONE capsule: the capsule is what stands on the gutter */
+      "  var row = document.querySelector('#web-hud .mt-band.full');" +
+      "  var h = (" + (casual ? "row" : "row.firstElementChild") + ").getBoundingClientRect();" +
       "  return Math.abs(h.left - f.left - 26 * f.width / 720) < 1;" +
       "})()", true);
     /* ...or up to the fold's chip, on a game that declares one: it stands
        between the level and the coins. The house is the node in front of the
        level chip, the DEV pill standing before it (meta.js, DEV). */
-    if (levelled) await check("...and the level chip fills the room up to the counts",
+    /* (the casual top bar has no house on this screen to measure from) */
+    if (levelled && !casual) await check("...and the level chip fills the room up to the counts",
       "(function () {" +
       "  var b = document.querySelector('#web-hud .mt-band.full');" +
       "  var h = b.querySelector('.mt-chip.home').getBoundingClientRect();" +
@@ -452,8 +509,10 @@ async function run(url) {
     await check("...and stands once it has, with its unseen dot",
       "(function () { var b = document.querySelector('#web-hud .mt-band.full .mt-band-log');" +
       " return !b.hidden && !!b.querySelector('.mt-badge.on'); })()", true);
+    /* last of the shell's own nodes: the casual top bar ends on its gear */
     await check("...last in the row",
-      "document.querySelector('#web-hud .mt-band.full').lastElementChild.className", "mt-band-log");
+      "(function () { var l = document.querySelector('#web-hud .mt-band.full').lastElementChild;" +
+      " if (l.classList.contains('cz-gear')) l = l.previousElementSibling; return l.className; })()", "mt-band-log");
     await evalJs("document.querySelector('#web-hud .mt-chip.log').click(); return 1;");
     await sleep(400);
     await check("a tap opens a card with the last ten",
@@ -465,6 +524,16 @@ async function run(url) {
       ["NOTICE 12×2", "NOTICE 11"]);
     await check("...and the dot is gone once it has been read",
       "!!document.querySelector('#web-hud .mt-band-log .mt-badge.on')", false);
+    await check("the card names itself and nothing over its title",
+      "!!document.querySelector('.mt-logcard .mt-eyebrow')", false);
+    /* A FRONT WHOSE GEAR CARRIES THE LOG (casual) ends the card on the way
+       to the options the gear did not open; the shell's own "!" has no foot. */
+    if (await evalJs("return !!document.querySelector('.mt-logcard .cz-logfoot');")) {
+      await evalJs("document.querySelector('.mt-logcard .cz-logfoot').click(); return 1;");
+      await sleep(400);
+      await check("the log's foot puts it away and opens the options",
+        "[__MODAL__.top(), __MODAL__.count()]", ["web-card options", 1]);
+    }
     await key("Escape");
     await check("escape puts it away", "__MODAL__.count()", 0);
     await evalJs("__WEB__.Notify.clear(); __VIEW__.home(); return 1;");
@@ -553,15 +622,65 @@ async function run(url) {
         "(function () { " + unlockGuide + "; return " + guideLocked + " > 0; })()", true);
       await key("Escape");
     }
+    /* MARK ALL AS READ: a page learnt wears NEW in the contents, which then
+       carry the one button that reads them all. */
+    const learnOne = "(function () { var ch = __WEB__.Game.guide.chapters(), id = null;" +
+      " for (var c = 0; c < ch.length && !id; c++) for (var p = 0; p < (ch[c].pages || []).length; p++)" +
+      " if (!ch[c].pages[p].lv || ch[c].pages[p].lv <= 1) { id = ch[c].pages[p].id; break; }" +
+      " if (!id) return -1; __WEB__.Notify.unlearn(); __WEB__.Notify.learn(id); __GUIDE__.open();" +
+      " return document.querySelectorAll('.gu-row.fresh .gu-new').length; })()";
+    if (await evalJs("return !!window.__GUIDE__ && " + learnOne + " === 1;")) {
+      await check("a page learnt gives the contents their 'mark all as read'",
+        "document.querySelectorAll('.gu-foot .gu-readall').length", 1);
+      await check("...which reads every page at once and goes",
+        "(function () { document.querySelector('.gu-readall').click();" +
+        " var n = 0, f = __WEB__.Notify.fresh(); for (var k in f) n++;" +
+        " return [n, document.querySelectorAll('.gu-new').length, document.querySelectorAll('.gu-readall').length].join(','); })()",
+        "0,0,0");
+      await evalJs("__WEB__.Notify.unlearn(); __WEB__.Notify.clear(); return 1;");
+      await key("Escape");
+    }
+    /* THE CROSS IS ASTRIDE THE CORNER ON EVERY CARD, the sticker reveal
+       included: that card used to clip itself and pull its cross inside,
+       where it stood on the title. Opened through the DEV view's own entry. */
+    const drawNew = "(function () { var e = __WEB__.Dev.entries().filter(function (x) {" +
+      " return x.label === 'Sticker draw, new'; })[0]; if (!e) return 0; e.run();" +
+      " return document.querySelector('.mt-modal.sticker') ? 1 : 0; })()";
+    if (await evalJs("return " + drawNew + ";")) {
+      await sleep(400);
+      await check("the sticker reveal wears its cross on the card's top-right corner",
+        "(function(){ var m = document.querySelector('.mt-modal.sticker')," +
+        " c = m.querySelector('.mt-card').getBoundingClientRect()," +
+        " x = m.querySelector('.mt-card > .mt-x').getBoundingClientRect()," +
+        " mx = (x.left + x.right) / 2, my = (x.top + x.bottom) / 2;" +
+        " return Math.abs(mx - c.right) < x.width && Math.abs(my - c.top) < x.height; })()", true);
+      await check("...clear of the title",
+        "(function(){ var m = document.querySelector('.mt-modal.sticker')," +
+        " x = m.querySelector('.mt-card > .mt-x').getBoundingClientRect()," +
+        " r = m.querySelector('.mt-card > .mt-h').getBoundingClientRect();" +
+        " return !(r.left < x.right && r.right > x.left && r.top < x.bottom && r.bottom > x.top); })()", true);
+      await check("...and the card clips nothing, so the cross is whole",
+        "getComputedStyle(document.querySelector('.mt-modal.sticker .mt-card')).overflow", "visible");
+      await evalJs("document.querySelector('.mt-modal.sticker .mt-card > .mt-x').click(); return 1;");
+      await sleep(300);
+      await check("...and closes it", "__MODAL__.count()", 0);
+    }
   }
 
   console.log("\nESCAPE — one order, top down");
   const deep = await evalJs("return __VIEW__.depth();");
-  for (let i = deep; i > 0; i--) {
+  for (let i = deep; i > BARE; i--) {
     await key("Escape");
     await check("escape peels one view (" + i + " → " + (i - 1) + ")", "__VIEW__.depth()", i - 1);
   }
-  await check("and stops at the floor", "__VIEW__.top()", null);
+  await check("and stops at the floor", "__VIEW__.top()", direct ? "village" : null);
+  if (direct) {
+    /* The home is the bottom of the stack there (View.root): one more press
+       is swallowed rather than peeling it off a title screen nobody saw. */
+    await key("Escape");
+    await check("...which is the home: one more escape leaves it standing",
+      "__VIEW__.top() + ':' + __VIEW__.depth()", "village:1");
+  }
 
   console.log("\noptions and help — cards, from anywhere");
   /* THE ENTRY IS STILL THE ENTRY where a splash hides the menu: the node is
@@ -573,7 +692,7 @@ async function run(url) {
                " .filter(function(b){return /OPTION/i.test(b.textContent);})[0].click(); return 1;");
   await sleep(300);
   await check("the options card is open", "__MODAL__.top()", "web-card options");
-  await check("...as a card and not a view", "__VIEW__.depth()", 0);
+  await check("...as a card and not a view", "__VIEW__.depth()", BARE);
   /* Three switches, and a fourth where there is a village to name: the row
      that brings the buildings' words back is the one option that is about a
      screen the game may not own (menu.js, fillOptions). */
@@ -586,12 +705,27 @@ async function run(url) {
     "!!document.querySelector('.wm-modal .web-sig .brand-mark') &&" +
     " /^v\\d/.test((document.querySelector('.wm-modal .web-sig .brand-ver') || {}).textContent || '')",
     true);
-  /* NO CROSS: every card ends on the line that says what the tap does, and
-     the tap it names works ANYWHERE — the scrim, the card, the line itself —
-     but on a control, which answers for itself. */
-  await check("the way out is the tap line, not a cross",
-    "!!document.querySelector('.wm-modal .mt-card > .mt-tap') &&" +
+  /* THE CROSS, ON THE TOP-RIGHT CORNER, AND NO LINE ABOUT IT: a card that
+     can simply be put away wears the motor's cross (motor.css, CARD) and
+     writes no "tap to close". The cross and the veil around the card put it
+     away; the card itself does not, and a control answers for itself. */
+  await check("the way out is the cross, not a tap line",
+    "!!document.querySelector('.wm-modal .mt-card > button.mt-x') &&" +
+    " !document.querySelector('.wm-modal .mt-card > .mt-tap') &&" +
     " !document.querySelector('.wm-modal .web-close, .wm-modal .web-back')", true);
+  await check("...and it stands on the card's top-right corner",
+    "(function(){ var c = document.querySelector('.wm-modal .mt-card').getBoundingClientRect()," +
+    " x = document.querySelector('.wm-modal .mt-x').getBoundingClientRect()," +
+    " mx = (x.left + x.right) / 2, my = (x.top + x.bottom) / 2;" +
+    " return Math.abs(mx - c.right) < x.width && Math.abs(my - c.top) < x.height; })()", true);
+  await check("...with nothing else on that corner",
+    "(function(){ var x = document.querySelector('.wm-modal .mt-x').getBoundingClientRect()," +
+    " l = document.querySelectorAll('.wm-modal .mt-card .decor-slot, .wm-modal .mt-card > .mt-pin');" +
+    " for (var i = 0; i < l.length; i++) { var r = l[i].getBoundingClientRect();" +
+    "   if (r.left < x.right && r.right > x.left && r.top < x.bottom && r.bottom > x.top) return false; }" +
+    " return true; })()", true);
+  await evalJs("document.querySelector('.wm-modal .mt-card .web-row .lbl').click(); return 1;");
+  await check("a tap on the card itself leaves it open", "__MODAL__.count()", 1);
   /* twice, so the setting is where it was */
   await evalJs("var b = document.querySelector('.wm-modal .btn-switch'); b.click(); b.click(); return 1;");
   await check("a switch tapped leaves the card open", "__MODAL__.count()", 1);
@@ -599,9 +733,8 @@ async function run(url) {
   await check("escape closes it", "__MODAL__.count()", 0);
   const OPEN_OPTIONS = "[].slice.call(document.querySelectorAll('.web-item'))" +
     " .filter(function(b){return /OPTION/i.test(b.textContent);})[0].click(); return 1;";
-  for (const [where, sel] of [["its tap line", ".mt-card > .mt-tap"],
-                              ["the card itself", ".mt-card .web-row .lbl"],
-                              ["the scrim around it", ""]]) {
+  for (const [where, sel] of [["its cross", ".mt-card > .mt-x"],
+                              ["the veil around it", ""]]) {
     await evalJs(OPEN_OPTIONS);
     await sleep(300);
     await evalJs("var m = document.querySelector('.wm-modal');" +
@@ -616,8 +749,8 @@ async function run(url) {
   await check("the help card is open", "__MODAL__.top()", "web-card help");
   await check("the motor's demo stage was moved into it",
     "!!document.querySelector('.wm-modal #intro-demo')", true);
-  await evalJs("document.querySelector('.wm-modal .mt-card > .mt-tap').click(); return 1;");
-  await check("a tap on its tap line closes it", "__MODAL__.count()", 0);
+  await evalJs("document.querySelector('.wm-modal .mt-card > .mt-x').click(); return 1;");
+  await check("a tap on its cross closes it", "__MODAL__.count()", 0);
   await sleep(300);
   await check("...and the demo stage went home",
     "!!document.querySelector('#web-demo-home #intro-demo')", true);
@@ -662,8 +795,9 @@ async function run(url) {
     await key("Escape");
     /* Zero and not FLOOR: this map was opened straight from the title screen
        with `__LEVELS__.open()`, so there is no village under it to peel back
-       to. What is asserted is that ESCAPE took exactly one view off. */
-    await check("the second takes the map", "__VIEW__.depth()", 0);
+       to. What is asserted is that ESCAPE took exactly one view off — down to
+       the home where there is no title screen (BARE). */
+    await check("the second takes the map", "__VIEW__.depth()", BARE);
   }
 
   console.log("\nthe ranking — a view of its own");
@@ -694,12 +828,15 @@ async function run(url) {
     await sleep(300);
     await check("a tap on the stickers opens the collection", "__VIEW__.top()", "sticker");
     await key("Escape");
-    await check("...and escape comes back to the ranking", "__VIEW__.top()", "ranking");
+    /* One room at a time over a home: with no title screen the ranking was
+       opened OVER it, so the collection took its place rather than its top. */
+    await check("...and escape comes back to " + (direct ? "the home" : "the ranking"),
+      "__VIEW__.top()", direct ? "village" : "ranking");
   }
   await key("Escape");
   /* Same as above: the ranking was opened from the title menu, not from the
      village, so peeling it leaves nothing. */
-  await check("escape closes it", "__VIEW__.depth()", 0);
+  await check("escape closes it", "__VIEW__.depth()", BARE);
   /* A row of the table is a shortcut: level 1 is open on every board. */
   if (await evalJs("return !!(window.__LEVELS__ && __LEVELS__.active());")) {
     await evalJs("__VIEW__.go('ranking'); return 1;"); await sleep(300);
@@ -837,9 +974,9 @@ async function run(url) {
     await check("the title menu carries no strip",
       "!document.querySelector('#web-menu #dl-strip')", true);
     const dailyHouse = await evalJs(
-      "return !!document.querySelector('#web-village [data-role=\"daily\"] .vg-hit');");
+      "return !!document.querySelector('" + doorSel("daily") + "');");
     if (dailyHouse) {
-      await evalJs("document.querySelector('#web-village [data-role=\"daily\"] .vg-hit')" +
+      await evalJs("document.querySelector('" + doorSel("daily") + "')" +
                    ".click(); return 1;");
       await sleep(900);
       await check("the door opens a card of the same system",
@@ -897,21 +1034,43 @@ async function run(url) {
     await check("the transient row carries the three a round can pay",
       "document.querySelectorAll('#web-hud .mt-band.transient .mt-lv," +
       " #web-hud .mt-band.transient .mt-chip').length", 3);
-    /* The cascade lifts a chip and puts it back, so WHEN is not something to
-       assert on a sleep: poll for the lift instead. */
-    var lifted = false;
-    for (var t = 0; t < 40 && !lifted; t++) {
-      lifted = await evalJs("return !!document.querySelector(" +
-        "'#web-hud .mt-band.transient .shown');");
-      if (!lifted) await sleep(150);
+    if (casual) {
+      /* THE CASUAL BAR IS ONE BAR ON EVERY SCREEN (packages/front-casual/
+         topbar.css): the score shows the STANDING row, the transient one is
+         out of the layout, and the cascade lands in the standing coins — the
+         meta layer aims at whichever wallet is on screen (homeOf). */
+      await check("the casual front shows the standing row over the score",
+        "getComputedStyle(document.querySelector('#web-hud .mt-band.full')).display !== 'none' &&" +
+        " getComputedStyle(document.querySelector('#web-hud .mt-band.transient')).display === 'none'", true);
+      var hit = false;
+      for (var t2 = 0; t2 < 40 && !hit; t2++) {
+        hit = await evalJs("return !!document.querySelector(" +
+          "'#web-hud .mt-band.full .mt-chip.coins.mt-hit') ||" +
+          " !!(document.querySelector('#web-hud .mt-band.full .mt-chip.coins b').mtRun);");
+        if (!hit) await sleep(150);
+      }
+      await check("...and the coins are paid into it", hit, true);
+    } else {
+      /* The cascade lifts a chip and puts it back, so WHEN is not something to
+         assert on a sleep: poll for the lift instead. */
+      var lifted = false;
+      for (var t = 0; t < 40 && !lifted; t++) {
+        lifted = await evalJs("return !!document.querySelector(" +
+          "'#web-hud .mt-band.transient .shown');");
+        if (!lifted) await sleep(150);
+      }
+      await check("a chip comes out for what is being paid in", lifted, true);
     }
-    await check("a chip comes out for what is being paid in", lifted, true);
   } else {
     await check("no band on a game with no wallet",
       "!document.getElementById('web-hud') || document.getElementById('web-hud').hidden", true);
   }
   await evalJs("__WEB__.setState('intro'); return 1;"); await sleep(500);
-  await check("the band goes down with the screen",
+  /* A bare `intro` is the title screen — or, where there is none, the home,
+     which opens itself on every arrival that left nothing standing. */
+  if (direct) await check("a bare intro is the home again, never the title screen",
+    "__VIEW__.top() + ':' + __VIEW__.depth()", "village:1");
+  else await check("the band goes down with the screen",
     "!document.getElementById('web-hud') || document.getElementById('web-hud').hidden", true);
   if (levelled) { await evalJs("__VIEW__.home(); return 1;"); await sleep(300); }
 
@@ -930,16 +1089,20 @@ async function run(url) {
     await check(views[v] + " shows no corner controls",
       "document.getElementById('web-ctls').hidden", true);
     if (views[v] !== "map") {
-      await check("...its sheet's bar carries map (or home), help and options instead",
-        "document.querySelectorAll('.wv-screen.on .wv-ctls [data-ctl]').length", 3);
+      await check(casual ? "...its sheet's bar carries map (or home), help and home instead"
+                         : "...its sheet's bar carries map (or home), help and options instead",
+        "[].filter.call(document.querySelectorAll('.wv-screen.on .wv-ctls [data-ctl]')," +
+        " function (b) { return b.getClientRects().length > 0; }).length", casual && !levelled ? 2 : 3);
     }
     /* EXACTLY ONE WAY HOME on every view, and never two: the band's level
        chip where there is a band, a home button where there is not. */
-    await check("...and exactly one way home on it",
-      "document.querySelectorAll(" +
-      "'#web-hud.hud-full .mt-chip.home:not(.gone), .on .web-home').length", 1);
-    await evalJs("document.querySelector(" +
-      "'#web-hud.hud-full .mt-chip.home:not(.gone), .on .web-home').click(); return 1;");
+    /* (counted where it is SEEN: the casual front keeps the band's house in
+       the row, unseen, and carries its own at the foot of the sheet) */
+    const HOMES = "[].filter.call(document.querySelectorAll(" +
+      "'#web-hud.hud-full .mt-chip.home:not(.gone), .on .web-home, .on .cz-home, #cz-map [data-role=home]')," +
+      " function (b) { return b.getClientRects().length > 0; })";
+    await check("...and exactly one way home on it", HOMES + ".length", 1);
+    await evalJs(HOMES + "[0].click(); return 1;");
     await sleep(400);
     await check(villaged ? "...which lands on the village" : "...which lands on the title screen",
       "__VIEW__.depth()", FLOOR);
@@ -960,9 +1123,8 @@ async function run(url) {
     var doors = ["deck", "infirmary", "prison", "recruit"];
     for (var q = 0; q < doors.length; q++) {
       await check("the " + doors[q] + " is a house on the hub",
-        "!!document.querySelector('#web-village [data-role=\"" + doors[q] + "\"] .vg-hit')", true);
-      await evalJs("document.querySelector('#web-village [data-role=\"" + doors[q] +
-                   "\"] .vg-hit').click(); return 1;");
+        "!!document.querySelector('" + doorSel(doors[q]) + "')", true);
+      await evalJs("document.querySelector('" + doorSel(doors[q]) + "').click(); return 1;");
       await sleep(350);
       await check("...and it opens its own view", "__VIEW__.top()", doors[q]);
       await key("Escape"); await sleep(300);
@@ -1055,7 +1217,10 @@ async function run(url) {
       await sleep(400);
       await check("a squad back opens its report", "__MODAL__.top()", "ar-report");
       await check("...written and kept until collected", "__ARMY__.missions().q.length", 1);
-      await evalJs("document.querySelector('.ar-report .ar-rep-text').click(); return 1;");
+      /* something to collect: a tap anywhere on the card; nothing but the
+         story: its cross (view.js, `way`) */
+      await evalJs("var c = document.querySelector('.ar-report .mt-card');" +
+                   " (c.querySelector('.mt-x') || c.querySelector('.ar-rep-text')).click(); return 1;");
       await sleep(400);
       await check("a tap collects it", "__ARMY__.missions().q.length + __MODAL__.count()", 0);
       await check("...into the history, re-read on a tap", "__ARMY__.missions().l.length", 1);
@@ -1142,8 +1307,9 @@ async function run(url) {
       true);
     await key("Escape"); await sleep(300);
 
-    /* A DAY IN THE CAMP is told at the village, on a card a tap puts away —
-       and the tap is what applies it */
+    /* A DAY IN THE CAMP is told at the village, on a card put away by its
+       cross — or by a tap anywhere when it pays something — and putting it
+       away is what applies it */
     console.log("\nthe camp's days — told at the village");
     await evalJs("while (__MODAL__.closeTop()); __VIEW__.home(); return 1;");
     await sleep(300);
@@ -1151,9 +1317,12 @@ async function run(url) {
     await sleep(500);
     await check("a day due opens its card over the village", "__MODAL__.top()", "ar-event");
     await check("...and stays queued until it is read", "__ARMY__.days().q.length", 1);
-    await evalJs("document.querySelector('.ar-event .ar-ev-text').click(); return 1;");
+    await check("...wearing the cross or the line that says what a tap collects, never both",
+      "!!document.querySelector('.ar-event .mt-card > .mt-x') !== !!document.querySelector('.ar-event .mt-card > .mt-tap')", true);
+    await evalJs("var c = document.querySelector('.ar-event .mt-card');" +
+                 " (c.querySelector('.mt-x') || c.querySelector('.ar-ev-text')).click(); return 1;");
     await sleep(400);
-    await check("a tap anywhere applies it and puts it away", "__ARMY__.days().q.length + __MODAL__.count()", 0);
+    await check("putting it away applies it", "__ARMY__.days().q.length + __MODAL__.count()", 0);
 
     /* SEVERAL PIECES OF NEWS ARE ONE RECAP (army.js, openRecap): a line
        opens its own card and settles alone, a tap elsewhere settles the rest */
@@ -1171,7 +1340,10 @@ async function run(url) {
                  " document.querySelectorAll('.ar-recap .ar-rc-row')[__rc - 1].click(); return 1;");
     await sleep(500);
     await check("a line opens its own card over the recap", "__MODAL__.count()", 2);
-    await evalJs("document.querySelector('.ar-event:not(.ar-recap) .mt-card').click(); return 1;");
+    /* its cross where it only tells the news, the card where there is
+       something to collect (army.js, the cards of a day) */
+    await evalJs("var c = document.querySelector('.ar-event:not(.ar-recap) .mt-card');" +
+                 " (c.querySelector('.mt-x') || c).click(); return 1;");
     await sleep(500);
     await check("...which settles that line and gives the recap back",
       "__MODAL__.top() + ':' + (__rc - document.querySelectorAll('.ar-recap .ar-rc-row').length)", "ar-event ar-recap:1");
@@ -1190,7 +1362,7 @@ async function run(url) {
   await check("no card survives it", "__MODAL__.count()", 0);
   await check("...and nothing of them is left in the frame",
     "document.querySelectorAll('.wm-modal').length + " +
-    "document.querySelectorAll('#lv-screen.on, #al-screen.on, #sh-screen.on, #web-rank.on').length + " +
+    "document.querySelectorAll('#lv-screen.on, #cz-map.on, #al-screen.on, #sh-screen.on, #web-rank.on').length + " +
     "document.querySelectorAll('.ar-screen.on').length", 0);
 
   /* THE END SCREEN'S MAP, where the first button is the village (menu.js,
