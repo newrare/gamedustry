@@ -260,9 +260,13 @@
    question that loses a run are cards of the view system now (view.css), so
    the body inside them is a list of rows and nothing else. */
 .web-pbody.plain {
-  border-radius:0; padding:0; background:none; border:0; box-shadow:none;
+  border-radius:0; background:none; border:0; box-shadow:none;
   -webkit-backdrop-filter:none; backdrop-filter:none;
-  width:100%; max-height:700px;
+  /* it scrolls, so it cuts: the room a button needs around it (motor.css,
+     `--kb-room`), given and taken back so the rows stand where they did */
+  width:100%; min-width:calc(100% + 2 * var(--kb-room));
+  margin:calc(-1 * var(--kb-room)); padding:var(--kb-room);
+  max-height:calc(700px + 2 * var(--kb-room));
   /* It still scrolls if a body ever outgrows the card, but it draws no bar:
      the options fit, and a desktop scrollbar showed up over them on a
      rounding pixel with nothing to scroll. */
@@ -491,9 +495,9 @@ img.art-i {
 /* THE LIT ONE is `btn-shiny` — filled and ringed, and the SAME SIZE as the
    other two: a control that grows moves the two beside it every time the
    round changes its mind about which one is the offer. THE QUIET ONE is the
-   plate turned down to the muted ink, still a target, still in the tab
+   plate with its colour turned down, still a target, still in the tab
    order — a way back that is merely not the one being offered. */
-#screen-end .eo-act.eo-dim { --b-ink:var(--muted); --b-edge:rgba(255,255,255,.1); }
+#screen-end .eo-act.eo-dim { filter:saturate(.45) brightness(.88); }
 
 /* =========================================================================
    THE RANKING — two pages of one sheet (menu.js, 5a)

@@ -379,7 +379,7 @@
     function geometry() {
       BL = Layout.left; BR = Layout.right; BW = BR - BL;
       BOARD_TOP = Layout.top + 8;
-      DECK_Y = Math.min(Layout.bottom, CONFIG.designHeight - P.cornerClear) - CARD_H;
+      DECK_Y = Math.min(Layout.bottom, view.h - P.cornerClear) - CARD_H;
       CHARM_Y = DECK_Y - CHARM_BAND / 2 - 2;
       GATE_BOTTOM = DECK_Y - CHARM_BAND;
       GATE_TOP = GATE_BOTTOM - GATE_H;

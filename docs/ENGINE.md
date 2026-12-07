@@ -9,7 +9,7 @@ A playable always needs the same things, so the motor owns them:
 
 | Layer          | What it is                                                                                                                                                                                                                                                                 |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Frame**      | A portrait 720×1280 design space, letterbox-scaled to any screen — or, for a game that sets `CONFIG.designHeightMax`, grown taller to fill a tall phone (see `view`). Canvas *and* DOM overlays share those coordinates.                                                   |
+| **Frame**      | A portrait 720×1280 design space, scaled to any screen and grown taller to fill a tall phone, up to 9:21 by default (`CONFIG.designHeightMax`, see `view`). Canvas *and* DOM overlays share those coordinates.                                                             |
 | **Intro**      | Logo, title, one-line pitch, an **animated how-to-play demo**, start button.                                                                                                                                                                                               |
 | **HUD**        | Top band: big animated score, timer, two free slots. Kept clear of notches and camera cut-outs.                                                                                                                                                                            |
 | **Overlay**    | The dramatic edge glow over the game view, and the host of the Pop layer.                                                                                                                                                                                                  |
@@ -50,7 +50,7 @@ A playable always needs the same things, so the motor owns them:
 
 | Field                           | Meaning                                                                                                                                                                                                                  |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `view.w`, `view.h`              | Design size: 720 × 1280, or 720 × up to `CONFIG.designHeightMax` on a screen taller than 9:16 (below).                                                                                                                   |
+| `view.w`, `view.h`              | Design size: 720 × 1280, or 720 × up to 1680 (`CONFIG.designHeightMax`) on a screen taller than 9:16 (below).                                                                                                            |
 | `view.scale`                    | design px → screen px factor.                                                                                                                                                                                            |
 | `view.dpr`                      | design px → **device** px: what a canvas backing store must be sized in, `scale × devicePixelRatio` clamped to [1, 2]. Use it for a cached canvas instead of reading `devicePixelRatio`, which over-renders (see below). |
 | `view.insetTop` / `insetBottom` | Design pixels eaten by the notch / home indicator, **after** the letterbox bars are taken into account.                                                                                                                  |
@@ -59,8 +59,11 @@ A playable always needs the same things, so the motor owns them:
 
 A phone is 9:19.5 to 9:21, and a 720×1280 frame fitted to its width leaves an
 empty band above and below — which a store app in full screen shows as two
-strips. A game that sets `designHeightMax` (chainring: 1680, i.e. 9:21) lets
-the frame GROW instead: the width stays 720, the scale is the same in both
+strips. So the frame GROWS instead, in every game and on every target (a
+portal like Poki asks for the whole screen, a store app has it): the cap is
+`TALL_MAX` in `packages/engine/engine.js`, 1680, i.e. 9:21, and a game may
+name its own `designHeightMax` — `1280` is the way back to the letterbox, for a
+world that cannot spread. Growing means: the width stays 720, the scale is the same in both
 axes — nothing is ever stretched — and `view.h` becomes what the screen's
 ratio asks for, between 1280 and the cap. `Layout` follows, so everything
 anchored on it (the HUD at the top, the foot bar at the bottom, a world
@@ -68,7 +71,9 @@ centred on `Layout.cy`) spreads into the new room; a screen wider than 9:16
 (a desk, a tablet, the site's 9:16 modal) still gets exactly 1280.
 
 What it asks of a game: nothing typed as 1280 — `view.h`, `Layout` and
-`--frame-h` instead — and caches rebuilt in `onResize`. The stylesheet reads
+`--frame-h` instead — and caches rebuilt in `onResize`. A world painted at
+720×1280 that cannot spread fills the extra room itself: holepocalypse lays a
+strip of its own fairway under the tee box (`render`). The stylesheet reads
 the height as `--frame-h`; `--frame-dy` (half the added height) is for a layer
 composed in the 1280 space that must stay centred, and `--frame-k` (the ratio
 of the two heights, unitless) for one that is stretched instead. The village
@@ -1900,53 +1905,100 @@ the build uses to tell your CSS from the motor's.
 
 ### The button — one component, and a skin never restyles it
 
-Every button of the motor and of the web shell is the BUTTON block of
-`packages/shell/motor.css`, and it is **one glass**: the material of the casual
-front's top bar and of its count pills. A clear pane the scene is read through,
-a light rim of **one thickness all round**, a gloss inside the pane (never a
-line under its top edge: on a rounded box that is a crescent, and the rim then
-reads thicker at the top than at the foot), a soft shadow, the bar's own press
-(the button sinks 3 px and shrinks a hair) and **a white ink on a dark
-stroke**, which is what keeps a word readable on a glass that hides nothing.
-Nothing is dark and nothing is opaque: the cross on a card's corner, an arrow
-over a carousel, a filter and a switch's track are that same pane.
+Every button of the motor, of the web shell and of the casual front is the
+BUTTON block of `packages/shell/motor.css`, and it is **one material, the
+jelly** of `lab/mobile-button.html` (theme *Jelly*, colours *The game's*,
+icons *Painted · white*, icon button *Round*, highlight *Ring*). A translucent
+body in the button's colour, a frame of that colour darkened, a lip under it
+the button is pressed onto, a film over its top half, a wet streak under its
+top edge that ends on a glint, light coming back up its bottom edge, and **a
+white ink on a stroke of the button's own colour**. It wobbles under a pointer
+and bounces under a finger (`Jelly` in `packages/shell/shell.js`: a script
+animation on `scale`, laid over whatever the button is doing). No backdrop
+blur anywhere, on a desk either.
 
-The one variation is **coloured glass**: the same sheet holding a colour at a
-quarter strength, so the scene still shows through, with that colour gathering
-along its foot. The SKIN's own `--cta-a` / `--cta-b` for the button — the one
-to press — and for whatever is picked or on (a bet, a language, a switch, a
-filter); the danger's for the destructive one. Off is the glass with its
-gloss, its shadow and half its ink gone. A game gets its colours for free and
-writes no button rule of its own; `--cta-text` is only read where the colour
-cannot be held at a fraction (below).
+**A button is ONE colour and the colour says what it does.** Everything else
+is derived from it by `color-mix()`, so a state is that colour changed and
+nothing rewritten:
 
-The material is named once, in that block, and the top bar reads the same
-tokens (`packages/front-casual/kit.css`, `--cz-gl-*`):
+| token         | the role                                       | default                                    |
+| ------------- | ---------------------------------------------- | ------------------------------------------ |
+| `--k-go`      | the one to press, and whatever is picked or on | the SKIN's `--cta-b`                       |
+| `--k-neutral` | an answer that is not the offer, an icon alone | `#46527f` tinted 30 % by the SKIN's accent |
+| `--k-buy`     | a purchase                                     | `#ffb326`                                  |
+| `--k-ad`      | an ad offer                                    | `#a35bff`                                  |
+| `--k-danger`  | what destroys or takes away                    | `#ff4458`                                  |
+| `--k-off`     | cannot act now                                 | `#8e94aa`                                  |
+| `--k-xp`      | the xp ring of the level button                | `#ffd43b`                                  |
 
-| token                                                 | what it is                                                                   |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `--glass-bg`, `--glass-bd`                            | the pane (white at 14 %) and its rim                                         |
-| `--glass-gloss`, `--glass-sh`, `--glass-blur`         | the light inside it, the shadow under it, the blur behind it                 |
-| `--glass-plate`                                       | the pane as a `background`, for a control that is not a `.btn`               |
-| `--glass-tint-a`, `--glass-tint`, `--glass-tint-glow` | how much colour a coloured glass holds: at its top, at its foot, in its glow |
-| `--glass-pick`, `--glass-pick-sh`                     | the coloured glass in the SKIN's colour, for what is picked outside a `.btn` |
-| `--glass-ink`, `--glass-ink-st`, `--glass-ico`        | the ink's outline as shadows, its colour, and the same on a pictogram        |
+A game gets its colours for free and writes no button rule of its own. Two
+exceptions, both one line in the SKIN's `:root`: a game whose CTA is a red
+names another "go" (`--k-go`: blight's violet, gearball's cyan), since red
+reads as danger, and a game whose "go" is within 36 degrees of the ad's purple
+moves the ad to teal (`--k-ad:#12b3bf`: arcider, blight, echomaze, orbinity).
 
-Three things are decided by what the engine can do, and none by the game. **The
-blur** is a desk's: a backdrop blur is read back every frame, so on a touch
-screen the glass is the fill, the rim and the gloss. **The ink's outline** is a
-real stroke where the engine is known to paint it under the fill (`paint-order`
-on HTML text, tested through `light-dark()`, which shipped with it or after
-it) and eight shadows elsewhere — a stroke painted over a letter eats it. **The
-colour at a fraction** needs `color-mix()`: a WebView without it, under a
-playable, keeps the colour opaque under the same gloss and rim, with the
-SKIN's `--cta-text` on it.
+The material itself is a chain of custom properties declared on
+`.btn, button, .kb`, read by every control of the shell and of the front:
 
-The look was chosen in `lab/button.html`, whose `Production` style loads this
-block as it ships, on four screens of a build. The ten other styles of that
-page are proposals, each a generated patch over those same stylesheets: a new
-look is judged there on every control at once, and ported by rewriting the
-tokens above.
+| token                             | what it is                                                            |
+| --------------------------------- | --------------------------------------------------------------------- |
+| `--kb-base`                       | IN: the role's colour (`var(--k-go)`…)                                |
+| `--kb-h`                          | IN: the control's height, the unit every measure is a fraction of     |
+| `--kb-fill`                       | OUT: the `background` (film and glint, gloss, body)                   |
+| `--kb-bd`                         | OUT: the frame's colour (`border:var(--btn-edge) solid var(--kb-bd)`) |
+| `--kb-sh`, `--kb-sh-on`           | OUT: the `box-shadow` at rest (rim, glow, lip) and pressed            |
+| `--kb-lip`                        | OUT: how far the press goes down (`translate:0 var(--kb-lip)`)        |
+| `--kb-st`, `--kb-ink`, `--kb-ico` | OUT: the ink's stroke colour, the same as shadows, on a pictogram     |
+| `--kb-hi`, `--kb-lo`, `--kb-edge` | OUT: the colour lit, dimmed, and its dark edge                        |
+| `--kb-arc`, `--kb-arc-d`          | OUT: the streak's thickness and how far in it floats                  |
+
+A control that is not a `.btn` sets the two IN values and reads the OUT ones;
+a node that is not a `<button>` takes the class `kb` to get the chain, and
+`kb-arc` gives any control the streak (its `::before`) and the wobble. The
+press and the hover move the button with the `translate` property, never
+`transform`, so a rule that positions a button with a transform keeps it.
+
+**A button is bigger than its box, and nothing may cut it.** Under it stand
+its lip and the lip's shade (7 % of its height plus 4 px), and a press bounces
+it out to 1.14 of its width and 1.11 of its height. A box that scrolls or
+hides its overflow cuts whatever passes its edge, so two things hold:
+
+- **A scroller keeps `--kb-room` (12 px) around what it holds**, given as
+  padding and taken back as a negative margin, so nothing moves: the fixed
+  card's body (`.mt-card.fixed .mt-body`), the plain panel body
+  (`.web-pbody.plain`), and the guide's nav, pinned to the edge that cuts,
+  carries the room under its own buttons. A sheet's body already pads 26 px.
+  A new scroller that holds a button does the same.
+- **The wobble is fitted when it is played** (`Jelly`, `fit`): the room left
+  around the control, down to the nearest box that clips on each axis, scales
+  the keyframes down, their shape kept. A control with room plays the bounce
+  in full, a bar as wide as its card moves by the 12 px its scroller keeps,
+  and one with no room at all stays still.
+
+The *Check the buttons* of `lab/mobile-theme.html` reads a build for what is
+left: a button cut at rest, or one held to under a quarter of its bounce.
+
+Two things are decided by what the engine can do, and none by the game. **The
+ink's outline** is a real stroke where the engine is known to paint it under
+the fill (`paint-order` on HTML text, tested through `light-dark()`) and
+eight shadows elsewhere. **The derived colours** need `color-mix()`: a
+WebView without it, under a playable, keeps the colour flat in a dark frame,
+same shape and same press.
+
+**The pictograms of the buttons are painted** on the web target: sixteen white
+enamel pieces chosen with the material, published by
+`node tools/lab/button-art.mjs` from `lab/mobile-button/` to
+`assets/image/shell/btn-<role>.webp` and injected as
+`CONFIG.shellArt.btn<Role>`. `bicon(name)` in `packages/webshell/menu.js`
+asks for the painted twin and falls back to the stroke; it is for a button's
+own pictogram only — `icon(name)` is unchanged everywhere else. A playable
+ships none of them.
+
+The list of buttons that exist — icon, text, level, consumable, boolean,
+notify, buy, ad, step — and their one example of each state is
+`lab/mobile-button.html`; a change to the material is tried there first and
+ported by rewriting the chain above, with `packages/front-casual/kit.css`
+(`.cz-mt-jelly`) and `topbar.css`, which read it.
 
 | class             | what it is                                                                             |
 | ----------------- | -------------------------------------------------------------------------------------- |
@@ -1954,8 +2006,8 @@ tokens above.
 | `.btn-sm/.btn-lg` | the sizes; medium is the default                                                       |
 | `.btn-shiny`      | the one to press — a ring leaves its edge                                              |
 | `.btn-danger`     | the destructive one                                                                    |
-| `.btn-icon`       | an icon alone: round, the clear glass, coloured when `.btn-shiny`                      |
-| `.btn-plate`      | the clear glass on a word — the choice that is not the offer (MENU, CANCEL, a bet)     |
+| `.btn-icon`       | an icon alone: round, neutral, the game's "go" when `.btn-shiny`                       |
+| `.btn-plate`      | neutral, on a word — the choice that is not the offer (MENU, CANCEL, a bet)            |
 | `.btn-switch`     | off / on, read off `aria-pressed`                                                      |
 | `.btn-pub`        | an ad: the play glyph, `.btn-txt` (`<b>` the line, `<i>` "watch an ad"), `.btn-reward` |
 | `.btn-buy`        | a purchase: a word, then `.btn-badge` — the price, as the button's own right end       |

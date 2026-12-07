@@ -61,6 +61,9 @@
     return clamp(scale * (window.devicePixelRatio || 1), 1, cap);
   }
 
+  /* The default cap of the tall frame (fitCanvas): 720 x 1680 is 9:21. */
+  var TALL_MAX = 1680;
+
   function fitCanvas() {
     var winW = window.innerWidth, winH = window.innerHeight;
 
@@ -85,11 +88,15 @@
        frame's height for the stylesheet, `--frame-dy` half of what was added,
        for a layer composed in the 1280 space that has to stay centred, and
        `--frame-k` the ratio of the two heights, unitless, for the one view
-       that is stretched rather than grown (the village). A game that does not
-       set the cap keeps the letterbox. */
+       that is stretched rather than grown (the village).
+       EVERY game grows: a frame that takes the whole screen is the rule
+       (Poki's for one, a store app's in full screen for another), so the cap
+       is TALL_MAX — 9:21, the tallest phone ratio in use — unless a game
+       names its own. `designHeightMax: 1280` is the way back to the
+       letterbox, for a game whose world cannot spread. */
     var baseH = CONFIG.designHeight;
     var scale = Math.min(vw / view.w, vh / baseH);
-    var maxH = Math.max(baseH, CONFIG.designHeightMax || 0);
+    var maxH = Math.max(baseH, CONFIG.designHeightMax == null ? TALL_MAX : CONFIG.designHeightMax);
     view.h = Math.max(baseH, Math.min(maxH, Math.floor(vh / scale)));
     cssVar("--frame-h", view.h + "px");
     cssVar("--frame-dy", ((view.h - baseH) / 2).toFixed(1) + "px");

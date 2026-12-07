@@ -104,7 +104,7 @@
     var three = [["home", "btn-install", "home"], ["map", "btn-map", "map"], ["replay", "btn-replay", "reset"]];
     for (var i = 0; i < three.length; i++) {
       /* in the top bar's glass, as every way out of this front is (kit.css) */
-      var b = CZ.button({ kind: "ico", role: three[i][0], cls: "czb-glass", pic: MENU.icon(three[i][2]) });
+      var b = CZ.button({ kind: "ico", role: three[i][0], cls: "czb-glass", pic: MENU.bicon(three[i][2]) });
       proxy(b.node, three[i][1]);
       acts.appendChild(b.node);
       small[three[i][1]] = b.node;

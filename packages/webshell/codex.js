@@ -179,7 +179,7 @@
       paintInfo(info, shown[i]);
       W.Sound.ui("tap", 0.3, 1 + (i % 2) * 0.06);
     }, openCard);
-    var l = el("button", "cx-arrow l", "‹"), r = el("button", "cx-arrow r", "›");
+    var l = el("button", "cx-arrow l kb-arc", "‹"), r = el("button", "cx-arrow r kb-arc", "›");
     l.setAttribute("aria-label", T.prev);
     r.setAttribute("aria-label", T.next);
     l.addEventListener("click", function () { car.step(-1); });
@@ -197,7 +197,7 @@
       };
     }
     function filterBtn(key, ico, count) {
-      var c = el("button", "cx-f" + (X.f === key ? " on" : ""), icon(ico, "cx-ci") + "<i>" + count + "</i>");
+      var c = el("button", "cx-f kb-arc" + (X.f === key ? " on" : ""), icon(ico, "cx-ci") + "<i>" + count + "</i>");
       c.setAttribute("aria-label", T["f_" + key] + " · " + count);
       c.title = T["f_" + key];
       c.addEventListener("click", function () {

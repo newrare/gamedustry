@@ -6,6 +6,8 @@
     --bg:#0a0718; --text:#f0f4ff; --muted:#a99cc6;
     --accent:#7ef9ff;
     --cta-a:#ff9a44; --cta-b:#e0362c; --cta-text:#2c0900;
+    /* the button's "go" (motor.css, BUTTON): the CTA is a red, which reads as danger */
+    --k-go:#1bb9dc;
     --danger:#ff3d6e; --gold:#ffd43b; --good:#6dffb0;
     --panel:rgba(110,135,200,.07); --panel-line:rgba(143,166,216,.16);
     /* the machine is violet steel and chrome; the electric is the game's cyan,

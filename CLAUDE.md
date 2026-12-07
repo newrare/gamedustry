@@ -1968,10 +1968,9 @@ not a mock**: it is an iframe on the stylesheets a web build ships, in the
 build's order (the motor, the game's `skin.css`, `packages/webshell/`,
 `packages/front-casual/`), under the markup a build draws, read off a build
 and trimmed. **A style is a PATCH**: `Production` is the frame as it is — the
-motor's ONE GLASS (`--glass-*`, the BUTTON block of
-`packages/shell/motor.css`: a clear pane, a rim of one thickness, a gloss, a
-white ink on a dark stroke, and coloured glass for the one to press and what
-is picked) — and each of the ten others is one generated stylesheet appended
+motor's ONE MATERIAL (`--kb-*`, the BUTTON block of
+`packages/shell/motor.css`: the jelly chosen since in `mobile-button.html`,
+below) — and each of the ten others is one generated stylesheet appended
 after the build's own in the frame, so what is judged is exactly a change to
 what ships. **A style reaches everything by construction**: `CTL` in the page
 is the list of every control of the build (its selector, the part of it that
@@ -1990,8 +1989,8 @@ jewel in a gold rim), Stitch (felt with a dashed seam) and Metal (brushed
 steel, enamel in a frame). *All styles* shows one sample each, the arrow keys
 step through them, `production's blur` draws the glass as a phone does, and
 *Copy CSS* hands the patch over. The patch is a lab's licence (`!important`
-over selectors of no weight): **porting a style is rewriting the `--glass-*`
-tokens and the BUTTON block with its values**, with `kit.css` and
+over selectors of no weight): **porting a style is rewriting the `--kb-*`
+chain and the BUTTON block with its values**, with `kit.css` and
 `topbar.css`, which read them — never pasting the patch. Open it
 through `make lab`: over `file://` the held hover and pressed states are only
 live; see
@@ -2038,8 +2037,121 @@ stands on a neutral button. A painted set is one generated sheet,
 `icon-<style>-<name>.webp` by `node lab/mobile-button/cut-icons.mjs`. No blur
 and no backdrop: gradients, shadows of no blur, and nothing animated but a
 transform or an opacity. It loads `lab/mobile-kit.js` for its table of games
-and pictograms only, and nothing ships from it.
+and pictograms only. **`Jelly`, the game's colours, the white painted icons,
+round and ring is what ships**: the BUTTON block of
+`packages/shell/motor.css` (one colour in, `--kb-base`, the material out,
+`--kb-*`), which the shell's controls and the casual front (`.cz-mt-jelly`)
+read, with the painted pictograms published by
+`node tools/lab/button-art.mjs` to `assets/image/shell/btn-<role>.webp`; the
+other themes are the record of what it beat. A change is ported by hand: see
+[docs/ENGINE.md](docs/ENGINE.md#the-button--one-component-and-a-skin-never-restyles-it).
 `#game=pawko&lang=en&theme=wood&colours=game&icons=white&hot=glint` opens a
+state.
+
+`button-fit.html` is **the button's fit**: whether that material sits with
+each game's own HUD, tried on the games themselves, several at once. A frame
+is a game's real web build, playing — the events bench's (`/events/build/`),
+so the page needs `make lab` — driven to one screen (home, a round frozen
+under two notices, the leave card, the options, the shop, the end screen)
+through the handles a build publishes. **A variant is a patch of VALUES over
+the `--kb-*` chain**, appended in each frame, which is what porting it would
+write into the BUTTON block: `Production` (the jelly), `A · Smoked` (the
+jelly, its neutral the HUD's plate), `B · Plate` (that plate and a matte
+finish: no streak, no glint, no wobble; the size, the lip, the frame and the
+game's colour for the one to press are kept) and `C · Clear` (B on a clear
+pane). **The plate has two sources**: the house's near-black, or the game's
+own HUD pill, read off the frame (its fill, its line, its ink), so a game
+whose HUD is light gets light buttons with a dark ink; a notice may stand on
+the same plate. Nothing of it is ported: *Copy CSS* is the patch.
+`#variant=2&screen=round&games=vipera,grudgeon` opens a state.
+
+`mobile-theme.html` is **the interface theme**: ONE material for everything
+a game shows around its round, where each surface was chosen on a bench of
+its own (the button in `mobile-button.html`, the card in `modal.html`, the
+notice in `notify.html`, the sheet in `view-frame.html`). A theme is nine
+PARTS, which the panel switches one by one — the action buttons of every
+view, the top bar, the foot bar of the Game screen, the readouts (the score
+pills of the HUD and every count that is read and never pressed), the menu's
+buttons, the titles, the cards, the sheets (the shop, the album, the tower,
+the ranking) and the notices — and a part switched off is the build as it
+ships. **A theme names the games it is meant for** (`games`), and picking it brings
+the first of them on screen: `Jelly` is gelatile's, validated on it screen by
+screen before a second one was written; `Space` is for triverse, orbinity and
+chainring; and nine more cover the other games, one world each — `Neon`
+(arcider, echomaze, spinshock), `Lava` (bouncetry, marshmelt), `Horror`
+(grudgeon), `Hex` (blight, parrynormal), `Paper` (foldiers, bridgessa),
+`Wood` (stratideck), `Forest` (vipera, holepocalypse), `Casino` (slipdeck,
+pawko) and `Brass` (gearball, radiam).
+The stage is the game's real web build
+(`/events/build/`, so the page needs `make lab`) on twenty-five screens, picked
+by family (the six, views, cards, rewards, sheets), since a theme is judged on whether
+the screens are one interface. **A theme is a patch**: tokens (`--th-*`: three
+colours the GAME names — a plate's tint, its paper, its ink — and what the
+theme derives from them) and one block of rules a part, appended in each
+frame. Jelly tells three things apart: a BUTTON is jelly pressed onto a lip,
+round and coloured, its ink white on a stroke; a PLATE (a card, a sheet) is
+the same jelly, pale, in the game's tint, with no lip; a READOUT (a score
+pill, a count of stars or keys, a stock, a notice) is never jelly — a flat
+tag of paper, square-cornered, sunk, in a plain dark ink. **A plate re-inks
+what it holds**: the shell's cards and sheets were written for a dark plate,
+so a light one names `--text`, `--muted`, `--panel-line` and the kinds
+(`--accent`, `--gold`, `--good`, `--danger`) again where it starts, and
+turns every dark row, tile and track into a well or a hollow of its own.
+*The ink check* reads the frames for what is left — a text under 3:1 against
+its ground, a dark block in a plate — and outlines it in the frame; a hint,
+since a picture and a canvas are not read, and a dark block is only looked
+for in a theme whose plate is light. *Check the buttons* reads them for
+a button its container cuts: its lip at rest, or a bounce with no room to
+play (the build keeps `--kb-room` around a button in every scroller and fits
+the wobble to the room it finds; docs/ENGINE.md, the button). **What a canvas paints has no rule
+to patch**: the sticker machine's painter (`album.js`, `draw`) writes its own
+near-blacks, so a theme names what each becomes (`paint`) and the page swaps
+them in the frame as they are set; a port hands the painter those colours.
+**Space is an instrument panel lit against the dark**, and where Jelly renames
+two colours it rewrites the button's MATERIAL: the leaves of the motor's chain
+(`--kb-body`, `--kb-bd`, `--kb-rim`, `--kb-gloss`, `--kb-sh`…), one block a
+part, so every control of the shell and of the front follows by construction.
+A button is a lit capsule (a dark body holding a little of its role's colour,
+a double line, a halo of two flat rings, no wobble: pressed, its halo widens);
+a plate is a window on the void (a tile of stars, one line, and on two
+opposite corners a bracket that is that line's twin drawn inside it, so it
+turns where the corner turns) whose rows and tiles are panels; a readout
+keeps the button's round shape and none of its light: flat, dark, a hairline,
+no halo, and ONE lit edge, its left end. It names no colour:
+the accent and the "go" are the game's SKIN's. **The nine others are VALUES
+handed to one factory**, `dark(T)`: a shape (the build has no radius token,
+so the lab forces it over a table of selectors; a port wants one), a material
+on those same leaves, a plate, a mark laid on the plate, a title, a readout
+and a notice — so another theme is a table and no new rule. Neon is square
+panes of light with a twin off its register, Lava molten rock in a black
+crust, Horror lacquer tablets in red and gold, Hex a flask full of potion with still bubbles under
+dark glass, Wood painted planks in a nailed frame, Forest matte leaves (two
+corners cut, a midrib), Casino a velvet cushion framed in gold on felt (a wine velvet, never a grey, one rounded corner for every control), Brass banded
+cylinders with rivets and gauges; Paper, whose plate is light, is cut card
+lifted off the table (folded, grained, its words printed in ink rather than outlined, laid a little crooked) and stands on Jelly's re-inked parts. In every one a
+readout keeps the buttons' shape family and loses their relief, and a mark
+laid on a plate (a band, a seam, studs) is the plate's `::before`, never a
+layer of its background, which the ink check reads as the ground. Each
+theme's knobs are kept apart in the panel's state. The round's two side readouts keep ONE size in every theme (`SIDE`: 176 by 98 px, the room a five-figure Orbitron score leaves either side, the label wrapping to a second line rather than shrinking), so a figure counting down never makes the HUD breathe or run into the score. A game whose score never reaches five figures takes the room its own score leaves (`SIDE_W`: arcider, 200 px, labels untracked). The level button's xp ring follows the button it is cut into: a ring in a round one, a frame with the same corners in an angular one (Neon). In an angular theme no control stays a disc: the home's Play (its pulse then grows evenly, clear of the labels), the tower's round controls, the top bar's "+", the switches and their bead, a card's scroll chevron. **All eleven SHIP, and the lab is their source**
+(since 2026-12-07, every one validated by the user): `node tools/lab/export-themes.mjs`
+reads every theme back off the page at its own defaults, every part on, into
+`packages/themes/` — `<key>.css`, the patch as the lab lays it over a frame,
+and `themes.json`, whether its controls wobble, the colours the sticker
+machine's painter takes per game and a game's own lines (`SIDE_W`) — GENERATED
+and committed like `assets/guide/`, never edited by hand (`node tools/update.mjs` exports them first and checks them last). A game wears one with `"web": { "theme": "<key>" }`
+in its manifest, on the web targets only (a playable keeps the motor's look):
+the builder links the patch LAST, after the front's stylesheet
+(`theme-<key>.<hash>.css`, `id="th-ship"`, in the split build; the tail of the
+one `<style>` in a single file) and injects `CONFIG.theme` —
+`{ key, still, paint }`, where `still` turns the jelly's wobble off
+(`packages/shell/shell.js`, Jelly) and `paint` re-inks the sticker machine
+(`packages/webshell/album.js`, `pc`) (`tools/build/build.mjs`, THE THEMES).
+**Production** in the panel is the build as it ships, its theme included;
+any other theme puts the shipped one aside in the frame before laying its
+own, so a change is tried, then exported. The patch keeps the lab's licence
+(`!important`, `#frame` selectors): a theme is retuned in the lab and
+re-exported, never patched in `packages/themes/`.
+`#theme=space&game=orbinity&screens=round,shop&lang=en&off=hud,card` opens a
 state.
 
 `sound-kit.html` is **the house sound kit** (`make events` → `/kit`): what the

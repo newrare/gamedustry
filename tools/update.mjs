@@ -65,6 +65,10 @@ function step(label, args) {
 }
 
 console.log('build');
+/* The interface themes are tuned in lab/mobile-theme.html and read back off
+   it into packages/themes/ (one headless Chrome, about a second): first, so
+   the web builds below link what the lab draws now. */
+step('the interface themes, from the lab', ['tools/lab/export-themes.mjs']);
 step('playables and web sources', ['tools/build/build.mjs']);
 step('site/games.js and the root gallery', ['tools/build/gen-catalogues.mjs']);
 /* The site's guide pages hold no word of their own: assets/guide/<slug>/ is
@@ -80,6 +84,7 @@ step('artifacts match their sources', ['tools/build/build.mjs', '--check']);
 step('catalogues are up to date', ['tools/build/gen-catalogues.mjs', '--check']);
 step('creatives are within budget', ['tools/build/check-size.mjs']);
 step('the guides are as old as their games', ['tools/build/gen-guides.mjs', '--check']);
+step('the themes match the lab', ['tools/lab/export-themes.mjs', '--check']);
 
 // --- what changed, and therefore what is left ----------------------------
 

@@ -213,6 +213,7 @@ for (var i = 0; i < argv.length; i++) {
   else if (argv[i] === "--lang") lang = argv[++i];
   else if (argv[i] === "--level") level = parseInt(argv[++i], 10) || 0;
   else if (argv[i] === "--out") outDir = path.resolve(argv[++i]);
+  else if (argv[i] === "--size") { var sz = argv[++i].split("x"); W = +sz[0] || W; H = +sz[1] || H; }
   else slugs.push(argv[i]);
 }
 /* --level pins every shot to one stage: a bench, never a gallery. */

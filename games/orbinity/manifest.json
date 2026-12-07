@@ -1,7 +1,7 @@
 {
   "slug": "orbinity",
   "title": "Orbinity",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "tagline": "Tap to fling the comet from planet to planet and chain the combos",
   "order": 50,
   "draft": false,
@@ -448,8 +448,8 @@
   },
   "android": {
     "appId": "com.newrare.orbinity",
-    "versionName": "1.8.0",
-    "versionCode": 2,
+    "versionName": "1.9.0",
+    "versionCode": 4,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -464,6 +464,7 @@
     }
   },
   "web": {
+    "theme": "space",
     "copy": {
       "fr": {
         "tagline": "Tape pour propulser la <b class=\"w-comet\">comète</b><br>de <b class=\"w-planet\">planète</b> en <b class=\"w-planet\">planète</b> et enchaîner les combos",

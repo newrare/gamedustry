@@ -5,7 +5,7 @@
    paragraphs, the game's own example under them, and the way through pinned
    to the foot of the body.
    ========================================================================= */
-.wm-modal.gu-book .mt-body { align-items:stretch; gap:0; scrollbar-width:none; }
+.wm-modal.gu-book .mt-body { align-items:stretch; gap:0; scrollbar-width:none; padding-bottom:0; }
 .wm-modal.gu-book .mt-body::-webkit-scrollbar { display:none; }
 
 /* ---- the contents ------------------------------------------------------- */
@@ -111,7 +111,9 @@
 .gu-nav {
   position:sticky; bottom:0; z-index:2;
   display:flex; align-items:center; justify-content:space-between; gap:14px;
-  margin-top:auto; padding:16px 0 2px;
+  /* pinned to the edge that cuts: the room under its buttons is its own
+     (their lip, the shade under it, the bounce) */
+  margin-top:auto; padding:16px 0 var(--kb-room);
   background:linear-gradient(180deg, transparent, rgb(10 12 22 / .92) 30%);
 }
 .gu-arrow > .ico { stroke-width:3; }

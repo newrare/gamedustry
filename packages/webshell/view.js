@@ -411,7 +411,7 @@
      figure up rewrites its text sixty times a second, and each check reads a
      layout. */
   function moreCue(card) {
-    var cue = el("button", "mt-more",
+    var cue = el("button", "mt-more kb-arc",
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" ' +
       'stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
     cue.type = "button";
@@ -1003,7 +1003,7 @@
   }
 
   function addCtl(item) {
-    var b = el("button", "btn btn-icon btn-sm web-ctl", API ? API.icon(item.icon) : "");
+    var b = el("button", "btn btn-icon btn-sm web-ctl", API ? API.bicon(item.icon) : "");
     b.setAttribute("aria-label", item.label || "");
     b.addEventListener("click", item.on);
     b.setAttribute("data-ctl", item.name || item.icon);
@@ -1021,7 +1021,7 @@
     if (!(items instanceof Array)) items = [items];
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
-      var b = el("button", "btn btn-icon btn-sm web-ctl", API ? API.icon(item.icon) : "");
+      var b = el("button", "btn btn-icon btn-sm web-ctl", API ? API.bicon(item.icon) : "");
       b.setAttribute("aria-label", item.label || "");
       if (item.name) b.setAttribute("data-extra", item.name);
       b.addEventListener("click", item.on);
@@ -1056,7 +1056,7 @@
   function banded() { return !!hudFill; }
 
   function homeButton(label) {
-    var b = el("button", "btn btn-icon btn-sm web-home", API ? API.icon("home") : "");
+    var b = el("button", "btn btn-icon btn-sm web-home", API ? API.bicon("home") : "");
     b.setAttribute("aria-label", label || "");
     b.addEventListener("click", home);
     return b;
@@ -1205,7 +1205,7 @@
     var LVL = window.__LEVELS__;
     var mapped = banded() && !!(LVL && LVL.active());
     var hb = el("button", "wv-ctl " + (mapped ? "web-map" : "web-home"),
-                API ? API.icon(mapped ? "map" : "home") : "");
+                API ? API.bicon(mapped ? "map" : "home") : "");
     hb.setAttribute("aria-label", mapped ? (ctlLabels.map || "") : (ctlLabels.home || spec.home || ""));
     hb.setAttribute("data-ctl", mapped ? "map" : "home");
     hb.addEventListener("click", mapped ? function () { LVL.open(); } : home);
@@ -1277,7 +1277,7 @@
        whose pictogram is neither a stroke nor a piece of the shell (the
        tower's stack of the game's own bricks) */
     var b = el("button", "wv-tab",
-      (item.pic || (API ? API.icon(item.icon, "wv-ti") : "")) + '<span class="wv-tl">' + W.upper(item.label) + "</span>");
+      (item.pic || (API ? API.bicon(item.icon, "wv-ti") : "")) + '<span class="wv-tl">' + W.upper(item.label) + "</span>");
     b.setAttribute("aria-pressed", "false");
     b.addEventListener("click", function () { pick(item.key); });
     S.btn[item.key] = b;
@@ -1292,7 +1292,7 @@
     S.itemsIn = true;
     for (var i = 0; i < ctlItems.length; i++) {
       var item = ctlItems[i], name = item.name || item.icon;
-      var b = el("button", "wv-ctl", API.icon(item.icon));
+      var b = el("button", "wv-ctl", API.bicon(item.icon));
       b.setAttribute("aria-label", ctlLabels[name] || item.label || "");
       b.setAttribute("data-ctl", name);
       b.addEventListener("click", item.on);

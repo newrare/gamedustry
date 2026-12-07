@@ -98,6 +98,8 @@
     return el(tag, cls, esc.replace(/&lt;(\/?)b&gt;/g, "<$1b>"));
   }
   function icon(name, cls) { return API ? API.icon(name, cls) : ""; }
+  /* a button's pictogram: painted where the build has it (menu.js, bicon) */
+  function bicon(name, cls) { return API ? API.bicon(name, cls) : ""; }
   function fill(str, vals) {
     return String(str).replace(/\{(\w+)\}/g, function (m, k) { return vals[k] == null ? m : vals[k]; });
   }
@@ -256,7 +258,7 @@
     if (freshCount()) {
       var foot = el("div", "gu-nav gu-foot");
       foot.setAttribute("data-foot", "");
-      var all = el("button", "btn btn-sm btn-plate gu-readall", icon("check", "ico"));
+      var all = el("button", "btn btn-sm btn-plate gu-readall", bicon("check", "ico"));
       all.appendChild(text("span", "", W.upper(T.readAll)));
       all.addEventListener("click", function () {
         if (W.Notify.readAll) W.Notify.readAll();

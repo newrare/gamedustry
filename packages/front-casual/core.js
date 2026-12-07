@@ -60,6 +60,13 @@
   if (!W) return;                       // not a web build
 
   var CONFIG = W.CONFIG;
+
+  /* the front's own controls wobble as the motor's do (shell.js, Jelly): a
+     door's FACE moves, its word standing still under it */
+  if (W.Jelly) {
+    W.Jelly.also(".czb", ".czb-face");
+    W.Jelly.also("#web-hud .mt-chip.door, #web-hud .cz-tk, #web-hud .mt-lv.door, .cz-gear, .wv-tab, .wv-ctl", null);
+  }
   var WEB = CONFIG.web || {};
   /* The builder only ships these files to a game that asked for them; the
      guard is for a page that loads them by hand. */
@@ -133,7 +140,9 @@
     red: ["#ff8a8a", "#e02f45", "#ffffff", "rgba(0,0,0,.4)"],
     accent: ["color-mix(in srgb, var(--cz-accent2) 70%, #fff)", "var(--cz-accent2)", "#ffffff", "rgba(0,0,0,.4)"]
   };
-  var MATERIALS = { flat: 1, raised: 1, gloss: 1, candy: 1, clay: 1, glass: 1, neon: 1, sticker: 1, glow: 1, royal: 1 };
+  /* `jelly` is the motor's own material (motor.css, BUTTON) and the look
+     that ships; `glass`, which it replaced, reads as it. */
+  var MATERIALS = { flat: 1, raised: 1, gloss: 1, candy: 1, clay: 1, jelly: 1, neon: 1, sticker: 1, glow: 1, royal: 1 };
   var SCHEMES = { role: 1, pastel: 1, deep: 1, tint: 1, ramp: 1, duo: 1, accent: 1, brand: 1, gold: 1, plate: 1, light: 1 };
 
   /* Written on #frame, so a button anywhere in the frame — a view, a card,
@@ -141,7 +150,7 @@
   function dressFrame() {
     var f = $("frame"), look = SPEC.look || {};
     if (!f) return;
-    var mat = MATERIALS[look.material] ? look.material : "raised";
+    var mat = look.material === "glass" ? "jelly" : MATERIALS[look.material] ? look.material : "jelly";
     var col = SCHEMES[look.colors] ? look.colors : "role";
     f.classList.add("cz", "cz-mt-" + mat, "cz-cl-" + col);
     if (opt(look, "idle", true)) f.classList.add("cz-idle");
@@ -172,11 +181,14 @@
     b.style.setProperty("--r1", c[0]); b.style.setProperty("--r2", c[1]);
     b.style.setProperty("--i", String(seq++));
     var face = el("span", "czb-face");
-    if (o.pic) face.appendChild(el("span", "czb-ic" + (o.house ? " house" : ""), o.pic));
+    /* `art`: a painted pictogram (menu.js, bicon), which stands bigger */
+    if (o.pic) face.appendChild(el("span", "czb-ic" + (o.house ? " house" : "") + (o.pic.indexOf("btn-art") >= 0 ? " art" : ""), o.pic));
     var word = null;
     if (o.label != null) word = el("span", "czb-lb");
     if (word && o.inside) face.appendChild(word);
-    if (o.cls && o.cls.indexOf("is-play") >= 0) face.appendChild(el("span", "czb-glint"));
+    /* what the material lays OVER what the face holds (kit.css, jelly), and
+       the glint that crosses the one to press */
+    face.appendChild(el("span", "czb-glint"));
     var badge = null;
     if (o.badge) { badge = el("span", "czb-badge"); badge.hidden = true; face.appendChild(badge); }
     b.appendChild(face);
@@ -249,7 +261,13 @@
     var face = el("span", "czb-face");
     /* `solid`: the play triangle is a shape and is filled; any other
        pictogram stays the stroke it is */
-    var ic = el("span", "czb-ic" + ((o.icon || "play") === "play" ? " solid" : ""), MENU.icon(o.icon || "play"));
+    var ic = el("span", "czb-ic");
+    function glyph(name) {
+      ic.innerHTML = MENU.bicon(name);
+      ic.classList.toggle("art", ic.innerHTML.indexOf("btn-art") >= 0);
+      ic.classList.toggle("solid", name === "play");
+    }
+    glyph(o.icon || "play");
     face.appendChild(ic);
     var tx = el("span", "czb-tx"), main = el("b"), sub = el("i");
     tx.appendChild(main); tx.appendChild(sub);
@@ -258,7 +276,7 @@
     b.appendChild(face);
     return {
       node: b,
-      icon: function (name) { ic.innerHTML = MENU.icon(name); ic.classList.toggle("solid", name === "play"); },
+      icon: glyph,
       set: function (label, under) {
         main.textContent = up(label || "");
         sub.textContent = up(under || "");

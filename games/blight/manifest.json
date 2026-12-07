@@ -1,7 +1,7 @@
 {
   "slug": "blight",
   "title": "Blight",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "tagline": "Aim, shoot and match 3 bubbles to push the black magic back",
   "order": 40,
   "draft": false,
@@ -317,8 +317,8 @@
   },
   "android": {
     "appId": "com.newrare.blight",
-    "versionName": "1.12.0",
-    "versionCode": 2,
+    "versionName": "1.13.0",
+    "versionCode": 4,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -333,6 +333,7 @@
     }
   },
   "web": {
+    "theme": "hex",
     "copy": {
       "fr": {
         "tagline": "<b class=\"w-aim\">Vise</b>, <b class=\"w-fire\">tire</b> et forme des grappes de 3 bulles pour repousser la magie noire",

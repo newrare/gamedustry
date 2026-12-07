@@ -7,6 +7,10 @@
   :root {
     --bg:#0a0e24; --accent:#3aa0ff;
     --cta-a:#ff8fab; --cta-b:#ff3d6b; --cta-text:#ffffff;
+    /* the button's "go" (motor.css, BUTTON): the CTA is a red, which reads as danger */
+    --k-go:#9a3df2;
+    /* the ad button's colour: the purple of the kit is this game's "go" */
+    --k-ad:#12b3bf;
     --danger:#ff4d6d;
   }
   html, body { background:radial-gradient(900px 900px at 50% 22%, #16224e 0%, #0a0e24 60%, #05070f 100%); }

@@ -13,7 +13,8 @@
      stages.css   the levels: the bands as cards that open
      end.css      the score screen: ribbon, character, a card, one way on
 
-   THE BUTTON block is lab/mobile-kit.css's, renamed into this shell's
+   THE BUTTON block is lab/mobile-kit.css's — plus JELLY, the motor's own
+   material and the look that ships (lab/mobile-button.html) — renamed into this shell's
    namespace (`.mb` is `.czb`, a material `.cz-mt-<name>`, a colour scheme
    `.cz-cl-<name>`: `.mt-` is the meta layer's prefix here). A change to the
    button is made in the lab first, then ported.
@@ -33,15 +34,9 @@
   --cz-pl-a:var(--cta-a); --cz-pl-b:var(--cta-b); --cz-pl-t:var(--cta-text); --cz-pl-sh:rgba(255,255,255,.35);
   --cz-accent2:var(--accent2, var(--accent));
   --cz-sys:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  /* THE GLASS: the top bar's material (topbar.css). It is the MOTOR's
-     (packages/shell/motor.css, BUTTON — --glass-*), where the one button of
-     every game is cut from it too, so the bar, a button in a card and a count
-     standing off the bar — the stages' foot, the score's way out — are one
-     sheet. --cz-gh is the bar's own height. */
-  --cz-gl-bg:var(--glass-gloss), var(--glass-bg);
-  --cz-gl-bd:var(--glass-bd);
-  --cz-gl-sh:var(--glass-sh);
-  --cz-gl-blur:var(--glass-blur);
+  /* THE MATERIAL is the MOTOR's (packages/shell/motor.css, BUTTON — --kb-*):
+     the top bar, a door, a button in a card and a count standing off the bar
+     are one jelly. --cz-gh is the bar's own height. */
   --cz-gh:calc(76px * var(--czu, 1));
 }
 
@@ -173,59 +168,64 @@
 }
 .cz-mt-clay .czb:active .czb-face { transform:scale(.93); box-shadow:inset 0 -6px 12px rgba(0,0,0,.3), inset 0 14px 18px rgba(0,0,0,.2), 0 6px 10px rgba(0,0,0,.4); }
 
-/* GLASS: THE MOTOR'S ONE GLASS (packages/shell/motor.css, BUTTON, --glass-*)
-   and the look this front ships (defaults.json), so a door, the bar over it
-   and a button in a card are one sheet. A door is the clear pane — its
-   picture is what tells it from its neighbour, not a colour. What is OFFERED
-   (`.is-play`: Play, the level to play, the way on) is coloured glass in its
-   own colour, held at a fraction so the painting still shows through, the
-   colour gathering along its foot. What is closed is the glass gone out. One
-   ink for all of them: white, on the dark stroke of the bar's figures. */
-.cz-mt-glass .czb { --lip:0px; --ink:#fff; --lsh:var(--glass-ink-st); }
-#frame.cz.cz-mt-glass .czb.is-play { --ink:#fff; --lsh:var(--glass-ink-st); }
-.cz-mt-glass .czb-face {
-  background:var(--glass-plate);
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-  border:2px solid var(--glass-bd);
-  box-shadow:var(--glass-sh);
+/* JELLY: THE MOTOR'S ONE MATERIAL (packages/shell/motor.css, BUTTON, --kb-*)
+   and the look this front ships (defaults.json), chosen in
+   lab/mobile-button.html — so a door, the bar over it and a button in a card
+   are one object. A button is ONE colour and the colour says what it does: a
+   door is neutral — its picture is what tells it from its neighbour — what
+   is OFFERED (`.is-play`: Play, the level to play, the way on) is the game's
+   "go", what is closed is the same material in grey with no light on it.
+   The face is the motor's fill, frame and lip; what the jelly lays OVER what
+   the button holds — the film, the wet streak under the top edge, the light
+   back up the bottom one — is the `.czb-glint` layer every face carries
+   (core.js, `button`), so a pictogram and a door's house are IN the jelly.
+   One ink for all of them: white, on a stroke of the button's own colour. */
+.cz-mt-jelly .czb {
+  --kb-base:var(--k-neutral); --lip:var(--kb-lip); --ink:#fff; --lsh:var(--kb-st);
+  /* the film and the glow are the glint layer's, over the content */
+  --kb-fill:var(--kb-gloss), var(--kb-body); --kb-in:var(--kb-rim);
 }
-/* NO BACKDROP BLUR AND NO INSET SHADOW ON WHAT IS OFFERED: it MOVES. Play
-   breathes (cz-breath scales its face), a glint crosses it and a ring leaves
-   it, and a blurred backdrop under a face that changes scale is re-read and
-   re-cut every frame — the browser's tiles show as lines of the glass's own
-   colour, flashing across the button. So this glass is paint only: the
-   colour gathering along its foot is a gradient of the fill, not a shadow
-   (an ellipse out of the foot, never a band: a band's upper edge is a line
-   across the face, and it shimmers as the face breathes),
-   and the face is a layer of its own, scaled by the compositor rather than
-   drawn again (the phone's rule for every glass, view.css). */
-.cz-mt-glass .czb.is-play .czb-face {
-  /* named, because the home's Play paints it on a layer of its own (menu.css) */
-  --cz-play-fill:var(--glass-gloss),
-    radial-gradient(ellipse 95% 62% at 50% 100%, color-mix(in srgb, var(--c2) var(--glass-tint-glow), transparent), transparent),
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--c1) var(--glass-tint-a), transparent),
-      color-mix(in srgb, var(--c2) var(--glass-tint), transparent));
-  background:var(--cz-play-fill);
-  box-shadow:var(--glass-sh);
-  -webkit-backdrop-filter:none; backdrop-filter:none;
+.cz-mt-jelly .czb-sq, .cz-mt-jelly .czb-node { --kb-h:var(--w); }
+.cz-mt-jelly .czb-ico { --kb-h:calc(76px * var(--cz-k)); }
+.cz-mt-jelly .czb-play { --kb-h:132px; }
+.cz-mt-jelly .czb-pill { --kb-h:92px; }
+#frame.cz.cz-mt-jelly .czb.is-play { --kb-base:var(--k-go); --ink:#fff; --lsh:var(--kb-st); }
+#frame.cz.cz-mt-jelly .czb.is-lock { --kb-base:var(--k-off); --kb-fill:var(--kb-body); --ink:#dfe2ee; --lsh:var(--kb-st); }
+.cz-mt-jelly .czb-face {
+  background:var(--kb-fill); background-origin:border-box;
+  border:var(--btn-edge) solid var(--kb-bd);
+  box-shadow:var(--kb-sh);
+  transition:translate .08s ease, box-shadow .08s ease, filter .14s ease;
 }
-.cz-idle.cz-mt-glass .czb-play.is-play .czb-face { will-change:transform; }
-#frame.cz.cz-mt-glass .czb.is-lock { --ink:rgba(255,255,255,.45); }
-.cz-mt-glass .czb.is-lock .czb-face {
-  background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2); box-shadow:none;
-  -webkit-backdrop-filter:none; backdrop-filter:none;
+/* an icon alone is round (lab/mobile-button.html, icon button: round) */
+.cz-mt-jelly .czb-ico .czb-face { --rr:50%; }
+/* what the jelly lays over what the button holds */
+.cz-mt-jelly .czb-glint { background:var(--kb-over); box-shadow:var(--kb-glow); }
+.cz-mt-jelly .czb-glint::after {
+  content:""; position:absolute; inset:var(--kb-arc-d); border-radius:inherit; pointer-events:none;
+  border:0 solid transparent; border-top:var(--kb-arc) solid rgba(255,255,255,.92);
+  -webkit-mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
+          mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
 }
-/* the word and the figure INSIDE a face: the stroke, not a drop edge */
-.cz-mt-glass .czb-pill .czb-lb, .cz-mt-glass .czb-tx, .cz-mt-glass .czb .cz-n {
-  text-shadow:none; -webkit-text-stroke:5px var(--glass-ink-st); paint-order:stroke fill;
+.cz-mt-jelly .czb.is-lock .czb-glint { display:none; }
+.cz-mt-jelly .czb.is-lock .czb-ic img { filter:grayscale(1) opacity(.6); }
+.cz-idle.cz-mt-jelly .czb-play.is-play .czb-face { will-change:transform; }
+/* the word and the figure INSIDE a face: the stroke, on a drop of the same */
+.cz-mt-jelly .czb-pill .czb-lb, .cz-mt-jelly .czb-tx, .cz-mt-jelly .czb .cz-n {
+  text-shadow:0 3px 0 var(--kb-st); -webkit-text-stroke:6px var(--kb-st); paint-order:stroke fill;
 }
-.cz-mt-glass .czb.is-lock .cz-n { -webkit-text-stroke-color:rgba(8,8,20,.35); }
-.cz-mt-glass .czb-ic svg { filter:var(--glass-ico); }
-.cz-mt-glass .czb:active .czb-face { transform:translateY(3px) scale(.96); }
-@media (hover: none) and (pointer: coarse) {
-  .cz-mt-glass .czb-face { -webkit-backdrop-filter:none; backdrop-filter:none; }
-}
+.cz-mt-jelly .czb-play .czb-tx b { -webkit-text-stroke-width:8px; }
+.cz-mt-jelly .czb-ic svg { filter:var(--kb-ico); }
+/* a PAINTED pictogram (menu.js, bicon) carries its own ink and stands bigger */
+.cz-mt-jelly .czb-ic.art img { filter:none; }
+.cz-mt-jelly .czb-play .czb-ic.art { width:76px; height:76px; }
+.cz-mt-jelly .czb-pill .czb-ic.art { width:56px; height:56px; }
+.cz-mt-jelly .czb-ico .czb-ic.art { width:68%; height:68%; }
+/* THE PRESS IS PHYSICAL: the face goes down onto its lip */
+@media (hover:hover) { .cz-mt-jelly .czb:hover .czb-face { filter:none; translate:0 -2px; } }
+.cz-mt-jelly .czb:active .czb-face { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
+/* the ring of the one to press is its own colour, lit */
+.cz-idle.cz-mt-jelly .czb-play.is-play .czb-face::after { inset:-6px; border:4px solid var(--kb-hi); }
 
 /* NEON: a dark plate and a lit tube. The colour is the light. */
 .cz-mt-neon .czb { --lip:0px; }
@@ -276,43 +276,44 @@
   background:none !important; border:0 !important; box-shadow:none !important; rotate:none !important;
   -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
 }
-.czb.czb-bare .czb-face::before { display:none !important; }
+.czb.czb-bare .czb-face::before, .czb.czb-bare .czb-glint { display:none !important; }
 .czb.czb-bare:active .czb-face { transform:scale(.9); }
 
-/* ---- GLASS: the top bar's own button, off the bar -------------------------
+/* ---- ROUND: the top bar's own button, off the bar --------------------------
    A way home, a way out: round, the bar's height (--cz-gh), a white
-   pictogram, and no look repaints it — it is the bar's family, not the
+   pictogram, neutral whatever the look — it is the bar's family, not the
    doors'. `cls: "czb-glass"` on an icon button (core.js, `button`). */
-#frame.cz .czb.czb-glass { --lip:0px; --ink:#fff; --lsh:rgba(0,0,0,.45); }
+#frame.cz .czb.czb-glass { --kb-h:var(--cz-gh); --kb-base:var(--k-neutral); --lip:0px; --ink:#fff; --lsh:var(--kb-st); }
 #frame.cz .czb.czb-glass .czb-face {
   width:var(--cz-gh); height:var(--cz-gh); --rr:50%; rotate:none;
-  background:var(--cz-gl-bg);
-  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
-  border:2px solid var(--cz-gl-bd); box-shadow:var(--cz-gl-sh);
+  background:var(--kb-fill); background-origin:border-box;
+  border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh);
 }
 #frame.cz .czb.czb-glass .czb-face::before { display:none; }
 #frame.cz .czb.czb-glass .czb-ic { width:52.6%; height:52.6%; }
-#frame.cz .czb.czb-glass .czb-ic svg { filter:none; }
-#frame.cz .czb.czb-glass:active .czb-face { transform:translateY(3px) scale(.96); box-shadow:var(--cz-gl-sh); filter:none; }
+#frame.cz .czb.czb-glass .czb-ic.art { width:68%; height:68%; }
+#frame.cz .czb.czb-glass .czb-ic svg { filter:var(--kb-ico); }
+#frame.cz .czb.czb-glass:active .czb-face { transform:none; translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); filter:none; }
 
-/* ---- a COUNT in the same glass: the piece inside the left end, the figure
-   after it, as the bar's own pills are drawn (topbar.css) ----------------- */
+/* ---- a COUNT in the same material: the piece hanging off the left end, the
+   figure after it, as the bar's own pills are drawn (topbar.css). The node
+   carries `kb` (motor.css: the chain, for what is not a <button>). -------- */
 .cz-gpill {
+  --kb-h:var(--cz-gh);
   position:relative; box-sizing:border-box; flex:0 0 auto; height:var(--cz-gh);
   display:flex; align-items:center; justify-content:center;
-  padding:0 calc(18px * var(--czu, 1)) 0 calc(56px * var(--czu, 1)); border-radius:calc(30px * var(--czu, 1));
-  background:var(--cz-gl-bg);
-  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
-  border:2px solid var(--cz-gl-bd); box-shadow:var(--cz-gl-sh);
+  padding:0 calc(18px * var(--czu, 1)) 0 calc(60px * var(--czu, 1)); border-radius:calc(30px * var(--czu, 1));
+  background:var(--kb-fill); background-origin:border-box;
+  border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh);
   font-size:max(18px, calc(30px * var(--czu, 1))); line-height:1.3; letter-spacing:.5px; color:#fff;
   font-variant-numeric:tabular-nums; white-space:nowrap;
-  -webkit-text-stroke:5px rgba(8,8,20,.8); paint-order:stroke fill;
+  -webkit-text-stroke:6px var(--kb-st); paint-order:stroke fill;
 }
 .cz-gpill b { font-weight:inherit; }
 .cz-gpill > img, .cz-gpill > svg {
-  position:absolute; left:calc(2px * var(--czu, 1)); top:50%;
-  width:calc(50px * var(--czu, 1)); height:calc(50px * var(--czu, 1)); margin-top:calc(-25px * var(--czu, 1));
-  object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.45));
+  position:absolute; left:calc(-10px * var(--czu, 1)); top:50%;
+  width:calc(72px * var(--czu, 1)); height:calc(72px * var(--czu, 1)); margin-top:calc(-39px * var(--czu, 1));
+  object-fit:contain; filter:none;
 }
 
 /* ---- the badge: a number, never a mark ---------------------------------

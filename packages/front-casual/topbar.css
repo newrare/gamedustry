@@ -5,13 +5,15 @@
    chips are what every reward flies into, what the end screen pays, and the
    doors to the ranking, the shop and the collection. This front does not
    build a second one — it RE-DRESSES that row as the bar chosen in
-   lab/mobile-navbar.html, style D · GLASS, so every flight still lands on
-   the node it was aimed at:
+   lab/mobile-navbar.html, in the material of every button (motor.css, BUTTON —
+   the jelly of lab/mobile-button.html), so every flight still lands on the
+   node it was aimed at:
 
      (7)  (o 1 240 +)  (t 9 +)  (s 3/20)  (gear)
 
-       (7)        the level — the shell's `.mt-lv` — a round glass medal
-                  whose rim is the xp, filled in gold as far as it goes
+       (7)        the level — the shell's `.mt-lv` — a round button whose
+                  xp is a ring INSIDE its face, filled in gold as far as
+                  it goes (lab/mobile-button.html, buttonLevel)
        (o ... +)  the coins, and the short way to the shop
        (t ... +)  the tickets — a pill of this front's own (topbar.js): the
                   ordinary ticket in front of the super one, and the figure
@@ -36,8 +38,8 @@
    is the same line on every screen: over a room (a sheet) the way home is
    the bottom-right button of the sheet's own bar, where the options were —
    they are the gear's, up here — and the stages carry it in that same
-   corner, on a foot bar of their own. Both are dressed in the same glass
-   (THE SHEET'S BAR, below; kit.css names the material once, --cz-gl-*).
+   corner, on a foot bar of their own. Both are dressed in the same material
+   (THE SHEET'S BAR, below; motor.css names it once, --kb-*).
    =========================================================================== */
 @property --cz-xp { syntax:"<number>"; inherits:true; initial-value:0; }
 
@@ -45,7 +47,7 @@
    No plate of its own: the buttons are the bar. The xp transitions on the
    row and is read by the medal's rim. */
 #frame.cz #web-hud .mt-band {
-  position:relative; height:calc(76px * var(--czu, 1)); padding:0; gap:calc(10px * var(--czu, 1));
+  position:relative; height:calc(76px * var(--czu, 1)); padding:0; gap:calc(14px * var(--czu, 1));
   align-items:center; background:none; border:0; box-shadow:none;
   font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-variant-numeric:tabular-nums;
   color:#fff; transition:--cz-xp .6s cubic-bezier(.3,1,.4,1);
@@ -62,38 +64,48 @@
 #frame.cz #web-hud .mt-dev,
 #frame.cz #web-hud .mt-chip.home { display:none; }
 
-/* ---- THE GLASS: one material for every button (kit.css, --cz-gl-*) ------ */
+/* ---- THE MATERIAL: one for every button (motor.css, BUTTON — --kb-*) ----- */
 #frame.cz #web-hud .mt-chip.coins, #frame.cz #web-hud .mt-chip.collection, #frame.cz #web-hud .cz-tk,
 #frame.cz #web-hud .cz-gear, #frame.cz #web-hud .mt-lv, #frame.cz #web-hud .mt-chip.more {
+  --kb-h:calc(76px * var(--czu, 1)); --kb-base:var(--k-neutral);
   position:relative; z-index:1; box-sizing:border-box; height:calc(76px * var(--czu, 1)); margin:0; cursor:pointer;
   color:#fff; font:inherit; font-weight:inherit; opacity:1; -webkit-appearance:none; appearance:none; outline:none;
-  background:var(--cz-gl-bg);
-  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
-  border:2px solid var(--cz-gl-bd);
-  box-shadow:var(--cz-gl-sh);
-  transition:transform .08s;
+  background:var(--kb-fill); background-origin:border-box;
+  border:var(--btn-edge) solid var(--kb-bd);
+  box-shadow:var(--kb-sh);
+  transition:translate .08s, box-shadow .08s;
 }
 #frame.cz #web-hud .mt-chip:active, #frame.cz #web-hud .cz-tk:active,
-#frame.cz #web-hud .mt-lv:active, #frame.cz #web-hud .cz-gear:active { transform:translateY(3px) scale(.96); }
+#frame.cz #web-hud .mt-lv:active, #frame.cz #web-hud .cz-gear:active { transform:none; translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 #frame.cz #web-hud .mt-chip.inert, #frame.cz #web-hud .mt-lv.inert, #frame.cz #web-hud .cz-tk.cz-here { opacity:1; cursor:default; }
+/* the wet streak under the top edge (motor.css, THE STREAK) */
+#frame.cz #web-hud .mt-chip.coins::before, #frame.cz #web-hud .mt-chip.collection::before, #frame.cz #web-hud .cz-tk::before,
+#frame.cz #web-hud .cz-gear::before, #frame.cz #web-hud .mt-lv::after, #frame.cz #web-hud .mt-chip.more::before {
+  content:""; position:absolute; inset:var(--kb-arc-d); border-radius:inherit; pointer-events:none;
+  border:0 solid transparent; border-top:var(--kb-arc) solid rgba(255,255,255,.92);
+  -webkit-mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
+          mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
+}
 
-/* ---- the level: a round medal, its rim the xp ------------------------------
-   The rim is a conic fill (gold as far as --cz-xp, glass after it) and the
-   face a darker glass disc laid over it; the figure stands in the middle.
-   The "LV 7" the shell writes is read as the number alone (topbar.js lifts
-   it into `data-n`). The xp bar's own node stays in the row, unseen: the
-   shell still writes its width, which is where --cz-xp is read from. */
+/* ---- the level: a round button, its xp a ring inside the face --------------
+   The button is the material's own disc; the ring is a groove cut into its
+   face (gold as far as --cz-xp, dark after it), and the figure stands in the
+   middle. The "LV 7" the shell writes is read as the number alone (topbar.js
+   lifts it into `data-n`). The xp bar's own node stays in the row, unseen:
+   the shell still writes its width, which is where --cz-xp is read from. */
 #frame.cz #web-hud .mt-band-lv { flex:0 0 auto; min-width:0; display:flex; align-items:center; }
 #frame.cz #web-hud .mt-lv {
   flex:0 0 calc(76px * var(--czu, 1)); width:calc(76px * var(--czu, 1)); min-width:0; padding:0; gap:0;
-  border:0; border-radius:50%; overflow:visible;
-  background:conic-gradient(var(--gold, #ffd43b) calc(var(--cz-xp) * 1%), rgba(255,255,255,.2) 0);
+  border-radius:50%; overflow:visible;
 }
 #frame.cz #web-hud .mt-lv::before {
-  content:""; position:absolute; inset:calc(8px * var(--czu, 1)); border-radius:50%;
-  background:rgba(20,20,46,.66); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
-  box-shadow:inset 0 2px 0 rgba(255,255,255,.18);
+  content:""; position:absolute; inset:calc(3px * var(--czu, 1)); border-radius:50%;
+  background:conic-gradient(var(--k-xp) calc(var(--cz-xp) * 1%), rgba(8,10,28,.42) 0);
+  -webkit-mask-image:radial-gradient(closest-side, rgba(0,0,0,0) calc(100% - 7.5px), #000 calc(100% - 7px));
+          mask-image:radial-gradient(closest-side, rgba(0,0,0,0) calc(100% - 7.5px), #000 calc(100% - 7px));
 }
+/* the streak floats inside the ring */
+#frame.cz #web-hud .mt-lv::after { inset:calc(var(--kb-arc-d) + 8px); border-top-width:calc(var(--kb-arc) * .8); }
 #frame.cz #web-hud .mt-lv .bar, #frame.cz #web-hud .mt-lv .mt-lvi { display:none; }
 #frame.cz #web-hud .mt-lv .lbl {
   position:absolute; inset:0; z-index:1; display:flex; align-items:center; justify-content:center;
@@ -102,7 +114,7 @@
 #frame.cz #web-hud .mt-lv .lbl::after {
   content:attr(data-n); display:block; text-align:center;
   font-size:calc(32px * var(--czu, 1) * var(--cz-lvk, 1)); line-height:1; letter-spacing:.5px; white-space:nowrap;
-  -webkit-text-stroke:5px rgba(8,8,20,.85); paint-order:stroke fill;
+  -webkit-text-stroke:6px var(--kb-st); paint-order:stroke fill;
 }
 /* a level gained: the medal jumps */
 .cz-lvup { animation:cz-lvup .6s cubic-bezier(.2,1.8,.4,1); }
@@ -116,16 +128,18 @@
    figure in the middle of what is left, the "+" inside the right end. */
 #frame.cz #web-hud .mt-chip.coins, #frame.cz #web-hud .mt-chip.collection, #frame.cz #web-hud .cz-tk {
   flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:calc(4px * var(--czu, 1));
-  padding:0 calc(14px * var(--czu, 1)) 0 calc(50px * var(--czu, 1)); border-radius:calc(30px * var(--czu, 1));
+  padding:0 calc(14px * var(--czu, 1)) 0 calc(50px * var(--czu, 1)); border-radius:calc(38px * var(--czu, 1));
   white-space:nowrap;
 }
 #frame.cz #web-hud .mt-chip.coins { flex-grow:1.35; }
 #frame.cz #web-hud .cz-tk { flex-grow:.95; }
 #frame.cz #web-hud .mt-chip.cz-hp, #frame.cz #web-hud .cz-tk.cz-hp { padding-right:calc(8px * var(--czu, 1)); }
 #frame.cz #web-hud .mt-chip.coins .mt-ci, #frame.cz #web-hud .mt-chip.collection .mt-ci, #frame.cz #web-hud .cz-tkp {
-  display:block; position:absolute; left:calc(2px * var(--czu, 1)); top:50%;
-  width:calc(50px * var(--czu, 1)); height:calc(50px * var(--czu, 1)); margin:calc(-25px * var(--czu, 1)) 0 0;
-  object-fit:contain; filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)); pointer-events:none;
+  /* the piece hangs off the left end and stands a little out of its pill
+     (lab/mobile-button.html, buttonConsumable) */
+  display:block; position:absolute; z-index:1; left:calc(-9px * var(--czu, 1)); top:50%;
+  width:calc(62px * var(--czu, 1)); height:calc(62px * var(--czu, 1)); margin:calc(-34px * var(--czu, 1)) 0 0;
+  object-fit:contain; filter:none; pointer-events:none;
 }
 /* the tickets' piece is two: the super ticket behind, tilted up and right,
    the ordinary one in front — one pill for what pulls the machine */
@@ -139,16 +153,22 @@
 #frame.cz #web-hud .mt-chip.coins b, #frame.cz #web-hud .mt-chip.collection b, #frame.cz #web-hud .cz-tkn {
   flex:1 1 auto; min-width:0; overflow:hidden; text-align:center;
   font-size:calc(30px * var(--czu, 1)); font-weight:inherit; line-height:1.3; letter-spacing:.5px; white-space:nowrap; color:#fff;
-  -webkit-text-stroke:5px rgba(8,8,20,.8); paint-order:stroke fill;
+  -webkit-text-stroke:6px var(--kb-st); paint-order:stroke fill;
 }
 #frame.cz #web-hud .mt-chip.collection .mt-badge.on { top:-6px; right:-6px; }
 
+/* the "+": a small disc of the game's "go" on the pill's right end, with a
+   lip of its own (lab/mobile-button.html, .kb-plus; `kb` on the node) */
 .cz-plus {
-  flex:0 0 auto; position:relative; display:flex; align-items:center; justify-content:center;
-  width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); border-radius:50%;
-  color:#fff; background:rgba(255,255,255,.22); border:2px solid rgba(255,255,255,.65);
+  --kb-base:var(--k-go);
+  flex:0 0 auto; position:relative; z-index:1; box-sizing:border-box; display:flex; align-items:center; justify-content:center;
+  width:calc(42px * var(--czu, 1)); height:calc(42px * var(--czu, 1)); border-radius:50%;
+  color:#fff; border:var(--btn-edge) solid var(--kb-edge);
+  background:linear-gradient(180deg, var(--kb-hi), var(--kb-c));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 var(--kb-edge);
 }
-.cz-plus svg { width:calc(24px * var(--czu, 1)); height:calc(24px * var(--czu, 1)); stroke-width:3.6; pointer-events:none; }
+.cz-plus svg { width:calc(24px * var(--czu, 1)); height:calc(24px * var(--czu, 1)); stroke-width:4; pointer-events:none; }
+.cz-plus:active { box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 1px 0 var(--kb-edge); transform:translateY(2px); }
 /* THE "+" IS ON EVERY SCREEN, the shop included: a pill that loses its "+"
    on one screen is a pill whose figure moves, and a shortcut that comes and
    goes is one nobody looks for. On the shop it is a mark on the room the
@@ -162,18 +182,20 @@
 .cz-gear svg, .cz-gear img {
   width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); pointer-events:none;
 }
+.cz-gear svg { filter:var(--kb-ico); }
+.cz-gear img.btn-art { width:calc(52px * var(--czu, 1)); height:calc(52px * var(--czu, 1)); object-fit:contain; }
 /* the fold a game adds to the band (meta.js, section 11b — stratideck's
-   sword): the same round glass button as the gear, its pictogram at the
-   gear's size; pinned open, its rim takes the accent */
+   sword): the same round button as the gear, its pictogram at the gear's
+   size; pinned open, it wears the game's "go" */
 #frame.cz #web-hud .mt-chip.more {
   flex:0 0 calc(76px * var(--czu, 1)); width:calc(76px * var(--czu, 1)); padding:0; border-radius:50%;
   display:flex; align-items:center; justify-content:center;
 }
-#frame.cz #web-hud .mt-chip.more.open { border-color:var(--accent); }
+#frame.cz #web-hud .mt-chip.more.open { --kb-base:var(--k-go); }
 #frame.cz #web-hud .mt-chip.more .mt-ci {
-  width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); pointer-events:none;
+  width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); pointer-events:none; filter:var(--kb-ico);
 }
-.cz-gear.cz-spin svg { animation:cz-spin .6s cubic-bezier(.3,1.4,.5,1); }
+.cz-gear.cz-spin svg, .cz-gear.cz-spin img { animation:cz-spin .6s cubic-bezier(.3,1.4,.5,1); }
 @keyframes cz-spin { to { transform:rotate(180deg); } }
 /* the notices not read yet, on the gear: a count, since the gear's tap
    becomes the log while it stands */
@@ -194,39 +216,48 @@
 .cz-gb[hidden] { display:none; }
 @keyframes cz-gb-in { from { transform:scale(0); } }
 
-/* ---- THE SHEET'S BAR, in the same glass ------------------------------------
-   The bar at the foot of a room (view.js, `sheet`): its pages as glass pills,
-   then the map, help and — in the bottom-right corner, where a thumb already
-   is — the house (topbar.js, `foot`), round glass buttons of the top bar's
-   own height. The options are the gear's, so that button stands down. The
-   shell scales this bar to the width it leaves; here every button keeps the
-   top bar's size, so the scale is held at 1. */
+/* ---- THE SHEET'S BAR, in the same material ---------------------------------
+   The bar at the foot of a room (view.js, `sheet`): its pages as pills, then
+   the map, help and — in the bottom-right corner, where a thumb already is —
+   the house (topbar.js, `foot`), round buttons of the top bar's own height.
+   The options are the gear's, so that button stands down. The shell scales
+   this bar to the width it leaves; here every button keeps the top bar's
+   size, so the scale is held at 1. The page the player is on wears the
+   game's "go", the others are neutral. */
 #frame.cz .wv-bar { align-items:center; gap:calc(12px * var(--czu, 1)); padding:14px 26px calc(var(--inset-bottom) + 22px); }
 #frame.cz .wv-tabs, #frame.cz .wv-ctls { zoom:1 !important; }
 #frame.cz .wv-tabs { align-self:center; gap:calc(10px * var(--czu, 1)); }
 #frame.cz .wv-ctls { align-items:center; gap:calc(12px * var(--czu, 1)); }
 #frame.cz .wv-ctl[data-ctl="options"] { display:none; }
 #frame.cz .wv-ctl, #frame.cz .wv-tab {
-  box-sizing:border-box; height:calc(76px * var(--czu, 1)); min-height:0; color:#fff;
-  background:var(--cz-gl-bg);
-  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
-  border:2px solid var(--cz-gl-bd);
-  box-shadow:var(--cz-gl-sh);
-  transition:transform .08s, background .2s, border-color .2s;
+  --kb-h:calc(76px * var(--czu, 1)); --kb-base:var(--k-neutral);
+  position:relative; box-sizing:border-box; height:calc(76px * var(--czu, 1)); min-height:0; color:#fff;
+  background:var(--kb-fill); background-origin:border-box;
+  border:var(--btn-edge) solid var(--kb-bd);
+  box-shadow:var(--kb-sh);
+  transition:translate .08s, box-shadow .08s;
+}
+#frame.cz .wv-ctl::before, #frame.cz .wv-tab::before {
+  content:""; position:absolute; inset:var(--kb-arc-d); border-radius:inherit; pointer-events:none;
+  border:0 solid transparent; border-top:var(--kb-arc) solid rgba(255,255,255,.92);
+  -webkit-mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
+          mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
 }
 #frame.cz .wv-ctl { width:calc(76px * var(--czu, 1)); border-radius:50%; }
-#frame.cz .wv-ctl svg { width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); }
-#frame.cz .wv-tab { flex-direction:row; gap:8px; padding:0 14px; border-radius:calc(30px * var(--czu, 1)); color:rgba(255,255,255,.72); }
+#frame.cz .wv-ctl svg { width:calc(40px * var(--czu, 1)); height:calc(40px * var(--czu, 1)); filter:var(--kb-ico); }
+#frame.cz .wv-ctl .btn-art { width:calc(52px * var(--czu, 1)); height:calc(52px * var(--czu, 1)); object-fit:contain; pointer-events:none; }
+#frame.cz .wv-tab { flex-direction:row; gap:8px; padding:0 14px; border-radius:calc(30px * var(--czu, 1)); color:#fff; }
+#frame.cz .wv-tab .wv-tl { -webkit-text-stroke:5px var(--kb-st); paint-order:stroke fill; }
+#frame.cz .wv-tab .wv-ti { filter:var(--kb-ico); }
 #frame.cz .wv-tab .wv-ti { width:calc(34px * var(--czu, 1)); height:calc(34px * var(--czu, 1)); }
-#frame.cz .wv-tab.on { color:#fff; background:color-mix(in srgb, var(--accent) 34%, transparent); border-color:var(--accent); }
-#frame.cz .wv-tab.on::before { display:none; }
+#frame.cz .wv-tab.on { --kb-base:var(--k-go); }
 /* THREE PAGES OR MORE (the album with its tower): the pills have no room for
    three words, so the page the player is on writes its name and the others
    keep their pictogram */
 #frame.cz .wv-bar.many .wv-tab:not(.on) { flex:0 0 auto; width:calc(84px * var(--czu, 1)); padding:0; }
 #frame.cz .wv-bar.many .wv-tab:not(.on) .wv-tl { display:none; }
 #frame.cz .wv-bar.many .wv-tab.on { flex:1 1 auto; }
-#frame.cz .wv-ctl:active, #frame.cz .wv-tab:active { transform:translateY(3px) scale(.96); }
+#frame.cz .wv-ctl:active, #frame.cz .wv-tab:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 #frame.cz .wv-bar.tabbed .wv-ctls::before { height:calc(56px * var(--czu, 1)); margin:0 4px 0 0; }
 /* THE PAGES, HINTED (lab/view-frame.html, K · Today + hints; topbar.js,
    `dots` and `hop`). A page never opened wears the unseen dot of the gear's
@@ -243,31 +274,21 @@
 @keyframes cz-hop { 40% { transform:translateY(-12px); } 72% { transform:translateY(2px); } }
 @media (prefers-reduced-motion: reduce) { #frame.cz .wv-tab.cz-hop { animation:none; } }
 
-/* ---- THE ROUND'S FOOT BAR, in the same glass -------------------------------
+/* ---- THE ROUND'S FOOT BAR, in the same material ----------------------------
    The stars' pill, the "!" and the four controls of a round (view.css, THE
    FOOT BAR) are the shell's and keep the shell's SIZE: the bar is one shape
    in every game and `Layout.foot` is measured on it. The controls are the
-   motor's button (.btn .btn-icon .btn-sm), which is cut from this glass
-   already (motor.css, BUTTON) — nothing to write for them. What is left is
-   the pill and the "!", which are the shell's own nodes. */
+   motor's button (.btn .btn-icon .btn-sm), which is this material already
+   (motor.css, BUTTON) — nothing to write for them. What is left is the pill
+   and the "!", which are the shell's own nodes (`kb` on the pill: it is not
+   a <button>). */
 #frame.cz #lv-hud, #frame.cz .mt-round-log .mt-chip.log {
-  background:var(--cz-gl-bg); border:2px solid var(--cz-gl-bd); box-shadow:var(--cz-gl-sh);
-  -webkit-backdrop-filter:var(--cz-gl-blur); backdrop-filter:var(--cz-gl-blur);
+  --kb-h:62px; --kb-base:var(--k-neutral);
+  background:var(--kb-fill); background-origin:border-box;
+  border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh);
 }
 #frame.cz #lv-hud { border-radius:24px; }
 #frame.cz .mt-round-log .mt-chip.log { border-radius:50%; color:#fff; }
-@media (hover:hover) {
-  #frame.cz #lv-hud:hover { border-color:#fff; }
-  #frame.cz #lv-hud:has(.mt-round-log:hover) { border-color:var(--cz-gl-bd); }
-}
-/* A blur over a round reads the canvas back on every frame: on a phone the
-   glass is the fill, the rim and the sheen, and the world shows through it
-   sharp (view.css, NO BACKDROP BLUR ON A PHONE, already says it for the pill). */
-@media (hover: none) and (pointer: coarse) {
-  #frame.cz .mt-round-log .mt-chip.log {
-    -webkit-backdrop-filter:none; backdrop-filter:none;
-  }
-}
 
 /* ---- the options card's rows of this front (topbar.js): the log and DEV -- */
 .web-row .cz-orow { position:relative; }

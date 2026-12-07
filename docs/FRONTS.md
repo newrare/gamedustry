@@ -136,9 +136,11 @@ world cards or the board (`stages.layout`).
 ### The top bar
 
 `web.casual.bar` — `style`, `size`, `plus`, `items` — is the *Copy settings*
-of `lab/mobile-navbar.html`, style D · Glass (`"style": "glass"`). Every
-button is frosted glass of ONE height, `76 × size` design px (triverse 0.84,
-64 px), and FIXED: the level is a round medal whose rim is the xp, the gear
+of `lab/mobile-navbar.html`, style D · Glass (`"style": "glass"`, the bar's
+layout; its material is the motor's button since, below). Every
+button is ONE height, `76 × size` design px (triverse 0.84,
+64 px), and FIXED: the level is a round button whose xp is a ring inside its
+face, the gear
 and the house are round, and the three pills — coins, tickets, stickers —
 share the rest of the line at fixed weights (the coins the most), so a figure
 gaining a digit moves nothing. A figure longer than its pill is set smaller,
@@ -159,16 +161,21 @@ machine, the door the DEV pill was.
 **The house is never on the top bar either**, so the bar is the same line on
 every screen. Over a room (a sheet) the way home is the bottom-right button of
 the sheet's own bar, in the slot the options held — they are the gear's — and
-that bar is dressed in the same glass: its pages as glass pills, the map, help
-and the house as round glass buttons of the top bar's height, at scale 1.
+that bar is dressed in the same material: its pages as pills (the one the
+player is on in the game's "go"), the map, help and the house as round
+buttons of the top bar's height, at scale 1.
 **The pages are hinted** (`topbar.js`, `dots` and `hop`; K · Today + hints of
 `lab/view-frame.html`): past two pages only the pill the player is on writes
 its name, so a page never opened wears the unseen dot until it is —
 `czPages:<slug>` in `Store`, keyed by the room's id and the page's key — and
 as a room opens its other pages hop once, one after the other.
 
-**That glass is named once**, in `kit.css` (`--cz-gl-*`, and `--cz-gh` for the
-bar's height), and two classes carry it off the bar: `.czb-glass`, a round
+**That material is the motor's** (`packages/shell/motor.css`, BUTTON — the
+jelly, `--kb-*`; `--cz-gh` in `kit.css` is the bar's height): the level is a
+round button whose xp is a ring inside its face, a count is a pill whose piece
+hangs off its left end and whose "+" is a small disc of the game's "go", and
+a door, Play and a way out are the same jelly (`.cz-mt-jelly`, the look
+`defaults.json` ships). Two classes carry it off the bar: `.czb-glass`, a round
 button (`cls: "czb-glass"` on `CZ.button`), and `.cz-gpill`, a count with its
 piece inside the left end. Every way out of this front that is not Play wears
 it:
@@ -179,14 +186,13 @@ it:
   house in the bottom-right corner, where a room's bar has it. The cards
   layout (`stages.js`) still carries the house and the stars beside its
   title: its foot is the pinned Play.
-- **the end screen's way out** is the same round glass buttons (home, the map,
+- **the end screen's way out** is the same round buttons (home, the map,
   the level again) at a thumb's height, and ONE big button beside them: a pill
   of that height in the colour of Play.
 - **the round's foot bar** — the stars' pill, the "!" and menu, guide, help
   and options — keeps the shell's size and place (`Layout.foot` is measured on
-  it) and takes the glass as its material only (`topbar.css`, THE ROUND'S FOOT
-  BAR). Its blur is dropped on a touch screen, where it would read the canvas
-  back on every frame.
+  it) and takes the material only (`topbar.css`, THE ROUND'S FOOT BAR). It
+  has no backdrop blur, which would read the canvas back on every frame.
 
 ### The home
 

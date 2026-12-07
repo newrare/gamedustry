@@ -1,7 +1,7 @@
 {
   "slug": "foldiers",
   "title": "Foldiers",
-  "version": "1.9.0",
+  "version": "1.10.1",
   "tagline": "Give your troops their orders before the turn ends and conquer the board",
   "order": 180,
   "draft": false,
@@ -362,6 +362,7 @@
     }
   },
   "web": {
+    "theme": "paper",
     "font": "baloo2",
     "music": "foldiers.mp3",
     "levels": {
@@ -1110,8 +1111,8 @@
   },
   "android": {
     "appId": "com.newrare.foldiers",
-    "versionName": "1.9.0",
-    "versionCode": 2,
+    "versionName": "1.10.1",
+    "versionCode": 4,
     "ads": {
       "rewarded": false,
       "interstitial": false

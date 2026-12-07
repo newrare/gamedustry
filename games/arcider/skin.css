@@ -7,6 +7,8 @@
   :root {
     --bg:#05041a; --text:#eafcff; --muted:#95a6de;
     --accent:#35e8ff; --cta-a:#7cf9ff; --cta-b:#7a4dff; --cta-text:#03041a;
+    /* the ad button's colour: the purple of the kit is this game's "go" */
+    --k-ad:#12b3bf;
     --danger:#ff2d55; --gold:#ffd43b; --good:#5cffb0;
     /* the two halves of the neon, and the colour of survival */
     --volt:#8a5cff; --batt:#5cffb0;

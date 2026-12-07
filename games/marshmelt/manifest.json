@@ -1,7 +1,7 @@
 {
   "slug": "marshmelt",
   "title": "Marshmelt",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "tagline": "Tap where you aim to fling the marshmallow from rock to rock over the lava",
   "order": 130,
   "draft": false,
@@ -411,6 +411,7 @@
     }
   },
   "web": {
+    "theme": "lava",
     "copy": {
       "fr": {
         "tagline": "<b class=\"w-tap\">Touche</b> l'écran pour propulser le <b class=\"w-mallow\">marshmallow</b> de rocher en rocher au-dessus de la <b class=\"w-lava\">lave</b>",
@@ -1057,8 +1058,8 @@
   },
   "android": {
     "appId": "com.newrare.marshmelt",
-    "versionName": "1.6.0",
-    "versionCode": 2,
+    "versionName": "1.7.0",
+    "versionCode": 3,
     "ads": {
       "rewarded": false,
       "interstitial": false

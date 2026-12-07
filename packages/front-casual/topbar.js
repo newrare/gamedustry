@@ -121,7 +121,7 @@
   }
 
   function plus(chip, go) {
-    var p = el("span", "cz-plus", PLUS);
+    var p = el("span", "cz-plus kb", PLUS);
     p.setAttribute("aria-hidden", "true");
     if (go) p.addEventListener("click", function (e) { e.stopPropagation(); go(); });
     chip.appendChild(p);
@@ -207,7 +207,7 @@
        menu: its pill is a plain node with no tap. */
     var col = row.querySelector(".mt-chip.collection");
     if (col && has("ticket")) {
-      var tk = el(standing ? "button" : "div", "cz-tk");
+      var tk = el(standing ? "button" : "div", "cz-tk kb");
       tk.appendChild(ticketPiece());
       var n = el("b", "cz-tkn");
       tk.appendChild(n);
@@ -225,7 +225,7 @@
     /* THE GEAR, on the standing row only: the end screen's is a target for a
        flight, not a menu. */
     if (standing && has("gear")) {
-      var gear = el("button", "cz-gear", MENU.icon("gear"));
+      var gear = el("button", "cz-gear", MENU.bicon("gear"));
       gear.type = "button";
       gear.setAttribute("data-role", "options");
       var badge = el("span", "cz-gb");
@@ -309,7 +309,7 @@
       var c = bars[i];
       if (!c.czHome) {
         if (c.querySelector(".web-home")) continue;
-        var b = el("button", "wv-ctl cz-home", MENU.icon("home"));
+        var b = el("button", "wv-ctl cz-home", MENU.bicon("home"));
         b.type = "button";
         b.setAttribute("data-ctl", "home");
         b.setAttribute("aria-label", MENU.text("toVillage") || "");
@@ -432,7 +432,7 @@
       };
     }
     function go(label, n) {
-      var b = el("button", "btn btn-sm btn-plate cz-orow", MENU.icon("next"));
+      var b = el("button", "btn btn-sm btn-plate cz-orow", MENU.bicon("next"));
       b.type = "button";
       b.setAttribute("aria-label", label);
       if (n) { var g = el("span", "cz-gb", n > 9 ? "9+" : String(n)); b.appendChild(g); }

@@ -1,7 +1,7 @@
 {
   "slug": "pawko",
   "title": "Pawko",
-  "version": "0.9.0",
+  "version": "0.10.1",
   "tagline": "Drop waves of balls down a pinboard of pegs and play a card between waves",
   "order": 140,
   "draft": false,
@@ -390,8 +390,8 @@
   },
   "android": {
     "appId": "com.newrare.pawko",
-    "versionName": "0.9.0",
-    "versionCode": 2,
+    "versionName": "0.10.1",
+    "versionCode": 4,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -406,6 +406,7 @@
     }
   },
   "web": {
+    "theme": "casino",
     "casual": {
       "menu": {
         "pics": {

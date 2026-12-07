@@ -51,17 +51,16 @@
 /* the stage's corner: the stage over the whole frame, then the whole tower */
 .tw-view.tw-zm { top:90px; }
 .tw-view {
-  position:absolute; z-index:4; right:14px; top:14px; width:64px; height:64px; padding:0;
+  position:absolute; z-index:4; right:14px; top:14px; width:64px; height:64px; padding:0; --kb-h:64px;
   display:flex; align-items:center; justify-content:center; cursor:pointer;
-  /* round, in the glass of every button (motor.css, BUTTON — --glass-*) */
+  /* round, in the material of every button (motor.css, BUTTON — --kb-*) */
   border-radius:50%; color:#fff;
-  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh);
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh);
 }
-/* the view that is on: what is picked is the coloured glass (motor.css) */
-.tw-view.on { background:var(--glass-pick); box-shadow:var(--glass-pick-sh), var(--glass-sh); }
-.tw-vi { filter:var(--glass-ico); }
-.tw-view:active { transform:translateY(3px) scale(.96); }
+/* the view that is on: what is picked wears the game's "go" (motor.css) */
+.tw-view.on { --kb-base:var(--k-go); }
+.tw-vi { filter:var(--kb-ico); }
+.tw-view:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 .tw-vi { width:32px; height:32px; }
 
 /* ---- the dock: the forge, and the basket it throws into ----------------- */
@@ -156,10 +155,9 @@
   font-size:20px; letter-spacing:1.5px; color:var(--text);
 }
 .tw-pg {
-  position:absolute; top:-18px; width:44px; height:36px; padding:0; border-radius:12px; cursor:pointer;
+  position:absolute; top:-18px; width:44px; height:36px; padding:0; border-radius:12px; cursor:pointer; --kb-h:36px;
   display:flex; align-items:center; justify-content:center; color:var(--text);
-  background:var(--glass-plate); border:2px solid var(--glass-bd);
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh);
 }
 .tw-pg.prev { left:10px; } .tw-pg.next { right:10px; }
 .tw-pg:disabled { opacity:.35; cursor:default; }

@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Mobile theme</title>
+<meta name="lab-group" content="css">
+<style>
+/* ===========================================================================
+   MOBILE THEME — one look for the whole interface of a game
+
+   A game's interface is many surfaces written in many places: the buttons
+   are the motor's BUTTON block, the score pills the motor's HUD (and the
+   game's SKIN), a card the motor's CARD, a sheet the web shell's, the top
+   bar and the menu the casual front's. Each was chosen on its own bench, so
+   nothing says they are ONE interface — a wet jelly button stands on a dark
+   smoked card, under a frosted pill.
+
+   A THEME is that statement: one material, given to every surface a player
+   reads or presses, so the game has ONE interface. It is made of NINE PARTS,
+   the list the page's panel switches one by one:
+
+     action    the action buttons, in every view (Play, an answer, a purchase)
+     topbar    the top bar: the level, the wallet's counts, the gear
+     foot      the foot bar of the Game screen: stars, menu, guide, help, options
+     hud       the READOUTS: the score pills top left and top right of the Game
+               screen, and every count that is read and never pressed
+     menu      the buttons of the menu (the home's doors and its Play)
+     title     the title of a card and of a sheet
+     card      the cards (options, leave, the guide, a reward): the plate and
+               everything it holds
+     sheet     the menu that opens (the shop, the album, the tower, the
+               ranking): its sheet, its bar and everything it holds
+     notice    the notice chip, which is of the HUD's family
+
+   A THEME IS TRIED ON THE GAMES IT IS MEANT FOR, which it names (`games`):
+   picking it brings the first of them on screen. `Jelly` is gelatile's,
+   whose world is soap and bubbles — validated on it, screen by screen, before
+   a second one was written. `Space` is for triverse, orbinity and chainring:
+   it names no colour of its own and reads the accent and the "go" off each
+   game's SKIN. Nine more cover the other games, one WORLD each:
+
+     Neon     arcider, echomaze, spinshock     square panes of light, a twin
+                                               off its register
+     Lava     bouncetry, marshmelt             molten rock in a black crust
+     Horror   grudgeon                         lacquer tablets, red and gold
+     Hex      blight, parrynormal              a flask: potion under dark glass
+     Paper    foldiers, bridgessa              cut card lifted off the table
+     Wood     stratideck                       painted planks, a nailed frame
+     Forest   vipera, holepocalypse            leaves: two corners cut
+     Casino   slipdeck, pawko                  a polished plaque in gold, felt
+     Brass    gearball, radiam                 banded cylinders, rivets, gauges
+
+   Eight of them are VALUES handed to one factory (`dark(T)`: a shape, a
+   material written on the leaves of the motor's `--kb-*` chain, a plate, a
+   mark laid on the plate, a title, a readout, a notice), so a tenth is a
+   table and no new rule; Paper's plate is light, so it stands on Jelly's
+   re-inked parts instead. A mark laid on a plate (a band, a seam, studs,
+   dapples) is the plate's `::before`, never a layer of its background: the
+   ink check reads a plate's first layer as its ground.
+
+   Every frame is the game's REAL web build, playing — the events bench's
+   (/events/build/), so the page needs `make lab` — driven to one screen
+   through the handles a build publishes. The stage shows the same game on
+   every screen at once, since a theme is judged on whether the screens are
+   one interface, never on one of them.
+
+   TWO THINGS A THEME MUST HOLD, whatever its material. A plate RE-INKS what
+   it holds: the shell's cards and sheets were written for a dark plate, so a
+   theme whose plate is light names the text, the lines and the kinds
+   (accent, gold, good, danger) again where the plate starts, and turns every
+   dark row, tile and well into its own — "The ink check" in the panel reads
+   the frames for what is left. And A READOUT IS NOT A BUTTON: what is read
+   (a score, a count of stars or keys) keeps the SHAPE FAMILY of what is
+   pressed — round where the buttons are round, cut where they are cut — and
+   none of its relief or its light: flat or sunk, no lip, a plain ink. A mark
+   drawn near a rounded corner follows the corner's curve.
+
+   A THEME IS A PATCH: tokens (`--th-*`, the material named once) and one
+   block of rules a part, appended after the build's own stylesheets in each
+   frame. A part reads the tokens and nothing else, so another theme is other
+   VALUES — and a part switched off is the build bare, which is how a part
+   is judged against the rest.
+
+   THIS PAGE IS WHAT SHIPS. tools/lab/export-themes.mjs reads every theme
+   back off it (`#export=1`, its defaults, every part on) into
+   packages/themes/, and a game wears one by naming it (`web.theme` in its
+   manifest; tools/build/build.mjs, THE THEMES). Production is the build as
+   it ships, its own theme included; any other theme puts that one aside in
+   the frame first. A change here reaches the games once it is exported and
+   rebuilt (`node tools/update.mjs`).
+
+   `#theme=space&game=orbinity&screens=round,shop&lang=en&off=hud,card` opens
+   a state.
+   =========================================================================== */
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { height:100%; }
+body {
+  display:flex; min-height:100vh; overflow:hidden;
+  background:#0b0b12; color:#e8e6f5;
+  font:600 13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+
+/* ---- panel --------------------------------------------------------------- */
+#panel {
+  flex:0 0 310px; height:100vh; overflow-y:auto;
+  padding:18px 18px 40px; background:#12121c; border-right:1px solid #23233a;
+}
+#panel h1 { font-size:15px; letter-spacing:1px; text-transform:uppercase; }
+#panel p.hint { margin:6px 0 10px; font-weight:500; font-size:12px; color:#8b8ba7; }
+#panel h2 { margin:18px 0 8px; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#6f6a90; }
+.row { margin-bottom:10px; }
+.row > label, .row > .lbl { display:flex; justify-content:space-between; font-size:12px; color:#9c9cba; }
+.row input[type=range] { width:100%; margin-top:4px; accent-color:#7ea6ff; }
+.seg { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.seg button {
+  flex:1 1 auto; padding:6px 8px; border-radius:6px; cursor:pointer;
+  background:#0b0b12; color:#b9b9d6; border:1px solid #2c2c47; font:600 12px/1 inherit;
+}
+.seg button.on { background:#7ea6ff; color:#0b0b12; border-color:#7ea6ff; }
+.themes { display:flex; flex-direction:column; gap:6px; }
+.themes button {
+  padding:8px 10px; text-align:left; cursor:pointer; border-radius:8px;
+  background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; font:700 13px/1.2 inherit;
+}
+.themes button small { display:block; font-weight:500; font-size:11px; color:#8b8ba7; margin-top:3px; }
+.themes button.on { border-color:#7ea6ff; box-shadow:0 0 0 1px #7ea6ff inset; }
+.checks { display:flex; flex-direction:column; gap:2px; margin-top:6px; }
+.checks label { display:flex; align-items:baseline; gap:7px; font-size:12px; font-weight:600; color:#c3c8e6; cursor:pointer; }
+.checks label small { font-weight:500; font-size:11px; color:#77779a; }
+.checks.two { display:grid; grid-template-columns:1fr 1fr; gap:3px 10px; }
+.pb {
+  width:100%; margin-top:6px; padding:8px 10px; cursor:pointer;
+  background:#7ea6ff; color:#0b0b12; border:0; border-radius:8px; font:700 12px/1 inherit;
+}
+.pb.quiet { background:#0b0b12; color:#b9b9d6; border:1px solid #2c2c47; }
+#found { margin-top:8px; font-size:11px; font-weight:500; color:#9c9cba; }
+#found b { display:block; margin-top:8px; font-size:12px; color:#c3c8e6; }
+#found b.ok { color:#7fe0a8; }
+#found code { display:block; padding:2px 0 2px 8px; border-left:2px solid #ff2d6f; margin-top:3px; font:500 11px/1.35 ui-monospace,Menlo,monospace; color:#e8b9c9; white-space:pre-wrap; word-break:break-all; }
+#found code.dark { border-color:#ffb300; color:#e8d6a8; }
+#found code.clip { border-color:#35c8ff; color:#b9e3f5; }
+#out {
+  width:100%; height:190px; margin-top:6px; padding:8px; resize:vertical;
+  background:#0b0b12; color:#b7d0ff; border:1px solid #2c2c47; border-radius:6px;
+  font:500 11px/1.4 ui-monospace,Menlo,monospace; white-space:pre;
+}
+
+/* ---- stage --------------------------------------------------------------- */
+#stage { flex:1; position:relative; overflow:hidden; }
+#stage-note { position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:11px; color:#6f6a90; pointer-events:none; }
+#grid { position:absolute; inset:0; display:grid; align-content:center; justify-content:center; gap:44px 18px; padding:20px 20px 54px; }
+.slot { position:relative; }
+.slot > .cap {
+  position:absolute; left:0; right:0; bottom:-30px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font:700 12px/14px inherit; color:#c3c8e6; background:none; border:0; cursor:pointer;
+}
+.slot > .cap small { display:block; font-weight:500; font-size:11px; color:#77779a; }
+.slot > .cap:hover { color:#fff; }
+.slot > .fit { position:absolute; left:0; top:0; transform-origin:top left; }
+iframe.build {
+  display:block; width:720px; height:1280px; border:0; border-radius:30px;
+  box-shadow:0 30px 80px rgba(0,0,0,.65); background:#0a0a1c;
+}
+#nofile { position:absolute; inset:0; display:none; align-items:center; justify-content:center; padding:40px; text-align:center; font-size:15px; color:#c3c8e6; }
+.is-file #nofile { display:flex; }
+.is-file #grid { display:none; }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Lab · mobile theme</h1>
+  <p class="hint">One material for a game's whole interface, tried on the game's real build, every screen at once. A theme names the games it is meant for. A part switched off is the build as it ships.</p>
+
+  <h2>Theme</h2>
+  <div class="themes" id="themes"></div>
+
+  <h2>Parts of the theme</h2>
+  <div class="seg"><button id="p-all">All</button><button id="p-none">None</button></div>
+  <div class="checks" id="parts"></div>
+
+  <h2>The material</h2>
+  <div id="knobs"></div>
+  <div class="row"><div class="lbl">wobble</div><div class="seg" id="seg-wobble"></div></div>
+
+  <h2>Screens</h2>
+  <div class="seg" id="seg-set"></div>
+  <div class="checks two" id="screens"></div>
+  <div class="row" style="margin-top:8px"><div class="lbl">language</div><div class="seg" id="seg-lang"></div></div>
+  <div class="row"><div class="lbl">game</div><div class="seg" id="seg-game"></div></div>
+  <button class="pb quiet" id="reload">Reload the frames</button>
+
+  <h2>The ink check</h2>
+  <p class="hint">The ink: a text too close to its ground, a dark block left in a plate. The buttons: a button whose lip is cut by what holds it, or whose bounce has no room to play. Hints, never a verdict: a picture and a canvas are not read.</p>
+  <div class="seg"><button id="check">Check the ink</button><button id="clip">Check the buttons</button></div>
+  <div id="found"></div>
+
+  <h2>Patch</h2>
+  <button class="pb" id="copy">Copy CSS</button>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<div id="stage">
+  <div id="grid"></div>
+  <div id="nofile">This page scripts a game's real build: open it through <b>&nbsp;make lab&nbsp;</b> (http://localhost:8095/), not over file://.</div>
+  <div id="stage-note"></div>
+</div>
+
+<script>
+/* ===========================================================================
+   Plain ES6 — a lab page runs in the author's browser, not in a WebView.
+   =========================================================================== */
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  /* the games a theme is tried on: each theme names its own (`games`), and
+     picking a theme brings one of them on screen */
+  const GAMES = ["arcider", "blight", "bouncetry", "bridgessa", "chainring", "echomaze", "foldiers", "gearball", "gelatile", "grudgeon", "holepocalypse", "marshmelt", "orbinity", "parrynormal", "pawko", "radiam", "slipdeck", "spinshock", "stratideck", "triverse", "vipera"];
+
+  /* the parts of a theme, in the order a patch writes them */
+  const PARTS = [
+    ["action", "Action buttons", "every view"],
+    ["topbar", "Top bar", "level, counts, gear"],
+    ["foot", "Foot bar", "the Game screen"],
+    ["hud", "Readouts", "score pills, counts"],
+    ["menu", "Menu buttons", "the home"],
+    ["title", "Titles", "cards and sheets"],
+    ["card", "Cards", "options, guide, a reward"],
+    ["sheet", "Sheets", "shop, album, tower, ranking"],
+    ["notice", "Notices", "the chip"]
+  ];
+
+  /* the screens, each with the parts it is there to show */
+  const SCREENS = [
+    ["home", "Menu", "top bar · menu buttons"],
+    ["map", "Map", "top bar · levels · counts"],
+    ["level", "Level card", "card · stars · Play"],
+    ["round", "Game", "readouts · notices · foot bar"],
+    ["goals", "Objectives", "card · the three stars"],
+    ["log", "Notice log", "card · the last notices"],
+    ["leave", "Leave", "card · title · action buttons"],
+    ["options", "Options", "card · switches · signature"],
+    ["help", "Help", "card · the demo"],
+    ["guide", "Guide", "card · contents"],
+    ["page", "Guide page", "card · picture · text"],
+    ["shop", "Shop", "sheet · purchases · its bar"],
+    ["album", "Album", "sheet · tabs · the machine"],
+    ["sticker", "Sticker", "card · one sticker's detail"],
+    ["draw", "Draw", "card · the machine's reveal"],
+    ["gallery", "Gallery", "sheet · puzzle pieces"],
+    ["tower", "Tower", "sheet · forge · basket"],
+    ["ranking", "Ranking", "sheet · records"],
+    ["levels", "Ranking levels", "sheet · the table"],
+    ["modes", "Ranking modes", "sheet · a card a mode"],
+    ["daily", "Daily road", "card · the week"],
+    ["gift", "Gift", "card · three boxes"],
+    ["prize", "Prize", "card · one reward"],
+    ["levelup", "Level up", "card · the level gained"],
+    ["end", "End screen", "score · action buttons"]
+  ];
+  const SIX = ["home", "round", "leave", "options", "shop", "end"];
+  /* the screens by family, for the panel: a theme is judged a family at a time */
+  const SETS = [
+    ["The six", SIX],
+    ["Views", ["home", "map", "round", "end"]],
+    ["Cards", ["level", "goals", "log", "leave", "options", "help", "guide", "page"]],
+    ["Rewards", ["daily", "gift", "prize", "levelup", "sticker", "draw"]],
+    ["Sheets", ["shop", "album", "gallery", "tower", "ranking", "levels", "modes"]]
+  ];
+
+  /* =========================================================================
+     THE THEMES
+     ========================================================================= */
+  /*THEMES*/
+  /* what every theme's patch is built with: the wet streak under a plate's
+     top edge (the button's own, motor.css THE STREAK), on the pseudo-element
+     named — one border of a box that has the plate's corners */
+  const streak = (sel, inset, w) => sel + " {\n" +
+    "  content:\"\"; position:absolute; inset:" + inset + "px; z-index:0; padding:0; border-radius:inherit; pointer-events:none;\n" +
+    "  background:none; border:0 solid transparent; border-top:" + w + "px solid rgba(255,255,255,.9);\n" +
+    "  -webkit-mask:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%); -webkit-mask-composite:source-over;\n" +
+    "          mask:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);\n}";
+  const rules = (list) => list.filter(Boolean).join("\n");
+  /* two colours mixed in plain numbers, for what a canvas is handed (it reads no token) */
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, k) => { const x = hex(a), y = hex(b); return "rgb(" + x.map((v, i) => Math.round(v * k + y[i] * (1 - k))).join(",") + ")"; };
+  const rgba = (c, a) => { const v = c[0] === "#" ? hex(c) : c.match(/\d+/g); return "rgba(" + v.slice(0, 3).join(",") + "," + a + ")"; };
+
+  /* -------------------------------------------------------------------------
+     JELLY — three things, told apart at a glance.
+
+     A BUTTON is what is pressed: a block of jelly in its role's colour,
+     round, raised on a lip, glossy, its ink white on a stroke (the motor's
+     BUTTON block, untouched; the theme only names its neutral, the plate's
+     tint, deep).
+
+     A PLATE is a surface: a card, a sheet, the end card. The same jelly,
+     pale, in the game's own tint, with the button's frame, film and streak
+     and NO lip. It re-inks what it holds — a dark ink, the kinds taken
+     toward it — and what it holds is in two depths: a WELL (a row, a tile,
+     a shelf: lighter than the plate) and a HOLLOW (an empty place, a track:
+     deeper). A window on the game's world (the tower's stage) is neither: a
+     word on it wears the display ink, white on a stroke, as a title does.
+
+     A READOUT is what is read and never pressed: a score pill, a count of
+     stars or keys, a stock, a notice. Never jelly: a flat tag of paper,
+     square-cornered, sunk, in a plain dark ink.
+     ------------------------------------------------------------------------- */
+  /* THE TWO SIDE READOUTS OF A ROUND KEEP ONE SIZE. A pill as wide as what it holds
+     breathes with every figure (a distance counting down, a place gained) and,
+     on a long label in a wide face, runs into the score in the middle. So both
+     sides take ONE width, the room a five-figure score leaves on either side
+     of it in the widest face the games use (Orbitron: 47600 is 302 px wide,
+     which leaves 176 px and a breath on each side), and a label that does not
+     fit on one line takes a second rather than a smaller size. The HEIGHT is
+     fixed too, at two lines of label over the figure, so a label that wraps
+     or unwraps as the race goes on moves nothing: the figure stands on the
+     foot of the pill and the label just above it, on both sides. */
+  const SIDE = [
+    "/* the two side readouts of a round: one width, whatever they hold */",
+    "#frame #hud-left, #frame #hud-right { min-width:0; }",
+    "#frame #hud-left .hud-pill, #frame #hud-right .hud-pill { box-sizing:border-box; width:var(--th-side, 176px); height:var(--th-side-h, 98px); padding-left:14px; padding-right:14px; white-space:nowrap; display:flex; flex-direction:column; justify-content:flex-end; }",
+    "#frame #hud-left .hud-pill .lbl, #frame #hud-right .hud-pill .lbl { white-space:normal; letter-spacing:1px; line-height:1.1; text-wrap:balance; }"
+  ];
+
+  /* ...unless a game's score never reaches five figures: its side readouts
+     then take the room ITS score leaves, and a longer label holds on one line.
+     arcider's race is 975 m at the most and its reference round 1000 points,
+     so four figures of Orbitron (242 px) leave 206 px a side; its label is
+     set without tracking, so "Target top: 10" and "Finish: 975m" hold on one
+     line in the widest face. */
+  const SIDE_W = { arcider: { w: 200, ls: 0 } };
+
+  const JELLY = {
+    key:"jelly", plate:"light", name:"Jelly", note:"buttons are jelly on a lip, surfaces are pale plates of it, what is read is a flat tag", wobble:true,
+    games:["gelatile"],
+    knobs:[
+      { key:"tint", name:"the plate's colour", min:10, max:70, step:2, value:40, unit:"%" },
+      { key:"solid", name:"how solid a plate is", min:60, max:100, step:2, value:94, unit:"%" },
+      { key:"edge", name:"the frame", min:2, max:7, step:1, value:4, unit:"px" },
+      { key:"wet", name:"how wet (film, streak)", min:0, max:100, step:5, value:100, unit:"%" },
+      { key:"deep", name:"the neutral button's depth", min:0, max:40, step:2, value:14, unit:"%" },
+      { key:"sunk", name:"how sunk a readout is", min:0, max:8, step:1, value:4, unit:"px" },
+      { key:"square", name:"a readout's corners", min:6, max:30, step:2, value:14, unit:"px" }
+    ],
+    /* the three colours the GAME names (gelatile's soap) */
+    game:{ tint:"#a58bff", paper:"#ffffff", ink:"#2c2558" },
+    /* WHAT IS PAINTED ON A CANVAS has no rule to patch: the sticker machine's
+       painter (album.js, `draw`) writes its own near-blacks. The theme names
+       what each becomes — the colour the painter asks for, then the theme's —
+       and the page hands the frame that table (`dress`). A port gives the
+       painter these colours as arguments. */
+    paint:(g) => {
+      const deep = mix(g.tint, g.ink, .52), mid = mix(g.tint, g.ink, .8), pale = mix(g.tint, g.paper, .3), frame = mix(g.tint, g.ink, .76);
+      return {
+        "rgba(8,10,24,.95)":deep, "rgba(8,10,24,.96)":deep, "rgba(6,8,20,.98)":deep,   /* the foot plate, the body's shade, the tray's lip */
+        "rgba(30,36,64,.94)":mid,                                                        /* the body */
+        "rgba(150,170,220,.30)":pale, "rgba(150,170,220,.34)":pale,                      /* the light on the body and on the tray */
+        "rgba(0,0,0,.78)":rgba(g.ink, .78),                                              /* the chute, dark so the ball reads */
+        "rgba(150,175,225,.16)":"rgba(255,255,255,.7)", "rgba(6,8,22,.74)":rgba(mix(g.tint, g.paper, .55), .8),   /* the globe's back half */
+        "rgba(226,238,255,.7)":mix(g.tint, g.paper, .5), "rgba(120,140,190,.45)":frame,  /* the collar */
+        "rgba(226,238,255,.66)":frame, "rgba(226,238,255,.72)":frame                     /* the rim, the screw-top */
+      };
+    },
+    tokens:(o) => {
+      const wet = o.wet / 100, f = (v) => (v * wet).toFixed(2);
+      return [
+        ":root {",
+        "  /* THE GAME'S — what a SKIN names: three colours (gelatile's soap) */",
+        "  --th-tint:" + JELLY.game.tint + ";     /* a plate's own colour: its body, its frame, its shade */",
+        "  --th-paper:" + JELLY.game.paper + ";    /* what that colour is laid on */",
+        "  --th-ink:" + JELLY.game.ink + ";      /* what is written on a plate */",
+        "  /* THE THEME'S — the jelly, derived from them */",
+        "  --th-ink-soft:color-mix(in srgb, var(--th-ink) 66%, var(--th-tint));",
+        "  --th-neutral:color-mix(in srgb, var(--th-tint) " + (100 - o.deep) + "%, var(--th-ink));",
+        "  --th-off:color-mix(in srgb, var(--th-tint) 24%, #a4a2b8);",
+        "  --th-frame:color-mix(in srgb, var(--th-tint) 76%, var(--th-ink));",
+        "  --th-line:color-mix(in srgb, var(--th-frame) 42%, transparent);",
+        "  --th-a:color-mix(in srgb, color-mix(in srgb, var(--th-tint) " + Math.round(o.tint * .5) + "%, var(--th-paper)) " + o.solid + "%, transparent);",
+        "  --th-b:color-mix(in srgb, color-mix(in srgb, var(--th-tint) " + o.tint + "%, var(--th-paper)) " + o.solid + "%, transparent);",
+        "  --th-body:linear-gradient(180deg, var(--th-a), var(--th-b));",
+        "  /* the plate with nothing showing through: what stands over a picture */",
+        "  --th-solid:color-mix(in srgb, var(--th-tint) " + o.tint + "%, var(--th-paper));",
+        "  /* the film on a plate's top: in px, a plate is any height */",
+        "  --th-film:linear-gradient(180deg, rgba(255,255,255," + f(.6) + ") 0, rgba(255,255,255," + f(.2) + ") 44px, rgba(255,255,255,0) 110px);",
+        "  --th-edge:" + o.edge + "px;",
+        "  --th-glow:inset 0 -16px 0 -8px rgba(255,255,255," + f(.5) + ");",
+        "  --th-drop:0 8px 0 color-mix(in srgb, var(--th-ink) 22%, transparent);",
+        "  --th-streak:" + wet.toFixed(2) + ";",
+        "  --th-r:34px;",
+        "  /* the display ink: white on a stroke, the button's own */",
+        "  --th-st:color-mix(in srgb, var(--k-go) 62%, var(--th-ink));",
+        "",
+        "  /* IN A PLATE — what a plate holds, in two depths */",
+        "  --th-well:rgba(255,255,255,.55);                                   /* a row, a tile: lighter than the plate */",
+        "  --th-hollow:color-mix(in srgb, var(--th-frame) 24%, transparent);  /* an empty place, a track: deeper */",
+        "  --th-well-sh:0 4px 0 color-mix(in srgb, var(--th-ink) 12%, transparent);",
+        "  /* the KINDS, written on a plate: the game's own colours, taken to where they read on it */",
+        "  --th-accent:color-mix(in srgb, var(--accent) 56%, var(--th-ink));",
+        "  --th-gold:color-mix(in srgb, var(--gold) 30%, #8a4b00);",
+        "  --th-good:color-mix(in srgb, var(--good) 46%, #0b4a2c);",
+        "  --th-danger:color-mix(in srgb, var(--danger) 74%, var(--th-ink));",
+        "  /* the game's own, kept under another name: a plate re-inks the tokens they come from */",
+        "  --th-own-text:var(--text); --th-own-gold:var(--gold); --th-own-accent:var(--accent);",
+        "",
+        "  /* THE READOUT — what is read and never pressed: a flat tag, square-cornered, sunk */",
+        "  --th-read:color-mix(in srgb, var(--th-paper) 86%, var(--th-tint));",
+        "  --th-read-edge:color-mix(in srgb, var(--th-frame) 58%, transparent);",
+        "  --th-read-sh:inset 0 " + o.sunk + "px 0 color-mix(in srgb, var(--th-ink) 14%, transparent), 0 2px 0 rgba(255,255,255,.7);",
+        "  --th-read-r:" + o.square + "px;",
+        "}"].join("\n");
+    },
+    parts:{
+      action:() => rules([
+        "/* a neutral answer is the plate's tint, deep; off is that tint, greyed */",
+        "#frame .btn:not(.web-ctl), #frame .mt-x, #frame .mt-more, #frame .btn-switch, #frame #cz-endacts, #frame #cz-map, #frame .tw-view, #frame .tw-pg { --k-neutral:var(--th-neutral); --k-off:var(--th-off); }",
+        "/* a control that names no role reads the neutral where it stands (the root's is resolved at the root) */",
+        "#frame .mt-x, #frame .mt-more, #frame .tw-view:not(.on), #frame .tw-pg { --kb-base:var(--k-neutral); }"]),
+
+      topbar:() => rules([
+        "#frame #web-hud { --k-neutral:var(--th-neutral); --k-off:var(--th-off); }"]),
+
+      foot:() => rules([
+        "#frame #web-ctls, #frame #lv-hud, #frame .mt-round-log { --k-neutral:var(--th-neutral); }",
+        "/* the stars pill is a BUTTON (it opens the objectives): what it writes is the button's ink */",
+        "#frame #lv-hud .n, #frame #lv-hud .goal, #frame .mt-round-log .mt-chip.log b { color:#fff; -webkit-text-stroke:.2em var(--kb-st); paint-order:stroke fill; }",
+        "#frame #lv-hud .st s { color:color-mix(in srgb, var(--th-ink) 30%, transparent); }",
+        "#frame #lv-hud .st s.on { color:var(--th-own-gold); }",
+        "#frame #lv-hud .bar { background:color-mix(in srgb, var(--th-ink) 34%, transparent); }"]),
+
+      hud:() => rules([
+        "/* WHAT IS READ IS NEVER JELLY. A button is round, coloured, raised on its lip, glossy, its ink",
+        "   white on a stroke; a readout is a flat tag of paper, square-cornered, sunk, in a plain dark ink. */",
+        "#frame .hud-pill, #frame #cz-map .cz-gpill, #frame .sh-sp, #frame .al-ch, #frame .mt-card .mt-pin, #frame .tw-lbl {",
+        "  background:var(--th-read); border:2px solid var(--th-read-edge); border-radius:var(--th-read-r);",
+        "  box-shadow:var(--th-read-sh); color:var(--th-ink); text-shadow:none; -webkit-text-stroke:0;",
+        "}",
+        "/* the score pills of a round */",
+        "#frame .hud-pill { padding:10px 18px 9px; }",
+        "#frame .hud-pill .lbl { color:var(--th-ink-soft); opacity:1; }",
+        "#frame .hud-pill.warn { color:var(--th-danger); border-color:color-mix(in srgb, var(--th-danger) 60%, transparent); }",
+        SIDE.join("\n"),
+        "/* the map's counts: stars, keys */",
+        "#frame #cz-map .cz-gpill b { color:var(--th-ink); }",
+        "/* a sheet's stock, a shelf's chance, a card's count */",
+        "#frame .sh-sp b, #frame .al-ch, #frame .al-ch b { color:var(--th-ink); }",
+        "#frame .sh-sp i { color:var(--th-ink-soft); }",
+        "/* a big figure with no tag under it wears the display ink */",
+        "#frame #hud-score { color:#fff; -webkit-text-stroke:.2em var(--th-st); paint-order:stroke fill; text-shadow:0 .09em 0 var(--th-st); }",
+        "#frame #hud-score-lbl { color:var(--th-ink-soft); }"]),
+
+      menu:() => rules([
+        "#frame #cz-menu { --k-neutral:var(--th-neutral); --k-off:var(--th-off); --cz-veil:.16; }",
+        "/* the dock's shade is the plate's tint, never a black */",
+        "#frame #cz-menu .cz-dockbg { background:radial-gradient(86% 100% at 50% 100%, color-mix(in srgb, var(--th-frame) 70%, transparent), color-mix(in srgb, var(--th-frame) 0%, transparent) 70%); }"]),
+
+      title:() => rules([
+        "/* a title wears the display ink: white on a stroke */",
+        "#frame .mt-card .mt-h, #frame .wv-title, #frame #cz-map .cz-head h1 {",
+        "  color:#fff; -webkit-text-stroke:.24em var(--th-st); paint-order:stroke fill;",
+        "  text-shadow:0 .1em 0 var(--th-st);",
+        "}"]),
+
+      card:() => rules([
+        "/* the veil is the ink's, not a black */",
+        "#frame .mt-modal:not(.tw-fullbox) { background:color-mix(in srgb, var(--th-ink) 54%, transparent); }",
+        "/* a card with NO plate (a sticker's page) stands on the veil itself: a deep one, and its inks stay the game's own */",
+        "#frame .mt-modal.al-view { background:color-mix(in srgb, var(--th-ink) 88%, transparent); }",
+        "/* a card is a plate, and A PLATE RE-INKS what it holds: the text, the lines and the kinds */",
+        "#frame .mt-card, #frame #cz-card {",
+        "  --text:var(--th-ink); --muted:var(--th-ink-soft); --panel-line:var(--th-line);",
+        "  --accent:var(--th-accent); --gold:var(--th-gold); --good:var(--th-good); --danger:var(--th-danger);",
+        "  color:var(--th-ink); border-radius:var(--th-r);",
+        "  background:var(--th-film), var(--th-body);",
+        "  box-shadow:inset 0 0 0 var(--th-edge) var(--th-frame), inset 0 0 0 calc(var(--th-edge) + 3px) rgba(255,255,255,.42), var(--th-glow), var(--th-drop);",
+        "}",
+        "#frame #cz-card { border:0; }",
+        streak("#frame .mt-card::before, #frame #cz-card::before", 13, 10),
+        "#frame .mt-card::before, #frame #cz-card::before { opacity:var(--th-streak); }",
+        "#frame .mt-card .mt-h { text-shadow:none; }",
+        "#frame .mt-card .mt-eyebrow { color:var(--th-ink-soft); opacity:1; }",
+        "#frame .mt-card .mt-tap { background-image:linear-gradient(100deg, var(--th-ink-soft) 0 40%, var(--th-ink) 50%, var(--th-ink-soft) 60% 100%); }",
+        "#frame .mt-card .web-row { border-color:var(--th-line); }",
+        "#frame .mt-card .web-row .lbl, #frame .mt-card .web-note { text-shadow:none; }",
+        "/* a word a SKIN colours (the help sentence's key words) is taken toward the ink */",
+        "#frame .mt-card b[class*=\"w-\"] { -webkit-text-fill-color:color-mix(in srgb, currentColor 50%, var(--th-ink)); text-shadow:none; }",
+        "/* the studio's signature */",
+        "#frame .mt-card .brand-copy { color:var(--th-ink-soft); opacity:.85; text-shadow:none; }",
+        "#frame .mt-card .brand-mark { opacity:1; filter:none; }",
+        "/* A ROW IN A CARD IS A WELL: the objectives, the guide's contents and tables, a picture's ground */",
+        "#frame .lv-goal, #frame .gu-row, #frame .gu-pic, #frame .gu-aura { background:var(--th-well); border-color:var(--th-line); box-shadow:var(--th-well-sh); }",
+        "#frame .gu-row.locked { background:var(--th-hollow); box-shadow:none; }",
+        "#frame .gu-row.last { background:color-mix(in srgb, var(--th-accent) 12%, var(--th-well)); border-color:var(--th-accent); }",
+        "#frame .gu-row.fresh { border-color:var(--th-gold); }",
+        "#frame .gu-new, #frame .dl-cell.live .dot { background:var(--th-own-gold); }",
+        "#frame .gu-tr { background:rgba(255,255,255,.34); }",
+        "#frame .gu-tr:nth-child(odd) { background:rgba(255,255,255,.62); }",
+        "#frame .gu-aura-pill { background:var(--th-paper); border-color:var(--th-frame); }",
+        "/* the guide's way through stands over its page: the plate, solid */",
+        "#frame .gu-nav { background:linear-gradient(180deg, color-mix(in srgb, var(--th-solid) 0%, transparent), var(--th-solid) 30%); }",
+        "/* the level's card */",
+        "#frame .cz-lv p, #frame .cz-lv .best b { color:var(--th-ink); }",
+        "#frame .cz-lv .pic, #frame .cz-lv .cz-diff .lbl { color:var(--th-ink-soft); }",
+        "/* A REWARD: its dish is paper, its rank a tag in the rank's colour, its figure the display ink in gold */",
+        "#frame .mt-card .mt-badge-rw .ring { background:radial-gradient(circle at 50% 38%, #fff, var(--th-solid) 78%); box-shadow:0 0 0 3px color-mix(in srgb, var(--bdg, var(--th-frame)) 40%, transparent), var(--th-well-sh); }",
+        "#frame .mt-card .mt-badge-rw .rays { opacity:.5; }",
+        "#frame .mt-card .mt-rw-img { filter:drop-shadow(0 6px 0 color-mix(in srgb, var(--th-ink) 22%, transparent)); }",
+        "#frame .mt-card .mt-rw.ghost .mt-rw-img { filter:brightness(0) opacity(.26); }",
+        "#frame .mt-card .mt-rw-ico:not(.art) { background:var(--th-well); border-color:var(--th-line); }",
+        "#frame .mt-card .mt-rw-name.shine {",
+        "  background:none; animation:none; filter:none; color:#fff; -webkit-text-fill-color:#fff;",
+        "  -webkit-text-stroke:.2em var(--th-gold); paint-order:stroke fill; text-shadow:0 .08em 0 var(--th-gold);",
+        "}",
+        "#frame .mt-card .mt-rw-rar { color:color-mix(in srgb, var(--rar) 52%, var(--th-ink)); border-color:color-mix(in srgb, var(--rar) 70%, var(--th-ink)); background:color-mix(in srgb, var(--rar) 16%, var(--th-paper)); box-shadow:none; text-shadow:none; opacity:1; animation:none; }",
+        "#frame .mt-card .mt-rw-src { opacity:1; }",
+        "/* the daily road: a day is a well, what is behind or ahead a hollow */",
+        "#frame .dl-cell .disc { background:var(--th-well); border-color:var(--th-line); }",
+        "#frame .dl-cell.soon .disc, #frame .dl-cell.miss .disc { background:var(--th-hollow); border-color:var(--th-line); }",
+        "#frame .dl-cell .d { color:var(--th-ink-soft); opacity:1; }",
+        "#frame .dl-cell.soon, #frame .dl-cell.got { opacity:.72; }",
+        "/* the end card's figures */",
+        "#screen-end.cz-end #eo-scorelbl { color:var(--th-ink-soft); }",
+        "#screen-end.cz-end #eo-score, #screen-end.cz-end #mt-gain { -webkit-text-stroke:.16em var(--th-ink); paint-order:stroke fill; text-shadow:0 .07em 0 var(--th-ink); }",
+        "#screen-end.cz-end #mt-gain { -webkit-text-stroke-width:.2em; }",
+        "#screen-end.cz-end .eo-lab { color:var(--th-ink-soft); }",
+        "#screen-end.cz-end .eo-val { color:var(--th-ink); }",
+        "/* the three boxes' two lines, written on the end card */",
+        "#screen-end.cz-end .mt-ecap b { color:var(--th-gold); text-shadow:none; }",
+        "#screen-end.cz-end .mt-ecap span { color:var(--th-ink-soft); text-shadow:none; opacity:1; }"]),
+
+      sheet:(o) => rules([
+        "#frame .wv-bg::after { background:color-mix(in srgb, var(--th-ink) 46%, transparent); }",
+        "/* a sheet is a plate risen out of the bottom edge, and re-inks what it holds as a card does */",
+        "#frame .wv-sheet {",
+        "  --text:var(--th-ink); --muted:var(--th-ink-soft); --panel-line:var(--th-line);",
+        "  --accent:var(--th-accent); --gold:var(--th-gold); --good:var(--th-good); --danger:var(--th-danger);",
+        "  color:var(--th-ink); background:var(--th-film), var(--th-body);",
+        "  border:var(--th-edge) solid var(--th-frame); border-bottom:0;",
+        "  box-shadow:inset 0 3px 0 rgba(255,255,255,.42), inset 3px 0 0 rgba(255,255,255,.42), inset -3px 0 0 rgba(255,255,255,.42), 0 -10px 0 color-mix(in srgb, var(--th-ink) 18%, transparent);",
+        "}",
+        "#frame .wv-sheet::before { background:color-mix(in srgb, var(--th-ink) 30%, transparent); }",
+        streak("#frame .wv-sheet::after", 12, 10),
+        "#frame .wv-sheet::after { opacity:var(--th-streak); bottom:auto; height:80px; border-radius:calc(var(--wv-radius) - 14px); }",
+        "#frame .wv-title { text-shadow:none; }",
+        "#frame .wv-head, #frame .wv-body, #frame .wv-bar { position:relative; z-index:1; }",
+        "#frame .wv-bar { border-top:2px solid var(--th-line); background:color-mix(in srgb, var(--th-tint) 16%, transparent); --k-neutral:var(--th-neutral); }",
+        "/* THE SHOP AND THE ALBUM: a tile, a shelf is a well */",
+        "#frame .sh-tile {",
+        "  background-color:var(--th-well); border-width:3px; border-radius:26px;",
+        "  box-shadow:inset 0 0 0 2px rgba(255,255,255,.5), var(--th-well-sh);",
+        "}",
+        "#frame .sh-h { -webkit-text-fill-color:#fff; -webkit-text-stroke:.26em color-mix(in srgb, currentColor 46%, var(--th-ink)); paint-order:stroke fill; text-shadow:none; }",
+        "/* what tells a tile from its twin: a tag in the tile's tone, deep, its figure in paper */",
+        "#frame .sh-tag { color:var(--th-paper); background:color-mix(in srgb, var(--tone) 62%, var(--th-ink)); border-color:rgba(255,255,255,.7); box-shadow:var(--th-well-sh); }",
+        "#frame .al-lbl { color:var(--th-ink-soft); }",
+        "#frame .al-sh { background:var(--th-well); border-width:3px; box-shadow:var(--th-well-sh); }",
+        "#frame .al-tile.ghost { background:var(--th-hollow); }",
+        "/* a sticker not owned is its own shadow, in the plate's ink: a white one is for a dark tile */",
+        "#frame .al-tile.ghost img { filter:brightness(0) opacity(.22); }",
+        "/* the padlock of a sticker the map pays for: a disc of paper */",
+        "#frame .al-tile .lk { background:var(--th-paper); color:var(--th-gold); border-color:var(--th-gold); box-shadow:var(--th-well-sh); }",
+        "#frame .al-tile .dup { box-shadow:var(--th-well-sh); }",
+        "#frame .al-tk { background:color-mix(in srgb, var(--th-ink) 16%, transparent); }",
+        "#frame .al-tk s { background:var(--th-ink); }",
+        "#frame .al-ft .nm { -webkit-text-fill-color:color-mix(in srgb, currentColor 50%, var(--th-ink)); }",
+        "/* THE GALLERY: a painting not bought yet is an empty tray of the plate's own tint */",
+        "#frame .gl-frame { border-color:var(--th-own-gold); background:var(--th-solid); box-shadow:0 0 0 2px color-mix(in srgb, var(--th-gold) 70%, transparent), var(--th-drop), inset 0 0 0 2px rgba(255,255,255,.5); }",
+        "#frame .gl-tray { fill:color-mix(in srgb, var(--th-tint) 52%, var(--th-paper)); }",
+        "#frame .gl-hatch { fill:color-mix(in srgb, var(--th-tint) 66%, var(--th-paper)); }",
+        "#frame .gl-grid { stroke:rgba(255,255,255,.7); }",
+        "#frame .gl-seam { stroke:color-mix(in srgb, var(--th-ink) 30%, transparent); }",
+        "#frame .gl-zoom { background:var(--th-paper); color:var(--th-ink); box-shadow:0 0 0 2px var(--th-line); }",
+        "#frame .gl-th { background:color-mix(in srgb, var(--th-tint) 52%, var(--th-paper)); border-color:var(--th-line); }",
+        "#frame .gl-th.full { border-color:var(--th-own-gold); }",
+        "/* THE TOWER: its stage is a window on the game's world, so what is written on it is the display",
+        "   ink; its dock is the plate again, the basket a hollow in it */",
+        "#frame .tw-stage { --text:#fff; border-color:var(--th-frame); background:var(--th-solid); }",
+        "#frame .tw-read small, #frame .tw-read b, #frame .tw-hint { color:#fff; -webkit-text-stroke:.2em var(--th-st); paint-order:stroke fill; text-shadow:0 .08em 0 var(--th-st); opacity:1; }",
+        "#frame .tw-read.moving b { opacity:.5; }",
+        "#frame .tw-dock { background:linear-gradient(180deg, color-mix(in srgb, var(--th-tint) " + Math.round(o.tint * .5) + "%, var(--th-paper)), var(--th-solid)); border-top:var(--th-edge) solid var(--th-frame); box-shadow:inset 0 3px 0 rgba(255,255,255,.5); }",
+        "#frame .tw-basket { background:var(--th-hollow); border-color:var(--th-frame); }",
+        "#frame .tw-gauge { background:var(--th-paper); border-color:var(--th-frame); box-shadow:var(--th-well-sh); }",
+        "#frame .tw-gauge.idle svg { opacity:.55; }",
+        "#frame .tw-nn { background:var(--th-ink); box-shadow:0 0 0 2px #fff; }",
+        "#frame .tw-nh { background:var(--th-ink); box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--th-line); }",
+        "#frame .tw-forge { filter:drop-shadow(0 5px 0 color-mix(in srgb, var(--th-ink) 22%, transparent)); }",
+        "/* THE RANKING: a figure's tile is a well in its own tone, the board to come a hollow */",
+        "#frame .rk-player, #frame .rk-sum { background:radial-gradient(90% 120% at 0% 50%, color-mix(in srgb, var(--th-accent) 14%, transparent), transparent 70%), var(--th-well); border:2px solid var(--th-line); box-shadow:var(--th-well-sh); }",
+        "#frame .rk-tile { background:radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tone) 20%, transparent), transparent 70%), var(--th-well); border:2px solid color-mix(in srgb, var(--tone) 46%, var(--th-line)); box-shadow:var(--th-well-sh); }",
+        "#frame .rk-t-lbl, #frame .rk-t-ico { color:color-mix(in srgb, var(--tone) 60%, var(--th-ink)); }",
+        "#frame .rk-t-i, #frame .rk-tw-pic .tw-ti img { filter:drop-shadow(0 4px 0 color-mix(in srgb, var(--th-ink) 20%, transparent)); }",
+        "#frame .rk-tw-pic { background:radial-gradient(circle at 50% 30%, #fff, color-mix(in srgb, var(--th-own-gold) 30%, var(--th-solid)) 78%); box-shadow:inset 0 0 0 3px var(--th-gold); }",
+        "/* the level's ring: a hollow track around a disc of paper, the figure in the display ink */",
+        "#frame .rk-ring { background:conic-gradient(var(--k-go) calc(var(--p) * 1%), var(--th-hollow) 0); box-shadow:inset 0 0 0 2px var(--th-line); }",
+        "#frame .rk-ring::before { background:radial-gradient(circle at 50% 30%, #fff, var(--th-solid) 80%); box-shadow:inset 0 0 0 2px var(--th-line); }",
+        "#frame .rk-ring b { color:#fff; -webkit-text-stroke:.2em var(--th-st); paint-order:stroke fill; text-shadow:none; }",
+        "#frame .rk-soon { background:var(--th-hollow); border-color:var(--th-line); }",
+        "#frame .rk-soon-i { background:var(--th-paper); color:var(--th-accent); box-shadow:0 0 0 2px var(--th-line); }",
+        "#frame #web-rank .rk-bar { background:color-mix(in srgb, var(--th-ink) 20%, transparent); border-color:transparent; }",
+        "#frame #web-rank .rk-bar u { box-shadow:none; }",
+        "#frame .rk-hero .web-best { color:#fff; -webkit-text-stroke:.14em var(--th-gold); paint-order:stroke fill; text-shadow:0 .06em 0 var(--th-gold); }",
+        "/* its LEVELS: a row is a well, a level not reached a hollow */",
+        "#frame .rk-row:not(.rk-colhead) { background:var(--th-well); border-color:var(--th-line); }",
+        "#frame .rk-row.st-lock { background:var(--th-hollow); opacity:.75; }",
+        "#frame .rk-row.rk-go:hover { background:rgba(255,255,255,.8); }",
+        "#frame .rk-row.top { border-color:var(--th-own-gold); box-shadow:0 0 0 2px var(--th-own-gold) inset; }",
+        "#frame .rk-endless.open { border-color:var(--th-own-gold); background:linear-gradient(90deg, color-mix(in srgb, var(--th-own-gold) 34%, var(--th-paper)), var(--th-well)); }",
+        "#frame .rk-s { opacity:.4; }",
+        "#frame .rk-s.on { opacity:1; }",
+        "/* its MODES: a card a mode, a well lit in gold */",
+        "#frame .rk-mode { background:radial-gradient(90% 120% at 50% 0%, color-mix(in srgb, var(--th-own-gold) 30%, transparent), transparent 70%), var(--th-well); border:2px solid color-mix(in srgb, var(--th-gold) 46%, var(--th-line)); box-shadow:var(--th-well-sh); }",
+        "#frame .rk-md-fig b { color:#fff; -webkit-text-stroke:.14em var(--th-gold); paint-order:stroke fill; text-shadow:0 .06em 0 var(--th-gold); }",
+        "#frame .rk-md-s { opacity:1; }",
+        "#frame .rk-n { background:var(--th-well); }",
+        "#frame .rk-row.st-done .rk-n { background:color-mix(in srgb, var(--th-accent) 16%, var(--th-well)); }",
+        "#frame .rk-row.st-perfect .rk-n { border-color:var(--th-own-gold); background:linear-gradient(160deg, #fff3b0, var(--th-own-gold) 55%, #c98a00); box-shadow:none; }",
+        "#frame .rk-s.on, #frame .rk-crown, #frame .rk-burst, #frame .rk-bs-i, #frame .rk-sum-i, #frame .rk-tower .rk-xp-i { color:var(--th-own-gold); }"]),
+
+      notice:() => rules([
+        "/* a notice is of the readout's family: a flat tag, framed in its kind's colour */",
+        "#frame .nt-b {",
+        "  background:var(--th-read); border-radius:calc(var(--th-read-r) + 4px);",
+        "  border:2px solid color-mix(in srgb, var(--k) 58%, var(--th-frame));",
+        "  box-shadow:var(--th-read-sh);",
+        "}",
+        "#frame .nt-w { color:color-mix(in srgb, var(--k) 46%, var(--th-ink)); }",
+        "#frame .nt-s, #frame .mt-log-at { color:var(--th-ink-soft); }",
+        "#frame .nt-ic svg { stroke:color-mix(in srgb, var(--k) 52%, var(--th-ink)); }"])
+    }
+  };
+
+
+  /* -------------------------------------------------------------------------
+     SPACE — an instrument panel lit against the dark. Nothing is wet and
+     nothing is soft: every surface is the void, and what tells one from
+     another is the LINE of light drawn around it, in the game's own accent.
+
+     A BUTTON is a lit capsule: a dark body holding a little of its role's
+     colour, a double line of that colour around it, a halo ring past the
+     line (two flat rings, no blur), light gathered at its foot. It does not
+     wobble: pressed, it sinks a hair and its halo widens — it lights up.
+
+     A PLATE is a window on space: the void with a few stars, a breath of the
+     accent at its top, one thin line around it and two brackets on opposite
+     corners, the viewfinder's — a second line inside the first, so a bracket
+     turns where the plate's corner turns. What it holds stands in PANELS (a
+     row, a tile): the void a shade lighter, a hairline, small corners.
+
+     A READOUT keeps the button's SHAPE and none of its light: round like
+     it, but flat and dark, a hairline where the button has its double line,
+     no halo, no lip, no colour in its body — and ONE lit edge, its left
+     end, where a button is lit all the way round.
+
+     It names no colour of its own: the accent and the "go" are read off the
+     game's SKIN, so the same theme is cyan on triverse and violet-lit on
+     orbinity.
+     ------------------------------------------------------------------------- */
+  /* a tile of stars, the same on every plate: nine dots on 240 px, seeded */
+  const stars = (alpha) => {
+    let s = 20261204; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, out = [];
+    for (let i = 0; i < 9; i++) {
+      const x = Math.round(r() * 236) + 2, y = Math.round(r() * 236) + 2, big = i % 4 === 0, a = ((big ? .95 : .55) * alpha).toFixed(2);
+      out.push("radial-gradient(circle at " + x + "px " + y + "px, rgba(255,255,255," + a + ") 0, rgba(255,255,255," + a + ") " + (big ? 1.3 : .8) + "px, rgba(255,255,255,0) " + (big ? 2.2 : 1.5) + "px) 0 0 / 240px 240px");
+    }
+    return out.join(",\n    ");
+  };
+  /* every control under a scope, and the scope itself where it is one */
+  const CTL = ":is(.btn, button, .kb)";
+  const under = (scopes) => scopes.map((s) => "#frame " + s + " " + CTL + ", #frame " + s + CTL).join(", ");
+  const SPACE = {
+    key:"space", name:"Space", note:"buttons are lit capsules, surfaces are windows on the void, what is read is the same round shape unlit, one edge on", wobble:false,
+    games:["triverse", "orbinity", "chainring"],
+    knobs:[
+      { key:"fill", name:"the colour a button holds", min:8, max:70, step:2, value:30, unit:"%" },
+      { key:"line", name:"the line", min:2, max:4, step:1, value:2, unit:"px" },
+      { key:"halo", name:"the halo", min:0, max:10, step:1, value:5, unit:"px" },
+      { key:"lip", name:"how far a press goes", min:0, max:8, step:1, value:4, unit:"%" },
+      { key:"stars", name:"the stars", min:0, max:100, step:5, value:60, unit:"%" },
+      { key:"opaque", name:"how solid a plate is", min:70, max:100, step:2, value:94, unit:"%" },
+      { key:"corner", name:"a plate's corners", min:6, max:34, step:2, value:18, unit:"px" },
+      { key:"bracket", name:"the brackets", min:0, max:90, step:2, value:44, unit:"px" },
+      { key:"round", name:"a readout's corners", min:4, max:40, step:2, value:22, unit:"px" }
+    ],
+    game:null, paint:null,
+    /* THE MATERIAL of a button: the leaves of the motor's chain (motor.css,
+       BUTTON, --kb-*), rewritten where a control stands. One colour in, as
+       there: every value is derived from --kb-c, so the states follow. */
+    material:(o, sel) => sel + " {\n" + [
+      "--btn-edge:" + o.line + "px; --kb-lip:calc(var(--kb-h) * " + (o.lip / 100).toFixed(2) + ");",
+      "--kb-st:color-mix(in srgb, var(--kb-c) 26%, #04050e);",
+      "--kb-bd:color-mix(in srgb, var(--kb-c) 68%, #fff);",
+      "--kb-lipc:color-mix(in srgb, var(--kb-c) 38%, #02030a);",
+      "--kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) " + o.fill + "%, #080b1e) 0, color-mix(in srgb, var(--kb-c) " + Math.round(o.fill * .45) + "%, #04050e) 100%);",
+      "/* a dark gap, then a second line: the frame reads double */",
+      "--kb-rim:inset 0 0 0 2px rgba(3,4,12,.82), inset 0 0 0 3px color-mix(in srgb, var(--kb-c) 58%, transparent);",
+      "/* light gathered at the foot, a breath of it on the top half; no glint, no streak */",
+      "--kb-gloss:radial-gradient(ellipse 74% 66% at 50% 122%, color-mix(in srgb, var(--kb-hi) 64%, transparent), rgba(0,0,0,0) 72%);",
+      "--kb-over:linear-gradient(180deg, color-mix(in srgb, var(--kb-hi) 22%, transparent) 0, rgba(0,0,0,0) 44%);",
+      "--kb-glow:inset 0 0 0 0 rgba(0,0,0,0); --kb-arc:0px; --kb-ico:none;",
+      "/* the halo: two flat rings past the line, wider when pressed */",
+      "--kb-sh:var(--kb-in), 0 var(--kb-lip) 0 var(--kb-lipc), 0 0 0 " + o.halo + "px color-mix(in srgb, var(--kb-c) 24%, transparent), 0 0 0 " + (o.halo * 2) + "px color-mix(in srgb, var(--kb-c) 9%, transparent);",
+      "--kb-sh-on:var(--kb-in), 0 0 0 " + (o.halo + 2) + "px color-mix(in srgb, var(--kb-c) 40%, transparent), 0 0 0 " + (o.halo * 2 + 3) + "px color-mix(in srgb, var(--kb-c) 14%, transparent);"
+    ].map((l) => "  " + l).join("\n") + "\n}",
+    tokens:(o) => [
+      ":root {",
+      "  /* THE GAME'S — read off its SKIN */",
+      "  --th-light:var(--accent);                                        /* the light every line is drawn in */",
+      "  /* THE THEME'S — the void, derived from it */",
+      "  --th-void:color-mix(in srgb, var(--th-light) 5%, #03040c);",
+      "  --th-deep:color-mix(in srgb, var(--th-light) 13%, #080b1d);",
+      "  --th-ink:color-mix(in srgb, var(--th-light) 12%, #fff);",
+      "  --th-ink-soft:color-mix(in srgb, var(--th-light) 30%, #9ba6c9);",
+      "  --th-line:color-mix(in srgb, var(--th-light) 34%, transparent);     /* a hairline */",
+      "  --th-frame:color-mix(in srgb, var(--th-light) 78%, transparent);    /* a plate's line */",
+      "  --th-r:" + o.corner + "px;",
+      "  --th-stars:" + stars(o.stars / 100) + ";",
+      "  /* a plate: stars, a breath of the light at its top, the void */",
+      "  --th-plate:var(--th-stars),",
+      "    radial-gradient(120% 420px at 50% 0, color-mix(in srgb, var(--th-light) 20%, transparent), rgba(0,0,0,0) 72%),",
+      "    linear-gradient(180deg, color-mix(in srgb, var(--th-deep) " + o.opaque + "%, transparent), color-mix(in srgb, var(--th-void) " + o.opaque + "%, transparent));",
+      "  /* the viewfinder: a second line inside the plate's own, shown on two opposite corners only.",
+      "     It is that line's twin — the same corner, drawn " + 9 + " px in — so it turns where the plate turns. */",
+      "  --th-bracket:" + o.bracket + "px;",
+      "  /* IN A PLATE — a panel: the void a shade lighter, a hairline, small corners */",
+      "  --th-well:color-mix(in srgb, var(--th-light) 9%, rgba(12,16,38,.78));",
+      "  --th-hollow:rgba(2,3,10,.6);",
+      "  --th-well-r:10px;",
+      "  /* THE READOUT — a slab with one lit edge */",
+      "  --th-read:linear-gradient(90deg, color-mix(in srgb, var(--th-light) 20%, rgba(4,6,16,.86)), rgba(4,6,16,.86) 70%);",
+      "  --th-read-r:" + o.round + "px;",
+      "  --th-read-line:inset 0 0 0 1px color-mix(in srgb, var(--th-light) 26%, transparent);",
+      "}"].join("\n"),
+    parts:{
+      action:(o) => rules([
+        "/* a control that cannot act is unlit: a dim line, where a grey one would read as a white light */",
+        "#frame { --k-off:#3f4864; }",
+        SPACE.material(o, "#frame " + CTL + ":not(:is(#web-hud, #web-ctls, .mt-round-log, #cz-menu) *, #lv-hud)"),
+        "/* the switch: a dark slot in its line, the bead the light */",
+        "#frame .btn-switch { background:linear-gradient(180deg, #04050e, color-mix(in srgb, var(--kb-c) 34%, #080b1e)); border-color:var(--kb-bd); box-shadow:0 0 0 " + Math.max(0, o.halo - 2) + "px color-mix(in srgb, var(--kb-c) 22%, transparent); }",
+        "/* on, the slot is full of its light */",
+        "#frame .btn-switch[aria-pressed=\"true\"] { background:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) 62%, #04050e), color-mix(in srgb, var(--kb-c) 92%, #04050e)); }"]),
+
+      topbar:(o) => rules([SPACE.material(o, under(["#web-hud"]))]),
+
+      foot:(o) => rules([
+        SPACE.material(o, under(["#web-ctls", "#lv-hud", ".mt-round-log"])),
+        "/* the stars pill is a BUTTON (it opens the objectives): what it writes is the plain ink, lit */",
+        "#frame #lv-hud .n, #frame #lv-hud .goal { color:var(--th-ink); }",
+        "#frame #lv-hud .bar { background:rgba(255,255,255,.12); }"]),
+
+      hud:() => rules([
+        "/* WHAT IS READ KEEPS THE BUTTON'S SHAPE AND NONE OF ITS LIGHT: round like it, but flat and dark,",
+        "   a hairline where the button has its double line, no halo, no lip, no colour in its body —",
+        "   and one lit edge, its left end, where a button is lit all the way round */",
+        "#frame .hud-pill, #frame #cz-map .cz-gpill, #frame .sh-sp, #frame .al-ch, #frame .mt-card .mt-pin, #frame .tw-lbl {",
+        "  background:var(--th-read); border:0 solid var(--th-light); border-left-width:3px; border-radius:var(--th-read-r);",
+        "  box-shadow:var(--th-read-line); text-shadow:none; -webkit-text-stroke:0;",
+        "}",
+        "#frame #cz-map .cz-gpill, #frame .sh-sp, #frame .al-ch, #frame .mt-card .mt-pin, #frame .tw-lbl { color:var(--th-ink); }",
+        "#frame #cz-map .cz-gpill::before, #frame #cz-map .cz-gpill::after { display:none; }",
+        "/* a pill in a state of the game's own (a warning, a streak) lights its edge in that state's colour */",
+        "#frame .hud-pill.warn, #frame .hud-pill.hot, #frame .hud-pill.blaze { border-left-color:currentColor; }",
+        "#frame .hud-pill .lbl { color:var(--th-ink-soft); opacity:1; }",
+        SIDE.join("\n")]),
+
+      menu:(o) => rules([
+        SPACE.material(o, under(["#cz-menu"])),
+        "/* the one Play: the capsule full of its light */",
+        "#frame #cz-menu .czb.is-play { --kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) " + Math.min(86, o.fill * 2 + 10) + "%, #080b1e) 0, color-mix(in srgb, var(--kb-c) " + Math.min(60, o.fill + 6) + "%, #04050e) 100%); }",
+        "#frame #cz-menu .cz-dockbg { background:radial-gradient(86% 100% at 50% 100%, color-mix(in srgb, var(--th-void) 86%, transparent), rgba(0,0,0,0) 70%); }"]),
+
+      title:() => rules([
+        "/* a title is the plain ink over an echo of the light, on a line that fades at both ends */",
+        "#frame .mt-card .mt-h, #frame .wv-title, #frame #cz-map .cz-head h1 {",
+        "  color:var(--th-ink); text-shadow:0 .09em 0 color-mix(in srgb, var(--th-light) 62%, #04050e);",
+        "}",
+        "#frame .mt-card .mt-h, #frame .wv-title {",
+        "  padding-bottom:12px;",
+        "  background:linear-gradient(90deg, rgba(0,0,0,0), var(--th-light) 22%, var(--th-light) 78%, rgba(0,0,0,0)) center bottom / 76% 2px no-repeat;",
+        "}"]),
+
+      card:() => rules([
+        "#frame .mt-modal:not(.tw-fullbox) { background:color-mix(in srgb, var(--th-void) 80%, transparent); }",
+        "/* a card is a window on the void: one line, two brackets */",
+        "#frame .mt-card, #frame #cz-card {",
+        "  --text:var(--th-ink); --muted:var(--th-ink-soft); --panel-line:var(--th-line);",
+        "  border-radius:var(--th-r); background:var(--th-plate);",
+        "  box-shadow:inset 0 0 0 2px var(--th-frame), 0 0 0 5px color-mix(in srgb, var(--th-light) 14%, transparent), 0 14px 0 rgba(0,0,0,.4);",
+        "}",
+        "#frame #cz-card { border:0; }",
+        "#frame .mt-card::before, #frame #cz-card::before {",
+        "  content:\"\"; position:absolute; inset:9px; z-index:0; padding:0; pointer-events:none; background:none;",
+        "  border:2px solid var(--th-light); border-radius:max(0px, calc(var(--th-r) - 9px));",
+        "  -webkit-mask:linear-gradient(#000 0 0) left top / var(--th-bracket) var(--th-bracket) no-repeat, linear-gradient(#000 0 0) right bottom / var(--th-bracket) var(--th-bracket) no-repeat;",
+        "          mask:linear-gradient(#000 0 0) left top / var(--th-bracket) var(--th-bracket) no-repeat, linear-gradient(#000 0 0) right bottom / var(--th-bracket) var(--th-bracket) no-repeat;",
+        "  -webkit-mask-composite:source-over; mask-composite:add;",
+        "}",
+        "#frame .mt-card .mt-eyebrow { color:var(--th-light); opacity:1; letter-spacing:4px; }",
+        "#frame .mt-card .web-row { border-color:var(--th-line); }",
+        "#frame .mt-card .brand-copy { color:var(--th-ink-soft); opacity:1; }",
+        "/* A ROW IN A CARD IS A PANEL */",
+        "#frame .lv-goal, #frame .gu-row, #frame .gu-pic, #frame .gu-aura { background:var(--th-well); border:1px solid var(--th-line); border-radius:var(--th-well-r); box-shadow:none; }",
+        "#frame .gu-row.locked { background:var(--th-hollow); }",
+        "#frame .gu-row.last { border-color:var(--th-light); }",
+        "#frame .gu-nav { background:linear-gradient(180deg, rgba(0,0,0,0), var(--th-void) 30%); }",
+        "#frame .dl-cell .disc { background:var(--th-well); border-color:var(--th-line); }"]),
+
+      sheet:() => rules([
+        "#frame .wv-bg::after { background:color-mix(in srgb, var(--th-void) 70%, transparent); }",
+        "/* a sheet is the same window, risen out of the bottom edge: its line is its top edge */",
+        "#frame .wv-sheet {",
+        "  --text:var(--th-ink); --muted:var(--th-ink-soft); --panel-line:var(--th-line);",
+        "  border-radius:var(--th-r) var(--th-r) 0 0; background:var(--th-plate);",
+        "  border:0; border-top:2px solid var(--th-frame);",
+        "  box-shadow:0 -5px 0 color-mix(in srgb, var(--th-light) 14%, transparent);",
+        "}",
+        "#frame .wv-sheet::before { background:var(--th-light); opacity:.7; }",
+        "#frame .wv-bar { border-top:1px solid var(--th-line); background:color-mix(in srgb, var(--th-void) 70%, transparent); }",
+        "/* a tile, a shelf, a row: a panel */",
+        "#frame .sh-tile, #frame .al-sh, #frame .rk-player, #frame .rk-sum, #frame .rk-tile, #frame .rk-mode, #frame .rk-row:not(.rk-colhead), #frame .rk-soon {",
+        "  background-color:var(--th-well); border-radius:var(--th-well-r); box-shadow:none;",
+        "}",
+        "#frame .al-sh, #frame .rk-player, #frame .rk-sum, #frame .rk-row:not(.rk-colhead), #frame .rk-soon { border:1px solid var(--th-line); }",
+        "#frame .sh-tile, #frame .rk-tile { border-width:1px; }",
+        "#frame .rk-row.st-lock, #frame .al-tile.ghost { background-color:var(--th-hollow); }",
+        "#frame .al-tile { border-radius:var(--th-well-r); }",
+        "#frame .tw-stage { border-color:var(--th-frame); border-radius:var(--th-well-r); }",
+        "#frame .tw-basket { background:var(--th-hollow); border-color:var(--th-line); border-radius:var(--th-well-r); }"]),
+
+      notice:() => rules([
+        "/* a notice is of the readout's family: a slab, its one edge lit in its kind's colour */",
+        "#frame .nt-b {",
+        "  background:linear-gradient(90deg, color-mix(in srgb, var(--k) 22%, rgba(4,6,16,.9)), rgba(4,6,16,.9) 70%);",
+        "  border:0 solid var(--k); border-left-width:3px; border-radius:var(--th-read-r);",
+        "  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--k) 30%, transparent);",
+        "}",
+        "#frame .nt-sh { border-radius:var(--th-read-r); }"])
+    }
+  };
+
+  /* =========================================================================
+     THE OTHER WORLDS — nine themes written as VALUES over one frame.
+
+     Jelly and Space above were each written whole, to find what a theme has
+     to answer. What they found is the frame below: a theme names
+       · the MATERIAL of a button — the leaves of the motor's chain
+         (motor.css, BUTTON, --kb-*), every one derived from --kb-c, so the
+         role still colours it and the states follow;
+       · its SHAPE, where a world has one (cut corners, planks, a leaf) —
+         and WHAT IS READ TAKES THAT SHAPE TOO: a readout is told from a
+         button by its light and its relief, never by another outline;
+       · the PLATE a card and a sheet are cut from, the panels it holds, and
+         one mark of its own (a second line, embers, a seam of rivets);
+       · the READOUT, the TITLE and the NOTICE.
+     `dark` is the frame for a plate that stays dark, which is every world
+     here but one: nothing a plate holds has to be re-inked. Paper is the
+     light one, and stands on Jelly's parts, which re-ink everything.
+
+     Colours are read off the game's SKIN wherever the SKIN has one (--accent,
+     --bg, --gold, --cta-b, --k-go): one theme, a different dress per game.
+     ========================================================================= */
+  const NO = "linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))";
+  const block = (sel, lines) => sel + " {\n" + lines.filter(Boolean).map((l) => "  " + l).join("\n") + "\n}";
+  /* a seeded tile of dots: embers, dust */
+  const specks = (seed, n, tile, rgb, alpha, big) => {
+    let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, out = [];
+    for (let i = 0; i < n; i++) {
+      const x = Math.round(r() * (tile - 6)) + 3, y = Math.round(r() * (tile - 6)) + 3, b = i % 3 === 0, a = ((b ? .95 : .6) * alpha).toFixed(2), R = b ? big : big * .6;
+      out.push("radial-gradient(circle at " + x + "px " + y + "px, rgba(" + rgb + "," + a + ") 0, rgba(" + rgb + "," + a + ") " + R.toFixed(1) + "px, rgba(" + rgb + ",0) " + (R + 1).toFixed(1) + "px) 0 0 / " + tile + "px " + tile + "px");
+    }
+    return out.join(", ");
+  };
+  /* WHERE A SHAPE LANDS, part by part: the controls that are a word (a pill
+     in the build) and the ones that are a pictogram alone (a disc). The
+     home's Play stays a disc in every world: its fill is cut by a mask
+     (front-casual/menu.css). `!important` is a lab's licence — a port gives
+     the motor a --kb-r the build's own rules read. */
+  const SHAPE = {
+    action:{ word:["#frame .btn:not(.btn-icon):not(.btn-switch):not(:is(#web-hud, #web-ctls, #cz-menu) *)", "#frame :is(#cz-endacts, #cz-map, .mt-card) :is(.czb-pill, .czb-play) .czb-face"],
+             disc:["#frame .btn-icon:not(#web-ctls *)", "#frame .mt-x", "#frame .mt-modal .mt-more", "#frame .btn-switch", "#frame :is(#cz-endacts, #cz-map, .mt-card) .czb-ico .czb-face"] },
+    topbar:{ word:["#frame #web-hud .mt-chip.coins", "#frame #web-hud .mt-chip.collection", "#frame #web-hud .cz-tk"],
+             disc:["#frame #web-hud .cz-gear", "#frame #web-hud .mt-lv", "#frame #web-hud .mt-chip.more", "#frame #web-hud .cz-plus"] },
+    foot:{ word:["#frame #lv-hud"], disc:["#frame #web-ctls .btn-icon", "#frame .mt-round-log .mt-chip.log"] },
+    menu:{ word:["#frame #cz-menu .czb-sq .czb-face", "#frame #cz-menu .czb-pill .czb-face"], disc:["#frame #cz-menu .czb-ico .czb-face"] },
+    sheet:{ word:["#frame .wv-tab"], disc:["#frame .wv-ctl", "#frame .tw-view",
+      /* the two card collections (the barracks' and the codex): arrows and filters, a file's
+         controls, a grade pill, the step on a card's corner */
+      "#frame :is(.ar-cx-arrow, .ar-cx-f, .cx-arrow, .cx-f, .ar-file-btn, .ar-g, .ar-act)"] }
+  };
+  const shaped = (s, part) => {
+    if (!s) return "";
+    const p = SHAPE[part];
+    return rules([
+      s.word ? p.word.join(", ") + " { border-radius:" + s.word + " !important; }" : "",
+      s.disc ? p.disc.join(", ") + " { border-radius:" + s.disc + " !important; }" : "",
+      /* the level's xp ring follows the button it is cut into: a ring in a
+         round button, a frame with the same corners in an angular one. The
+         same conic gradient, masked to a 7 px band along the box's own edge
+         (its content box cut out of it) instead of a band of a circle. */
+      /* the home's big Play is a disc cut by a radial mask (menu.css): an angular
+         theme takes the mask off its fill and its glint, and gives the face,
+         the fill and the glint the theme's corners */
+      /* a switch's bead follows its slot: angular in an angular theme */
+      part === "action" && s.disc && s.disc !== "50%" ? "#frame .btn-switch::before { border-radius:max(2px, calc(" + s.disc + " - 5px)) !important; }" : "",
+      part === "menu" && s.disc && s.disc !== "50%" ? "#frame #cz-menu .czb-play .czb-face { --rr:" + s.disc + "; border-radius:" + s.disc + " !important; }\n" +
+        "#frame #cz-menu .czb-play.is-play .czb-face::before { -webkit-mask-image:none !important; mask-image:none !important; border-radius:" + s.disc + "; }\n" +
+        "#frame #cz-menu .czb-play .czb-glint { -webkit-mask-image:none !important; mask-image:none !important; border-radius:" + s.disc + " !important; }\n" +
+        "#frame #cz-menu .czb-play .czb-glint::after { border-radius:" + s.disc + " !important; }\n" +
+        "/* its pulse grows evenly: stretched as it is for the pill (x1.4 down), a square one reaches the labels above it */\n" +
+        "#frame.cz-idle #cz-menu .czb-play.is-play .czb-face::after { animation-name:th-ring-even; }\n" +
+        "@keyframes th-ring-even { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.14); opacity:0; } }" : "",
+      part === "topbar" && s.disc && s.disc !== "50%" ? "#frame.cz #web-hud .mt-lv::before { box-sizing:border-box; padding:7px; border-radius:calc(" + s.disc + " - 3px * var(--czu, 1)) !important;\n" +
+        "  -webkit-mask-image:linear-gradient(#000 0 0), linear-gradient(#000 0 0); -webkit-mask-clip:content-box, border-box; -webkit-mask-composite:xor;\n" +
+        "  mask-image:linear-gradient(#000 0 0), linear-gradient(#000 0 0); mask-clip:content-box, border-box; mask-composite:exclude; }" : "",
+      /* the price is the button's own end: it takes the corners the button has there */
+      part === "action" && s.word ? "#frame .btn-buy .btn-badge { border-radius:0 " + (s.end || "calc(" + s.word + " - var(--btn-edge) - 1px) calc(" + s.word + " - var(--btn-edge) - 1px)") + " 0 !important; }" : ""]);
+  };
+  const READ = "#frame .hud-pill, #frame #cz-map .cz-gpill, #frame .sh-sp, #frame .al-ch, #frame .mt-card .mt-pin, #frame .tw-lbl";
+  const READ_IN = "#frame #cz-map .cz-gpill, #frame .sh-sp, #frame .al-ch, #frame .mt-card .mt-pin, #frame .tw-lbl";
+  const T_ALL = "#frame .mt-card .mt-h, #frame .wv-title, #frame #cz-map .cz-head h1";
+  const T_IN = "#frame .mt-card .mt-h, #frame .wv-title";
+  const EVERY = "#frame " + CTL + ":not(:is(#web-hud, #web-ctls, .mt-round-log, #cz-menu) *, #lv-hud)";
+  /* the leaves every material writes the same way */
+  const leaves = (o) => "--btn-edge:" + o.line + "px; --kb-lip:calc(var(--kb-h) * " + (o.lip / 100).toFixed(2) + "); --kb-glow:inset 0 0 0 0 rgba(0,0,0,0); --kb-arc:0px;";
+
+  const dark = (T) => {
+    const mat = (o, sel) => block(sel, [leaves(o)].concat(T.material(o)));
+    const shp = (o, part) => shaped(T.shape ? T.shape(o) : null, part);
+    const x = (part, o) => (T.x && T.x[part] ? T.x[part](o) : []);
+    const knobs = [
+      { key:"line", name:"a button's frame", min:1, max:6, step:1, value:T.line, unit:"px" },
+      { key:"lip", name:"how far a press goes", min:0, max:14, step:1, value:T.lip, unit:"%" },
+      { key:"corner", name:"a plate's corners", min:0, max:40, step:2, value:T.corner, unit:"px" },
+      { key:"round", name:T.shape ? "a button's corners, and a readout's" : "a readout's corners", min:0, max:40, step:1, value:T.round, unit:"px" }
+    ].concat(T.knobs || []);
+    return {
+      key:T.key, name:T.name, note:T.note, wobble:!!T.wobble, games:T.games, knobs, plate:"dark", game:null, paint:null,
+      tokens:(o) => block(":root", T.tokens(o)),
+      parts:{
+        action:(o) => rules([
+          mat(o, EVERY),
+          shp(o, "action"),
+          T.slot ? "/* the switch: a dark slot in its line, full of its light when on */\n" +
+            "#frame .btn-switch { background:linear-gradient(180deg, #05040c, color-mix(in srgb, var(--kb-c) 34%, #0a0914)); border-color:var(--kb-bd); box-shadow:none; }\n" +
+            "#frame .btn-switch[aria-pressed=\"true\"] { background:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) 62%, #05040c), color-mix(in srgb, var(--kb-c) 92%, #05040c)); }" : ""
+        ].concat(x("action", o))),
+        topbar:(o) => rules([mat(o, under(["#web-hud"])), shp(o, "topbar")].concat(x("topbar", o))),
+        foot:(o) => rules([
+          mat(o, under(["#web-ctls", "#lv-hud", ".mt-round-log"])), shp(o, "foot"),
+          "/* the stars pill is a BUTTON (it opens the objectives): what it writes is the button's ink */",
+          T.slot ? "#frame #lv-hud .n, #frame #lv-hud .goal { color:var(--th-ink); }\n#frame #lv-hud .bar { background:rgba(255,255,255,.12); }"
+                 : "#frame #lv-hud .n, #frame #lv-hud .goal, #frame .mt-round-log .mt-chip.log b { color:#fff; -webkit-text-stroke:.2em var(--kb-st); paint-order:stroke fill; }\n#frame #lv-hud .bar { background:rgba(0,0,0,.3); }"
+        ].concat(x("foot", o))),
+        hud:(o) => rules([
+          "/* what is read keeps the button's SHAPE and none of its relief: flat, no lip, no colour of a role */",
+          block(READ, ["background:var(--th-read); border:var(--th-read-bd); border-radius:var(--th-read-r);", "box-shadow:var(--th-read-sh); text-shadow:none; -webkit-text-stroke:0;"]),
+          READ_IN + " { color:var(--th-read-ink); }",
+          "#frame #cz-map .cz-gpill::before, #frame #cz-map .cz-gpill::after { display:none; }",
+          "#frame .hud-pill .lbl { color:var(--th-ink-soft); opacity:1; }",
+          SIDE.join("\n")
+        ].concat(x("hud", o))),
+        menu:(o) => rules([
+          mat(o, under(["#cz-menu"])), shp(o, "menu"),
+          "#frame #cz-menu .cz-dockbg { background:radial-gradient(86% 100% at 50% 100%, color-mix(in srgb, var(--th-void) 86%, transparent), rgba(0,0,0,0) 70%); }"
+        ].concat(x("menu", o))),
+        title:(o) => rules(T.title(o)),
+        card:(o) => rules([
+          "#frame .mt-modal:not(.tw-fullbox) { background:var(--th-veil); }",
+          block("#frame .mt-card, #frame #cz-card", [
+            "--text:var(--th-ink); --muted:var(--th-ink-soft); --panel-line:var(--th-line);",
+            "border-radius:var(--th-r); background:var(--th-plate);",
+            "box-shadow:var(--th-plate-sh);"]),
+          "#frame #cz-card { border:0; }",
+          T.deco ? block("#frame .mt-card::before, #frame #cz-card::before", ["content:\"\"; position:absolute; z-index:0; padding:0; pointer-events:none; background:none; -webkit-mask:none; mask:none;"].concat(T.deco(o)))
+                 : "#frame .mt-card::before { content:none; }",
+          "#frame .mt-card .mt-eyebrow { color:var(--th-light); opacity:1; }",
+          "#frame .mt-card .web-row { border-color:var(--th-line); }",
+          "#frame .mt-card .brand-copy { color:var(--th-ink-soft); opacity:1; }",
+          "/* A ROW IN A CARD IS A PANEL */",
+          "#frame .lv-goal, #frame .gu-row, #frame .gu-pic, #frame .gu-aura { background:var(--th-well); border:var(--th-well-bd); border-radius:var(--th-well-r); box-shadow:none; }",
+          "#frame .gu-row.locked { background:var(--th-hollow); }",
+          "#frame .gu-row.last { border-color:var(--th-light); }",
+          "/* the guide's way through stands on the card itself: its plate is a material, not a flat colour to fade into */",
+          "#frame .gu-nav { background:none; }",
+          "#frame .dl-cell .disc { background:var(--th-well); border-color:var(--th-line); }",
+          "#frame .dl-cell .d { color:var(--th-ink-soft); opacity:1; }",
+          "#frame .dl-cell.soon, #frame .dl-cell.got { opacity:.86; }"
+        ].concat(x("card", o))),
+        sheet:(o) => rules([
+          "#frame .wv-bg::after { background:var(--th-veil); }",
+          "/* a sheet is the same plate, risen out of the bottom edge */",
+          block("#frame .wv-sheet", [
+            "--text:var(--th-ink); --muted:var(--th-ink-soft); --panel-line:var(--th-line);",
+            "border-radius:var(--th-sheet-r); background:var(--th-plate);",
+            "border:0; border-top:var(--th-sheet-bd);",
+            "box-shadow:var(--th-sheet-sh);"]),
+          "#frame .wv-sheet::before { background:var(--th-light); opacity:.7; }",
+          "#frame .wv-bar { border-top:1px solid var(--th-line); background:color-mix(in srgb, var(--th-void) 70%, transparent); }",
+          shp(o, "sheet"),
+          "/* a tile, a shelf, a row: a panel */",
+          "#frame .sh-tile, #frame .al-sh, #frame .rk-player, #frame .rk-sum, #frame .rk-tile, #frame .rk-mode, #frame .rk-row:not(.rk-colhead), #frame .rk-soon {",
+          "  background-color:var(--th-well); border-radius:var(--th-well-r); box-shadow:none;",
+          "}",
+          "#frame .al-sh, #frame .rk-player, #frame .rk-sum, #frame .rk-row:not(.rk-colhead), #frame .rk-soon { border:var(--th-well-bd); }",
+          "#frame .sh-tile, #frame .rk-tile { border-width:1px; }",
+          "#frame .rk-row.st-lock, #frame .al-tile.ghost { background-color:var(--th-hollow); }",
+          "#frame .rk-row.st-lock { opacity:.86; }",
+          "#frame .rk-row.st-lock .rk-n { color:var(--th-ink-soft); }",
+          "#frame .al-tile { border-radius:var(--th-well-r); }",
+          "#frame .tw-stage { border-color:var(--th-frame); border-radius:var(--th-well-r); }",
+          "#frame .tw-basket { background:var(--th-hollow); border-color:var(--th-line); border-radius:var(--th-well-r); }"
+        ].concat(x("sheet", o))),
+        notice:(o) => rules([
+          "/* a notice is of the readout's family, in its kind's colour */",
+          block("#frame .nt-b", T.notice(o).concat(["border-radius:var(--th-read-r);"])),
+          "#frame .nt-sh { border-radius:var(--th-read-r); }"
+        ].concat(x("notice", o)))
+      }
+    };
+  };
+
+  /* the tokens every dark world names, from a short table */
+  const named = (v) => [
+    v.roles || "",
+    "--th-light:" + v.light + ";",
+    (v.more || []).join(" "),
+    "--th-void:" + v.void + "; --th-deep:" + v.deep + ";",
+    "--th-ink:" + v.ink + "; --th-ink-soft:" + v.soft + ";",
+    "--th-line:" + v.line + "; --th-frame:" + v.frame + ";",
+    "--th-r:" + v.r + "; --th-sheet-r:" + (v.sheetR || v.r + " " + v.r + " 0 0") + ";",
+    "/* a plate, and what stands around it */",
+    "--th-plate:" + v.plate + ";",
+    "--th-plate-sh:" + v.plateSh + ";",
+    "--th-sheet-bd:" + v.sheetBd + "; --th-sheet-sh:" + v.sheetSh + ";",
+    "--th-veil:" + v.veil + ";",
+    "/* in a plate: a panel, a hollow */",
+    "--th-well:" + v.well + "; --th-well-bd:" + v.wellBd + "; --th-well-r:" + v.wellR + "; --th-hollow:" + v.hollow + ";",
+    "/* the readout */",
+    "--th-read:" + v.read + "; --th-read-bd:" + v.readBd + "; --th-read-r:" + v.readR + ";",
+    "--th-read-sh:" + v.readSh + "; --th-read-ink:" + (v.readInk || "var(--th-ink)") + ";"];
+
+  /* -------------------------------------------------------------------------
+     NEON — a sign of glass tube on a dark panel, printed a little off
+     register. A BUTTON is a square pane holding a little of its colour,
+     scan lines across it, one hot tube around it — and its twin, a few
+     pixels down and right, in the game's second colour. A PLATE is the
+     panel: a grid, the tube, the same twin. A READOUT is the square pane
+     unlit, underlined.
+     ------------------------------------------------------------------------- */
+  const NEON = dark({
+    key:"neon", name:"Neon", note:"buttons are square panes in a hot tube, printed off register; surfaces are a grid; what is read is the pane unlit, underlined",
+    wobble:false, games:["arcider", "echomaze", "spinshock"], slot:true,
+    line:2, lip:4, corner:8, round:8,
+    knobs:[
+      { key:"fill", name:"the colour a button holds", min:6, max:60, step:2, value:24, unit:"%" },
+      { key:"ghost", name:"how far off register", min:0, max:8, step:1, value:4, unit:"px" },
+      { key:"grid", name:"the grid", min:0, max:30, step:1, value:10, unit:"%" }
+    ],
+    shape:(o) => ({ word:o.round + "px", disc:(o.round + 4) + "px" }),
+    material:(o) => [
+      "--kb-st:color-mix(in srgb, var(--kb-c) 30%, #05040f);",
+      "--kb-bd:color-mix(in srgb, var(--kb-c) 55%, #fff);",
+      "--kb-lipc:rgba(0,0,0,0);",
+      "--kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) " + o.fill + "%, #0b0a1c) 0, color-mix(in srgb, var(--kb-c) " + Math.round(o.fill / 2) + "%, #05040f) 100%);",
+      "--kb-rim:inset 0 0 0 1px color-mix(in srgb, var(--kb-c) 62%, transparent);",
+      "/* scan lines, and the light of the tube on the top of the pane */",
+      "--kb-gloss:repeating-linear-gradient(180deg, rgba(255,255,255,.07) 0, rgba(255,255,255,.07) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 4px);",
+      "--kb-over:linear-gradient(180deg, color-mix(in srgb, var(--kb-hi) 28%, transparent) 0, rgba(0,0,0,0) 40%);",
+      "--kb-ico:none;",
+      "/* the twin: the same pane, off register; pressed, the pane lands on it */",
+      "--kb-sh:var(--kb-in), " + o.ghost + "px " + o.ghost + "px 0 0 var(--th-2);",
+      "--kb-sh-on:var(--kb-in), 1px 1px 0 0 var(--th-2), 0 0 0 3px color-mix(in srgb, var(--kb-c) 36%, transparent);"],
+    tokens:(o) => named({
+      roles:"--k-off:#3c4160;",
+      light:"var(--accent)",
+      more:["/* the second colour, taken toward magenta so it never sits on the first */", "--th-2:color-mix(in srgb, var(--cta-b) 55%, #ff2bd6);"],
+      void:"color-mix(in srgb, var(--th-light) 4%, #05040f)", deep:"color-mix(in srgb, var(--th-2) 14%, #0b0a1e)",
+      ink:"color-mix(in srgb, var(--th-light) 12%, #fff)", soft:"color-mix(in srgb, var(--th-light) 26%, #9aa3c7)",
+      line:"color-mix(in srgb, var(--th-light) 30%, transparent)", frame:"color-mix(in srgb, var(--th-light) 82%, #fff)",
+      r:o.corner + "px",
+      plate:"linear-gradient(color-mix(in srgb, var(--th-light) " + o.grid + "%, transparent) 1px, rgba(0,0,0,0) 1px) 0 0 / 32px 32px, linear-gradient(90deg, color-mix(in srgb, var(--th-light) " + o.grid + "%, transparent) 1px, rgba(0,0,0,0) 1px) 0 0 / 32px 32px, linear-gradient(180deg, var(--th-deep), var(--th-void))",
+      plateSh:"inset 0 0 0 2px var(--th-frame), " + (o.ghost + 2) + "px " + (o.ghost + 2) + "px 0 0 var(--th-2)",
+      sheetBd:"2px solid var(--th-frame)", sheetSh:"0 -" + o.ghost + "px 0 0 var(--th-2)",
+      veil:"color-mix(in srgb, var(--th-void) 82%, transparent)",
+      well:"color-mix(in srgb, var(--th-light) 7%, rgba(10,9,28,.82))", wellBd:"1px solid var(--th-line)", wellR:"4px", hollow:"rgba(2,2,8,.6)",
+      read:"rgba(6,5,18,.88)", readBd:"1px solid color-mix(in srgb, var(--th-light) 30%, transparent)", readR:o.round + "px",
+      readSh:"inset 0 -3px 0 var(--th-light)" }),
+    title:() => [T_ALL + " { color:color-mix(in srgb, var(--th-light) 24%, #fff); text-shadow:.06em .06em 0 var(--th-2); }"],
+    notice:() => ["background:rgba(6,5,18,.9); border:1px solid color-mix(in srgb, var(--k) 40%, transparent);", "box-shadow:inset 0 -3px 0 var(--k);"],
+    x:{
+      hud:() => ["#frame .hud-pill.warn, #frame .hud-pill.hot, #frame .hud-pill.blaze { box-shadow:inset 0 -3px 0 currentColor; }"],
+      menu:(o) => ["/* the one Play: the pane full of its light */",
+        "#frame #cz-menu .czb.is-play { --kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) " + Math.min(88, o.fill * 2 + 20) + "%, #0b0a1c) 0, color-mix(in srgb, var(--kb-c) " + Math.min(60, o.fill + 14) + "%, #05040f) 100%); }"]
+    }
+  });
+
+  /* -------------------------------------------------------------------------
+     LAVA — cooled rock holding what is still molten. A BUTTON is a blob of
+     its colour in a black crust, hotter toward its foot, standing on a line
+     of light. A PLATE is basalt, a seam of magma inside its crust, heat
+     rising from its foot with a few embers. A READOUT is the rock alone: a
+     glow at its base, no crust to press.
+     ------------------------------------------------------------------------- */
+  const LAVA = dark({
+    key:"lava", name:"Lava", note:"buttons are molten in a black crust, surfaces are basalt with a seam of magma, what is read is the rock with a glow at its base",
+    wobble:true, games:["bouncetry", "marshmelt"],
+    line:4, lip:9, corner:22, round:22,
+    knobs:[
+      { key:"heat", name:"how hot a button's foot is", min:0, max:100, step:5, value:60, unit:"%" },
+      { key:"embers", name:"the embers", min:0, max:100, step:5, value:70, unit:"%" }
+    ],
+    material:(o) => [
+      "--kb-st:color-mix(in srgb, var(--kb-c) 34%, #1a0703);",
+      "--kb-bd:color-mix(in srgb, var(--kb-c) 16%, #170a06);",
+      "--kb-lipc:color-mix(in srgb, var(--kb-c) 12%, #0c0503);",
+      "--kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) 78%, #2a0e06) 0, var(--kb-c) 48%, color-mix(in srgb, var(--kb-c) " + (100 - Math.round(o.heat * .5)) + "%, #ffe08a) 100%);",
+      "--kb-rim:inset 0 0 0 2px color-mix(in srgb, var(--kb-c) 50%, #ffd9a0);",
+      "/* light from below, a crust cooling on the top */",
+      "--kb-gloss:radial-gradient(ellipse 80% 62% at 50% 112%, rgba(255,240,190," + (o.heat / 100 * .8).toFixed(2) + "), rgba(255,240,190,0) 70%);",
+      "--kb-over:linear-gradient(180deg, rgba(24,9,4,.36) 0, rgba(24,9,4,0) 44%);",
+      "--kb-ico:drop-shadow(0 2px 0 var(--kb-st));",
+      "--kb-sh:var(--kb-in), 0 var(--kb-lip) 0 var(--kb-lipc), 0 calc(var(--kb-lip) + 3px) 0 color-mix(in srgb, var(--th-light) 60%, transparent);",
+      "--kb-sh-on:var(--kb-in), 0 2px 0 var(--kb-lipc), 0 5px 0 color-mix(in srgb, var(--th-light) 80%, transparent);"],
+    tokens:(o) => named({
+      roles:"--k-neutral:#7d564a; --k-off:#5b504d;",
+      light:"color-mix(in srgb, var(--cta-b) 72%, #ffd166)",
+      void:"#120806", deep:"#26130d", ink:"#fff1df", soft:"#c9a58f",
+      line:"color-mix(in srgb, var(--th-light) 28%, transparent)", frame:"color-mix(in srgb, var(--th-light) 74%, #2a0e06)",
+      r:o.corner + "px",
+      plate:"linear-gradient(0deg, color-mix(in srgb, var(--th-light) 30%, transparent) 0, rgba(0,0,0,0) 120px), linear-gradient(180deg, var(--th-deep), var(--th-void))",
+      plateSh:"inset 0 0 0 3px #2e1810, inset 0 0 0 5px var(--th-frame), 0 0 0 3px #0c0503, 0 12px 0 rgba(0,0,0,.45)",
+      sheetBd:"3px solid #2e1810", sheetSh:"inset 0 2px 0 var(--th-frame), 0 -3px 0 #0c0503",
+      veil:"rgba(14,6,4,.8)",
+      well:"rgba(255,170,110,.08)", wellBd:"1px solid var(--th-line)", wellR:"14px", hollow:"rgba(6,2,1,.55)",
+      read:"linear-gradient(0deg, color-mix(in srgb, var(--th-light) 34%, #1a0b07) 0, #1a0b07 62%)", readBd:"2px solid #0e0603", readR:o.round + "px",
+      readSh:"inset 0 0 0 1px color-mix(in srgb, var(--th-light) 30%, transparent)" }),
+    deco:(o) => ["/* embers, over the heat at the plate's foot */",
+      "inset:6px; border-radius:inherit; background:" + specks(20261205, 9, 150, "255,196,110", o.embers / 100, 2.2) + ";",
+      "-webkit-mask:linear-gradient(0deg, #000 0, rgba(0,0,0,0) 210px); mask:linear-gradient(0deg, #000 0, rgba(0,0,0,0) 210px);"],
+    title:() => [T_ALL + " { color:var(--th-ink); text-shadow:0 .09em 0 color-mix(in srgb, var(--th-light) 62%, #3a0e04); }"],
+    notice:() => ["background:linear-gradient(0deg, color-mix(in srgb, var(--k) 30%, #1a0b07) 0, #1a0b07 62%); border:2px solid #0e0603;", "box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--k) 34%, transparent);"]
+  });
+
+  /* -------------------------------------------------------------------------
+     HORROR — black lacquer, a red seal, lantern gold. A BUTTON is a tablet
+     of lacquer: its colour is the line around it and what pools at its
+     foot, a hair of gold inside. The one to press is lantern gold, since
+     red here is the world's own colour and still has to mean danger. A
+     PLATE is the same lacquer under a red band and a gold hair. A READOUT
+     is the tablet unlit, sealed in red along its top.
+     ------------------------------------------------------------------------- */
+  const HORROR = dark({
+    key:"horror", name:"Horror", note:"buttons are tablets of black lacquer lit by their line, surfaces the same lacquer under a red band, what is read is the tablet sealed along its top",
+    wobble:false, games:["grudgeon"], slot:true,
+    line:2, lip:5, corner:16, round:14,
+    knobs:[
+      { key:"pool", name:"the colour pooling at a button's foot", min:0, max:80, step:2, value:44, unit:"%" },
+      { key:"band", name:"the red band", min:0, max:14, step:1, value:6, unit:"px" }
+    ],
+    /* one tablet for every control: a word and a pictogram wear the same
+       rounded corners, and nothing stays a disc */
+    shape:(o) => ({ word:o.round + "px", disc:o.round + "px" }),
+    material:(o) => [
+      "--kb-st:color-mix(in srgb, var(--kb-c) 22%, #060305);",
+      "--kb-bd:color-mix(in srgb, var(--kb-c) 74%, #1a0a0e);",
+      "--kb-lipc:color-mix(in srgb, var(--kb-c) 26%, #030102);",
+      "--kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) 20%, #100a0d) 0, color-mix(in srgb, var(--kb-c) 8%, #080507) 55%, color-mix(in srgb, var(--kb-c) " + o.pool + "%, #0a0507) 100%);",
+      "--kb-rim:inset 0 0 0 1px rgba(0,0,0,.9), inset 0 0 0 2px color-mix(in srgb, var(--th-gold) 36%, transparent);",
+      "--kb-gloss:linear-gradient(180deg, rgba(255,255,255,.11) 0, rgba(255,255,255,0) 30%);",
+      "--kb-over:" + NO + ";",
+      "--kb-ico:none;",
+      "--kb-sh:var(--kb-in), 0 var(--kb-lip) 0 var(--kb-lipc), 0 calc(var(--kb-lip) + 2px) 0 rgba(0,0,0,.5);",
+      "--kb-sh-on:var(--kb-in), inset 0 0 0 99px color-mix(in srgb, var(--kb-c) 26%, transparent);"],
+    tokens:(o) => named({
+      roles:"--k-go:var(--gold); --k-neutral:#8d7d84; --k-off:#4a4347;",
+      light:"var(--accent)",
+      more:["--th-gold:var(--gold);"],
+      void:"#07050a", deep:"#150d13", ink:"#efe4d6", soft:"#a8989c",
+      line:"color-mix(in srgb, var(--th-light) 30%, transparent)", frame:"color-mix(in srgb, var(--th-light) 72%, #2a0a10)",
+      r:o.corner + "px",
+      plate:"linear-gradient(180deg, color-mix(in srgb, var(--th-light) 16%, transparent) 0, rgba(0,0,0,0) 150px), linear-gradient(180deg, var(--th-deep), var(--th-void))",
+      plateSh:"inset 0 0 0 2px var(--th-frame), 0 0 0 4px #030203, 0 12px 0 rgba(0,0,0,.5)",
+      sheetBd:"2px solid var(--th-frame)", sheetSh:"0 -4px 0 #030203",
+      veil:"rgba(5,3,6,.84)",
+      well:"rgba(255,235,225,.05)", wellBd:"1px solid var(--th-line)", wellR:"3px", hollow:"rgba(0,0,0,.5)",
+      read:"rgba(8,5,8,.9)", readBd:"1px solid color-mix(in srgb, var(--th-light) 34%, transparent)", readR:o.round + "px",
+      readSh:"inset 0 3px 0 var(--th-light)" }),
+    deco:(o) => ["/* the seal: a red band under the top edge, a hair of gold under it */",
+      "inset:2px 2px auto 2px; height:" + (o.band + 5) + "px; border-radius:max(0px, calc(var(--th-r) - 2px)) max(0px, calc(var(--th-r) - 2px)) 0 0;",
+      "background:linear-gradient(180deg, var(--th-light) 0, var(--th-light) " + o.band + "px, rgba(0,0,0,0) " + o.band + "px, rgba(0,0,0,0) " + (o.band + 4) + "px, color-mix(in srgb, var(--th-gold) 50%, transparent) " + (o.band + 4) + "px);"],
+    title:() => [
+      T_ALL + " { color:var(--th-ink); text-shadow:0 .08em 0 color-mix(in srgb, var(--th-light) 70%, #000); }",
+      "/* a brush stroke under it: thick where it starts, gone before it ends */",
+      T_IN + " { padding-bottom:12px; background:linear-gradient(90deg, rgba(0,0,0,0), var(--th-light) 12%, var(--th-light) 52%, rgba(0,0,0,0)) center bottom / 56% 4px no-repeat; }"],
+    notice:() => ["background:rgba(8,5,8,.92); border:1px solid color-mix(in srgb, var(--k) 40%, transparent);", "box-shadow:inset 0 3px 0 var(--k);"],
+    x:{
+      hud:() => ["#frame .hud-pill.warn, #frame .hud-pill.hot, #frame .hud-pill.blaze { box-shadow:inset 0 3px 0 currentColor; }"],
+      menu:(o) => ["#frame #cz-menu .czb.is-play { --kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) 42%, #100a0d) 0, color-mix(in srgb, var(--kb-c) " + Math.min(90, o.pool + 36) + "%, #0a0507) 100%); }"]
+    }
+  });
+
+  /* -------------------------------------------------------------------------
+     HEX — a witch's shelf. A BUTTON is a flask full of its colour, lit
+     from above, a few bubbles held in it, one glint across the glass. A PLATE is the night in a lilac line, stitched inside
+     like a spell book's cover. A READOUT is the flask empty: the round
+     glass, the stitch, nothing in it.
+     ------------------------------------------------------------------------- */
+  const HEX = dark({
+    key:"hex", name:"Hex", note:"buttons are flasks full of their colour, bubbles in them; surfaces are the night stitched in lilac, what is read is the glass empty",
+    wobble:true, games:["blight", "parrynormal"],
+    line:3, lip:8, corner:26, round:22,
+    knobs:[
+      { key:"bubbles", name:"how bright the bubbles are", min:20, max:100, step:5, value:70, unit:"%" },
+      { key:"stitch", name:"how far in the stitch runs", min:6, max:20, step:1, value:11, unit:"px" }
+    ],
+    material:(o) => {
+      /* a bubble is a ring of light. They do not move: animated, a
+         background is restyled on every frame (0.8 to 3.9 s of style work
+         in 6 s over three screens, against 0.15 s still), and a flask is
+         read at a glance anyway */
+      const a = (o.bubbles / 100).toFixed(2);
+      const ring = (x, y, r) => "radial-gradient(circle at " + x + "% " + y + "%, rgba(255,255,255,0) 0, rgba(255,255,255,0) " + (r - 1.2) + "px, rgba(255,255,255," + a + ") " + (r - .6) + "px, rgba(255,255,255," + a + ") " + r + "px, rgba(255,255,255,0) " + (r + .8) + "px)";
+      return [
+        "--kb-st:color-mix(in srgb, var(--kb-c) 34%, #0d0620);",
+        "--kb-bd:color-mix(in srgb, var(--kb-c) 42%, #12082a);",
+        "--kb-lipc:color-mix(in srgb, var(--kb-c) 24%, #07030f);",
+        "/* the flask is full: the potion lit from above, deeper at the foot */",
+        "--kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) 74%, #fff) 0, var(--kb-c) 34%, color-mix(in srgb, var(--kb-c) 70%, #12082a) 100%);",
+        "--kb-rim:inset 0 0 0 2px color-mix(in srgb, var(--kb-hi) 44%, transparent);",
+        "/* six bubbles, the bigger ones low, the small ones near the top */",
+        "--kb-gloss:" + [ring(14, 74, 3.4), ring(30, 86, 2.4), ring(52, 30, 1.8), ring(70, 78, 3.8), ring(84, 50, 2.6), ring(92, 24, 1.8)].join(", ") + ";",
+        "/* one glint across the glass */",
+        "--kb-over:linear-gradient(105deg, rgba(255,255,255,0) 0, rgba(255,255,255,0) 11%, rgba(255,255,255,.26) 11%, rgba(255,255,255,.26) 16%, rgba(255,255,255,0) 16%);",
+        "--kb-ico:drop-shadow(0 2px 0 var(--kb-st));",
+        "--kb-sh:var(--kb-in), 0 var(--kb-lip) 0 var(--kb-lipc), 0 calc(var(--kb-lip) + 4px) 0 rgba(8,3,20,.4);",
+        "--kb-sh-on:var(--kb-in), 0 2px 0 var(--kb-lipc);"];
+    },
+    tokens:(o) => named({
+      roles:"--k-neutral:color-mix(in srgb, var(--accent) 22%, #6a5a9a); --k-off:#5a5470;",
+      light:"color-mix(in srgb, var(--accent) 35%, #c3a6ff)",
+      void:"#0d0820", deep:"#1d1238", ink:"#f3ecff", soft:"#a99ad0",
+      line:"color-mix(in srgb, var(--th-light) 30%, transparent)", frame:"color-mix(in srgb, var(--th-light) 62%, #2a1a55)",
+      r:o.corner + "px",
+      plate:"radial-gradient(120% 300px at 50% 0, color-mix(in srgb, var(--th-light) 22%, transparent), rgba(0,0,0,0) 70%), linear-gradient(180deg, var(--th-deep), var(--th-void))",
+      plateSh:"inset 0 0 0 3px var(--th-frame), 0 0 0 4px #07030f, 0 12px 0 rgba(4,2,12,.5)",
+      sheetBd:"3px solid var(--th-frame)", sheetSh:"0 -4px 0 #07030f",
+      veil:"rgba(10,6,24,.82)",
+      well:"rgba(190,160,255,.09)", wellBd:"1px solid var(--th-line)", wellR:"14px", hollow:"rgba(4,2,12,.55)",
+      read:"rgba(16,9,34,.88)", readBd:"2px dotted color-mix(in srgb, var(--th-light) 56%, transparent)", readR:o.round + "px",
+      readSh:"none" }),
+    deco:(o) => ["/* the stitch: a dotted line that turns where the plate turns */",
+      "inset:" + o.stitch + "px; border:2px dotted color-mix(in srgb, var(--th-light) 52%, transparent); border-radius:max(0px, calc(var(--th-r) - " + o.stitch + "px));"],
+    title:() => [T_ALL + " { color:var(--th-ink); text-shadow:0 .09em 0 color-mix(in srgb, var(--th-light) 50%, #2a1260); }"],
+    notice:() => ["background:rgba(16,9,34,.9); border:2px dotted color-mix(in srgb, var(--k) 62%, transparent);", "box-shadow:none;"]
+  });
+
+  /* -------------------------------------------------------------------------
+     WOOD — a camp of planks and iron. A BUTTON is a painted plank: its
+     colour over the grain, a chamfer, a dark edge, a thick foot. A PLATE is
+     a board of stained oak in a frame of lighter wood, a nail in each
+     corner. A READOUT is the plank carved in: the same corners, hollowed,
+     no paint.
+     ------------------------------------------------------------------------- */
+  const WOOD = dark({
+    key:"wood", name:"Wood", note:"buttons are painted planks, surfaces are stained oak in a nailed frame, what is read is the plank carved in",
+    wobble:false, games:["stratideck"],
+    line:3, lip:9, corner:14, round:14,
+    knobs:[
+      { key:"grain", name:"the grain", min:0, max:40, step:2, value:16, unit:"%" },
+      { key:"paint", name:"how much paint a plank holds", min:30, max:100, step:2, value:72, unit:"%" }
+    ],
+    /* one plank for every control: a word and a pictogram wear the same
+       rounded corners, and nothing stays a disc */
+    shape:(o) => ({ word:o.round + "px", disc:o.round + "px" }),
+    material:(o) => {
+      const g = (o.grain / 100).toFixed(2), g2 = (o.grain / 160).toFixed(2);
+      return [
+        "--kb-st:color-mix(in srgb, var(--kb-c) 26%, #1c0f06);",
+        "--kb-bd:color-mix(in srgb, var(--kb-c) 22%, #2c1a0c);",
+        "--kb-lipc:color-mix(in srgb, var(--kb-c) 16%, #170c05);",
+        "/* the grain over the paint */",
+        "--kb-body:repeating-linear-gradient(180deg, rgba(40,20,5,0) 0, rgba(40,20,5,0) 5px, rgba(40,20,5," + g + ") 5px, rgba(40,20,5," + g + ") 6px, rgba(40,20,5,0) 6px, rgba(40,20,5,0) 13px, rgba(40,20,5," + g2 + ") 13px, rgba(40,20,5," + g2 + ") 14px, rgba(40,20,5,0) 14px, rgba(40,20,5,0) 17px), linear-gradient(180deg, color-mix(in srgb, var(--kb-c) " + o.paint + "%, #b98549) 0, color-mix(in srgb, var(--kb-c) " + o.paint + "%, #5c3a1c) 100%);",
+        "/* the chamfer */",
+        "--kb-rim:inset 0 2px 0 rgba(255,235,200,.36), inset 0 -3px 0 rgba(30,14,4,.36);",
+        "--kb-gloss:" + NO + "; --kb-over:" + NO + ";",
+        "--kb-ico:drop-shadow(0 2px 0 var(--kb-st));",
+        "--kb-sh:var(--kb-in), 0 var(--kb-lip) 0 var(--kb-lipc), 0 calc(var(--kb-lip) + 3px) 0 rgba(0,0,0,.4);",
+        "--kb-sh-on:var(--kb-in), 0 2px 0 var(--kb-lipc);"];
+    },
+    tokens:(o) => named({
+      roles:"--k-neutral:#8a5f38; --k-off:#6e665c;",
+      light:"var(--accent)",
+      void:"#1a110a", deep:"#2f1f13", ink:"#f6ecd4", soft:"#bfa98a",
+      line:"rgba(246,224,180,.2)", frame:"#7a4f2a",
+      r:o.corner + "px",
+      plate:"repeating-linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 22px, rgba(0,0,0,.18) 22px, rgba(0,0,0,.18) 23px, rgba(0,0,0,0) 23px, rgba(0,0,0,0) 51px, rgba(255,220,170,.05) 51px, rgba(255,220,170,.05) 52px), linear-gradient(180deg, var(--th-deep), var(--th-void))",
+      plateSh:"inset 0 0 0 5px var(--th-frame), inset 0 0 0 6px #23150a, inset 0 0 0 7px rgba(255,220,170,.16), 0 0 0 2px #150c05, 0 12px 0 rgba(0,0,0,.45)",
+      sheetBd:"5px solid var(--th-frame)", sheetSh:"inset 0 1px 0 #23150a, inset 0 2px 0 rgba(255,220,170,.16), 0 -2px 0 #150c05",
+      veil:"rgba(16,9,4,.8)",
+      well:"rgba(255,220,170,.08)", wellBd:"1px solid var(--th-line)", wellR:"6px", hollow:"rgba(10,5,2,.5)",
+      read:"rgba(20,12,6,.86)", readBd:"2px solid #5a3a20", readR:o.round + "px",
+      readSh:"inset 0 3px 0 rgba(0,0,0,.5)" }),
+    deco:() => ["/* a nail in each corner */",
+      "inset:0; border-radius:inherit;",
+      "background:" + ["17px 17px", "calc(100% - 17px) 17px", "17px calc(100% - 17px)", "calc(100% - 17px) calc(100% - 17px)"].map((at) => "radial-gradient(circle at " + at + ", #d8c8a8 0, #d8c8a8 1.5px, #4a4038 2px, #4a4038 4px, rgba(74,64,56,0) 4.8px)").join(", ") + ";"],
+    title:() => [T_ALL + " { color:color-mix(in srgb, var(--th-light) 46%, #fff3d6); text-shadow:0 .09em 0 #3a2210; }"],
+    notice:() => ["background:rgba(20,12,6,.9); border:2px solid color-mix(in srgb, var(--k) 46%, #5a3a20);", "box-shadow:inset 0 3px 0 rgba(0,0,0,.5);"]
+  });
+
+  /* -------------------------------------------------------------------------
+     FOREST — leaves over dark ground. A BUTTON is a leaf: two corners round
+     and two tight, its colour lit from the top left, a drop of dew. A PLATE
+     is the undergrowth, cut the same way, light falling through the canopy
+     along its top. A READOUT is the leaf fallen: the same cut, dark, flat.
+     A neutral answer is bark, so it never sits on the green of the one to
+     press.
+     ------------------------------------------------------------------------- */
+  const FOREST = dark({
+    key:"forest", name:"Forest", note:"buttons are matte leaves (two corners round, two tight) with a midrib, surfaces are the undergrowth under the canopy, what is read is the leaf fallen",
+    wobble:true, games:["vipera", "holepocalypse"],
+    line:3, lip:9, corner:34, round:22,
+    knobs:[
+      { key:"cut", name:"how tight the tight corners are", min:6, max:50, step:2, value:18, unit:"%" },
+      { key:"dew", name:"the dew (it reads as a reflection: off by default)", min:0, max:100, step:5, value:0, unit:"%" },
+      { key:"vein", name:"the midrib", min:0, max:40, step:2, value:18, unit:"%" }
+    ],
+    shape:(o) => {
+      const a = "calc(var(--kb-h) * .5)", b = "calc(var(--kb-h) * " + (o.cut / 100).toFixed(2) + ")";
+      return { word:a + " " + b, end:"calc(" + b + " - var(--btn-edge) - 1px) calc(" + a + " - var(--btn-edge) - 1px)" };
+    },
+    /* MATTE: a leaf has no shine. The colour is a little shaded by the canopy,
+       lit only a touch from above, and what runs across it is its midrib —
+       from one tight corner to the other — never a reflection */
+    material:(o) => [
+      "--kb-st:color-mix(in srgb, var(--kb-c) 34%, #06180b);",
+      "--kb-bd:color-mix(in srgb, var(--kb-c) 40%, #08200e);",
+      "--kb-lipc:color-mix(in srgb, var(--kb-c) 30%, #051208);",
+      "--kb-body:linear-gradient(165deg, color-mix(in srgb, var(--kb-c) 82%, #a9bf86) 0, color-mix(in srgb, var(--kb-c) 78%, #0f2616) 40%, color-mix(in srgb, var(--kb-c) 58%, #06240f) 100%);",
+      "--kb-rim:inset 0 0 0 2px color-mix(in srgb, var(--kb-hi) 16%, transparent);",
+      "/* the midrib, and a drop of dew resting on it */",
+      "--kb-gloss:radial-gradient(circle at 18px 15px, rgba(255,255,255," + (o.dew / 100 * .7).toFixed(2) + ") 0, rgba(255,255,255," + (o.dew / 100 * .7).toFixed(2) + ") 2.5px, rgba(255,255,255,0) 4px), " +
+        "linear-gradient(to bottom right, rgba(0,0,0,0) calc(50% - 1.5px), rgba(6,30,12," + (o.vein / 100).toFixed(2) + ") calc(50% - 1px), rgba(6,30,12," + (o.vein / 100).toFixed(2) + ") calc(50% + 1px), rgba(0,0,0,0) calc(50% + 1.5px));",
+      "--kb-over:" + NO + ";",
+      "--kb-ico:drop-shadow(0 2px 0 var(--kb-st));",
+      "--kb-sh:var(--kb-in), 0 var(--kb-lip) 0 var(--kb-lipc), 0 calc(var(--kb-lip) + 4px) 0 rgba(4,16,8,.35);",
+      "--kb-sh-on:var(--kb-in), 0 2px 0 var(--kb-lipc);"],
+    tokens:(o) => {
+      const tight = Math.max(6, Math.round(o.corner * o.cut / 50));
+      return named({
+        roles:"--k-neutral:#6b5338; --k-off:#5a5f56;",
+        light:"var(--accent)",
+        void:"color-mix(in srgb, var(--th-light) 4%, #06130b)", deep:"color-mix(in srgb, var(--th-light) 10%, #0f2616)",
+        ink:"#f1ffe6", soft:"color-mix(in srgb, var(--th-light) 24%, #9db6a0)",
+        line:"color-mix(in srgb, var(--th-light) 28%, transparent)", frame:"color-mix(in srgb, var(--th-light) 58%, #1c4a2a)",
+        r:o.corner + "px " + tight + "px", sheetR:o.corner + "px " + tight + "px 0 0",
+        plate:"linear-gradient(180deg, var(--th-deep), var(--th-void))",
+        plateSh:"inset 0 0 0 3px var(--th-frame), 0 0 0 3px #04100a, 0 12px 0 rgba(2,10,5,.45)",
+        sheetBd:"3px solid var(--th-frame)", sheetSh:"0 -3px 0 #04100a",
+        veil:"rgba(4,14,8,.8)",
+        well:"rgba(190,255,200,.07)", wellBd:"1px solid var(--th-line)", wellR:"16px 6px", hollow:"rgba(2,8,4,.55)",
+        read:"rgba(6,20,11,.86)", readBd:"2px solid color-mix(in srgb, var(--th-light) 16%, #0c2a16)", readR:o.round + "px " + Math.max(4, Math.round(o.round * o.cut / 50)) + "px",
+        readSh:"none" });
+    },
+    deco:() => ["/* light falling through the canopy, along the top of the plate */",
+      "inset:3px; border-radius:inherit;",
+      "background:radial-gradient(70px 44px at 16% 0, color-mix(in srgb, var(--th-light) 30%, transparent), rgba(0,0,0,0) 100%), radial-gradient(110px 56px at 58% 0, color-mix(in srgb, var(--th-light) 22%, transparent), rgba(0,0,0,0) 100%), radial-gradient(56px 38px at 88% 0, color-mix(in srgb, var(--th-light) 26%, transparent), rgba(0,0,0,0) 100%);"],
+    title:() => [T_ALL + " { color:var(--th-ink); text-shadow:0 .09em 0 color-mix(in srgb, var(--th-light) 40%, #06240f); }"],
+    notice:() => ["background:rgba(6,20,11,.9); border:2px solid color-mix(in srgb, var(--k) 52%, #0c2a16);", "box-shadow:none;"]
+  });
+
+  /* -------------------------------------------------------------------------
+     CASINO — velvet and gold. A BUTTON is a cushion of velvet: deep where
+     the nap lies flat in its middle, catching the light along its edges as
+     velvet does, a fine pile over it, framed in gold whatever it does, the
+     gold going dull when it cannot act. A neutral one is the house's wine
+     velvet, never a grey. Every control wears the same rounded corners. A
+     PLATE is the game's own felt in a gold frame, a second hair of gold
+     inside it with a stud top and bottom. A READOUT is the velvet unlit in
+     a hair of gold, the same corners: no light on its edges, no foot.
+     ------------------------------------------------------------------------- */
+  const CASINO = dark({
+    key:"casino", name:"Casino", note:"buttons are velvet cushions framed in gold, surfaces are felt in a double gold frame, what is read is the velvet unlit in a hair of gold",
+    wobble:false, games:["slipdeck", "pawko"],
+    line:3, lip:8, corner:16, round:16,
+    knobs:[
+      { key:"nap", name:"the light along the velvet's edges", min:0, max:60, step:2, value:30, unit:"%" },
+      { key:"pile", name:"the pile", min:0, max:12, step:1, value:5, unit:"%" },
+      { key:"inner", name:"how far in the second frame runs", min:6, max:20, step:1, value:10, unit:"px" }
+    ],
+    /* one cushion for every control: a word and a pictogram wear the same corners */
+    shape:(o) => ({ word:o.round + "px", disc:o.round + "px" }),
+    material:(o) => [
+      "--kb-st:color-mix(in srgb, var(--kb-c) 30%, #140a02);",
+      "--kb-bd:var(--th-frame);",
+      "--kb-lipc:color-mix(in srgb, var(--th-gold) 42%, #1a0f02);",
+      "/* velvet: dark where the nap lies flat in the middle, lit where it turns over the edges */",
+      "--kb-body:radial-gradient(130% 150% at 50% 46%, color-mix(in srgb, var(--kb-c) 74%, #000) 0, var(--kb-c) 58%, color-mix(in srgb, var(--kb-c) " + (100 - o.nap) + "%, #ffe2c8) 100%);",
+      "--kb-rim:inset 0 0 0 2px rgba(20,10,2,.72), inset 0 0 0 3px color-mix(in srgb, var(--th-gold) 50%, transparent);",
+      "/* the pile: a fine crossed grain, too fine to read as a pattern */",
+      "--kb-gloss:repeating-linear-gradient(60deg, rgba(255,255,255," + (o.pile / 100).toFixed(2) + ") 0, rgba(255,255,255," + (o.pile / 100).toFixed(2) + ") 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px), repeating-linear-gradient(-60deg, rgba(0,0,0," + (o.pile / 100).toFixed(2) + ") 0, rgba(0,0,0," + (o.pile / 100).toFixed(2) + ") 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px);",
+      "--kb-over:" + NO + ";",
+      "--kb-ico:drop-shadow(0 2px 0 var(--kb-st));",
+      "--kb-sh:var(--kb-in), 0 0 0 2px #1a1003, 0 var(--kb-lip) 0 2px var(--kb-lipc), 0 calc(var(--kb-lip) + 4px) 0 2px rgba(0,0,0,.4);",
+      "--kb-sh-on:var(--kb-in), 0 0 0 2px #1a1003, 0 2px 0 2px var(--kb-lipc);"],
+    tokens:(o) => named({
+      roles:"--k-neutral:#6a1f33; --k-off:#583539;",
+      light:"var(--th-gold)",
+      more:["--th-gold:var(--gold, #f5c451);"],
+      void:"color-mix(in srgb, var(--bg) 88%, #000)", deep:"color-mix(in srgb, var(--bg) 86%, var(--th-gold))",
+      ink:"#fff6dc", soft:"color-mix(in srgb, var(--th-gold) 30%, #b3a78c)",
+      line:"color-mix(in srgb, var(--th-gold) 30%, transparent)", frame:"color-mix(in srgb, var(--th-gold) 88%, #fff)",
+      r:o.corner + "px",
+      plate:"repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0, rgba(255,255,255,.03) 2px, rgba(0,0,0,0) 2px, rgba(0,0,0,0) 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.06) 0, rgba(0,0,0,.06) 2px, rgba(0,0,0,0) 2px, rgba(0,0,0,0) 4px), radial-gradient(120% 320px at 50% 0, color-mix(in srgb, var(--th-gold) 16%, transparent), rgba(0,0,0,0) 70%), linear-gradient(180deg, var(--th-deep), var(--th-void))",
+      plateSh:"inset 0 0 0 3px var(--th-frame), inset 0 0 0 5px #120b02, 0 0 0 2px #120b02, 0 12px 0 rgba(0,0,0,.5)",
+      sheetBd:"3px solid var(--th-frame)", sheetSh:"inset 0 2px 0 #120b02, 0 -2px 0 #120b02",
+      veil:"rgba(8,6,4,.8)",
+      well:"rgba(255,230,160,.07)", wellBd:"1px solid var(--th-line)", wellR:"10px", hollow:"rgba(0,0,0,.42)",
+      read:"radial-gradient(130% 150% at 50% 46%, color-mix(in srgb, var(--k-neutral) 42%, #050203) 0, color-mix(in srgb, var(--k-neutral) 58%, #050203) 100%)", readBd:"1px solid color-mix(in srgb, var(--th-gold) 62%, transparent)", readR:o.round + "px",
+      readSh:"inset 0 0 0 2px rgba(0,0,0,.5)" }),
+    deco:(o) => ["/* a second hair of gold, a stud where it crosses the middle, top and bottom */",
+      "inset:" + o.inner + "px; border:1px solid color-mix(in srgb, var(--th-gold) 56%, transparent); border-radius:max(0px, calc(var(--th-r) - " + o.inner + "px));",
+      "background:radial-gradient(circle at 50% 0, var(--th-gold) 0, var(--th-gold) 4px, rgba(0,0,0,0) 5px), radial-gradient(circle at 50% 100%, var(--th-gold) 0, var(--th-gold) 4px, rgba(0,0,0,0) 5px); background-origin:border-box;"],
+    title:() => [
+      T_ALL + " { color:color-mix(in srgb, var(--th-gold) 78%, #fff); text-shadow:0 .08em 0 #2a1803; }",
+      "/* a double rule under it */",
+      T_IN + " { padding-bottom:14px; background:linear-gradient(var(--th-gold), var(--th-gold)) center bottom / 44% 1px no-repeat, linear-gradient(var(--th-gold), var(--th-gold)) center calc(100% - 5px) / 64% 2px no-repeat; }"],
+    notice:() => ["background:color-mix(in srgb, var(--th-void) 92%, transparent); border:1px solid color-mix(in srgb, var(--k) 66%, transparent);", "box-shadow:inset 0 0 0 2px rgba(0,0,0,.5);"],
+    x:{
+      action:() => ["/* a control that cannot act loses its gold */",
+        "#frame " + CTL + ":disabled, #frame .btn.is-off, #frame .czb.is-lock { --kb-bd:#8d8a80; --kb-lipc:#2c2a26; }"]
+    }
+  });
+
+  /* -------------------------------------------------------------------------
+     BRASS — the machine room. A BUTTON is a part turned on a lathe: its
+     colour banded like a cylinder (light, dark, light), a rivet at each
+     end, a dark bezel in a ring of brass. A PLATE is an iron panel under a
+     brass strip, a seam of rivets along its top and bottom, a dial's rings
+     in one corner. A READOUT is a gauge: the same round glass, sunk, dark,
+     in a line of brass.
+     ------------------------------------------------------------------------- */
+  const BRASS = dark({
+    key:"brass", name:"Brass", note:"buttons are turned parts, banded and riveted, surfaces are iron panels under a riveted brass strip, what is read is a sunk gauge",
+    wobble:false, games:["gearball", "radiam"],
+    line:3, lip:7, corner:14, round:22,
+    knobs:[
+      { key:"band", name:"how deep the bands are turned", min:0, max:60, step:2, value:34, unit:"%" },
+      { key:"rivets", name:"the rivets' pitch", min:24, max:80, step:2, value:44, unit:"px" }
+    ],
+    material:(o) => [
+      "--kb-st:color-mix(in srgb, var(--kb-c) 30%, #0a0816);",
+      "--kb-bd:color-mix(in srgb, var(--kb-c) 12%, #15122a);",
+      "--kb-lipc:color-mix(in srgb, var(--kb-c) 20%, #0a0816);",
+      "/* a cylinder under the light */",
+      "--kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) 55%, #fff) 0, var(--kb-c) 16%, color-mix(in srgb, var(--kb-c) " + (100 - o.band) + "%, #0a0816) 50%, var(--kb-c) 80%, color-mix(in srgb, var(--kb-c) 70%, #fff) 100%);",
+      "--kb-rim:inset 0 0 0 2px color-mix(in srgb, var(--kb-hi) 55%, transparent);",
+      "/* a rivet at each end */",
+      "--kb-gloss:radial-gradient(circle at 11px 50%, rgba(255,255,255,.85) 0, rgba(255,255,255,.85) 1.5px, rgba(10,8,22,.7) 2px, rgba(10,8,22,.7) 3.5px, rgba(10,8,22,0) 4.5px), radial-gradient(circle at calc(100% - 11px) 50%, rgba(255,255,255,.85) 0, rgba(255,255,255,.85) 1.5px, rgba(10,8,22,.7) 2px, rgba(10,8,22,.7) 3.5px, rgba(10,8,22,0) 4.5px);",
+      "--kb-over:" + NO + ";",
+      "--kb-ico:drop-shadow(0 2px 0 var(--kb-st));",
+      "--kb-sh:var(--kb-in), 0 0 0 2px var(--th-brass-lo), 0 var(--kb-lip) 0 2px var(--kb-lipc), 0 calc(var(--kb-lip) + 3px) 0 2px rgba(0,0,0,.4);",
+      "--kb-sh-on:var(--kb-in), 0 0 0 2px var(--th-brass), 0 2px 0 2px var(--kb-lipc);"],
+    tokens:(o) => named({
+      roles:"--k-neutral:#7c809a; --k-off:#4f5166;",
+      light:"var(--accent)",
+      more:["--th-brass:#d2a75a; --th-brass-lo:#8a6a2c;"],
+      void:"color-mix(in srgb, var(--bg) 90%, #000)", deep:"color-mix(in srgb, var(--bg) 78%, #5b4a9a)",
+      ink:"#f3efff", soft:"#a7a2c6",
+      line:"rgba(210,167,90,.28)", frame:"var(--th-brass)",
+      r:o.corner + "px",
+      plate:"radial-gradient(circle at 0 100%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 86px, rgba(210,167,90,.12) 86px, rgba(210,167,90,.12) 90px, rgba(0,0,0,0) 90px, rgba(0,0,0,0) 118px, rgba(210,167,90,.08) 118px, rgba(210,167,90,.08) 121px, rgba(0,0,0,0) 121px), linear-gradient(180deg, var(--th-deep), var(--th-void))",
+      plateSh:"inset 0 0 0 2px #0c0a1a, inset 0 0 0 6px var(--th-brass), inset 0 0 0 7px #0c0a1a, 0 0 0 2px #0c0a1a, 0 12px 0 rgba(0,0,0,.5)",
+      sheetBd:"5px solid var(--th-brass)", sheetSh:"inset 0 1px 0 #0c0a1a, 0 -2px 0 #0c0a1a",
+      veil:"rgba(8,6,18,.82)",
+      well:"rgba(170,160,230,.08)", wellBd:"1px solid var(--th-line)", wellR:"8px", hollow:"rgba(3,2,10,.55)",
+      read:"rgba(8,6,18,.92)", readBd:"2px solid var(--th-brass-lo)", readR:o.round + "px",
+      readSh:"inset 0 3px 0 rgba(0,0,0,.55)" }),
+    deco:(o) => ["/* a seam of rivets along the top and along the bottom, clear of the corners */",
+      "inset:13px calc(var(--th-r) + 14px);",
+      "background:radial-gradient(circle at 5px 5px, #f3dfae 0, #f3dfae 1.5px, #5b4210 2px, #5b4210 3.5px, rgba(91,66,16,0) 4.5px) left top / " + o.rivets + "px 10px repeat-x, radial-gradient(circle at 5px 5px, #f3dfae 0, #f3dfae 1.5px, #5b4210 2px, #5b4210 3.5px, rgba(91,66,16,0) 4.5px) left bottom / " + o.rivets + "px 10px repeat-x;"],
+    title:() => [T_ALL + " { color:#f0d48a; text-shadow:0 .09em 0 #2a1c06; }"],
+    notice:() => ["background:rgba(8,6,18,.92); border:2px solid color-mix(in srgb, var(--k) 50%, var(--th-brass-lo));", "box-shadow:inset 0 3px 0 rgba(0,0,0,.55);"]
+  });
+
+  /* -------------------------------------------------------------------------
+     PAPER — cut, taped, laid on a table. The one LIGHT world here, so it
+     stands on Jelly's parts, which re-ink everything a plate holds, with its
+     own values under them.
+
+     A BUTTON is a piece of card cut out and lifted: its colour, matte, its
+     grain, a crease across its middle (one face lit, one turned away), a
+     margin of bare paper around it, its word PRINTED in the theme's ink, laid
+     a little crooked, and the hard shadow of something held above the
+     table — pressed, it lands. A PLATE is
+     a sheet of the same paper held by a strip of tape. A READOUT is a label
+     lying flat: bare paper, a dashed line inside its edge, no shadow at all.
+     ------------------------------------------------------------------------- */
+  const PAPER = {
+    key:"paper", plate:"light", name:"Paper", note:"buttons are cut card lifted off the table, surfaces are sheets held by tape, what is read is a label lying flat",
+    wobble:false, games:["foldiers", "bridgessa"],
+    knobs:[
+      { key:"line", name:"the paper margin", min:0, max:6, step:1, value:3, unit:"px" },
+      { key:"lift", name:"how high a button is held", min:0, max:10, step:1, value:5, unit:"px" },
+      { key:"fold", name:"the fold", min:0, max:30, step:2, value:14, unit:"%" },
+      { key:"corner", name:"a sheet's corners", min:0, max:24, step:2, value:6, unit:"px" },
+      { key:"round", name:"a button's corners, and a label's", min:0, max:30, step:1, value:14, unit:"px" },
+      { key:"tape", name:"the tape", min:0, max:200, step:4, value:132, unit:"px" },
+      { key:"grain", name:"the paper's grain", min:0, max:20, step:1, value:5, unit:"%" },
+      { key:"tilt", name:"how crooked a card is laid", min:0, max:3, step:.25, value:1, unit:"°" }
+    ],
+    /* what the sticker machine's painter is handed: plain numbers, per game */
+    game:(slug) => slug === "bridgessa" ? { tint:"#4f6e71", paper:"#fbf5e6", ink:"#0e2428" } : { tint:"#528c91", paper:"#fbf5e6", ink:"#11373f" },
+    paint:(g) => JELLY.paint(g),
+    /* one cut for every card: a word and a pictogram wear the same rounded
+       corners, and nothing stays a disc */
+    shape:(o) => ({ word:o.round + "px", disc:o.round + "px" }),
+    material:(o, sel) => block(sel, [
+      "--btn-edge:" + o.line + "px; --kb-lip:" + Math.max(1, o.lift - 1) + "px; --kb-glow:inset 0 0 0 0 rgba(0,0,0,0); --kb-arc:0px;",
+      "--kb-st:color-mix(in srgb, var(--kb-c) 62%, var(--th-ink));",
+      "--kb-bd:var(--th-paper);",
+      "--kb-lipc:rgba(0,0,0,0);",
+      "/* matte card, folded across the middle: the upper face catches the light, the lower one turns away from it */",
+      "--kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) " + (100 - o.fold) + "%, #fff) 0, color-mix(in srgb, var(--kb-c) " + (100 - o.fold / 2) + "%, #fff) 50%, color-mix(in srgb, var(--kb-c) 88%, var(--th-ink)) 50%, var(--kb-c) 62%, var(--kb-c) 100%);",
+      "--kb-rim:inset 0 0 0 1px color-mix(in srgb, var(--kb-c) 62%, var(--th-ink));",
+      "/* the crease (a light edge over a dark one) and the paper's grain: fibres one way, the laid lines the other */",
+      "--kb-gloss:linear-gradient(180deg, rgba(255,255,255,0) calc(50% - 2px), rgba(255,255,255,.5) calc(50% - 2px), rgba(255,255,255,.5) 50%, rgba(0,0,0,.2) 50%, rgba(0,0,0,.2) calc(50% + 1px), rgba(0,0,0,0) calc(50% + 1px)), " +
+        "repeating-linear-gradient(0deg, rgba(80,60,30," + (o.grain / 100).toFixed(2) + ") 0, rgba(80,60,30," + (o.grain / 100).toFixed(2) + ") 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px), " +
+        "repeating-linear-gradient(90deg, rgba(255,255,255," + (o.grain / 160).toFixed(2) + ") 0, rgba(255,255,255," + (o.grain / 160).toFixed(2) + ") 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 5px);",
+      "--kb-over:" + NO + ";",
+      "--kb-ico:drop-shadow(0 2px 0 var(--kb-st));",
+      "/* the cut edge, then the shadow of a thing held above the table; pressed, it lands */",
+      "--kb-sh:var(--kb-in), 0 0 0 1px color-mix(in srgb, var(--th-ink) 24%, transparent), " + Math.round(o.lift * .7) + "px " + o.lift + "px 0 0 color-mix(in srgb, var(--th-ink) 30%, transparent);",
+      "--kb-sh-on:var(--kb-in), 0 0 0 1px color-mix(in srgb, var(--th-ink) 24%, transparent), 1px 1px 0 0 color-mix(in srgb, var(--th-ink) 30%, transparent);"]),
+    /* THE PRINT: a word on a card is INKED, not outlined — the sticker's
+       white letter on a stroke is what made a card read as plastic. The
+       theme's ink, no stroke, the paper's own light under it as if the type
+       had bitten into the card. A notification badge keeps its own ink. */
+    print:(sel) => {
+      /* a door's name stands outside its card, on the scene: it keeps the scene's ink */
+      const text = ":is(" + sel + "), :is(" + sel + ") :not(svg, svg *, img, [class*=badge]:not(.btn-badge), [class*=badge]:not(.btn-badge) *, .czb-face ~ .czb-lb)";
+      return text + " { color:var(--th-ink) !important; -webkit-text-stroke:0 !important; text-shadow:0 1px 0 color-mix(in srgb, #fff 55%, transparent) !important; }\n" +
+        ":is(" + sel + ") .czb-face ~ .czb-lb { color:#fff !important; text-shadow:0 2px 0 rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.8) !important; }";
+    },
+    /* a card is laid by hand: never quite straight, one this way, the next that way */
+    tilt:(o) => o.tilt > 0 ? [
+      "#frame :is(.btn:not(.btn-icon):not(.btn-switch), .czb-pill, .czb-play, .czb-sq):nth-child(odd) { rotate:" + (-o.tilt) + "deg; }",
+      "#frame :is(.btn:not(.btn-icon):not(.btn-switch), .czb-pill, .czb-play, .czb-sq):nth-child(even) { rotate:" + (o.tilt * .8) + "deg; }"].join("\n") : "",
+    tokens:(o) => block(":root", [
+      "/* the word on a card is printed in dark ink, so every card it is printed on is LIGHT enough to carry it:",
+      "   a neutral answer is pale card stock with a touch of the game's ground (6.5:1 and more), off is bare card,",
+      "   and the destructive one is its red let down with paper (4:1 and more); the one to press keeps its colour */",
+      "--k-neutral:color-mix(in srgb, var(--bg) 28%, #ece4cf); --k-off:#b5ae9f;",
+      "--k-danger:color-mix(in srgb, var(--danger) 65%, #fbf5e6);",
+      "/* THE GAME'S — read off its SKIN */",
+      "--th-tint:color-mix(in srgb, var(--bg) 55%, #9db4ad);",
+      "--th-paper:#fbf5e6;",
+      "--th-ink:color-mix(in srgb, var(--bg) 40%, #0e1a1c);",
+      "/* THE THEME'S */",
+      "--th-ink-soft:color-mix(in srgb, var(--th-ink) 62%, var(--th-paper));",
+      "--th-neutral:var(--k-neutral); --th-off:var(--k-off);",
+      "--th-frame:color-mix(in srgb, var(--th-tint) 70%, var(--th-ink));",
+      "--th-line:color-mix(in srgb, var(--th-ink) 22%, transparent);",
+      "/* a sheet: the grain of the paper over it */",
+      "--th-body:repeating-linear-gradient(0deg, rgba(120,100,60,.05) 0, rgba(120,100,60,.05) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px), linear-gradient(180deg, #fffaf0, #f5ecd8);",
+      "--th-solid:#f8f1e0;",
+      "--th-film:" + NO + "; --th-edge:0px; --th-glow:inset 0 0 0 0 rgba(0,0,0,0); --th-streak:0;",
+      "--th-drop:7px 9px 0 color-mix(in srgb, var(--th-ink) 26%, transparent);",
+      "--th-r:" + o.corner + "px;",
+      "--th-st:color-mix(in srgb, var(--k-go) 62%, var(--th-ink));",
+      "/* in a sheet: a well is whiter paper, a hollow a pencil shade */",
+      "--th-well:rgba(255,255,255,.62); --th-hollow:color-mix(in srgb, var(--th-ink) 9%, transparent);",
+      "--th-well-sh:0 0 0 1px color-mix(in srgb, var(--th-ink) 12%, transparent);",
+      "--th-accent:color-mix(in srgb, var(--accent) 58%, var(--th-ink));",
+      "--th-gold:color-mix(in srgb, var(--gold) 30%, #8a4b00);",
+      "--th-good:color-mix(in srgb, var(--good) 46%, #0b4a2c);",
+      "--th-danger:color-mix(in srgb, var(--danger) 74%, var(--th-ink));",
+      "--th-own-text:var(--text); --th-own-gold:var(--gold); --th-own-accent:var(--accent);",
+      "/* THE READOUT — a label lying flat: bare paper, a dashed line inside its edge */",
+      "--th-read:var(--th-paper);",
+      "--th-read-edge:color-mix(in srgb, var(--th-ink) 46%, transparent);",
+      "--th-read-sh:0 0 0 3px var(--th-paper), 0 0 0 4px color-mix(in srgb, var(--th-ink) 20%, transparent);",
+      "--th-read-r:" + o.round + "px;",
+      "--th-tape:" + o.tape + "px;"]),
+    parts:{
+      action:(o) => rules([PAPER.material(o, EVERY), shaped(PAPER.shape(o), "action"), PAPER.print(EVERY), PAPER.tilt(o),
+        "#frame .mt-x, #frame .mt-more, #frame .tw-view:not(.on), #frame .tw-pg { --kb-base:var(--k-neutral); }"]),
+      topbar:(o) => rules([PAPER.material(o, under(["#web-hud"])), shaped(PAPER.shape(o), "topbar"), PAPER.print(under(["#web-hud"]))]),
+      foot:(o) => rules([PAPER.material(o, under(["#web-ctls", "#lv-hud", ".mt-round-log"])), shaped(PAPER.shape(o), "foot"), PAPER.print(under(["#web-ctls", ".mt-round-log"])),
+        "#frame #lv-hud .n, #frame #lv-hud .goal, #frame .mt-round-log .mt-chip.log b { color:#fff; -webkit-text-stroke:.2em var(--kb-st); paint-order:stroke fill; }",
+        "#frame #lv-hud .bar { background:color-mix(in srgb, var(--th-ink) 34%, transparent); }"]),
+      hud:() => rules([JELLY.parts.hud(),
+        "/* a label: the line is dashed, and it runs inside the label's edge */",
+        READ + " { border-style:dashed; }"]),
+      menu:(o) => rules([PAPER.material(o, under(["#cz-menu"])), shaped(PAPER.shape(o), "menu"), PAPER.print(under(["#cz-menu"])),
+        "#frame #cz-menu .cz-dockbg { background:radial-gradient(86% 100% at 50% 100%, color-mix(in srgb, var(--th-ink) 46%, transparent), rgba(0,0,0,0) 70%); }"]),
+      title:() => rules([
+        "/* a title on a sheet is PRINTED: the plain ink, underlined by a marker in the colour of the one to press */",
+        T_IN + " { color:var(--th-ink); -webkit-text-stroke:0; text-shadow:none; text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--k-go) 76%, transparent); text-decoration-thickness:.17em; text-underline-offset:.1em; text-decoration-skip-ink:none; }",
+        "/* over the game's own picture it wears the display ink */",
+        "#frame #cz-map .cz-head h1 { color:#fff; -webkit-text-stroke:.24em var(--th-st); paint-order:stroke fill; text-shadow:0 .1em 0 var(--th-st); }"]),
+      card:() => rules([JELLY.parts.card(),
+        "/* the tape that holds a sheet: a strip across its top edge, a little off level */",
+        block("#frame .mt-card::before, #frame #cz-card::before", [
+          "content:\"\"; position:absolute; inset:auto; left:50%; top:-15px; z-index:2; width:var(--th-tape); height:32px; margin-left:calc(var(--th-tape) / -2); padding:0;",
+          "border:0; border-radius:2px; rotate:-2deg; opacity:1; pointer-events:none; -webkit-mask:none; mask:none;",
+          "background:linear-gradient(90deg, rgba(255,232,150,.5), rgba(255,232,150,.8) 10%, rgba(255,232,150,.8) 90%, rgba(255,232,150,.5));",
+          "box-shadow:0 1px 0 color-mix(in srgb, var(--th-ink) 14%, transparent);"]),
+        "#frame .gu-row, #frame .lv-goal, #frame .gu-pic, #frame .gu-aura { border-radius:6px; }",
+        "/* the end card's sum is printed too: the kind's colour, the total in the plain ink */",
+        "#screen-end.cz-end #mt-gain, #screen-end.cz-end .mt-gain .mt-gp { color:var(--th-gold); -webkit-text-stroke:0; text-shadow:none; }",
+        "#screen-end.cz-end .mt-gain .mt-gp.sum b { color:var(--th-ink); text-shadow:none; }"]),
+      sheet:(o) => rules([JELLY.parts.sheet({ tint:30 }), shaped(PAPER.shape(o), "sheet"),
+        "/* a sheet risen from the bottom edge: a torn-off top, no frame */",
+        "#frame .wv-sheet { border:0; box-shadow:0 -7px 0 color-mix(in srgb, var(--th-ink) 20%, transparent); }",
+        "#frame .wv-bar { background:color-mix(in srgb, var(--th-ink) 7%, transparent); }",
+        "#frame .sh-tile, #frame .al-sh { border-radius:8px; box-shadow:var(--th-well-sh); }",
+        "/* a tile's name is printed: its tone, taken toward the ink */",
+        "#frame .sh-h { -webkit-text-fill-color:color-mix(in srgb, currentColor 50%, var(--th-ink)); -webkit-text-stroke:0; text-shadow:none; }"]),
+      notice:() => rules([JELLY.parts.notice(), "#frame .nt-b { border-style:dashed; box-shadow:var(--th-read-sh); }"])
+    }
+  };
+
+  const THEMES = [
+    { key:"production", name:"Production", note:"the build as it ships, the theme its manifest names included", wobble:true, knobs:[], tokens:() => "", parts:{}, paint:null, games:null },
+    JELLY,
+    SPACE,
+    NEON,
+    LAVA,
+    HORROR,
+    HEX,
+    PAPER,
+    WOOD,
+    FOREST,
+    CASINO,
+    BRASS
+  ];
+  /*/THEMES*/
+
+  /* ---- state -------------------------------------------------------------- */
+  const OPT = {
+    lang:   [["fr", "FR"], ["en", "EN"]],
+    game:   GAMES.map((g) => [g, g]),
+    wobble: [["auto", "The theme's"], ["on", "On"], ["off", "Off"]]
+  };
+  const P = { theme:1, off:[], screens:SIX.slice(), lang:"fr", game:GAMES[0], wobble:"auto", k:{} };
+  const KEY = "lab:mobile-theme";
+  const list = (v) => typeof v === "string" ? v.split(",").filter(Boolean) : Array.isArray(v) ? v : null;
+  const take = (src) => {
+    Object.keys(OPT).forEach((k) => { if (OPT[k].some(([v]) => v === src[k])) P[k] = src[k]; });
+    if (src.theme != null && src.theme !== "") {
+      const i = THEMES.findIndex((t, n) => t.key === src.theme || String(n) === String(src.theme));
+      if (i >= 0) P.theme = i;
+    }
+    const off = list(src.off); if (off) P.off = off.filter((p) => PARTS.some(([k]) => k === p));
+    const sc = list(src.screens);
+    if (sc) { const ok = SCREENS.map(([k]) => k).filter((k) => sc.indexOf(k) >= 0); if (ok.length) P.screens = ok; }
+    /* a theme's knobs are its own: two themes may name a knob alike */
+    if (src.k && typeof src.k === "object") Object.keys(src.k).forEach((t) => { if (src.k[t] && typeof src.k[t] === "object") P.k[t] = Object.assign(P.k[t] || {}, src.k[t]); });
+    const th = THEMES[P.theme];
+    th.knobs.forEach((kn) => { if (src[kn.key] != null && src[kn.key] !== "" && isFinite(+src[kn.key])) (P.k[th.key] = P.k[th.key] || {})[kn.key] = +src[kn.key]; });
+  };
+  try { take(JSON.parse(localStorage.getItem(KEY) || "{}") || {}); } catch (e) { /* private window */ }
+  const HASH = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  const fromHash = Object.keys(HASH).length > 0;
+  take(HASH);
+  const save = () => { if (fromHash) return; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* ignore */ } };
+
+  const theme = () => THEMES[P.theme];
+  /* a theme is tried on its own games: picking it brings the first of them */
+  const ownGame = () => { const g = theme().games; if (g && g.indexOf(P.game) < 0) { P.game = g[0]; return true; } return false; };
+  ownGame();
+  /* a theme's knobs, at the panel's values */
+  const knobs = () => { const o = {}, s = P.k[theme().key] || {}; theme().knobs.forEach((kn) => { o[kn.key] = s[kn.key] != null ? s[kn.key] : kn.value; }); return o; };
+  /* the patch: the tokens, then one block a part still on */
+  const css = () => {
+    const t = theme(), o = knobs();
+    const blocks = PARTS.filter(([k]) => P.off.indexOf(k) < 0 && t.parts[k]).map(([k, name]) => "/* ---- " + name.toLowerCase() + " ---- */\n" + t.parts[k](o));
+    if (!blocks.length) return "";
+    return "/* " + t.name + " */\n" + t.tokens(o) + "\n\n" + blocks.join("\n\n") + (P.off.indexOf("card") < 0 && t.parts.card ? "\n\n" + BARE : "") + (P.off.indexOf("sheet") < 0 && t.parts.sheet ? "\n\n" + CODEX : "");
+  };
+  /* A CARD WITH NO PLATE stays one: the officer's file and the codex's card
+     (`bare` in view.js) are one object standing on the blurred frame, the
+     cross in the frame's corner. A theme dresses the plate of every card, so
+     it hands these two theirs back — no ground, no frame, no mark, no tape. */
+  /* THE CARD COLLECTIONS' PANEL: what the card in the middle is, written in
+     a navy box the shell hard-codes (army.css .ar-cx-info, codex.css
+     .cx-info). In a theme it is a well of the sheet it stands in, like every
+     other row there. */
+  const CODEX = [
+    "/* the panel under a collection's card: a well of the sheet */",
+    "#frame :is(.ar-cx-info, .cx-info) { background:var(--th-well) !important; border:var(--th-well-bd, 1px solid var(--th-line)) !important; border-radius:var(--th-well-r, 18px) !important; box-shadow:var(--th-well-sh, none) !important; }",
+    "/* its words in the theme's ink (the lore's is a light the shell writes for its navy), its tags are readouts */",
+    "#frame :is(.ar-cx-lore, .cx-lore) { color:var(--th-ink); border-top-color:var(--th-line); }",
+    "#frame :is(.ar-cx-lock, .cx-lock) { color:var(--th-ink-soft); }",
+    "/* the active tab's marker: the shell's accent bar (view.css), which the casual front turns into its streak's box",
+    "   without taking its fill away — a theme that draws no streak would show it as a bright line along the top */",
+    "#frame .wv-tab.on::before { background:none !important; }",
+    "#frame :is(.ar-cx-meta, .cx-meta) span { background:var(--th-read, var(--th-hollow)); border:var(--th-read-bd, 0); border-radius:var(--th-read-r, 999px); color:var(--th-ink-soft); }"].join("\n");
+  const BARE = [
+    "/* a card with no plate: the object alone on the veil */",
+    "#frame :is(.ar-filecard, .cx-open) .mt-card { background:none !important; border:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }",
+    "#frame :is(.ar-filecard, .cx-open) .mt-card::before, #frame :is(.ar-filecard, .cx-open) .mt-card::after { content:none !important; }"].join("\n");
+  const wobbles = () => P.wobble === "auto" ? theme().wobble : P.wobble === "on";
+
+  /* =========================================================================
+     A FRAME — the game's web build, patched and driven to one screen
+     ========================================================================= */
+  const frames = () => Array.from(document.querySelectorAll("#grid iframe.build"));
+  let run = 0;
+
+  /* the patch is one stylesheet at the end of the build's head; the wobble is
+     the build's own script animation on `scale`, refused while a theme has
+     none */
+  function dress(f) {
+    let d, w;
+    try { d = f.contentDocument; w = f.contentWindow; } catch (e) { return; }
+    if (!d || !d.head || !d.getElementById("frame")) return;
+    /* the theme the build SHIPS with (packages/themes, `web.theme`): kept
+       on Production, which is the build as it ships, and put aside under any
+       theme tried here, so the frame shows the build bare under the patch —
+       its stylesheet off, and the shell told it has no theme (the wobble,
+       the sticker machine's colours) */
+    const shipped = theme().key === "production";
+    if (w.CONFIG && w.__thShip === undefined) w.__thShip = w.CONFIG.theme || null;
+    d.querySelectorAll("#th-ship, #th-ship-extra").forEach((n) => { n.disabled = !shipped; });
+    if (w.CONFIG) w.CONFIG.theme = shipped ? w.__thShip : null;
+    let st = d.getElementById("lab-theme");
+    if (!st) { st = d.createElement("style"); st.id = "lab-theme"; d.head.appendChild(st); }
+    const sw = SIDE_W[P.game];
+    st.textContent = css() + (sw ? "\n#frame { --th-side:" + sw.w + "px; }\n#frame #hud-left .hud-pill .lbl, #frame #hud-right .hud-pill .lbl { letter-spacing:" + sw.ls + "px; }" : "");
+    if (!w.__thAnimate) {
+      w.__thAnimate = w.Element.prototype.animate;
+      w.Element.prototype.animate = function (kf, o) {
+        if (w.__thStill && Array.isArray(kf) && kf[0] && "scale" in kf[0]) return { cancel() {}, finish() {} };
+        return w.__thAnimate.call(this, kf, o);
+      };
+    }
+    w.__thStill = !wobbles();
+    /* the canvases a theme repaints (the sticker machine's): the colours its
+       painter asks for are swapped as they are set, and on the gradients made
+       on that canvas. It follows the sheets' part, and shows at the machine's
+       next frame — it sleeps when nothing moves. */
+    if (!w.__thPaint) {
+      w.__thPaint = true;
+      const C = w.CanvasRenderingContext2D.prototype, G = w.CanvasGradient.prototype, ours = new w.WeakSet();
+      const mine = (ctx) => w.__thInk && ctx.canvas && ctx.canvas.classList && ctx.canvas.classList.contains("al-cv");
+      const swap = (v) => (typeof v === "string" && w.__thInk && w.__thInk[v.replace(/\s+/g, "")]) || v;
+      ["fillStyle", "strokeStyle"].forEach((k) => {
+        const d0 = Object.getOwnPropertyDescriptor(C, k);
+        Object.defineProperty(C, k, { configurable:true, get:d0.get, set(v) { d0.set.call(this, mine(this) ? swap(v) : v); } });
+      });
+      ["createLinearGradient", "createRadialGradient"].forEach((k) => {
+        const f0 = C[k];
+        C[k] = function () { const g = f0.apply(this, arguments); if (mine(this)) ours.add(g); return g; };
+      });
+      const a0 = G.addColorStop;
+      G.addColorStop = function (at, col) { return a0.call(this, at, ours.has(this) ? swap(col) : col); };
+    }
+    const t = theme();
+    w.__thInk = t.paint && P.off.indexOf("sheet") < 0 ? t.paint(typeof t.game === "function" ? t.game(P.game) : t.game) : null;
+    /* a theme names its games in the panel */
+    $("seg-game").querySelectorAll("button").forEach((b) => { b.style.opacity = !t.games || t.games.indexOf(b.dataset.v) >= 0 ? "" : ".45"; });
+  }
+
+  /* what a screen is, in the build's own words */
+  function drive(f, token) {
+    const live = () => f.dataset.token === token;
+    const w = f.contentWindow, d = f.contentDocument, W = w.__WEB__;
+    const after = (ms, fn) => setTimeout(() => { if (live()) { try { fn(); } catch (e) { console.warn(f.title, e); } } }, ms);
+    const foot = (i) => { const b = d.querySelectorAll("#web-ctls button"); const n = b[i < 0 ? b.length + i : i]; if (n) n.click(); };
+    const fr = P.lang === "fr";
+    /* a card or an action of the build's own DEV view, by its name */
+    const dev = (label) => { const e = W.Dev && W.Dev.entries().filter((x) => x.label === label)[0]; if (e) e.run(); };
+    /* a page of the sheet on top */
+    const tab = (i) => { const t = d.querySelectorAll(".wv-screen.on .wv-tab")[i]; if (t) t.click(); };
+    const round = (then) => {
+      w.__LEVELS__.play(1);
+      after(1800, () => { W.Enter.skip(); after(1100, then); });
+    };
+    const notices = () => {
+      W.Notify.say(fr ? "Danger proche" : "Danger close", { kind:"warn", hold:3600000 });
+      W.Notify.say(fr ? "Pièces doublées" : "Double coins", { kind:"gain", icon:"coin", hold:3600000 });
+    };
+    const steps = {
+      home: () => {},
+      map: () => w.__LEVELS__.open(),
+      round: () => round(() => { notices(); after(350, () => W.Loop.pause()); }),
+      leave: () => round(() => foot(0)),
+      options: () => round(() => foot(-1)),
+      goals: () => round(() => { const n = d.getElementById("lv-hud"); if (n) n.click(); }),
+      log: () => round(() => { notices(); after(350, () => { const n = d.querySelector(".mt-round-log .mt-chip.log, .mt-round-log button"); if (n) n.click(); }); }),
+      help: () => dev("Help"),
+      guide: () => w.__GUIDE__.open(),
+      /* the first page the contents list */
+      page: () => { w.__GUIDE__.open(); after(900, () => { const r = d.querySelector(".gu-row:not(.locked)"); if (r) r.click(); }); },
+      shop: () => { w.__VIEW__.home(); w.__ALBUM__.openShop(); },
+      album: () => { w.__VIEW__.home(); w.__ALBUM__.open(); },
+      gallery: () => { w.__VIEW__.home(); w.__ALBUM__.open(); after(700, () => tab(1)); },
+      tower: () => { w.__VIEW__.home(); dev("Tower, six bricks"); w.__ALBUM__.open(); after(700, () => tab(2)); },
+      ranking: () => { w.__VIEW__.home(); w.__VIEW__.go("ranking"); },
+      levels: () => { w.__VIEW__.home(); w.__VIEW__.go("ranking"); after(700, () => tab(1)); },
+      modes: () => { w.__VIEW__.home(); w.__VIEW__.go("ranking"); after(700, () => tab(2)); },
+      /* the board's own tap, on the node of level 1 */
+      level: () => { w.__LEVELS__.open(); let tries = 0; const go = () => {
+        if (d.querySelector(".cz-lv") || ++tries > 14) return;
+        const nd = Array.from(d.querySelectorAll("#cz-map .czm-nd[data-i]")).filter((n) => /^1\b/.test(n.textContent.trim()))[0];
+        if (nd) nd.click();
+        after(700, go);
+      }; after(1500, go); },
+      sticker: () => { w.__VIEW__.home(); w.__ALBUM__.open(); after(900, () => { const t = d.querySelector(".wv-screen.on .al-tile"); if (t) t.click(); }); },
+      draw: () => { w.__VIEW__.home(); w.__ALBUM__.open(); after(700, () => dev("Sticker draw, new")); },
+      prize: () => dev("Prize"),
+      levelup: () => dev("Level up"),
+      daily: () => w.__MENU__.doors.daily(),
+      gift: () => dev("Three gift boxes"),
+      end: () => round(() => {
+        W.HUD.setScoreNow(4000);
+        W.endRound({ title:"Scores", variant:"win", score:4000, stars:2, rows:[{ label:fr ? "Meilleur combo" : "Best combo", value:"x6" }] });
+      })
+    };
+    steps[f.dataset.screen]();
+  }
+
+  /* a build is ready once its handles are published; the home is then given
+     its time to land */
+  function boot(f, token) {
+    const t0 = Date.now();
+    const tick = () => {
+      if (f.dataset.token !== token) return;
+      let w = null, d = null;
+      try { w = f.contentWindow; d = f.contentDocument; } catch (e) { /* not ours yet */ }
+      if (d && d.getElementById("frame")) {
+        dress(f);
+        if (w.__WEB__ && w.__VIEW__ && w.__LEVELS__) { setTimeout(() => { if (f.dataset.token === token) drive(f, token); }, 3200); return; }
+      }
+      if (Date.now() - t0 < 30000) setTimeout(tick, 120);
+    };
+    tick();
+  }
+
+  function makeFrame(screen) {
+    const f = document.createElement("iframe");
+    f.className = "build";
+    f.title = screen;
+    f.dataset.screen = screen;
+    f.dataset.token = String(++run);
+    f.src = "../events/build/" + P.game + "/index.html?first=0&lang=" + P.lang;
+    boot(f, f.dataset.token);
+    return f;
+  }
+
+  /* ---- the stage ---------------------------------------------------------- */
+  function render() {
+    const grid = $("grid");
+    grid.innerHTML = "";
+    const shown = P.screens;
+    const k = layout(shown.length);
+    shown.forEach((key) => {
+      const sc = SCREENS.find(([s]) => s === key);
+      const slot = document.createElement("div");
+      slot.className = "slot";
+      slot.dataset.screen = key;
+      slot.style.width = 720 * k + "px";
+      slot.style.height = 1280 * k + "px";
+      const fit = document.createElement("div");
+      fit.className = "fit";
+      fit.style.transform = "scale(" + k + ")";
+      fit.appendChild(makeFrame(key));
+      slot.appendChild(fit);
+      const cap = document.createElement("button");
+      cap.className = "cap";
+      cap.innerHTML = sc[1] + (shown.length > 1 ? "" : " · back to the others") + "<small>" + sc[2] + "</small>";
+      cap.title = shown.length > 1 ? "Open this screen alone" : "Back to the others";
+      cap.addEventListener("click", () => {
+        if (P.screens.length > 1) { P.back = P.screens.slice(); P.screens = [key]; }
+        else P.screens = (P.back && P.back.length > 1 ? P.back : SIX).slice();
+        sync(); render();
+      });
+      slot.appendChild(cap);
+      grid.appendChild(slot);
+    });
+    note();
+  }
+  /* the biggest frames the stage holds: how many columns, at what scale */
+  function layout(n) {
+    const grid = $("grid"), Wd = grid.clientWidth - 40, Hd = grid.clientHeight - 74;
+    let k = 0, cols = 1;
+    for (let c = 1; c <= n; c++) {
+      const rows = Math.ceil(n / c);
+      const kc = Math.min((Wd - (c - 1) * 18) / c / 720, (Hd - (rows - 1) * 44) / rows / 1280);
+      if (kc > k) { k = kc; cols = c; }
+    }
+    grid.style.gridTemplateColumns = "repeat(" + cols + ", max-content)";
+    return k;
+  }
+  /* the frames keep their place and their screen: only their scale follows */
+  function refit() {
+    const grid = $("grid"), slots = Array.from(grid.querySelectorAll(".slot"));
+    if (!slots.length) return;
+    const k = layout(slots.length);
+    slots.forEach((s) => { s.style.width = 720 * k + "px"; s.style.height = 1280 * k + "px"; s.firstChild.style.transform = "scale(" + k + ")"; });
+  }
+  function note() {
+    const t = theme(), on = PARTS.filter(([k]) => P.off.indexOf(k) < 0 && t.parts[k]).length;
+    $("stage-note").textContent = P.game + " · " + t.name + (P.theme ? " · " + on + " of " + PARTS.length + " parts" : "") +
+      " · the game's own build" + (P.theme ? " + the theme's patch" : "") + " · ← → for the next theme";
+  }
+
+  /* a theme, a part, a knob: one stylesheet of each frame, written in place */
+  function repaint() { frames().forEach(dress); sync(); note(); }
+
+  /* =========================================================================
+     THE INK CHECK — what a theme that changes a plate's ground leaves behind
+
+     The shell's cards and sheets were written for a dark plate, so a light
+     theme meets a white ink it does not know of, or a near-black well. This
+     reads the frames as they stand: every element that writes text, its ink
+     (fill, alpha, the opacity of what holds it) over the ground under it
+     (the colours and gradients of its ancestors, composited), and the WCAG
+     ratio of the two. A text set on a stroke is the display ink and is left
+     alone; a picture or a canvas under a text stops the reading.
+     ========================================================================= */
+  const colours = (s) => {
+    const out = [];
+    String(s).replace(/rgba?\(([^)]+)\)|color\(srgb ([^)]+)\)/g, (m, a, b) => {
+      const v = (a || b).split(/[ ,\/]+/).filter(Boolean).map(parseFloat), k = a ? 1 : 255;
+      out.push([v[0] * k, v[1] * k, v[2] * k, v.length > 3 && isFinite(v[3]) ? v[3] : 1]);
+      return m;
+    });
+    return out;
+  };
+  const over = (t, b) => {
+    const a = t[3] + b[3] * (1 - t[3]);
+    if (a <= 0) return [0, 0, 0, 0];
+    return [0, 1, 2].map((i) => (t[i] * t[3] + b[i] * b[3] * (1 - t[3])) / a).concat(a);
+  };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  /* the layers of a background-image, split at the commas between them */
+  const layers = (s) => { const out = []; let d = 0, at = 0; for (let i = 0; i < s.length; i++) { const ch = s[i]; if (ch === "(") d++; else if (ch === ")") d--; else if (ch === "," && !d) { out.push(s.slice(at, i)); at = i + 1; } } out.push(s.slice(at)); return out; };
+  /* what an element paints behind its content: one colour, or a picture */
+  const fillOf = (cs) => {
+    let acc = colours(cs.backgroundColor)[0] || [0, 0, 0, 0], pic = false;
+    if (cs.backgroundImage && cs.backgroundImage !== "none") {
+      /* a layer that is a mark and not a ground is not read: a line (a size of a
+         few px), a dot (a star: a circle whose last stop is under 5 px) */
+      const sizes = layers(cs.backgroundSize || "auto"), imgs = layers(cs.backgroundImage);
+      const mark = (g, i) => {
+        if (/(^|\s)[0-8](\.\d+)?px/.test(sizes[i % sizes.length].trim())) return true;
+        const px = /radial-gradient\(\s*circle at/.test(g) && g.replace(/circle at[^,]*,/, "").match(/[\d.]+px/g);
+        return !!px && Math.max.apply(null, px.map(parseFloat)) < 5;
+      };
+      imgs.map((g, i) => [g, i]).reverse().forEach(([g, i]) => {
+        if (/url\(/.test(g)) { pic = true; return; }
+        if (mark(g, i)) return;
+        const st = colours(g); if (!st.length) return;
+        const a = st.reduce((s, x) => s + x[3], 0) / st.length;
+        const wsum = st.reduce((s, x) => s + x[3], 0) || 1;
+        acc = over([0, 1, 2].map((i) => st.reduce((s, x) => s + x[i] * x[3], 0) / wsum).concat(a), acc);
+      });
+    }
+    return { c:acc, pic:pic };
+  };
+  function inkCheck(f) {
+    const d = f.contentDocument, w = f.contentWindow, root = d && d.getElementById("frame");
+    if (!root) return [];
+    d.querySelectorAll("[data-th-ink], [data-th-dark]").forEach((n) => { n.removeAttribute("data-th-ink"); n.removeAttribute("data-th-dark"); });
+    let mark = d.getElementById("lab-check");
+    if (!mark) { mark = d.createElement("style"); mark.id = "lab-check"; d.head.appendChild(mark); }
+    mark.textContent = "[data-th-ink] { outline:3px dashed #ff2d6f !important; outline-offset:2px; }\n[data-th-dark] { outline:3px dashed #ffb300 !important; outline-offset:-3px; }";
+    const sig = (n) => n.tagName.toLowerCase() + (n.id ? "#" + n.id : "") + (typeof n.className === "string" && n.className.trim() ? "." + n.className.trim().split(/\s+/).slice(0, 3).join(".") : "");
+    const where = (n) => { const h = n.closest(".mt-card, .wv-sheet, #cz-card, .nt-b, .hud-pill, #web-hud, #web-ctls"); return h && h !== n ? sig(h).split(".").slice(0, 2).join(".") + " " : ""; };
+    const found = {}, add = (key, kind, n, txt) => { if (found[key]) { found[key].n++; return; } found[key] = { kind:kind, text:txt, n:1 }; };
+    const all = root.querySelectorAll("*");
+    for (let i = 0; i < all.length; i++) {
+      const n = all[i];
+      if (/^(SCRIPT|STYLE|CANVAS|IMG|SVG|PATH)$/i.test(n.tagName) || n.closest("svg")) continue;
+      const r = n.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.right < 0 || r.left > 720 || r.bottom < 0 || r.top > 1280) continue;
+      const cs = w.getComputedStyle(n);
+      if (cs.visibility === "hidden" || cs.display === "none") continue;
+      /* the opacity of everything that holds it, and the ground under it */
+      let op = 1, ground = [0, 0, 0, 0], pic = false, seen = true;
+      for (let a = n; a && a !== root.parentElement; a = a.parentElement) {
+        const as = a === n ? cs : w.getComputedStyle(a);
+        op *= parseFloat(as.opacity);
+        if (as.visibility === "hidden" || as.display === "none") { seen = false; break; }
+        if (ground[3] < .97 && !pic) { const fl = fillOf(as); ground = over(ground, fl.c); if (fl.pic && ground[3] < .97) pic = true; }
+      }
+      if (!seen || op < .04) continue;
+      const plate = n.closest(".mt-card, .wv-sheet, #cz-card");
+      /* a dark block left in a plate */
+      if (plate && plate !== n && !n.closest("button, .btn, .kb, .czb") && r.width >= 48 && r.height >= 30) {
+        const own = fillOf(cs).c;
+        if (theme().plate === "light" && own[3] >= .3 && lum(own) < .07) { n.setAttribute("data-th-dark", ""); add("D " + where(n) + sig(n), "dark", n, where(n) + sig(n) + "  fill " + own.slice(0, 3).map(Math.round).join(",") + " @" + own[3].toFixed(2)); }
+      }
+      /* a text and its ground */
+      let txt = "";
+      for (let k = 0; k < n.childNodes.length; k++) if (n.childNodes[k].nodeType === 3) txt += n.childNodes[k].nodeValue;
+      txt = txt.trim();
+      if (!txt) continue;
+      if (parseFloat(cs.webkitTextStrokeWidth) > 0 || /text/.test(cs.webkitBackgroundClip || "") || parseFloat(cs.fontSize) < 4) continue;
+      if (pic || ground[3] < .6) continue;
+      const g = over(ground, [128, 128, 128, 1]);
+      const ink = colours(cs.webkitTextFillColor || cs.color)[0];
+      if (!ink) continue;
+      const shown = over([ink[0], ink[1], ink[2], ink[3] * op], g);
+      const a = lum(shown), b = lum(g), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      if (ratio < 3) {
+        n.setAttribute("data-th-ink", ratio.toFixed(1));
+        add("T " + where(n) + sig(n), "ink", n, where(n) + sig(n) + "  " + ratio.toFixed(1) + ":1  “" + txt.slice(0, 22) + "”");
+      }
+    }
+    return Object.keys(found).map((k) => found[k]);
+  }
+  function checkAll() {
+    const host = $("found");
+    host.innerHTML = "";
+    const res = {};
+    frames().forEach((f) => {
+      let list = [];
+      try { list = inkCheck(f); } catch (e) { list = [{ kind:"ink", text:"could not be read: " + e.message, n:1 }]; }
+      res[f.dataset.screen] = list;
+      const sc = SCREENS.find(([s]) => s === f.dataset.screen);
+      const h = document.createElement("b");
+      h.textContent = sc[1] + (list.length ? " · " + list.length : " · clean");
+      if (!list.length) h.className = "ok";
+      host.appendChild(h);
+      list.forEach((x) => { const row = document.createElement("code"); if (x.kind === "dark") row.className = "dark"; row.textContent = (x.kind === "dark" ? "dark block  " : "") + x.text + (x.n > 1 ? "  ×" + x.n : ""); host.appendChild(row); });
+    });
+    return res;
+  }
+  window.__thCheck = checkAll;
+
+  /* =========================================================================
+     THE BUTTON CHECK — a button that is cut by what holds it
+
+     A jelly button is bigger than its box: a lip and a shade under it (the
+     BUTTON block's `--kb-sh`), and under a finger it bounces out to 1.14 of
+     its width and 1.11 of its height (shell.js, `Jelly`). A container that
+     scrolls or hides its overflow cuts whatever passes its padding box. The
+     build answers both: its scrollers keep `--kb-room` around what they
+     hold, and the wobble is fitted, when played, to the room it finds. This
+     reads what is left, for every control fully in view: one CUT AT REST
+     (its shadows pass a clipping box), and one HELD (it wobbles, and the
+     room around it leaves under a quarter of its bounce).
+     ========================================================================= */
+  const WOBBLES = ".btn, .mt-x, .kb-arc, .czb-face, #web-hud .mt-chip.door, #web-hud .cz-tk, #web-hud .mt-lv.door, .cz-gear, .wv-tab, .wv-ctl";
+  const BOUNCE = [.07, .055];     /* half of what the press adds, across and down */
+  function clipCheck(f) {
+    const d = f.contentDocument, w = f.contentWindow, root = d && d.getElementById("frame");
+    if (!root) return [];
+    d.querySelectorAll("[data-th-clip]").forEach((n) => n.removeAttribute("data-th-clip"));
+    let mark = d.getElementById("lab-clip");
+    if (!mark) { mark = d.createElement("style"); mark.id = "lab-clip"; d.head.appendChild(mark); }
+    mark.textContent = "[data-th-clip] { outline:3px dashed #35c8ff !important; outline-offset:3px; }";
+    const sig = (n) => n.tagName.toLowerCase() + (n.id ? "#" + n.id : "") + (typeof n.className === "string" && n.className.trim() ? "." + n.className.trim().split(/\s+/).slice(0, 3).join(".") : "");
+    const found = {};
+    const all = root.querySelectorAll("button, .btn, .kb, .czb-face");
+    for (let i = 0; i < all.length; i++) {
+      const n = all[i], r = n.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || r.right <= 0 || r.left >= 720 || r.bottom <= 0 || r.top >= 1280) continue;
+      const cs = w.getComputedStyle(n);
+      if (cs.visibility === "hidden" || cs.display === "none" || cs.pointerEvents === "none") continue;
+      /* what the button's shadows add around its box */
+      let up = 0, down = 0, side = 0;
+      if (cs.boxShadow && cs.boxShadow !== "none") layers(cs.boxShadow).forEach((s) => {
+        if (/inset/.test(s)) return;
+        const v = s.replace(/rgba?\([^)]*\)|color\([^)]*\)/g, "").match(/-?[\d.]+px/g);
+        if (!v || v.length < 2) return;
+        const ox = parseFloat(v[0]), oy = parseFloat(v[1]), sp = (parseFloat(v[2]) || 0) + (parseFloat(v[3]) || 0);
+        if (sp > 14) return;      /* a soft drop far under a tile is not the button's body */
+        up = Math.max(up, -oy + sp); down = Math.max(down, oy + sp); side = Math.max(side, Math.abs(ox) + sp);
+      });
+      const moves = n.matches(WOBBLES) && !n.disabled;
+      let cut = null, roomX = 1e6, roomY = 1e6, by = "", shown = true, op = 1;
+      for (let a = n.parentElement; a && a !== root.parentElement; a = a.parentElement) {
+        const as = w.getComputedStyle(a);
+        op *= parseFloat(as.opacity);
+        if (as.visibility === "hidden" || as.display === "none") { shown = false; break; }
+        const cx = as.overflowX !== "visible", cy = as.overflowY !== "visible";
+        if (!cx && !cy) continue;
+        const q = a.getBoundingClientRect();
+        /* a button the container itself cuts is scrolled away: nothing to say */
+        if ((cx && (r.left < q.left - 1 || r.right > q.right + 1)) || (cy && (r.top < q.top - 1 || r.bottom > q.bottom + 1))) { shown = false; break; }
+        const o = { left:cx ? q.left - (r.left - side) : 0, right:cx ? r.right + side - q.right : 0, top:cy ? q.top - (r.top - up) : 0, bottom:cy ? r.bottom + down - q.bottom : 0 };
+        Object.keys(o).forEach((k) => { if (o[k] > .5 && (!cut || o[k] > cut.px)) cut = { side:k, px:o[k], by:sig(a) }; });
+        if (cx) { const x = Math.min(r.left - q.left, q.right - r.right); if (x < roomX) { roomX = x; if (x / (r.width * BOUNCE[0]) < roomY / (r.height * BOUNCE[1])) by = sig(a); } }
+        if (cy) { const y = Math.min(r.top - q.top, q.bottom - r.bottom - down); if (y < roomY) { roomY = y; if (y / (r.height * BOUNCE[1]) <= roomX / (r.width * BOUNCE[0])) by = sig(a); } }
+      }
+      if (!shown || op < .04) continue;
+      const k = moves ? Math.min(1, Math.max(0, roomX) / (r.width * BOUNCE[0]), Math.max(0, roomY) / (r.height * BOUNCE[1])) : 1;
+      if (!cut && k >= .25) continue;
+      n.setAttribute("data-th-clip", "");
+      const size = "  " + Math.round(r.width) + "×" + Math.round(r.height) + "  ";
+      const text = cut
+        ? sig(n) + size + "cut at rest, " + cut.side + ": " + cut.px.toFixed(0) + " px  ← " + cut.by
+        : sig(n) + size + "held: " + Math.round(k * 100) + " % of its bounce  ← " + by;
+      const key = text.replace(/\d+ (px|%)/, "");
+      if (found[key]) { found[key].n++; continue; }
+      found[key] = { kind:"clip", rest:cut ? cut.px : 0, n:1, text };
+    }
+    return Object.keys(found).map((k) => found[k]).sort((a, b) => b.rest - a.rest);
+  }
+  function clipAll() {
+    const host = $("found");
+    host.innerHTML = "";
+    const res = {};
+    frames().forEach((f) => {
+      let list = [];
+      try { list = clipCheck(f); } catch (e) { list = [{ kind:"clip", text:"could not be read: " + e.message, n:1 }]; }
+      res[f.dataset.screen] = list;
+      const sc = SCREENS.find(([s]) => s === f.dataset.screen);
+      const h = document.createElement("b");
+      h.textContent = sc[1] + (list.length ? " · " + list.length : " · clean");
+      if (!list.length) h.className = "ok";
+      host.appendChild(h);
+      list.forEach((x) => { const row = document.createElement("code"); row.className = "clip"; row.textContent = x.text + (x.n > 1 ? "  ×" + x.n : ""); host.appendChild(row); });
+    });
+    return res;
+  }
+  window.__thClip = clipAll;
+
+  /* ---- panel --------------------------------------------------------------- */
+  THEMES.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.innerHTML = t.name + "<small>" + t.note + "</small>";
+    b.addEventListener("click", () => { P.theme = i; drawKnobs(); if (ownGame()) { sync(); render(); } else repaint(); });
+    $("themes").appendChild(b);
+  });
+  PARTS.forEach(([key, name, where]) => {
+    const l = document.createElement("label");
+    l.innerHTML = '<input type="checkbox" value="' + key + '"> ' + name + " <small>" + where + "</small>";
+    l.firstChild.addEventListener("change", (e) => {
+      P.off = P.off.filter((p) => p !== key);
+      if (!e.target.checked) P.off.push(key);
+      repaint();
+    });
+    $("parts").appendChild(l);
+  });
+  $("p-all").addEventListener("click", () => { P.off = []; repaint(); });
+  $("p-none").addEventListener("click", () => { P.off = PARTS.map(([k]) => k); repaint(); });
+  SCREENS.forEach(([key, name]) => {
+    const l = document.createElement("label");
+    l.innerHTML = '<input type="checkbox" value="' + key + '"> ' + name;
+    l.firstChild.addEventListener("change", (e) => {
+      P.screens = SCREENS.map(([k]) => k).filter((k) => k === key ? e.target.checked : P.screens.indexOf(k) >= 0);
+      if (!P.screens.length) P.screens = [key];
+      sync(); render();
+    });
+    $("screens").appendChild(l);
+  });
+  SETS.forEach(([name, keys]) => {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.addEventListener("click", () => { P.screens = SCREENS.map(([k]) => k).filter((k) => keys.indexOf(k) >= 0); sync(); render(); });
+    $("seg-set").appendChild(b);
+  });
+  Object.keys(OPT).forEach((key) => {
+    OPT[key].forEach(([v, label]) => {
+      const b = document.createElement("button");
+      b.textContent = label; b.dataset.v = v;
+      b.addEventListener("click", () => { P[key] = v; if (key === "wobble") repaint(); else { sync(); render(); } });
+      $("seg-" + key).appendChild(b);
+    });
+  });
+  /* the theme's own knobs: its tokens, as sliders */
+  function drawKnobs() {
+    const host = $("knobs");
+    host.innerHTML = "";
+    const o = knobs();
+    theme().knobs.forEach((kn) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = '<label>' + kn.name + ' <span></span></label><input type="range" min="' + kn.min + '" max="' + kn.max + '" step="' + kn.step + '">';
+      const inp = row.querySelector("input"), out = row.querySelector("span");
+      inp.value = o[kn.key];
+      out.textContent = o[kn.key] + (kn.unit || "");
+      inp.addEventListener("input", () => { (P.k[theme().key] = P.k[theme().key] || {})[kn.key] = +inp.value; out.textContent = inp.value + (kn.unit || ""); repaint(); });
+      host.appendChild(row);
+    });
+    if (!theme().knobs.length) host.innerHTML = '<p class="hint">Production has none.</p>';
+  }
+  $("reload").addEventListener("click", render);
+  $("check").addEventListener("click", checkAll);
+  $("clip").addEventListener("click", clipAll);
+  $("copy").addEventListener("click", () => {
+    const tx = $("out");
+    tx.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(tx.value) : Promise.reject()).catch(() => document.execCommand("copy"));
+  });
+  window.addEventListener("keydown", (e) => {
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    P.theme = (P.theme + d + THEMES.length) % THEMES.length;
+    drawKnobs(); if (ownGame()) { sync(); render(); } else repaint();
+  });
+
+  function sync() {
+    $("themes").querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === P.theme));
+    Object.keys(OPT).forEach((k) => $("seg-" + k).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === P[k])));
+    $("parts").querySelectorAll("input").forEach((c) => { c.checked = P.off.indexOf(c.value) < 0; c.disabled = !theme().parts[c.value]; });
+    $("screens").querySelectorAll("input").forEach((c) => { c.checked = P.screens.indexOf(c.value) >= 0; });
+    $("out").value = css() || "/* Production: no patch. */";
+    $("copy").disabled = !css();
+    save();
+  }
+
+  /* THE EXPORT — what ships. tools/lab/export-themes.mjs opens this page
+     over file:// with `#export=1` and reads every theme back at its own
+     defaults, every part on: the patch (packages/themes/<key>.css), whether
+     its controls wobble, what the sticker machine's painter is handed per
+     game and a game's own lines (SIDE_W). Base64 in an attribute, so a
+     dumped DOM carries it unescaped. */
+  if (HASH.export) {
+    const keep = { theme:P.theme, off:P.off, k:P.k, game:P.game }, out = [];
+    THEMES.forEach((t, i) => {
+      if (t.key === "production") return;
+      P.theme = i; P.off = []; P.k = {};
+      const paint = {}, extra = {};
+      (t.games || []).forEach((g) => {
+        if (t.paint) paint[g] = t.paint(typeof t.game === "function" ? t.game(g) : t.game);
+        const sw = SIDE_W[g];
+        if (sw) extra[g] = "#frame { --th-side:" + sw.w + "px; }\n#frame #hud-left .hud-pill .lbl, #frame #hud-right .hud-pill .lbl { letter-spacing:" + sw.ls + "px; }";
+      });
+      out.push({ key:t.key, name:t.name, note:t.note, wobble:!!t.wobble, games:t.games || [], css:css(), paint, extra });
+    });
+    Object.assign(P, keep);
+    const pre = document.createElement("pre");
+    pre.id = "th-export";
+    pre.setAttribute("data-b64", btoa(unescape(encodeURIComponent(JSON.stringify(out)))));
+    document.body.appendChild(pre);
+    return;
+  }
+  if (location.protocol === "file:") { document.body.classList.add("is-file"); sync(); return; }
+  window.addEventListener("resize", refit);
+  drawKnobs();
+  sync();
+  render();
+})();
+</script>
+</body>
+</html>

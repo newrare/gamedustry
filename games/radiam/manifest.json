@@ -1,7 +1,7 @@
 {
   "slug": "radiam",
   "title": "Radiam",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "tagline": "Turn one or more rings to line up three beads on one ray",
   "order": 110,
   "draft": false,
@@ -421,8 +421,8 @@
   },
   "android": {
     "appId": "com.newrare.radiam",
-    "versionName": "1.7.0",
-    "versionCode": 22,
+    "versionName": "1.8.0",
+    "versionCode": 23,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -437,6 +437,7 @@
     }
   },
   "web": {
+    "theme": "brass",
     "modes": [
       "eclipse"
     ],

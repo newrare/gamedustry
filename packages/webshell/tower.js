@@ -742,9 +742,9 @@
     hintEl = el("p", "tw-hint");
     /* two controls in the stage's corner: the stage over the whole frame,
        and the whole tower in the stage */
-    fullBtn = el("button", "tw-view tw-fs", api.icon("expand", "tw-vi"));
+    fullBtn = el("button", "tw-view tw-fs kb-arc", api.icon("expand", "tw-vi"));
     fullBtn.addEventListener("click", goFull);
-    viewBtn = el("button", "tw-view tw-zm");
+    viewBtn = el("button", "tw-view tw-zm kb-arc");
     viewBtn.addEventListener("click", function () {
       viewAll = !viewAll; dirty = 4;
       W.Sound.ui("tap", 0.45);

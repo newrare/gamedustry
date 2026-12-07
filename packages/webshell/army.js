@@ -98,6 +98,8 @@
     return n;
   }
   function icon(name, cls) { return API ? API.icon(name, cls) : ""; }
+  /* a button's pictogram: painted where the build has it (menu.js, bicon) */
+  function bicon(name, cls) { return API ? API.bicon(name, cls) : ""; }
   function frame() { return document.getElementById("frame"); }
 
   /* ── 1. the card model, out of the manifest ───────────────────────────── */
@@ -2214,7 +2216,7 @@
       cxInfo(info, list[i]);
       W.Sound.ui("tap", 0.3, 1 + (i % 2) * 0.06);
     }, cxOpen);
-    var l = el("button", "ar-cx-arrow l", "‹"), r = el("button", "ar-cx-arrow r", "›");
+    var l = el("button", "ar-cx-arrow l kb-arc", "‹"), r = el("button", "ar-cx-arrow r kb-arc", "›");
     l.setAttribute("aria-label", T.prev);
     r.setAttribute("aria-label", T.next);
     l.addEventListener("click", function () { car.step(-1); });
@@ -2232,7 +2234,7 @@
       };
     }
     function filterBtn(key, ico, count) {
-      var c = el("button", "ar-cx-f" + (X.f === key ? " on" : ""), icon(ico, "ar-ci") + "<i>" + count + "</i>");
+      var c = el("button", "ar-cx-f kb-arc" + (X.f === key ? " on" : ""), icon(ico, "ar-ci") + "<i>" + count + "</i>");
       c.setAttribute("aria-label", filterLabel(key) + " · " + count);
       c.title = filterLabel(key);
       c.addEventListener("click", function () {
@@ -3072,7 +3074,7 @@
         g.appendChild(bar);
         g.appendChild(el("b", "", rep.sol + "%"));
         card.appendChild(g);
-        var see = el("button", "btn btn-sm ar-df-see", "<span>" + W.upper(T.dfRepSee) + "</span>" + icon("next", "ar-ci"));
+        var see = el("button", "btn btn-sm ar-df-see", "<span>" + W.upper(T.dfRepSee) + "</span>" + bicon("next", "ar-ci"));
         see.type = "button";
         see.addEventListener("click", function () { finish(true); });
         card.appendChild(see);
@@ -3190,7 +3192,7 @@
       /* THE ONE MOMENT A PRISONER BECOMES A CARD. It is a tap and not an
          automatic transfer, because a roster that grows while the player is
          somewhere else is a roster they never saw arrive. */
-      line = el("button", "btn btn-sm", icon("check", "ar-ci") + "<span>" + W.upper(T.enlist) + "</span>");
+      line = el("button", "btn btn-sm", bicon("check", "ar-ci") + "<span>" + W.upper(T.enlist) + "</span>");
     } else {
       line = el("div", "ar-when", icon("lock", "ar-ci") + "<span>" + untilText(p.u - now()) + "</span>");
     }

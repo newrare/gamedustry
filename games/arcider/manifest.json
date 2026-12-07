@@ -1,7 +1,7 @@
 {
   "slug": "arcider",
   "title": "Arcider",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "tagline": "Lean your ship left or right to overtake and never break your shield",
   "order": 70,
   "draft": false,
@@ -323,8 +323,8 @@
   },
   "android": {
     "appId": "com.newrare.arcider",
-    "versionName": "1.13.0",
-    "versionCode": 3,
+    "versionName": "1.14.0",
+    "versionCode": 6,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -339,20 +339,19 @@
     }
   },
   "web": {
+    "theme": "neon",
     "copy": {
       "fr": {
         "tagline": "Penche ton vaisseau <b class=\"w-press\">à gauche ou à droite</b> pour <b class=\"w-pass\">doubler</b> sans jamais briser ton <b class=\"w-shield\">bouclier</b>",
         "strings": {
-          " in ": " dans ",
           " pilots left": " pilotes en lice",
           "Best score": "Meilleur score",
-          "Be top ": "Sois top ",
           "Distance (m)": "Distance (m)",
           "Eliminated": "Éliminé",
           "Final ": "Finale à ",
           "Final position": "Classement",
+          "Finish: ": "Arrivée : ",
           "Final score": "Score final",
-          "Finished · ": "Terminé · ",
           "Win the race": "Gagne la course",
           "Hull critical": "Bouclier critique",
           "Install now": "Installer",
@@ -376,7 +375,7 @@
           "th": "e",
           "Time": "Temps",
           "Time's up!": "Temps écoulé !",
-          "Top ": "Top ",
+          "Target top: ": "Top cible : ",
           "Reach <b>{n} m</b>": "Atteins <b>{n} m</b>",
           "Cross the <b>finish line</b>": "Franchis la <b>ligne d'arrivée</b>",
           "Win the race in <b>first place</b>": "Termine la course <b>en tête</b>",

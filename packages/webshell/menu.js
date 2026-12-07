@@ -577,6 +577,23 @@
            'stroke-linejoin="round" aria-hidden="true">' + ICON[name] + "</svg>";
   }
 
+  /* A BUTTON'S PICTOGRAM IS PAINTED, where the build carries it. Fourteen of
+     the pictograms above have a painted twin made to sit on a button — one
+     cream enamel, whatever the button's colour (lab/mobile-button.html,
+     icons: white; published to assets/image/shell/btn-<name>.webp by
+     tools/lab/button-art.mjs, so CONFIG.shellArt.btn<Name>). It is asked for
+     by the BUTTON, not swapped inside icon(): the same check drawn in a list
+     row, a lock on a tile or a book inside a sentence stays the stroke, which
+     takes its row's colour. A pictogram with no painted twin — a chevron, a
+     list — stays the stroke on a button too. `btn-art` is what motor.css
+     sizes it by: it stands bigger than the stroke it replaces. */
+  function bicon(name, cls) {
+    var art = CONFIG.shellArt && CONFIG.shellArt["btn" + name.charAt(0).toUpperCase() + name.slice(1)];
+    if (!art) return icon(name, cls);
+    return '<img class="' + (cls || "ico") + ' btn-art" src="' + art +
+           '" alt="" aria-hidden="true" draggable="false">';
+  }
+
   /* The pieces no pictogram is named after — a bag of coins, a starburst, a
      trophy. A screen asks for one of these when the stroke it would replace
      never existed: "an amount of money" is not the coin icon twice, and the
@@ -1121,7 +1138,7 @@
     var ASK = COPY.wipeAsk;
     var DONE = COPY.wipeDone;
 
-    var b = el("button", "btn btn-danger btn-sm web-danger", icon("reset") + '<span class="txt"></span>');
+    var b = el("button", "btn btn-danger btn-sm web-danger", bicon("reset") + '<span class="txt"></span>');
     var txt = b.querySelector(".txt");
     var armed = 0, timer = null;
     txt.textContent = LBL;
@@ -1708,7 +1725,7 @@
   function actions(box, list) {
     var bar = el("div", "web-actions col");
     for (var i = 0; i < list.length; i++) {
-      var b = el("button", "btn " + list[i][3], icon(list[i][1]) + "<span>" + list[i][2] + "</span>");
+      var b = el("button", "btn " + list[i][3], bicon(list[i][1]) + "<span>" + list[i][2] + "</span>");
       b.type = "button";
       b.setAttribute("data-act", list[i][0]);
       b.addEventListener("click", list[i][4]);
@@ -1974,9 +1991,9 @@
        village — the map is one of its buildings — so the pictogram is the
        house, and it is the same destination the band's home chip and ESCAPE
        both mean. Without one it is still the map. */
-    btnAgain.innerHTML = icon(villaged() ? "home" : "map");
+    btnAgain.innerHTML = bicon(villaged() ? "home" : "map");
     btnAgain.setAttribute("aria-label", villaged() ? MT_home() : LV.text("map"));
-    btnMenu.innerHTML = icon("reset");
+    btnMenu.innerHTML = bicon("reset");
     btnMenu.setAttribute("aria-label", LV.text("replay"));
     /* The lit state is the MAP's, wherever the map is: the first button on a
        game without a village, its own button on one — and then the house is
@@ -1985,7 +2002,7 @@
     dress(btnAgain, ACT, btnMap ? "" : mapTone);
     dress(btnMenu, ACT, TONE[st >= 3 ? "dim" : st >= 1 ? "calm" : "hero"]);
     if (btnMap) {
-      btnMap.innerHTML = icon("map");
+      btnMap.innerHTML = bicon("map");
       btnMap.setAttribute("aria-label", LV.text("map"));
       btnMap.className = ACT + (mapTone ? " " + mapTone : "");
     }
@@ -2000,7 +2017,7 @@
        worse than one that is not there, and `hidden` also takes it out of the
        tab order. */
     if (btnNext) {
-      btnNext.innerHTML = icon("next");
+      btnNext.innerHTML = bicon("next");
       btnNext.setAttribute("aria-label", LV.text("next"));
       btnNext.className = ACT;
       btnNext.hidden = !LV.nextLevel();
@@ -2069,10 +2086,10 @@
     /* The view system first of all: it is what every layer below defines its
        screens and opens its cards through, so it gets this file's dom helpers
        before any of them runs. */
-    VW.mount({ el: el, icon: icon, art: artImg, lang: LANG });
+    VW.mount({ el: el, icon: icon, bicon: bicon, art: artImg, lang: LANG });
     if (MD.setLang) MD.setLang(LANG);
     if (metaed()) {
-      var mapi = { el: el, icon: icon, art: artImg, lang: LANG };
+      var mapi = { el: el, icon: icon, bicon: bicon, art: artImg, lang: LANG };
       MT.mount(mapi);
       AL.mount(mapi);
       DL.mount(mapi);
@@ -2082,11 +2099,11 @@
       if (armied()) AR().mount(mapi);
     }
     /* The codex needs no wallet: a game's cards are read with or without one. */
-    if (codexed()) CX().mount({ el: el, icon: icon, art: artImg, lang: LANG });
+    if (codexed()) CX().mount({ el: el, icon: icon, bicon: bicon, art: artImg, lang: LANG });
     /* The loadout card needs the same: the language and the pictograms. */
-    if (window.__LOADOUT__ && window.__LOADOUT__.active()) window.__LOADOUT__.mount({ el: el, icon: icon, art: artImg, lang: LANG });
+    if (window.__LOADOUT__ && window.__LOADOUT__.active()) window.__LOADOUT__.mount({ el: el, icon: icon, bicon: bicon, art: artImg, lang: LANG });
     /* The guide needs nothing but the language and the pictograms. */
-    if (GD()) GD().mount({ el: el, icon: icon, art: artImg, lang: LANG,
+    if (GD()) GD().mount({ el: el, icon: icon, bicon: bicon, art: artImg, lang: LANG,
                            text: function (k) { return COPY[k]; } });
     /* This file's two cards, for the DEV view (packages/webshell/dev.js). */
     if (W.Dev) {
@@ -2094,7 +2111,7 @@
       W.Dev.entry({ group: "Shell", label: "Help", sub: "The help card and the game's demo", run: openHelp });
     }
     if (LV) LV.mount({
-      el: el, icon: icon, art: artImg, lang: LANG,
+      el: el, icon: icon, bicon: bicon, art: artImg, lang: LANG,
       /* ...and the way to the Help CARD, so the map's level 0 opens the ONE
          help screen this shell has rather than a second copy of it. The map
          used to build its own panel for this, because a panel of the title
@@ -2240,6 +2257,7 @@
        the piece, stroked otherwise — for a front that draws its own doors
        (docs/FRONTS.md). */
     icon: icon,
+    bicon: bicon,
     art: artImg,
     /* fn(box, row) writes rows of its own into OPTIONS, after the language */
     optionRows: function (fn) { extraRows.push(fn); },

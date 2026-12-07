@@ -1243,7 +1243,7 @@
     var auto = opts.doors === "auto";
 
     function chip(kind, pic, door) {
-      return el(door ? "button" : "div", "mt-chip " + kind + (door ? " door" : ""),
+      return el(door ? "button" : "div", "mt-chip kb " + kind + (door ? " door" : ""),
                 icon(pic, "mt-ci") + '<b></b>');
     }
     var cCoins = chip("coins", "coin", auto);
@@ -1255,7 +1255,7 @@
        ticket and a sticker all fly into this chip (`chipOf`) and write their
        figure over it, so what was earned is seen arriving even though the
        band no longer keeps the count. */
-    var cTick = el(auto ? "button" : "div", "mt-chip collection" + (auto ? " door" : ""),
+    var cTick = el(auto ? "button" : "div", "mt-chip kb collection" + (auto ? " door" : ""),
                    icon("sticker", "mt-ci") + '<b class="mt-cnt"></b>');
     if (auto) {
       cTick.appendChild(el("i", "mt-badge"));
@@ -1273,7 +1273,7 @@
          is FIRST in the row and it is the door to the ranking, because the
          player's own level is the one number on this band that is about them
          rather than about what they can spend. */
-      lvBox = el(auto ? "button" : "div", "mt-lv" + (auto ? " door" : ""),
+      lvBox = el(auto ? "button" : "div", "mt-lv kb" + (auto ? " door" : ""),
         icon("xp", "mt-lvi") +
         '<span class="lbl"></span><span class="bar"><u></u></span>');
       if (auto) lvBox.addEventListener("click", function () { goTo("ranking"); });

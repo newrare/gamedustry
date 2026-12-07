@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab — Button fit</title>
+<meta name="lab-group" content="css">
+<style>
+/* ===========================================================================
+   BUTTON FIT — does the button's material sit with each game's own HUD?
+
+   The jelly (packages/shell/motor.css, BUTTON) gave every control its size,
+   its lip and one system for the buttons and the top bar. Two things came
+   with it that do not hold in every game: its NEUTRAL is a colour of its own
+   (a blue-grey tinted by the accent) where the HUD, a notice and a card are
+   a dark smoked plate, and its FINISH (a wet streak, a glint, a wobble) is a
+   world of its own, which a game's theme may not share.
+
+   This page tries the answers ON THE GAMES THEMSELVES, several at once. A
+   frame is the game's real web build, playing — its own HUD, its own SKIN,
+   its own round on the canvas — driven to one screen through the handles a
+   build publishes (__VIEW__, __LEVELS__, __ALBUM__, __WEB__). Nothing in a
+   frame is a mock.
+
+   A VARIANT IS A PATCH: one small stylesheet appended after the build's own
+   in each frame. The material is a chain of custom properties (one colour
+   in, `--kb-base`, the material out, `--kb-*`), so a variant is a handful of
+   VALUES written over that chain — exactly what porting it would write into
+   the BUTTON block. "Copy CSS" hands it over.
+
+     Production      the jelly as it ships
+     A · Smoked      the jelly kept; its neutral is the HUD's plate
+     B · Plate       the neutral is the HUD's plate and the finish is matte:
+                     no streak, no glint, no glow, no wobble — the size, the
+                     lip, the frame, the ink and the game's colour for the
+                     one to press are kept
+     C · Clear       B, on a clear pane instead of a smoked one
+
+   THE PLATE HAS TWO SOURCES (`plate` on the panel). "The house's" is one
+   near-black for every game, a little of its accent in it. "The game's HUD"
+   is READ OFF THE FRAME: the fill, the line and the ink the game's own SKIN
+   gives a HUD pill (`.hud-pill`) — so a game whose HUD is light (gelatile)
+   gets light buttons with a dark ink, and a button and a pill are one
+   surface whatever the game. `a notice` puts the notice chip on that same
+   plate, since it is of the HUD's family too. Ported, that is three tokens a SKIN may name
+   and both the pill and the neutral button read; nothing is read at runtime.
+
+   The frames are live: hover and press any control. A round is frozen a
+   second after its entrance so the screens compare; two notices are held on
+   it. The wobble is a script of the build (shell.js, Jelly): a variant that
+   has none switches it off in the frame.
+
+   Needs `make lab`: the builds are the events bench's (/events/build/), and
+   a file:// page cannot script a frame. A round played here is played for
+   real — it writes its score in this origin's storage, as the events bench's
+   recorder does.
+
+   `#variant=2&screen=round&games=vipera,grudgeon&lang=en` opens a state.
+   Nothing here ships.
+   =========================================================================== */
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { height:100%; }
+body {
+  display:flex; min-height:100vh; overflow:hidden;
+  background:#0b0b12; color:#e8e6f5;
+  font:600 13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+
+/* ---- panel --------------------------------------------------------------- */
+#panel {
+  flex:0 0 310px; height:100vh; overflow-y:auto;
+  padding:18px 18px 40px; background:#12121c; border-right:1px solid #23233a;
+}
+#panel h1 { font-size:15px; letter-spacing:1px; text-transform:uppercase; }
+#panel p.hint { margin:6px 0 10px; font-weight:500; font-size:12px; color:#8b8ba7; }
+#panel h2 { margin:18px 0 8px; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#6f6a90; }
+.row { margin-bottom:10px; }
+.row > label, .row > .lbl { display:flex; justify-content:space-between; font-size:12px; color:#9c9cba; }
+.row input[type=range] { width:100%; margin-top:4px; accent-color:#7ea6ff; }
+.seg { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.seg button {
+  flex:1 1 auto; padding:6px 8px; border-radius:6px; cursor:pointer;
+  background:#0b0b12; color:#b9b9d6; border:1px solid #2c2c47; font:600 12px/1 inherit;
+}
+.seg button.on { background:#7ea6ff; color:#0b0b12; border-color:#7ea6ff; }
+.variants { display:flex; flex-direction:column; gap:6px; }
+.variants button {
+  padding:8px 10px; text-align:left; cursor:pointer; border-radius:8px;
+  background:#0b0b12; color:#e8e6f5; border:1px solid #2c2c47; font:700 13px/1.2 inherit;
+}
+.variants button small { display:block; font-weight:500; font-size:11px; color:#8b8ba7; margin-top:3px; }
+.variants button.on { border-color:#7ea6ff; box-shadow:0 0 0 1px #7ea6ff inset; }
+#games { display:grid; grid-template-columns:1fr 1fr; gap:3px 10px; margin-top:6px; }
+#games label { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:500; color:#c3c8e6; cursor:pointer; }
+.pb {
+  width:100%; margin-top:6px; padding:8px 10px; cursor:pointer;
+  background:#7ea6ff; color:#0b0b12; border:0; border-radius:8px; font:700 12px/1 inherit;
+}
+.pb.quiet { background:#0b0b12; color:#b9b9d6; border:1px solid #2c2c47; }
+#out {
+  width:100%; height:190px; margin-top:6px; padding:8px; resize:vertical;
+  background:#0b0b12; color:#b7d0ff; border:1px solid #2c2c47; border-radius:6px;
+  font:500 11px/1.4 ui-monospace,Menlo,monospace; white-space:pre;
+}
+
+/* ---- stage --------------------------------------------------------------- */
+#stage { flex:1; position:relative; overflow:hidden; }
+#stage-note { position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:11px; color:#6f6a90; pointer-events:none; }
+#grid { position:absolute; inset:0; display:grid; align-content:center; justify-content:center; gap:38px 18px; padding:20px 20px 48px; }
+.slot { position:relative; }
+.slot > .cap {
+  position:absolute; left:0; right:0; bottom:-24px; text-align:center; white-space:nowrap;
+  font:600 11px/20px inherit; color:#8b8ba7; background:none; border:0; cursor:pointer;
+}
+.slot > .cap:hover { color:#e8e6f5; }
+.slot > .fit { position:absolute; left:0; top:0; transform-origin:top left; }
+iframe.build {
+  display:block; width:720px; height:1280px; border:0; border-radius:30px;
+  box-shadow:0 30px 80px rgba(0,0,0,.65); background:#0a0a1c;
+}
+#nofile { position:absolute; inset:0; display:none; align-items:center; justify-content:center; padding:40px; text-align:center; font-size:15px; color:#c3c8e6; }
+.is-file #nofile { display:flex; }
+.is-file #grid { display:none; }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Lab · button fit</h1>
+  <p class="hint">The button's material against each game's own HUD. Every frame is the game's real build, playing; a variant is a patch of values over the material's chain. Hover and press the controls.</p>
+
+  <h2>Variant</h2>
+  <div class="variants" id="variants"></div>
+
+  <h2>The plate</h2>
+  <div class="row"><label for="solid">how solid <span id="solid-v"></span></label><input type="range" id="solid" min="40" max="100" step="2"></div>
+  <div class="row"><label for="tint">tinted by the game's accent <span id="tint-v"></span></label><input type="range" id="tint" min="0" max="40" step="2"></div>
+  <div class="row"><div class="lbl">plate</div><div class="seg" id="seg-plate"></div></div>
+  <div class="row"><div class="lbl">frame</div><div class="seg" id="seg-rim"></div></div>
+  <div class="row"><div class="lbl">a notice</div><div class="seg" id="seg-notice"></div></div>
+  <div class="row"><div class="lbl">wobble</div><div class="seg" id="seg-wobble"></div></div>
+
+  <h2>Scene</h2>
+  <div class="row"><div class="lbl">screen</div><div class="seg" id="seg-screen"></div></div>
+  <div class="row"><div class="lbl">language</div><div class="seg" id="seg-lang"></div></div>
+
+  <h2>Games</h2>
+  <div class="seg"><button id="g-six">Contrasted six</button><button id="g-all">All</button><button id="g-one">One</button></div>
+  <div id="games"></div>
+  <button class="pb quiet" id="reload">Reload the frames</button>
+
+  <h2>Patch</h2>
+  <button class="pb" id="copy">Copy CSS</button>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<div id="stage">
+  <div id="grid"></div>
+  <div id="nofile">This page scripts the games' real builds: open it through <b>&nbsp;make lab&nbsp;</b> (http://localhost:8095/), not over file://.</div>
+  <div id="stage-note"></div>
+</div>
+
+<script>
+/* ===========================================================================
+   Plain ES6 — a lab page runs in the author's browser, not in a WebView.
+   =========================================================================== */
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  const GAMES = ["arcider", "blight", "bouncetry", "bridgessa", "chainring", "echomaze", "foldiers", "gearball", "gelatile", "grudgeon",
+    "holepocalypse", "marshmelt", "orbinity", "parrynormal", "pawko", "radiam", "slipdeck", "spinshock", "stratideck", "triverse", "vipera"];
+  /* six worlds that share nothing: neon, paper, candy, ink, steel, felt */
+  const SIX = ["vipera", "foldiers", "gelatile", "grudgeon", "gearball", "slipdeck"];
+
+  /* =========================================================================
+     THE VARIANTS — values written over the chain of motor.css, BUTTON.
+
+     THE PLATE is the surface the HUD's pills, a notice and a card already
+     are: a near-black, a little of the game's accent in it, see-through. It
+     is given to the neutral as a COLOUR (`--k-neutral`), alpha included, so
+     the chain derives the rest of the button from it as it does from any
+     other colour and no rule is written for it.
+     ========================================================================= */
+  const HOUSE = { fill:[12, 15, 29], line:[255, 255, 255], ink:[255, 255, 255] };
+  const rgb = (c) => "rgb(" + c.join(" ") + ")";
+  const luma = (c) => (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) / 255;
+  /* o.hud: what the frame's own HUD pill is painted with, when the plate is the game's */
+  const src = (o) => o.plate === "game" && o.hud ? o.hud : HOUSE;
+  const light = (o) => luma(src(o).fill) > .6;
+  const plate = (o) => "color-mix(in srgb, color-mix(in srgb, var(--accent) " + o.tint + "%, " + rgb(src(o).fill) + ") " + o.solid + "%, transparent)";
+  const clear = (o) => "rgb(255 255 255 / " + (o.solid * .0028).toFixed(3) + ")";
+  /* the frame: the colour lit by the HUD's own line (at a button's width),
+     or the colour darkened (the jelly's) — a light plate is always darkened,
+     toward its ink: a line of light does not show on it */
+  const rim = (o) => light(o) ? "color-mix(in srgb, var(--kb-c) 58%, " + rgb(src(o).ink) + ")"
+    : o.rim === "light" ? "color-mix(in srgb, var(--kb-c) 50%, " + rgb(src(o).line) + ")" : "color-mix(in srgb, var(--kb-c) 62%, #000)";
+  /* a light plate takes the HUD's dark ink on every neutral control, with no
+     stroke; a painted pictogram, which is white enamel, is outlined in it */
+  const NEUTRAL = [".btn-plate", ".btn-icon:not(.btn-shiny)", ".mt-x", "#web-hud .mt-chip", "#web-hud .cz-tk", "#web-hud .mt-lv", ".cz-gear",
+    ".wv-ctl", ".wv-tab:not(.on)", "#lv-hud", ".mt-round-log .mt-chip", ".czb:not(.is-play):not(.is-lock)"];
+  const inked = (o) => {
+    if (!light(o)) return "";
+    const ink = rgb(src(o).ink), on = (tail) => NEUTRAL.map((s) => "#frame " + s + (tail || "")).join(", ");
+    const edge = [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map((p) => "drop-shadow(" + p[0] + "px " + p[1] + "px 0 " + ink + ")").join(" ");
+    return "\n/* a light plate: the HUD's own ink */\n" +
+      on() + ", " + on(" *") + " { color:" + ink + "; --ink:" + ink + "; --lsh:rgba(0,0,0,0); -webkit-text-stroke:0; text-shadow:none; }\n" +
+      on(" svg") + " { filter:none; }\n" +
+      on(" .btn-art") + ", " + on(" .czb-ic.art img") + ", " + on(" img.kb-art") + " { filter:" + edge + "; }";
+  };
+  /* the matte finish: a body lit from the top, one soft line of light under
+     the top edge, a shade along the foot — and none of the jelly's wet light */
+  const matte = (o) => [
+    ".btn, button, .kb {",
+    "  --kb-bd:" + rim(o) + ";",
+    "  --kb-lipc:color-mix(in srgb, var(--kb-c) 36%, #000);",
+    "  --kb-body:linear-gradient(180deg, color-mix(in srgb, var(--kb-c) 84%, #fff) 0, var(--kb-c) 48%, var(--kb-lo) 100%);",
+    "  --kb-gloss:linear-gradient(180deg, rgba(255,255,255,.13) 0, rgba(255,255,255,0) 52%);",
+    "  --kb-over:none;",
+    "  --kb-glow:inset 0 2px 0 rgba(255,255,255,.2);",
+    "  --kb-rim:inset 0 -3px 0 rgba(0,0,0,.2);",
+    "  --kb-arc:0px;",
+    "}"].join("\n");
+
+  /* a notice is of the HUD's family: on the plate, it is the same surface as
+     a pill and a neutral button (its kind's colour stays its line and its
+     word, deepened toward the ink where the plate is light) */
+  const notice = (o) => o.notice !== "plate" ? "" :
+    "\n/* a notice, on the plate */\n.nt-b { background:var(--k-neutral); }" +
+    (light(o) ? "\n.nt-w { color:color-mix(in srgb, var(--k) 42%, " + rgb(src(o).ink) + "); }\n.nt-s { color:" + rgb(src(o).ink) + "; }" : "");
+
+  const VARIANTS = [
+    { name:"Production", note:"the jelly as it ships: a coloured neutral, a wet finish", wobble:true,
+      css:() => "" },
+    { name:"A · Smoked", note:"the jelly kept, its neutral is the HUD's plate", wobble:true,
+      css:(o) => "/* A · Smoked — the neutral is the HUD's plate; the finish is the jelly's */\n" +
+        ":root { --k-neutral:" + plate(o) + "; }" +
+        (o.rim === "light" || light(o) ? "\n.btn, button, .kb { --kb-bd:" + rim(o) + "; }" : "") + inked(o) + notice(o) },
+    { name:"B · Plate", note:"the HUD's plate, a matte finish: no streak, no glint, no wobble", wobble:false,
+      css:(o) => "/* B · Plate — the neutral is the HUD's plate; every button is matte */\n" +
+        ":root { --k-neutral:" + plate(o) + "; }\n" + matte(o) + inked(o) + notice(o) },
+    { name:"C · Clear", note:"B on a clear pane: what is behind shows through", wobble:false,
+      css:(o) => "/* C · Clear — the neutral is a clear pane; every button is matte */\n" +
+        ":root { --k-neutral:" + clear(o) + "; }\n" + matte(o) + notice(o) }
+  ];
+
+  /* ---- state -------------------------------------------------------------- */
+  const OPT = {
+    screen: [["home", "Home"], ["round", "Round"], ["leave", "Leave card"], ["options", "Options"], ["shop", "Shop"], ["end", "End screen"]],
+    lang:   [["fr", "FR"], ["en", "EN"]],
+    plate:  [["house", "The house's"], ["game", "The game's HUD"]],
+    rim:    [["light", "Lit"], ["dark", "Darkened"]],
+    notice: [["plate", "On the plate"], ["built", "As built"]],
+    wobble: [["auto", "The variant's"], ["on", "On"], ["off", "Off"]]
+  };
+  const P = { variant:2, screen:"round", lang:"fr", plate:"game", rim:"light", notice:"plate", wobble:"auto", solid:78, tint:14, games:SIX.slice() };
+  const KEY = "lab:button-fit";
+  const take = (src) => {
+    Object.keys(OPT).forEach((k) => { if (OPT[k].some(([v]) => v === src[k])) P[k] = src[k]; });
+    if (VARIANTS[+src.variant] && src.variant !== "" && src.variant != null) P.variant = +src.variant;
+    ["solid", "tint"].forEach((k) => { if (src[k] != null && src[k] !== "" && isFinite(+src[k])) P[k] = +src[k]; });
+    const list = typeof src.games === "string" ? src.games.split(",") : src.games;
+    if (Array.isArray(list)) { const ok = list.filter((g) => GAMES.indexOf(g) >= 0); if (ok.length) P.games = ok; }
+  };
+  try { take(JSON.parse(localStorage.getItem(KEY) || "{}") || {}); } catch (e) { /* private window */ }
+  const HASH = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  const fromHash = Object.keys(HASH).length > 0;
+  take(HASH);
+  const save = () => { if (fromHash) return; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* ignore */ } };
+
+  /* a patch is written per frame: the game's HUD is that frame's own */
+  const css = (hud) => VARIANTS[P.variant].css(Object.assign({}, P, { hud:hud || null }));
+  const wobbles = () => P.wobble === "auto" ? VARIANTS[P.variant].wobble : P.wobble === "on";
+
+  /* =========================================================================
+     A FRAME — a game's web build, patched and driven
+     ========================================================================= */
+  const frames = () => Array.from(document.querySelectorAll("#grid iframe.build"));
+  let run = 0;
+
+  /* the patch is one stylesheet at the end of the build's head; the wobble is
+     the build's own script animation on `scale`, refused while a variant has
+     none */
+  function dress(f) {
+    let d, w;
+    try { d = f.contentDocument; w = f.contentWindow; } catch (e) { return; }
+    if (!d || !d.head || !d.getElementById("frame")) return;
+    let st = d.getElementById("lab-fit");
+    if (!st) { st = d.createElement("style"); st.id = "lab-fit"; d.head.appendChild(st); }
+    if (!f.__hud) f.__hud = hudOf(d, w);
+    st.textContent = css(f.__hud);
+    if (!w.__fitAnimate) {
+      w.__fitAnimate = w.Element.prototype.animate;
+      w.Element.prototype.animate = function (frames, o) {
+        if (w.__fitStill && Array.isArray(frames) && frames[0] && "scale" in frames[0]) return { cancel() {}, finish() {} };
+        return w.__fitAnimate.call(this, frames, o);
+      };
+    }
+    w.__fitStill = !wobbles();
+  }
+
+  /* what the game's SKIN paints a HUD pill with: a pill is put in the HUD
+     for the time of a reading (a home has none), and its fill, its line and
+     its ink are taken as plain colours */
+  function hudOf(d, w) {
+    const host = d.getElementById("hud-left");
+    if (!host) return null;
+    const p = d.createElement("div");
+    p.className = "hud-pill";
+    host.appendChild(p);
+    const cs = w.getComputedStyle(p);
+    const num = (s) => { const m = /rgba?\(([^)]+)\)/.exec(s || ""); return m ? m[1].split(/[\s,\/]+/).slice(0, 3).map(Number) : null; };
+    const out = { fill:num(cs.backgroundColor), line:num(cs.borderTopColor), ink:num(cs.color) };
+    host.removeChild(p);
+    return out.fill && out.line && out.ink ? out : null;
+  }
+
+  /* what a screen is, in the build's own words */
+  function drive(f, token) {
+    const live = () => f.dataset.token === token;
+    const w = f.contentWindow, d = f.contentDocument, W = w.__WEB__;
+    const after = (ms, fn) => setTimeout(() => { if (live()) { try { fn(); } catch (e) { console.warn(f.title, e); } } }, ms);
+    const foot = (i) => { const b = d.querySelectorAll("#web-ctls button"); const n = b[i < 0 ? b.length + i : i]; if (n) n.click(); };
+    const fr = P.lang === "fr";
+    const round = (then) => {
+      w.__LEVELS__.play(1);
+      after(1800, () => { W.Enter.skip(); after(1100, then); });
+    };
+    const notices = () => {
+      W.Notify.say(fr ? "Vague 2" : "Wave 2", { kind:"warn", hold:3600000 });
+      W.Notify.say(fr ? "Pièces doublées" : "Double coins", { kind:"gain", icon:"coin", hold:3600000 });
+    };
+    const steps = {
+      home: () => {},
+      round: () => round(() => { notices(); after(350, () => W.Loop.pause()); }),
+      leave: () => round(() => foot(0)),
+      options: () => round(() => foot(-1)),
+      shop: () => { w.__VIEW__.home(); w.__ALBUM__.openShop(); },
+      end: () => round(() => {
+        W.HUD.setScoreNow(4000);
+        W.endRound({ title:"Scores", variant:"win", score:4000, stars:2, rows:[{ label:fr ? "Meilleur combo" : "Best combo", value:"x6" }] });
+      })
+    };
+    steps[P.screen]();
+  }
+
+  /* a build is ready once its handles are published; the home (or the splash
+     in front of a painted hub) is then given its time to land */
+  function boot(f, token) {
+    const t0 = Date.now();
+    const tick = () => {
+      if (f.dataset.token !== token) return;
+      let w = null, d = null;
+      try { w = f.contentWindow; d = f.contentDocument; } catch (e) { /* not ours yet */ }
+      if (d && d.getElementById("frame")) {
+        dress(f);
+        if (w.__WEB__ && w.__VIEW__ && w.__LEVELS__) { setTimeout(() => { if (f.dataset.token === token) drive(f, token); }, 3200); return; }
+      }
+      if (Date.now() - t0 < 30000) setTimeout(tick, 120);
+    };
+    tick();
+  }
+
+  function makeFrame(slug) {
+    const f = document.createElement("iframe");
+    f.className = "build";
+    f.title = slug;
+    f.dataset.token = String(++run);
+    f.src = "../events/build/" + slug + "/index.html?first=0&lang=" + P.lang;
+    boot(f, f.dataset.token);
+    return f;
+  }
+
+  /* ---- the stage ---------------------------------------------------------- */
+  function render() {
+    const grid = $("grid");
+    grid.innerHTML = "";
+    const list = P.games;
+    const k = layout(list.length);
+    list.forEach((slug) => {
+      const slot = document.createElement("div");
+      slot.className = "slot";
+      slot.style.width = 720 * k + "px";
+      slot.style.height = 1280 * k + "px";
+      const fit = document.createElement("div");
+      fit.className = "fit";
+      fit.style.transform = "scale(" + k + ")";
+      fit.appendChild(makeFrame(slug));
+      slot.appendChild(fit);
+      const cap = document.createElement("button");
+      cap.className = "cap";
+      cap.textContent = slug + (list.length > 1 ? " · open alone" : " · back to the others");
+      cap.addEventListener("click", () => {
+        if (P.games.length > 1) { P.back = P.games.slice(); P.games = [slug]; }
+        else P.games = (P.back && P.back.length > 1 ? P.back : SIX).slice();
+        sync(); render();
+      });
+      slot.appendChild(cap);
+      grid.appendChild(slot);
+    });
+    note();
+  }
+  /* the biggest frames the stage holds: how many columns, at what scale */
+  function layout(n) {
+    const grid = $("grid"), Wd = grid.clientWidth - 40, Hd = grid.clientHeight - 68;
+    let k = 0, cols = 1;
+    for (let c = 1; c <= n; c++) {
+      const rows = Math.ceil(n / c);
+      const kc = Math.min((Wd - (c - 1) * 18) / c / 720, (Hd - (rows - 1) * 38) / rows / 1280);
+      if (kc > k) { k = kc; cols = c; }
+    }
+    grid.style.gridTemplateColumns = "repeat(" + cols + ", max-content)";
+    return k;
+  }
+  /* the frames keep their place and their round: only their scale follows */
+  function refit() {
+    const grid = $("grid"), slots = Array.from(grid.querySelectorAll(".slot"));
+    if (!slots.length) return;
+    const k = layout(slots.length);
+    slots.forEach((s) => { s.style.width = 720 * k + "px"; s.style.height = 1280 * k + "px"; s.firstChild.style.transform = "scale(" + k + ")"; });
+  }
+  function note() {
+    const v = VARIANTS[P.variant];
+    $("stage-note").textContent = v.name + " · " + P.games.length + (P.games.length > 1 ? " games" : " game") +
+      " · the games' own builds" + (P.variant ? " + this variant's patch" : "") + " · ← → for the next variant";
+  }
+
+  /* a variant, a knob: one stylesheet of each frame, written in place */
+  function repaint() { frames().forEach(dress); sync(); note(); }
+
+  /* ---- panel --------------------------------------------------------------- */
+  VARIANTS.forEach((v, i) => {
+    const b = document.createElement("button");
+    b.innerHTML = v.name + "<small>" + v.note + "</small>";
+    b.addEventListener("click", () => { P.variant = i; repaint(); });
+    $("variants").appendChild(b);
+  });
+  Object.keys(OPT).forEach((key) => {
+    OPT[key].forEach(([v, label]) => {
+      const b = document.createElement("button");
+      b.textContent = label; b.dataset.v = v;
+      b.addEventListener("click", () => {
+        P[key] = v;
+        if (key === "rim" || key === "wobble" || key === "plate" || key === "notice") repaint(); else { sync(); render(); }
+      });
+      $("seg-" + key).appendChild(b);
+    });
+  });
+  ["solid", "tint"].forEach((k) => $(k).addEventListener("input", (e) => { P[k] = +e.target.value; repaint(); }));
+  GAMES.forEach((g) => {
+    const l = document.createElement("label");
+    l.innerHTML = '<input type="checkbox" value="' + g + '"> ' + g;
+    l.firstChild.addEventListener("change", (e) => {
+      P.games = GAMES.filter((x) => x === g ? e.target.checked : P.games.indexOf(x) >= 0);
+      if (!P.games.length) P.games = [g];
+      sync(); render();
+    });
+    $("games").appendChild(l);
+  });
+  $("g-six").addEventListener("click", () => { P.games = SIX.slice(); sync(); render(); });
+  $("g-all").addEventListener("click", () => { P.games = GAMES.slice(); sync(); render(); });
+  $("g-one").addEventListener("click", () => { P.games = [P.games[0]]; sync(); render(); });
+  $("reload").addEventListener("click", render);
+  $("copy").addEventListener("click", () => {
+    const tx = $("out");
+    tx.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(tx.value) : Promise.reject()).catch(() => document.execCommand("copy"));
+  });
+  window.addEventListener("keydown", (e) => {
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    P.variant = (P.variant + d + VARIANTS.length) % VARIANTS.length;
+    repaint();
+  });
+
+  function sync() {
+    $("variants").querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === P.variant));
+    Object.keys(OPT).forEach((k) => $("seg-" + k).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === P[k])));
+    $("solid").value = P.solid; $("solid-v").textContent = P.solid + "%";
+    $("tint").value = P.tint; $("tint-v").textContent = P.tint + "%";
+    $("games").querySelectorAll("input").forEach((c) => { c.checked = P.games.indexOf(c.value) >= 0; });
+    const first = frames()[0];
+    $("out").value = css(first && first.__hud) || "/* Production: no patch. */";
+    $("copy").disabled = !P.variant;
+    save();
+  }
+
+  if (location.protocol === "file:") { document.body.classList.add("is-file"); sync(); return; }
+  window.addEventListener("resize", refit);
+  sync();
+  render();
+})();
+</script>
+</body>
+</html>

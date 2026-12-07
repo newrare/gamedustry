@@ -230,14 +230,13 @@
 .ar-file-btn {
   appearance:none; -webkit-appearance:none; cursor:pointer;
   position:absolute; right:-10px; top:-10px; z-index:35;
-  width:46px; height:46px; border-radius:50%; padding:0;
+  width:46px; height:46px; border-radius:50%; padding:0; --kb-h:46px;
   display:flex; align-items:center; justify-content:center;
-  /* the glass of every button (motor.css, BUTTON — --glass-*) */
-  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh); color:#fff;
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  /* the material of every button (motor.css, BUTTON — --kb-*) */
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh); color:#fff;
 }
-.ar-file-btn .ar-ci { width:24px; height:24px; filter:var(--glass-ico); }
-.ar-file-btn:active { transform:scale(.92); }
+.ar-file-btn .ar-ci { width:24px; height:24px; filter:var(--kb-ico); }
+.ar-file-btn:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 
 /* THE FORMATION — the deck tab (army.js, paintRoster): every slot the battle
    has, the empty ones included — "two lists" of lab/stratideck-deck.html,
@@ -268,19 +267,25 @@
 .ar-line .ar-slot.empty:active { transform:scale(.96); }
 
 /* What a card's corner does: leave the formation, or join it. */
+/* THE STEP (lab/mobile-button.html, buttonStep): the small "+" and "−" that
+   hang on the corner of what they add to or take from. The motor's material
+   (motor.css, BUTTON — --kb-*), "go" to add and danger to remove; a mark that
+   is not a button (a slot's own sign) wears the same disc. */
 .ar-act {
   position:absolute; right:-14px; top:-14px; z-index:40;
-  width:56px; height:56px; border-radius:50%;
+  width:56px; height:56px; border-radius:50%; box-sizing:border-box;
   display:flex; align-items:center; justify-content:center;
-  font-style:normal; font-size:38px; font-weight:900; line-height:1;
-  border:3px solid #0a1026; box-shadow:0 4px 10px rgba(0,0,0,.6);
+  font-style:normal; font-size:38px; font-weight:900; line-height:1; color:#fff;
+  --kb-h:56px;
+  background:var(--kb-fill); background-origin:border-box;
+  border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh);
 }
 /* the formation's `−` and the picker's `+` are buttons of their own on the
    card's corner: the card's own tap reads its file */
 button.ar-act { appearance:none; -webkit-appearance:none; cursor:pointer; padding:0; width:56px; height:56px; }
-button.ar-act:active { transform:scale(.9); }
-.ar-act.del { background:#e23b3b; color:#fff; }
-.ar-act.add { font-weight:900; background:var(--accent); color:#0a1026; }
+button.ar-act:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
+.ar-act.del { --kb-base:var(--k-danger); }
+.ar-act.add { --kb-base:var(--k-go); }
 /* THE SIGN IS DRAWN, NOT TYPED: a glyph sits on the font's baseline and
    reads high in its disc, whatever the face. Two bars in the middle of the
    button, sized to it — the `−` and `+` stay in the markup for no one but
@@ -308,16 +313,15 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
 .ar-gstrip { width:100%; flex:0 0 auto; display:flex; justify-content:space-between; }
 .ar-g {
   appearance:none; -webkit-appearance:none; cursor:pointer;
-  width:48px; height:48px; border-radius:50%; padding:0;
-  background:var(--glass-plate); border:2px solid var(--glass-bd); color:#fff;
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-  font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-size:21px; text-shadow:var(--glass-ink);
+  width:48px; height:48px; border-radius:50%; padding:0; --kb-h:48px;
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh); color:#fff;
+  font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-size:21px; text-shadow:var(--kb-ink);
   transition:transform .15s ease;
 }
 .ar-g.none { opacity:.3; cursor:default; }
 .ar-g.all  { font-size:26px; line-height:1; }
-/* the grade picked: the coloured glass (motor.css, --glass-pick) */
-.ar-g.on { background:var(--glass-pick); box-shadow:var(--glass-pick-sh); transform:scale(1.12); }
+/* the grade picked wears the game's "go" (motor.css, --kb-base) */
+.ar-g.on { --kb-base:var(--k-go); transform:scale(1.12); }
 /* the reserve itself: tokens five a row, and the one region of the card
    that scrolls. The CARD's height is fixed (army.js, PICK_H), and the grid
    takes what the strip leaves of it — the badges hang over each token's
@@ -349,29 +353,24 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
 /* THE ONE SWITCH BETWEEN THE FOUR BOOKS — each quarter is also its progress */
 .ar-army { display:flex; gap:8px; }
 .ar-army-b {
-  appearance:none; -webkit-appearance:none; cursor:pointer;
+  appearance:none; -webkit-appearance:none; cursor:pointer; --kb-h:80px;
   flex:1; min-width:0; height:80px; border-radius:18px; text-align:left; padding:8px 10px 0;
-  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh);
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh);
   display:flex; flex-direction:column; --c:#5aa9ff;
   font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); color:var(--text);
 }
 .ar-army-b.red { --c:#ff5c5c; }
 .ar-army-b.turn { --c:#b08cff; }
 .ar-army-b.obj { --c:#c9a86a; }
-.ar-army-b span { font-size:18px; letter-spacing:.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ar-army-b span { font-size:18px; letter-spacing:.5px; color:rgba(255,255,255,.82); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ar-army-b b { font-size:24px; font-weight:inherit; line-height:1.15; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.ar-army-b b i { font-style:normal; font-size:18px; color:var(--muted); }
-.ar-army-b em { display:block; height:7px; margin-top:5px; border-radius:4px; background:rgba(255,255,255,.1); overflow:hidden; }
+.ar-army-b b i { font-style:normal; font-size:18px; color:rgba(255,255,255,.82); }
+.ar-army-b em { display:block; height:7px; margin-top:5px; border-radius:4px; background:rgba(8,10,28,.36); overflow:hidden; }
 .ar-army-b em u { display:block; height:100%; background:var(--c); }
-/* the army on screen: the coloured glass, in the army's own colour */
-.ar-army-b.on {
-  border-color:var(--glass-bd);
-  background:var(--glass-gloss), linear-gradient(180deg,
-    color-mix(in srgb, var(--c) var(--glass-tint-a), transparent), color-mix(in srgb, var(--c) var(--glass-tint), transparent));
-  box-shadow:inset 0 -8px 18px color-mix(in srgb, var(--c) var(--glass-tint-glow), transparent), var(--glass-sh);
-}
-.ar-army-b.on b { color:var(--c); }
+/* the army on screen: the same plate in its own colour (motor.css, --kb-base) */
+.ar-army-b.on { --kb-base:var(--c); }
+.ar-army-b.on em u { background:#fff; }
+.ar-army-b:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 
 /* the carousel bleeds to the sheet's edges (.wv-body pads 26 px) */
 .ar-cx-stage {
@@ -388,12 +387,11 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
 .ar-cx-card .ar-card:not(.painted) { width:300px; height:420px; }
 .ar-cx-arrow {
   appearance:none; -webkit-appearance:none; cursor:pointer;
-  position:absolute; top:200px; z-index:200; width:64px; height:64px; border-radius:50%; padding:0;
-  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh); color:#fff;
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-  font-size:34px; line-height:1; text-shadow:var(--glass-ink);
+  position:absolute; top:200px; z-index:200; width:64px; height:64px; border-radius:50%; padding:0; --kb-h:64px;
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh); color:#fff;
+  font-size:34px; line-height:1; text-shadow:var(--kb-ink);
 }
-.ar-cx-arrow:active { transform:translateY(3px) scale(.96); }
+.ar-cx-arrow:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 .ar-cx-arrow.l { left:16px; }
 .ar-cx-arrow.r { right:16px; }
 .ar-cx-none { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:24px; color:var(--muted); }
@@ -414,24 +412,22 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
 }
 .ar-cx-f {
   appearance:none; -webkit-appearance:none; cursor:pointer;
-  position:relative; top:-32px; width:64px; height:64px; border-radius:50%; padding:0;
+  position:relative; top:-32px; width:64px; height:64px; border-radius:50%; padding:0; --kb-h:64px;
   display:flex; align-items:center; justify-content:center;
-  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh); color:#fff;
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh); color:#fff;
   transition:transform .15s ease;
 }
-.ar-cx-f .ar-ci { width:28px; height:28px; filter:var(--glass-ico); }
+.ar-cx-f .ar-ci { width:28px; height:28px; filter:var(--kb-ico); }
 .ar-cx-f i {
   position:absolute; right:-10px; top:-8px; min-width:30px; height:24px; padding:0 6px;
-  border-radius:12px; background:rgba(255,255,255,.26); border:2px solid var(--glass-bd);
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-  font-style:normal; font-size:18px; line-height:20px; color:#fff; text-shadow:var(--glass-ink);
+  border-radius:12px; background:var(--kb-lo); border:2px solid var(--kb-bd);
+  font-style:normal; font-size:18px; line-height:20px; color:#fff; text-shadow:var(--kb-ink);
   font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900);
   font-variant-numeric:tabular-nums;
 }
-/* the filter that is on: what is picked is the coloured glass (motor.css) */
-.ar-cx-f.on { background:var(--glass-pick); box-shadow:var(--glass-pick-sh), var(--glass-sh); transform:scale(1.1); }
-.ar-cx-f:active { transform:scale(.94); }
+/* the filter that is on: what is picked wears the game's "go" (motor.css) */
+.ar-cx-f.on { --kb-base:var(--k-go); transform:scale(1.1); }
+.ar-cx-f:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 /* the name wears the rarity's colour, as the card's rim does */
 .ar-cx-name { font-size:36px; line-height:1.05; color:var(--ar, var(--text)); }
 .ar-cx-meta { display:flex; flex-wrap:wrap; gap:8px; }
@@ -670,7 +666,7 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
 .ar-post .ar-slot.empty { width:150px; height:150px; border-radius:20px; border-width:3px; }
 .ar-post .ar-slot.empty .ar-plus { font-size:40px; line-height:1; color:rgba(255,255,255,.4); }
 .ar-post .ar-slot.empty:active { transform:scale(.96); }
-.ar-post .ar-act { width:54px; height:54px; right:-13px; top:-13px; }
+.ar-post .ar-act { width:54px; height:54px; right:-13px; top:-13px; --kb-h:54px; }
 .ar-post-l {
   display:flex; align-items:center; gap:4px;
   font-size:18px; font-weight:800; letter-spacing:.5px; color:var(--muted); white-space:nowrap;
@@ -736,7 +732,7 @@ button.ar-post-l:active { transform:scale(.96); }
 .ar-def .ar-slot.empty { width:112px; height:112px; border-radius:16px; border-width:3px; }
 .ar-def .ar-slot.empty .ar-plus { font-size:34px; line-height:1; color:rgba(255,255,255,.4); }
 .ar-def .ar-slot.empty:active { transform:scale(.96); }
-.ar-def .ar-act { width:50px; height:50px; right:-12px; top:-12px; }
+.ar-def .ar-act { width:50px; height:50px; right:-12px; top:-12px; --kb-h:50px; }
 .ar-def-front {
   display:flex; align-items:center; justify-content:center; gap:10px; margin:14px 0 0;
   font-size:18px; font-weight:800; letter-spacing:.5px; color:var(--danger, #ff5c5c);

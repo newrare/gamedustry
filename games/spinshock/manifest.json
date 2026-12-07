@@ -1,7 +1,7 @@
 {
   "slug": "spinshock",
   "title": "Spinshock",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "tagline": "Blast then break the rival tops with one tap right on the impact",
   "order": 10,
   "draft": false,
@@ -312,8 +312,8 @@
   },
   "android": {
     "appId": "com.newrare.spinshock",
-    "versionName": "1.7.0",
-    "versionCode": 2,
+    "versionName": "1.8.0",
+    "versionCode": 3,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -328,6 +328,7 @@
     }
   },
   "web": {
+    "theme": "neon",
     "copy": {
       "fr": {
         "tagline": "Repousse puis brise les toupies rivales d'un <b class=\"w-tap\">Tap</b> synchronisé au moment de l'<b class=\"w-hit\">impact</b>",

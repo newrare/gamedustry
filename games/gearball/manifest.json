@@ -1,7 +1,7 @@
 {
   "slug": "gearball",
   "title": "Gearball",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "tagline": "Unlock the gates in time and move the socket under the electric marble",
   "order": 100,
   "draft": false,
@@ -324,8 +324,8 @@
   },
   "android": {
     "appId": "com.newrare.gearball",
-    "versionName": "2.13.0",
-    "versionCode": 2,
+    "versionName": "2.14.0",
+    "versionCode": 4,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -340,6 +340,7 @@
     }
   },
   "web": {
+    "theme": "brass",
     "copy": {
       "fr": {
         "tagline": "<b class=\"w-lock\">Attrape</b> toujours les billes <b class=\"w-sock\">électriques</b> et <b class=\"w-volt\">déverrouille</b> les mécanismes",

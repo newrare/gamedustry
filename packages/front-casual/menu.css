@@ -48,19 +48,23 @@
    the joins are invisible. Under a scale that changes every frame they are
    not, and a see-through fill shows them: a hairline across the middle of the
    button and another down it, coming and going with the breath (an opaque
-   fill never showed them, which is why this came with the glass; Chrome draws
-   the disc in one piece). So the fill moves to a square layer under the
+   fill never showed them, which is why this came with a see-through material
+   — the glass, then the jelly; Chrome draws the disc in one piece). So the fill moves to a square layer under the
    content, and what makes it round is a radial mask — one picture, no corner
    to join. The rim stays the face's own border, and the glint is cut the
    same way. */
-#frame.cz.cz-mt-glass #cz-menu .czb-play.is-play .czb-face { background:none; isolation:isolate; }
-#frame.cz.cz-mt-glass #cz-menu .czb-play.is-play .czb-face::before {
-  content:""; display:block; position:absolute; inset:-1px; z-index:-1; pointer-events:none;
-  background:var(--cz-play-fill);
+#frame.cz.cz-mt-jelly #cz-menu .czb-play { --kb-h:216px; }
+#frame.cz.cz-mt-jelly #cz-menu .czb-play.is-play .czb-face { background:none; isolation:isolate; }
+#frame.cz.cz-mt-jelly #cz-menu .czb-play.is-play .czb-face::before {
+  content:""; display:block; position:absolute; inset:calc(var(--btn-edge) * -1); z-index:-1; pointer-events:none;
+  background:var(--kb-fill);
   -webkit-mask-image:radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent);
           mask-image:radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent);
 }
-#frame.cz.cz-mt-glass #cz-menu .czb-play .czb-glint {
+/* the streak follows the disc: its box takes the corners the layer gave up */
+#frame.cz.cz-mt-jelly #cz-menu .czb-play .czb-glint::after { border-radius:50%; }
+#frame.cz.cz-mt-jelly #cz-menu .czb-play .czb-ic.art { width:104px; height:104px; margin-left:0; }
+#frame.cz.cz-mt-jelly #cz-menu .czb-play .czb-glint {
   border-radius:0;
   -webkit-mask-image:radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent);
           mask-image:radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent);

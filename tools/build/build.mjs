@@ -21,7 +21,7 @@
 
   Inputs:
     packages/shell/motor.css        packages/shell/script-open.js
-    packages/engine/engine.js       packages/platform/<mraid|web|capacitor|gamepix>.js
+    packages/engine/engine.js       packages/platform/<mraid|web|capacitor|gamepix|poki>.js
     packages/shell/shell.js         packages/engine/bootstrap.js
     packages/shell/screenfx.{css,js} (joined to motor.css and shell.js)
     packages/shell/script-close.js
@@ -62,6 +62,12 @@
       this repo makes, and this destination is the only one that makes it: the
       portal refuses a game without its SDK. `make gamepix GAME=<slug>` zips
       the document for the upload.
+    --dest=poki            dist/poki/<slug>/index.html — the same single
+      document for Poki, with packages/platform/poki.js as section 4 and
+      Poki's SDK loaded by a <script> in the <head> (pokiHead, below). Like
+      gamepix, the only destination allowed that external request: Poki
+      serves its own SDK and blocks everything else. `make poki GAME=<slug>`
+      zips it for the upload.
 
   --target=android is that same web build with the third platform adapter —
   packages/platform/capacitor.js instead of web.js — written to
@@ -113,7 +119,7 @@ if (!TARGETS.includes(target)) {
    target?" is really asking this. */
 const WEBISH = target === 'web' || target === 'android';
 
-const DESTS = ['site', 'itch', 'gamepix'];
+const DESTS = ['site', 'itch', 'gamepix', 'poki'];
 if (!DESTS.includes(dest)) {
   console.error(`--dest=${dest} is not implemented (have: ${DESTS.join(', ')}).`);
   process.exit(1);
@@ -133,6 +139,7 @@ const SPLIT = target === 'web' && dest === 'site';
 const OUT_DIR = target === 'android' ? 'dist/android'
               : dest === 'itch' ? 'dist/itch'
               : dest === 'gamepix' ? 'dist/gamepix'
+              : dest === 'poki' ? 'dist/poki'
               : 'dist/web';
 
 const read = (rel) => readFile(path.join(ROOT, rel), 'utf8');
@@ -200,7 +207,60 @@ async function manifestOf(unit) {
   }
   await resolveFront(m, unit.name, file);
   resolveTower(m, unit.name);
+  await resolveTheme(m, file);
   return m;
+}
+
+/*
+  THE THEMES — one material for everything a game shows around its round:
+  the buttons of every view, the top bar, the round's foot bar and HUD
+  readouts, the menu, the titles, the cards, the sheets and the notices.
+
+  A theme is chosen and tuned in lab/mobile-theme.html and EXPORTED from it
+  (tools/lab/export-themes.mjs) into packages/themes/: `<key>.css`, the patch
+  the lab lays over a frame, and themes.json — whether its controls wobble,
+  the colours the sticker machine's painter takes per game and a game's own
+  lines. A game wears one by naming it, `"web": { "theme": "casino" }`, and
+  only on the web targets: a playable keeps the motor's own look.
+
+  What the build adds, the patch LAST of every stylesheet (after the front's,
+  so it has the last word) — a shared `theme-<key>.<hash>.css` in the split
+  build, the tail of the one <style> in a single file — and `CONFIG.theme`,
+  `{ key, still, paint }`, which the shell reads: `still` turns the jelly's
+  wobble off (shell.js, Jelly), `paint` re-inks the sticker machine (album.js,
+  `pc`). The lab finds the shipped stylesheet by its id (`th-ship`) to put it
+  aside while it tries another theme on the same build.
+*/
+const THEME_DIR = 'packages/themes';
+let themeIndex = null;
+async function themesOf() {
+  if (!themeIndex) themeIndex = JSON.parse(await read(`${THEME_DIR}/themes.json`));
+  return themeIndex;
+}
+async function resolveTheme(m, where) {
+  const key = m.web && m.web.theme;
+  if (key == null) return;
+  const all = await themesOf();
+  if (!all[key]) throw new Error(`${where}: web.theme "${key}" is not a theme (${Object.keys(all).join(', ')}) — see ${THEME_DIR}/themes.json`);
+}
+async function themeParts() {
+  const all = await themesOf(), out = {};
+  for (const key of Object.keys(all)) out[key] = await read(`${THEME_DIR}/${key}.css`);
+  return out;
+}
+/* the theme a game wears, with what the shell is handed and its own lines */
+async function themeOf(manifest, slug) {
+  const key = manifest && manifest.web && manifest.web.theme;
+  if (!key) return null;
+  const t = (await themesOf())[key];
+  return {
+    key,
+    extra: (t.extra && t.extra[slug]) || '',
+    js: `
+  /* ---- web target: the interface theme (tools/build/build.mjs, THE THEMES) ---- */
+  CONFIG.theme = ${JSON.stringify({ key, still: !t.wobble, paint: (t.paint && t.paint[slug]) || null })};
+`
+  };
 }
 
 /*
@@ -219,6 +279,7 @@ function wantsTarget(manifest) {
 */
 const PLATFORM = target === 'android' ? 'packages/platform/capacitor.js'
                : target === 'web' && dest === 'gamepix' ? 'packages/platform/gamepix.js'
+               : target === 'web' && dest === 'poki' ? 'packages/platform/poki.js'
                : target === 'web' ? 'packages/platform/web.js'
                : 'packages/platform/mraid.js';
 
@@ -266,7 +327,7 @@ const WEB_HANDLE = `  /* ---- web target: the handle packages/webshell reads. In
     CONFIG: CONFIG, ASSETS: ASSETS,
     Store: Store, Sound: Sound, Music: Music, Pop: Pop, Notify: Notify, Lang: Lang, Desk: Desk, upper: upper,
     Fx: Fx, Overlay: Overlay, ScreenFx: ScreenFx, Beat: Beat, Game: Game, Round: Round, Loop: Loop, Enter: Enter,
-    Fit: Fit, HUD: HUD, Decor: Decor, Cross: Cross, Art: Art, view: view, Layout: Layout, Record: Record,
+    Fit: Fit, HUD: HUD, Decor: Decor, Cross: Cross, Jelly: Jelly, Art: Art, view: view, Layout: Layout, Record: Record,
     start: startGame, setState: setState, onState: onState, onResult: onResult,
     onOutro: onOutro, onReveal: onReveal, onEndBeat: onEndBeat, Confetti: Confetti,
     endRound: endRound, applyCopy: applyCopy,
@@ -1068,6 +1129,24 @@ function gamepixHead(page, where) {
     `<script src="${GAMEPIX_SDK}"></script>\n</head>`);
 }
 
+/*
+  THE POKI SDK — --dest=poki only.
+
+  Poki's HTML5 guide asks for its script in the <head>, in front of the game;
+  the game then calls PokiSDK.init() itself (packages/platform/poki.js). Same
+  placement rule as gamepixHead, for the same reason. A blocked script leaves
+  no `window.PokiSDK` and the game plays as the web build, which is what Poki
+  asks of a game under an ad blocker.
+*/
+const POKI_SDK = 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js';
+
+function pokiHead(page, where) {
+  if (page.split('</head>').length !== 2) throw new Error(`${where}: expected exactly one </head>`);
+  return page.replace('</head>', () =>
+    `<!-- Poki SDK, in front of the game (tools/build/build.mjs, pokiHead). -->\n` +
+    `<script src="${POKI_SDK}"></script>\n</head>`);
+}
+
 function webDress(html, menuCss, menuJs) {
   let out = withWebHandle(html);
   out = out.replace('</style>', '\n/* ---- web: menu ---- */\n' + menuCss + '\n</style>');
@@ -1168,7 +1247,9 @@ function splitPage(page, skin, refs) {
     .replace('{{SKIN_CSS}}', () => skin)
     .replace('<style>', `<link rel="stylesheet" href="${refs.engineCss}">\n<style>`)
     .replace('</style>', `</style>\n<link rel="stylesheet" href="${refs.menuCss}">` +
-      (refs.frontCss ? `\n<link rel="stylesheet" href="${refs.frontCss}">` : ''));
+      (refs.frontCss ? `\n<link rel="stylesheet" href="${refs.frontCss}">` : '') +
+      (refs.themeCss ? `\n<link rel="stylesheet" id="th-ship" href="${refs.themeCss}">` : '') +
+      (refs.themeExtra ? `\n<style id="th-ship-extra">\n${refs.themeExtra}\n</style>` : ''));
 
   const tags = [refs.configJs, refs.engineJs, refs.gameJs, refs.bootJs, refs.frontJs]
     .filter(Boolean)
@@ -1341,7 +1422,7 @@ async function resolveFront(m, slug, where) {
   The shared half of the split build, hashed by content: the same bytes for
   every game in the run, written once, cached forever by the visitor.
 */
-function sharedFiles(motor, web, fronts) {
+function sharedFiles(motor, web, fronts, themes) {
   const engineCss = motor.motorCss;
   const menuCss = web.css;
   const engineJs = STRICT + motor.engine + motor.platform + motor.shell;
@@ -1359,10 +1440,14 @@ function sharedFiles(motor, web, fronts) {
     out[`front-${name}.css`] = { body: f.css, name: `front-${name}.${hash(f.css)}.css` };
     out[`front-${name}.js`] = { body: js, name: `front-${name}.${hash(js)}.js` };
   }
+  /* one stylesheet per theme, linked only from the games that wear it */
+  for (const [key, css] of Object.entries(themes || {})) {
+    out[`theme-${key}.css`] = { body: css, name: `theme-${key}.${hash(css)}.css` };
+  }
   return out;
 }
 
-async function writeSplit(unit, src, webCfg, shared, font, front) {
+async function writeSplit(unit, src, webCfg, shared, font, front, theme) {
   const dir = path.join(OUT_DIR, unit.name);
   const abs = path.join(ROOT, dir);
 
@@ -1379,6 +1464,8 @@ async function writeSplit(unit, src, webCfg, shared, font, front) {
     bootJs: '../' + shared['boot.js'].name,
     frontCss: front ? '../' + shared[`front-${front}.css`].name : null,
     frontJs: front ? '../' + shared[`front-${front}.js`].name : null,
+    themeCss: theme ? '../' + shared[`theme-${theme.key}.css`].name : null,
+    themeExtra: theme ? theme.extra : '',
     configJs: configName,
     gameJs: gameName
   });
@@ -1493,7 +1580,8 @@ async function main() {
   // The split build shares its motor between games, so the folder is rebuilt
   // whole: a stale engine.<hash>.js nobody links is worse than a slow build.
   const fronts = WEBISH ? await frontParts() : null;
-  const shared = SPLIT ? sharedFiles(motor, web, fronts) : null;
+  const themes = WEBISH ? await themeParts() : null;
+  const shared = SPLIT ? sharedFiles(motor, web, fronts, themes) : null;
   if (SPLIT && !only) await rm(path.join(ROOT, OUT_DIR), { recursive: true, force: true, maxRetries: 5 });
   if (SPLIT) {
     await mkdir(path.join(ROOT, OUT_DIR), { recursive: true });
@@ -1515,6 +1603,8 @@ async function main() {
     const src = await sourcesOf(unit);
     /* the package this game's front is drawn by, when it is one (THE FRONTS) */
     const front = WEBISH ? frontOf(manifest) : null;
+    /* the interface theme it wears, when it names one (THE THEMES) */
+    const theme = WEBISH ? await themeOf(manifest, unit.name) : null;
 
     /* All of these are appended to the game's own CONFIG/ASSETS half, so they
        are read by the engine on the same pass as the rest of it, and the split
@@ -1526,7 +1616,7 @@ async function main() {
     const artCfg = await gameArt(unit.template ? null : unit.name, WEBISH);
     const webCfg = artCfg + await brandJs(manifest) + await kitJs(WEBISH, manifest, src.config) +
       (WEBISH ? slugJs(unit.template ? null : unit.name) + webConfigJs(manifest) +
-                await shellArtJs(manifest) +
+                await shellArtJs(manifest) + (theme ? theme.js : '') +
                 await towerArtJs(manifest, unit.name, `games/${unit.name}/manifest.json`) +
                 (front ? await mapArtJs(manifest, `games/${unit.name}/manifest.json`) : '') : '');
     // The web target's own bed, swapped into the game's ASSETS in place of the
@@ -1543,9 +1633,10 @@ async function main() {
 
     // The portal's SDK, in front of the game's own script (THE GAMEPIX SDK).
     if (dest === 'gamepix') src.page = gamepixHead(src.page, `${unit.dir}/page.html`);
+    if (dest === 'poki') src.page = pokiHead(src.page, `${unit.dir}/page.html`);
 
     if (SPLIT) {
-      const w = await writeSplit(unit, src, webCfg, shared, font, front);
+      const w = await writeSplit(unit, src, webCfg, shared, font, front, theme);
       console.log(`web   ${w.dir}/  (${(w.bytes / 1024).toFixed(0)} KB, ${w.assets} assets)`);
       continue;
     }
@@ -1555,9 +1646,10 @@ async function main() {
 
     // The web build is dressed with the menu and written under dist/.
     if (DIST_TARGET) {
+      const themeCss = theme ? '\n/* ---- web: theme ---- */\n' + themes[theme.key] + (theme.extra ? '\n' + theme.extra : '') : '';
       html = front
-        ? webDress(html, web.css + '\n' + fronts[front].css, web.js + '\n' + fronts[front].js)
-        : webDress(html, web.css, web.js);
+        ? webDress(html, web.css + '\n' + fronts[front].css + themeCss, web.js + '\n' + fronts[front].js)
+        : webDress(html, web.css + themeCss, web.js);
       out = path.join(OUT_DIR, unit.name, 'index.html');
       await mkdir(path.join(ROOT, path.dirname(out)), { recursive: true });
       await writeFile(path.join(ROOT, out), html);
@@ -1604,6 +1696,7 @@ async function main() {
   if (DIST_TARGET) {
     if (dest === 'itch') console.log(`\nPush one with:  node tools/publish/deploy-itch.mjs --game=<slug>`);
     if (dest === 'gamepix') console.log(`\nZip one for the upload with:  make gamepix GAME=<slug>`);
+    if (dest === 'poki') console.log(`\nZip one for the upload with:  make poki GAME=<slug>`);
     if (target === 'android') console.log(`\nWrap one with:  node tools/publish/gen-native.mjs <slug>`);
     return;
   }

@@ -433,18 +433,39 @@
     /* Where the 720x1280 world goes on the frame: whole when the bottom band
        leaves room for the tee box and the bag (the web build), scaled into
        the room above it otherwise (a playable's CTA bar). */
-    function place() {
+    function place(flat) {
       var room = Layout.bottom + 12;
       k = room >= H - 24 ? 1 : room / (H - 24);
       ox = (W - W * k) / 2;
       oy = 0;
+      /* THE TALL FRAME (engine.js, fitCanvas): a phone taller than 9:16 grows
+         the frame past the 1280 the fairway was painted for, and the
+         painting is STRETCHED down to its bottom edge. Everything the
+         painting carries is stretched with it — the gate line, the tee
+         line, the fences' slope, the tee — so a ball still bounces off the
+         fence it is seen to hit, while every sprite keeps its own shape:
+         only the course gets longer. A playable scaled into the room over
+         its CTA bar (k < 1) and a guide picture (`flat`) keep 1280. */
+      SY = flat || k < 1 ? 1 : Math.max(1, (view.h - oy) / k / H);
+      B = geo(B);
       teeFit();
+    }
+    var SY = 1;
+    function GH() { return H * SY; }
+    // a biome's geometry at the current stretch; the painted one is `raw`
+    function geo(b) {
+      var r = (b && b.raw) || b;
+      if (!r || SY === 1) return r;
+      var o = {}, n;
+      for (n in r) o[n] = r[n];
+      o.raw = r; o.top = r.top * SY; o.line = r.line * SY; o.lk = r.lk / SY; o.rk = r.rk / SY;
+      return o;
     }
     // the tee (and, further down, the bag) against the foot line, in world px
     function teeFit() {
       var footW = (Layout.foot - oy) / k;
       BAG_VERT = Layout.foot < Layout.bottom - 1;
-      TEE_Y = BAG_VERT ? Math.min(TEE_Y_PLAYABLE, Math.round(footW - TEE_FOOT_GAP)) : TEE_Y_PLAYABLE;
+      TEE_Y = BAG_VERT ? Math.min(Math.round(TEE_Y_PLAYABLE * SY), Math.round(footW - TEE_FOOT_GAP)) : Math.round(TEE_Y_PLAYABLE * SY);
       BAG_X = BAG_VERT ? Math.round(wx(SHELL_EDGE)) + BAG_R + 6 : TEE_X + 12;
       BAG_Y = BAG_VERT ? Math.round(footW) - BAG_FOOT - BAG_R - 6 : TEE_Y + 46;
     }
@@ -1246,7 +1267,7 @@
           /* The plane is never seen, only its SHADOW sweeping up the field
              from below the screen; the bombs it let go rain down a beat
              behind it, row by row, as the shadow passes over each one. */
-          var y0 = H + 160, top = TOP() - 320;
+          var y0 = GH() + 160, top = TOP() - 320;
           sweeps.push({ kind: "shadow", x: TEE_X, y: y0, vx: 0, vy: -PLANE_SPEED, w: 0, h: 0, hits: {}, life: (y0 - top) / PLANE_SPEED });
           for (var r = 0; r < 7; r++) {
             var y = LINE() - 100 - r * 130, l = wallL(y), w = wallR(y) - l, pass = (y0 - y) / PLANE_SPEED;
@@ -2339,14 +2360,14 @@
     function render() {
       if (k < 1) {
         ctx.fillStyle = "#0b140d";
-        ctx.fillRect(0, 0, W, H);
+        ctx.fillRect(0, 0, view.w, view.h);
       }
       ctx.save();
       ctx.translate(ox, oy);
       ctx.scale(k, k);
       var ground = img(B.scene);
-      if (ground) ctx.drawImage(ground, 0, 0, W, H);
-      else { ctx.fillStyle = "#357a3a"; ctx.fillRect(0, 0, W, H); }
+      if (ground) ctx.drawImage(ground, 0, 0, W, GH());
+      else { ctx.fillStyle = "#357a3a"; ctx.fillRect(0, 0, W, GH()); }
 
       drawTerrain();
       drawMarks();
@@ -3094,8 +3115,8 @@
     // the fairway between the fences, as a clip path
     function clipField() {
       ctx.beginPath(); ctx.moveTo(wallL(TOP() - 60), TOP() - 60);
-      for (var cy = TOP() - 60; cy <= H; cy += 40) ctx.lineTo(wallL(cy), cy);
-      for (var cy2 = H; cy2 >= TOP() - 60; cy2 -= 40) ctx.lineTo(wallR(cy2), cy2);
+      for (var cy = TOP() - 60; cy <= GH(); cy += 40) ctx.lineTo(wallL(cy), cy);
+      for (var cy2 = GH(); cy2 >= TOP() - 60; cy2 -= 40) ctx.lineTo(wallR(cy2), cy2);
       ctx.closePath(); ctx.clip();
     }
     function drawNight() {
@@ -3114,8 +3135,8 @@
       ctx.lineWidth = 2;
       var on = aim ? aim.mode : null;
       ctx.save(); ctx.beginPath(); ctx.moveTo(wallL(TOP()), TOP());
-      for (var cy = TOP(); cy <= H; cy += 40) ctx.lineTo(wallL(cy), cy);
-      for (var cy2 = H; cy2 >= TOP(); cy2 -= 40) ctx.lineTo(wallR(cy2), cy2);
+      for (var cy = TOP(); cy <= GH(); cy += 40) ctx.lineTo(wallL(cy), cy);
+      for (var cy2 = GH(); cy2 >= TOP(); cy2 -= 40) ctx.lineTo(wallR(cy2), cy2);
       ctx.closePath(); ctx.clip();
       ctx.fillStyle = on === "lob" ? "rgba(255,150,40,0.26)" : "rgba(255,150,40,0.10)";
       ctx.beginPath(); ctx.arc(TEE_X, TEE_Y, LOB_R, Math.PI, 2 * Math.PI); ctx.arc(TEE_X, TEE_Y, SPLIT_R, 2 * Math.PI, Math.PI, true); ctx.closePath(); ctx.fill();
@@ -3378,11 +3399,11 @@
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       g = ctx.createLinearGradient(0, 0, e, 0); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = g; ctx.fillRect(0, 0, e, H);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, e, GH());
       g = ctx.createLinearGradient(W, 0, W - e, 0); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = g; ctx.fillRect(W - e, 0, e, H);
-      g = ctx.createLinearGradient(0, H, 0, H - e * 1.6); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = g; ctx.fillRect(0, H - e * 1.6, W, e * 1.6);
+      ctx.fillStyle = g; ctx.fillRect(W - e, 0, e, GH());
+      g = ctx.createLinearGradient(0, GH(), 0, GH() - e * 1.6); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g; ctx.fillRect(0, GH() - e * 1.6, W, e * 1.6);
       ctx.restore();
       // the sight turning round the tee, its ring lying on the grass
       ctx.save();
@@ -3524,7 +3545,7 @@
       return cv;
     }
     function lend(bi, fn) {
-      place();   // the tee and the bag stand where the round puts them, round or not
+      place(true);   // the tee and the bag stand where the round puts them, unstretched
       var keep = [B, L, time, phase, phaseT, won, over, aim, wind, stress, freezeT, magnetT,
                   specials, bag, cool, coolMax, balls, regenT, skulls, bossRef];
       B = BIOMES[bi || 0]; L = LEVELS[1]; time = PIC_T; phase = "normal"; phaseT = 0; won = false; over = false;
@@ -3535,6 +3556,7 @@
         aim = keep[7]; wind = keep[8]; stress = keep[9]; freezeT = keep[10]; magnetT = keep[11]; specials = keep[12];
         bag = keep[13]; cool = keep[14]; coolMax = keep[15]; balls = keep[16]; regenT = keep[17]; skulls = keep[18];
         bossRef = keep[19];
+        place();     // and back to the round's own stretch
       }
     }
     /* A window [x0, y0, w, h] of biome `bi`'s fairway at scale `s`, `fn`
@@ -3989,8 +4011,8 @@
       ctx.font = "600 20px " + FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.strokeStyle = "rgba(255,90,210,0.9)";
       ctx.beginPath();
-      for (y = TOP() - 80; y <= H; y += 20) { if (y === TOP() - 80) ctx.moveTo(wallL(y), y); else ctx.lineTo(wallL(y), y); }
-      for (y = TOP() - 80; y <= H; y += 20) { if (y === TOP() - 80) ctx.moveTo(wallR(y), y); else ctx.lineTo(wallR(y), y); }
+      for (y = TOP() - 80; y <= GH(); y += 20) { if (y === TOP() - 80) ctx.moveTo(wallL(y), y); else ctx.lineTo(wallL(y), y); }
+      for (y = TOP() - 80; y <= GH(); y += 20) { if (y === TOP() - 80) ctx.moveTo(wallR(y), y); else ctx.lineTo(wallR(y), y); }
       ctx.stroke();
       ctx.strokeStyle = "#ffe14d"; ctx.beginPath(); ctx.moveTo(wallL(TOP()), TOP()); ctx.lineTo(wallR(TOP()), TOP()); ctx.stroke();
       ctx.strokeStyle = "#3dff7a"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(B.gate[0], TOP()); ctx.lineTo(B.gate[1], TOP()); ctx.stroke();

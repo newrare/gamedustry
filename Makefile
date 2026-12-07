@@ -32,13 +32,14 @@
 #   make android GAME=<slug>   the signed .aab for the Play Console
 #   make ng      zip the 13 for a Newgrounds submission
 #   make gamepix GAME=<slug>   the zip to upload on GamePix (their SDK wired in)
+#   make poki GAME=<slug>      the zip to upload on Poki (their SDK wired in)
 #
 # Written for GNU Make 3.81, which is what macOS ships: no .ONESHELL, so every
 # recipe line is its own shell.
 
 MD := docs/ README.md CLAUDE.md TODO.md
 
-.PHONY: help check test push itch site serve preview lab studio store events sfx kit models text village stickers listings play meta shots map guides ng android gamepix
+.PHONY: help check test push itch site serve preview lab studio store events sfx kit models text village stickers listings play meta shots map guides ng android gamepix poki
 
 # Matched, not a line range: adding a target used to mean editing a `sed` range
 # here too, and forgetting silently truncated this list.
@@ -254,3 +255,14 @@ gamepix:
 	node tools/build/build.mjs --target=web --dest=gamepix --game=$(GAME)
 	cd dist/gamepix/$(GAME) && zip -q -X -FS ../$(GAME).zip index.html
 	@ls -l dist/gamepix/$(GAME).zip | awk '{printf "  %5.0f KB  %s\n", $$5/1024, $$9}'
+
+# Poki takes a folder or a zip with index.html at its top level, tested in the
+# Poki Inspector (https://inspector.poki.dev/, "open folder"). Same build as
+# GamePix's with packages/platform/poki.js as section 4 and Poki's SDK in the
+# <head>. Locally:
+#   cd dist/poki/<slug> && python3 -m http.server 8099
+poki:
+	@test -n "$(GAME)" || { echo "usage: make poki GAME=<slug>"; exit 1; }
+	node tools/build/build.mjs --target=web --dest=poki --game=$(GAME)
+	cd dist/poki/$(GAME) && zip -q -X -FS ../$(GAME).zip index.html
+	@ls -l dist/poki/$(GAME).zip | awk '{printf "  %5.0f KB  %s\n", $$5/1024, $$9}'

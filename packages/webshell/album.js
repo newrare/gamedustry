@@ -536,42 +536,51 @@
       ctx.closePath();
     }
 
+    /* THE THEME'S COLOURS: a web build wearing a theme hands the painter a
+       table, the colour it asks for → the theme's (CONFIG.theme.paint,
+       exported from lab/mobile-theme.html); a colour the table does not
+       name is drawn as written */
+    function pc(c) {
+      var t = W.CONFIG.theme && W.CONFIG.theme.paint;
+      return (t && t[c.replace(/\s+/g, "")]) || c;
+    }
+
     function draw() {
       var cx = CX + offX, i;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, G_W, G_H);
 
       // the foot plate, then the body it stands on
-      ctx.fillStyle = "rgba(8,10,24,.95)";
+      ctx.fillStyle = pc("rgba(8,10,24,.95)");
       roundRect(CX - 128, BODY_BOT - 6, 256, 26, 9); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 3;
+      ctx.strokeStyle = pc("rgba(255,255,255,.16)"); ctx.lineWidth = 3;
       roundRect(CX - 128, BODY_BOT - 6, 256, 26, 9); ctx.stroke();
 
       var ped = ctx.createLinearGradient(CX - BODY_BW, BODY_TOP, CX + BODY_BW, BODY_BOT);
-      ped.addColorStop(0, "rgba(150,170,220,.30)");
-      ped.addColorStop(0.45, "rgba(30,36,64,.94)");
-      ped.addColorStop(1, "rgba(8,10,24,.96)");
+      ped.addColorStop(0, pc("rgba(150,170,220,.30)"));
+      ped.addColorStop(0.45, pc("rgba(30,36,64,.94)"));
+      ped.addColorStop(1, pc("rgba(8,10,24,.96)"));
       ctx.fillStyle = ped; bodyPath(); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,.26)"; ctx.lineWidth = 3;
+      ctx.strokeStyle = pc("rgba(255,255,255,.26)"); ctx.lineWidth = 3;
       bodyPath(); ctx.stroke();
 
       // the chute, dark so the ball reads against it
-      ctx.fillStyle = "rgba(0,0,0,.78)";
+      ctx.fillStyle = pc("rgba(0,0,0,.78)");
       roundRect(CX - NECK, 262, NECK * 2, 126, 12); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 2;
+      ctx.strokeStyle = pc("rgba(255,255,255,.12)"); ctx.lineWidth = 2;
       roundRect(CX - NECK, 262, NECK * 2, 126, 12); ctx.stroke();
 
       // the collar the globe screws into
       var col = ctx.createLinearGradient(0, 252, 0, 278);
-      col.addColorStop(0, "rgba(226,238,255,.7)");
-      col.addColorStop(1, "rgba(120,140,190,.45)");
+      col.addColorStop(0, pc("rgba(226,238,255,.7)"));
+      col.addColorStop(1, pc("rgba(120,140,190,.45)"));
       ctx.fillStyle = col;
       roundRect(CX - 60, 252, 120, 24, 9); ctx.fill();
 
       // the globe, back half
       var back = ctx.createRadialGradient(cx - R * 0.3, CY - R * 0.35, R * 0.1, cx, CY, R);
-      back.addColorStop(0, "rgba(150,175,225,.16)");
-      back.addColorStop(1, "rgba(6,8,22,.74)");
+      back.addColorStop(0, pc("rgba(150,175,225,.16)"));
+      back.addColorStop(1, pc("rgba(6,8,22,.74)"));
       ctx.fillStyle = back;
       ctx.beginPath(); ctx.arc(cx, CY, R, 0, 6.2832); ctx.fill();
 
@@ -584,7 +593,7 @@
       ctx.save();
       ctx.translate(cx - HOLE, GLOBE_BOT - 10);
       ctx.rotate(hatch * 1.35);
-      ctx.fillStyle = "rgba(226,238,255,.9)";
+      ctx.fillStyle = pc("rgba(226,238,255,.9)");
       roundRect(0, -5, HOLE * 2, 10, 5); ctx.fill();
       ctx.restore();
 
@@ -592,19 +601,19 @@
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, CY, R, 0, 6.2832); ctx.clip();
       var gl = ctx.createLinearGradient(cx - R, CY - R, cx + R * 0.4, CY + R);
-      gl.addColorStop(0, "rgba(255,255,255,.3)");
-      gl.addColorStop(0.34, "rgba(255,255,255,.05)");
-      gl.addColorStop(1, "rgba(255,255,255,0)");
+      gl.addColorStop(0, pc("rgba(255,255,255,.3)"));
+      gl.addColorStop(0.34, pc("rgba(255,255,255,.05)"));
+      gl.addColorStop(1, pc("rgba(255,255,255,0)"));
       ctx.fillStyle = gl;
       ctx.fillRect(cx - R, CY - R, R * 2, R * 2);
-      ctx.strokeStyle = "rgba(255,255,255,.34)"; ctx.lineWidth = 7;
+      ctx.strokeStyle = pc("rgba(255,255,255,.34)"); ctx.lineWidth = 7;
       ctx.beginPath(); ctx.arc(cx, CY, R - 8, -0.55, 1.0); ctx.stroke();
       ctx.restore();
 
       // the rim, and the screw-top on it
-      ctx.strokeStyle = "rgba(226,238,255,.66)"; ctx.lineWidth = 6;
+      ctx.strokeStyle = pc("rgba(226,238,255,.66)"); ctx.lineWidth = 6;
       ctx.beginPath(); ctx.arc(cx, CY, R - 3, 0, 6.2832); ctx.stroke();
-      ctx.fillStyle = "rgba(226,238,255,.72)";
+      ctx.fillStyle = pc("rgba(226,238,255,.72)");
       roundRect(cx - 18, CY - R - 15, 36, 22, 9); ctx.fill();
 
       // the winner travels in front of the chute
@@ -612,11 +621,11 @@
 
       // the tray lip, over the ball so it sits IN the tray
       var tr = ctx.createLinearGradient(0, TRAY_FLOOR - 6, 0, TRAY_FLOOR + 22);
-      tr.addColorStop(0, "rgba(150,170,220,.34)");
-      tr.addColorStop(1, "rgba(6,8,20,.98)");
+      tr.addColorStop(0, pc("rgba(150,170,220,.34)"));
+      tr.addColorStop(1, pc("rgba(6,8,20,.98)"));
       ctx.fillStyle = tr;
       roundRect(CX - TRAY_HALF - 14, TRAY_FLOOR - 4, (TRAY_HALF + 14) * 2, 24, 9); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,.26)"; ctx.lineWidth = 3;
+      ctx.strokeStyle = pc("rgba(255,255,255,.26)"); ctx.lineWidth = 3;
       roundRect(CX - TRAY_HALF - 14, TRAY_FLOOR - 4, (TRAY_HALF + 14) * 2, 24, 9); ctx.stroke();
 
       // the crank, on the body

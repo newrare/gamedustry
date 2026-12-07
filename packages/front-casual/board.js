@@ -553,11 +553,11 @@
        the keys carried on the left, the way home in the bottom-right corner —
        where a room's own bar carries it (topbar.js, `foot`) */
     var bar = el("div", "czm-bar");
-    starPill = el("span", "cz-gpill");
+    starPill = el("span", "cz-gpill kb");
     bar.appendChild(starPill);
-    keyPill = el("span", "cz-gpill");
+    keyPill = el("span", "cz-gpill kb");
     bar.appendChild(keyPill);
-    var home = CZ.button({ kind: "ico", role: "home", cls: "czb-glass", pic: MENU.icon("home") });
+    var home = CZ.button({ kind: "ico", role: "home", cls: "czb-glass", pic: MENU.bicon("home") });
     home.node.addEventListener("click", function () { VW.home(); });
     homeBtn = home.node;
     bar.appendChild(homeBtn);
@@ -1164,7 +1164,7 @@
         card.appendChild(el("p", "", f.goal));
         if (!f.bonus && f.diff != null) card.insertAdjacentHTML("beforeend", CZ.flames(f.diff));
         if (f.played && f.best) card.appendChild(el("div", "best", up(LV.text("best")) + " <b>" + CZ.num(f.best) + "</b>"));
-        var go = CZ.button({ kind: "pill", cls: "is-play", role: "play", pic: MENU.icon("play"),
+        var go = CZ.button({ kind: "pill", cls: "is-play", role: "play", pic: MENU.bicon("play"),
                              label: f.played ? LV.text("replay") : MENU.text("play"), inside: true });
         go.node.addEventListener("click", function () { close(); LV.play(n); });
         card.appendChild(go.node);

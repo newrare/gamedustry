@@ -1,0 +1,160 @@
+{
+  "jelly": {
+    "name": "Jelly",
+    "wobble": true,
+    "games": [
+      "gelatile"
+    ],
+    "paint": {
+      "gelatile": {
+        "rgba(8,10,24,.95)": "rgb(107,90,175)",
+        "rgba(8,10,24,.96)": "rgb(107,90,175)",
+        "rgba(6,8,20,.98)": "rgb(107,90,175)",
+        "rgba(30,36,64,.94)": "rgb(141,119,222)",
+        "rgba(150,170,220,.30)": "rgb(228,220,255)",
+        "rgba(150,170,220,.34)": "rgb(228,220,255)",
+        "rgba(0,0,0,.78)": "rgba(44,37,88,0.78)",
+        "rgba(150,175,225,.16)": "rgba(255,255,255,.7)",
+        "rgba(6,8,22,.74)": "rgba(206,191,255,0.8)",
+        "rgba(226,238,255,.7)": "rgb(210,197,255)",
+        "rgba(120,140,190,.45)": "rgb(136,115,215)",
+        "rgba(226,238,255,.66)": "rgb(136,115,215)",
+        "rgba(226,238,255,.72)": "rgb(136,115,215)"
+      }
+    },
+    "extra": {}
+  },
+  "space": {
+    "name": "Space",
+    "wobble": false,
+    "games": [
+      "triverse",
+      "orbinity",
+      "chainring"
+    ],
+    "paint": {},
+    "extra": {}
+  },
+  "neon": {
+    "name": "Neon",
+    "wobble": false,
+    "games": [
+      "arcider",
+      "echomaze",
+      "spinshock"
+    ],
+    "paint": {},
+    "extra": {
+      "arcider": "#frame { --th-side:200px; }\n#frame #hud-left .hud-pill .lbl, #frame #hud-right .hud-pill .lbl { letter-spacing:0px; }"
+    }
+  },
+  "lava": {
+    "name": "Lava",
+    "wobble": true,
+    "games": [
+      "bouncetry",
+      "marshmelt"
+    ],
+    "paint": {},
+    "extra": {}
+  },
+  "horror": {
+    "name": "Horror",
+    "wobble": false,
+    "games": [
+      "grudgeon"
+    ],
+    "paint": {},
+    "extra": {}
+  },
+  "hex": {
+    "name": "Hex",
+    "wobble": true,
+    "games": [
+      "blight",
+      "parrynormal"
+    ],
+    "paint": {},
+    "extra": {}
+  },
+  "paper": {
+    "name": "Paper",
+    "wobble": false,
+    "games": [
+      "foldiers",
+      "bridgessa"
+    ],
+    "paint": {
+      "foldiers": {
+        "rgba(8,10,24,.95)": "rgb(51,99,106)",
+        "rgba(8,10,24,.96)": "rgb(51,99,106)",
+        "rgba(6,8,20,.98)": "rgb(51,99,106)",
+        "rgba(30,36,64,.94)": "rgb(69,123,129)",
+        "rgba(150,170,220,.30)": "rgb(200,214,205)",
+        "rgba(150,170,220,.34)": "rgb(200,214,205)",
+        "rgba(0,0,0,.78)": "rgba(17,55,63,0.78)",
+        "rgba(150,175,225,.16)": "rgba(255,255,255,.7)",
+        "rgba(6,8,22,.74)": "rgba(158,187,183,0.8)",
+        "rgba(226,238,255,.7)": "rgb(167,193,188)",
+        "rgba(120,140,190,.45)": "rgb(66,120,125)",
+        "rgba(226,238,255,.66)": "rgb(66,120,125)",
+        "rgba(226,238,255,.72)": "rgb(66,120,125)"
+      },
+      "bridgessa": {
+        "rgba(8,10,24,.95)": "rgb(48,74,78)",
+        "rgba(8,10,24,.96)": "rgb(48,74,78)",
+        "rgba(6,8,20,.98)": "rgb(48,74,78)",
+        "rgba(30,36,64,.94)": "rgb(66,95,98)",
+        "rgba(150,170,220,.30)": "rgb(199,205,195)",
+        "rgba(150,170,220,.34)": "rgb(199,205,195)",
+        "rgba(0,0,0,.78)": "rgba(14,36,40,0.78)",
+        "rgba(150,175,225,.16)": "rgba(255,255,255,.7)",
+        "rgba(6,8,22,.74)": "rgba(156,171,166,0.8)",
+        "rgba(226,238,255,.7)": "rgb(165,178,172)",
+        "rgba(120,140,190,.45)": "rgb(63,92,95)",
+        "rgba(226,238,255,.66)": "rgb(63,92,95)",
+        "rgba(226,238,255,.72)": "rgb(63,92,95)"
+      }
+    },
+    "extra": {}
+  },
+  "wood": {
+    "name": "Wood",
+    "wobble": false,
+    "games": [
+      "stratideck"
+    ],
+    "paint": {},
+    "extra": {}
+  },
+  "forest": {
+    "name": "Forest",
+    "wobble": true,
+    "games": [
+      "vipera",
+      "holepocalypse"
+    ],
+    "paint": {},
+    "extra": {}
+  },
+  "casino": {
+    "name": "Casino",
+    "wobble": false,
+    "games": [
+      "slipdeck",
+      "pawko"
+    ],
+    "paint": {},
+    "extra": {}
+  },
+  "brass": {
+    "name": "Brass",
+    "wobble": false,
+    "games": [
+      "gearball",
+      "radiam"
+    ],
+    "paint": {},
+    "extra": {}
+  }
+}

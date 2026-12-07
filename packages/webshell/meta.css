@@ -548,7 +548,7 @@
 /* A BET THE WALLET CANNOT PAY IS STILL SELECTABLE, and only says so — it is
    how the player finds out what five tickets would do, which is the whole
    reason to save five. The DRAW button is where the refusal belongs. */
-.al-bet.short:not([aria-pressed="true"]) { --b-ink:var(--muted); opacity:.6; }
+.al-bet.short:not([aria-pressed="true"]) { opacity:.6; }
 
 /* THE SUPER PILL — the sixth one, and it is a PICTURE where the five before it
    are numbers. It has to be: "30" beside 1 2 3 4 5 reads as thirty tickets,

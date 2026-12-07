@@ -40,6 +40,6 @@
 /* ---- the clock ------------------------------------------------------- */
 
 .dv-steps { display:flex; flex-wrap:wrap; gap:10px; }
-.dv-step.on { --b-edge:var(--accent); --b-ink:var(--accent); }
+.dv-step.on { --kb-base:var(--k-go); }
 
 .dv-act { display:flex; flex-direction:column; gap:8px; margin-top:12px; }

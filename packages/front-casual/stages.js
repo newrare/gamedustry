@@ -66,7 +66,7 @@
 
     box.appendChild(el("div", "cz-topfade"));
     var head = el("div", "cz-head");
-    var home = CZ.button({ kind: "ico", role: "home", pic: MENU.icon("home") });
+    var home = CZ.button({ kind: "ico", role: "home", pic: MENU.bicon("home") });
     home.node.addEventListener("click", function () { VW.home(); });
     head.appendChild(home.node);
     box.__home = home.node;
@@ -255,7 +255,7 @@
           if (f.played && f.best) {
             card.appendChild(el("div", "best", up(LV.text("best")) + " <b>" + CZ.num(f.best) + "</b>"));
           }
-          var go = CZ.button({ kind: "pill", cls: "is-play", role: "play", pic: MENU.icon("play"),
+          var go = CZ.button({ kind: "pill", cls: "is-play", role: "play", pic: MENU.bicon("play"),
                                label: f.played ? LV.text("replay") : MENU.text("play"), inside: true });
           go.node.addEventListener("click", function () { close(); LV.play(n); });
           card.appendChild(go.node);

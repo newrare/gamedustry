@@ -8,27 +8,22 @@
 
 .cx-books { display:flex; gap:8px; }
 .cx-book {
-  appearance:none; -webkit-appearance:none; cursor:pointer;
+  appearance:none; -webkit-appearance:none; cursor:pointer; --kb-h:80px;
   flex:1; min-width:0; height:80px; border-radius:18px; text-align:left; padding:8px 10px 0;
-  /* the glass of every button (motor.css, BUTTON — --glass-*) */
-  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh);
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  /* the material of every button (motor.css, BUTTON — --kb-*) */
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh);
   display:flex; flex-direction:column; --c:var(--accent);
   font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); color:var(--text);
 }
-.cx-book span { font-size:18px; letter-spacing:.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cx-book span { font-size:18px; letter-spacing:.5px; color:rgba(255,255,255,.82); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cx-book b { font-size:24px; font-weight:inherit; line-height:1.15; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.cx-book b i { font-style:normal; font-size:18px; color:var(--muted); }
-.cx-book em { display:block; height:7px; margin-top:5px; border-radius:4px; background:rgba(255,255,255,.1); overflow:hidden; }
+.cx-book b i { font-style:normal; font-size:18px; color:rgba(255,255,255,.82); }
+.cx-book em { display:block; height:7px; margin-top:5px; border-radius:4px; background:rgba(8,10,28,.36); overflow:hidden; }
 .cx-book em u { display:block; height:100%; background:var(--c); }
-/* the book that is open: the coloured glass, in the book's own colour */
-.cx-book.on {
-  border-color:var(--glass-bd);
-  background:var(--glass-gloss), linear-gradient(180deg,
-    color-mix(in srgb, var(--c) var(--glass-tint-a), transparent), color-mix(in srgb, var(--c) var(--glass-tint), transparent));
-  box-shadow:inset 0 -8px 18px color-mix(in srgb, var(--c) var(--glass-tint-glow), transparent), var(--glass-sh);
-}
-.cx-book.on b { color:var(--c); }
+/* the book that is open: the same plate in its own colour (motor.css, --kb-base) */
+.cx-book.on { --kb-base:var(--c); }
+.cx-book.on em u { background:#fff; }
+.cx-book:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 
 /* the carousel bleeds to the sheet's edges (.wv-body pads 26 px) */
 .cx-stage {
@@ -44,12 +39,11 @@
 .cx-stage.drag .cx-card, .cx-card.nt { transition:none; }
 .cx-arrow {
   appearance:none; -webkit-appearance:none; cursor:pointer;
-  position:absolute; top:200px; z-index:200; width:64px; height:64px; border-radius:50%; padding:0;
-  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh); color:#fff;
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-  font-size:34px; line-height:1; text-shadow:var(--glass-ink);
+  position:absolute; top:200px; z-index:200; width:64px; height:64px; border-radius:50%; padding:0; --kb-h:64px;
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh); color:#fff;
+  font-size:34px; line-height:1; text-shadow:var(--kb-ink);
 }
-.cx-arrow:active { transform:translateY(3px) scale(.96); }
+.cx-arrow:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 .cx-arrow.l { left:16px; }
 .cx-arrow.r { right:16px; }
 .cx-none { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:24px; color:var(--muted); }
@@ -68,24 +62,22 @@
 }
 .cx-f {
   appearance:none; -webkit-appearance:none; cursor:pointer;
-  position:relative; top:-32px; width:64px; height:64px; border-radius:50%; padding:0;
+  position:relative; top:-32px; width:64px; height:64px; border-radius:50%; padding:0; --kb-h:64px;
   display:flex; align-items:center; justify-content:center;
-  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh); color:#fff;
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh); color:#fff;
   transition:transform .15s ease;
 }
-.cx-f .cx-ci { width:28px; height:28px; filter:var(--glass-ico); }
+.cx-f .cx-ci { width:28px; height:28px; filter:var(--kb-ico); }
 .cx-f i {
   position:absolute; right:-10px; top:-8px; min-width:30px; height:24px; padding:0 6px;
-  border-radius:12px; background:rgba(255,255,255,.26); border:2px solid var(--glass-bd);
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-  font-style:normal; font-size:18px; line-height:20px; color:#fff; text-shadow:var(--glass-ink);
+  border-radius:12px; background:var(--kb-lo); border:2px solid var(--kb-bd);
+  font-style:normal; font-size:18px; line-height:20px; color:#fff; text-shadow:var(--kb-ink);
   font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900);
   font-variant-numeric:tabular-nums;
 }
-/* the filter that is on: what is picked is the coloured glass (motor.css) */
-.cx-f.on { background:var(--glass-pick); box-shadow:var(--glass-pick-sh), var(--glass-sh); transform:scale(1.1); }
-.cx-f:active { transform:scale(.94); }
+/* the filter that is on: what is picked wears the game's "go" (motor.css) */
+.cx-f.on { --kb-base:var(--k-go); transform:scale(1.1); }
+.cx-f:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 .cx-name { font-size:36px; line-height:1.05; color:var(--text); }
 .cx-meta { display:flex; flex-wrap:wrap; gap:8px; }
 .cx-meta span {

@@ -438,7 +438,7 @@
                            // base speed. Capped at a plain cruise: it cannot be
                            // out-driven, only out-boosted
       rivalPts:     60,    // score for taking a place
-      cutWarn:      90,    // metres out the HUD starts counting a cut down
+      cutWarn:      90,    // metres out a cut is announced (vignette, chime)
       /* metres, and the rank the run has to be inside — each one five overtakes
          on from the last. THE GATES COME FIRST and the grid follows them: they
          cut the race into the sections the field is dealt into (see
@@ -468,9 +468,9 @@
          eye already is.
 
          What the arch was there to say is said in the corner instead — the
-         rank pill counts the gate down in metres and turns red the moment the
-         place is not good enough — and again by the vignette and the chime at
-         `cutWarn`. */
+         rank pill names the place the gate asks for and turns red the moment
+         the place is not good enough — and again by the vignette and the
+         chime at `cutWarn`. */
       gateFrom:  3600,     // progress out from the camera a gate starts drawing
       gateOut:     46,     // world px outside the kerb the finish band reaches
 
@@ -2208,10 +2208,11 @@
       if (cut) {
         left = Math.max(0, Math.round(cut.at - dist));
         // The flag is a countdown and never an ask: nothing about the place is
-        // at stake there but the win itself.
-        need = flag ? Lang.t("Finished · ") + left + "m"
-             : left <= T.cutWarn ? Lang.t("Top ") + cut.rank + Lang.t(" in ") + left + "m"
-                                 : Lang.t("Be top ") + cut.rank + " · " + left + "m";
+        // at stake there but the win itself. A gate is the place it asks for,
+        // on one line and nothing else: how far it is, the vignette and the
+        // chime say at `cutWarn`.
+        need = flag ? Lang.t("Finish: ") + left + "m"
+                    : Lang.t("Target top: ") + cut.rank;
       }
       // "3/10" — the place, and how many pilots are still in the race. One
       // glance has to answer both "where am I" and "how many are left".
@@ -2473,7 +2474,7 @@
 
       /* The warning that gives the player time to do something about it. It is
          a vignette and a chime, not a callout: the rank pill is ALREADY saying
-         "TOP 10 IN 84M" in warn colours (see showRank), and a sticker repeating
+         "TARGET TOP: 10" in warn colours (see showRank), and a sticker repeating
          it in words covered the road at the one moment the player needs to see
          a line through the pack. The colour of the flash is the whole message —
          cyan means inside, red means pass someone. */
@@ -3381,9 +3382,9 @@
        So a checkpoint is a coloured line on the tarmac and the finish is the
        gold chequers, full width, and there is nothing above either of them.
        What the arch was there to announce is said in the corner instead — the
-       rank pill counts the gate down in metres and turns red the moment the
-       place is not good enough — and said again by the vignette and the chime
-       at `cutWarn`. */
+       rank pill names the place the gate asks for and turns red the moment
+       the place is not good enough — and said again by the vignette and the
+       chime at `cutWarn`. */
     function drawGate(cut, isLast) {
       var p = cut.at * T.pxPerM;
       var half = roadHalf(p) + branchOff(forkAmt(p)) + T.rumble + T.gateOut;

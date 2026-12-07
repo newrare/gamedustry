@@ -1,7 +1,7 @@
 {
   "slug": "chainring",
   "title": "Chainring",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "tagline": "Tap to the beat, at the exact instant a ball hits a ring",
   "order": 20,
   "draft": false,
@@ -321,8 +321,8 @@
   },
   "android": {
     "appId": "com.newrare.chainring",
-    "versionName": "1.13.0",
-    "versionCode": 16,
+    "versionName": "1.14.0",
+    "versionCode": 17,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -337,6 +337,7 @@
     }
   },
   "web": {
+    "theme": "space",
     "copy": {
       "fr": {
         "tagline": "Tape en rythme, à l'instant précis où la <b class=\"w-ball\">bille</b> touche un <b class=\"w-ring\">anneau clair</b>. Ne frappe pas les anneaux sombres",

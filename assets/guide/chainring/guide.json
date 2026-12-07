@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/chainring — do not edit",
  "slug": "chainring",
- "stamp": "44c8fc97a5ac41b5",
+ "stamp": "d24512a7303eeefc",
  "en": {
   "title": "Chainring",
   "howTo": "Tap to the beat, at the exact instant the ball hits a light ring. Don't tap the dark rings",

@@ -882,7 +882,7 @@
        calls this is registered when the file loads, and a round can in
        principle start before mount() has handed the helpers over. */
     hudBox = document.createElement("div");
-    hudBox.id = "lv-hud"; hudBox.hidden = true;
+    hudBox.id = "lv-hud"; hudBox.className = "kb"; hudBox.hidden = true;
     /* The pill's three stars are the map's, painted when the build has the
        artwork. They are written empty — the glyph is `.st s:empty::before`,
        so an <s> holding a picture drops it without a class of its own — and

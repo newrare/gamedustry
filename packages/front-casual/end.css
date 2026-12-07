@@ -245,9 +245,10 @@
 /* the big one takes what the small ones leave, and never more: the row is
    the card's width. It is as TALL as the round ones beside it, its ends as
    round as they are, and stands on no lip since they have none */
-#cz-endacts .czb-play { --lip:0px; flex:1 1 0; min-width:0; align-items:stretch; }
+#cz-endacts .czb-play { --lip:0px; --kb-h:var(--cz-bh); flex:1 1 0; min-width:0; align-items:stretch; }
 #cz-endacts .czb-play .czb-face { width:auto; height:var(--cz-bh); padding:0 20px; gap:16px; --rr:calc(var(--cz-bh) / 2); }
 #cz-endacts .czb-play .czb-ic { width:44px; height:44px; }
+#cz-endacts .czb-play .czb-ic.art { width:58px; height:58px; }
 #cz-endacts .czb-tx b { font-size:46px; letter-spacing:1.5px; }
 /* NEXT is the big one, in the Play colour, and STILL: no breath, no ring,
    no glint (lab .es-btns .mb-play.is-play) */

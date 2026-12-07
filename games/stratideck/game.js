@@ -946,7 +946,7 @@
     var FOE_FLIP = true, FOE_FX = FOE_FLIP ? 1 - FOE_FACE[0] : FOE_FACE[0];
 
     function geometry() {
-      var bottom = Math.min(Layout.bottom, CONFIG.designHeight - P.cornerClear);
+      var bottom = Math.min(Layout.bottom, view.h - P.cornerClear);
       /* THE HAND IS A ROW OF SQUARES: the cards dealt in the lab's MID
          format, then the locked slots, all the same size so the row reads as
          one hand with room in it. */

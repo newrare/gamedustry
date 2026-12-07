@@ -7,6 +7,8 @@
   :root {
     --bg:#05061a; --text:#eaf6ff; --muted:#a9b3e8;
     --accent:#7cf5ff; --cta-a:#b39bff; --cta-b:#6d5cff; --cta-text:#0b0620;
+    /* the ad button's colour: the purple of the kit is this game's "go" */
+    --k-ad:#12b3bf;
     --danger:#ff4d6d; --gold:#ffd43b;
   }
   html, body { background:radial-gradient(1000px 820px at 50% 34%, #1d1a4a 0%, #0a0824 56%, #04030f 100%); }

@@ -209,6 +209,7 @@
      builds the slots, this block is how every one of them looks.
      ========================================================================= */
   :root {
+    --kb-room: 12px;            /* what a scroller keeps around a button */
     --card-rim-a: var(--accent);
     --card-rim-b: var(--cta-b);
     --card-rim: 1px;
@@ -242,7 +243,18 @@
   /* A CARD OF A FIXED HEIGHT (the modal's `height` option): the slots keep
      their size and the body takes what is left, scrolling inside it. Every
      other card is the height of what it holds. */
-  .mt-card.fixed .mt-body { flex:1 1 auto; min-height:0; overflow-x:hidden; overflow-y:auto; }
+  .mt-card.fixed .mt-body {
+    flex:1 1 auto; min-height:0; overflow-x:hidden; overflow-y:auto;
+    /* A SCROLLER CUTS WHAT PASSES ITS EDGE, AND A BUTTON IS BIGGER THAN ITS
+       BOX: a lip and its shade under it, and a wobble around it (shell.js,
+       Jelly). So a part that scrolls is `--kb-room` wider than what it
+       holds on every side a button may stand against, and pulled back by as
+       much: nothing moves, and a button as wide as the card keeps its lip
+       and has room to bounce. */
+    min-width:calc(100% + 2 * var(--kb-room));
+    margin:0 calc(-1 * var(--kb-room)) calc(-1 * var(--kb-room));
+    padding:0 var(--kb-room) var(--kb-room);
+  }
   .mt-card .mt-h {
     margin:0; max-width:100%; text-align:center; white-space:nowrap;
     font-size:50px; letter-spacing:3px; line-height:1.1;
@@ -287,20 +299,19 @@
     width:64px; height:64px; margin:0; padding:0; border-radius:50%;
     display:grid; place-items:center; cursor:pointer;
     -webkit-appearance:none; appearance:none; font:inherit;
-    /* THE GLASS of every button (BUTTON, --glass-*): the clear pane */
-    background:var(--glass-plate);
-    border:2px solid var(--glass-bd);
-    box-shadow:var(--glass-sh);
-    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+    /* THE MATERIAL of every button (BUTTON, --kb-*): neutral */
+    --kb-h:64px;
+    background:var(--kb-fill); background-origin:border-box;
+    border:var(--btn-edge) solid var(--kb-bd);
+    box-shadow:var(--kb-sh);
     color:#fff;
     -webkit-tap-highlight-color:transparent;
-    transition:transform .08s ease, border-color .12s ease;
+    transition:translate .08s ease, box-shadow .08s ease;
   }
   .mt-x::after { content:""; position:absolute; inset:-14px; border-radius:50%; }
-  .mt-x svg { width:30px; height:30px; pointer-events:none; filter:var(--glass-ico); }
-  @media (hover: none) and (pointer: coarse) { .mt-x { -webkit-backdrop-filter:none; backdrop-filter:none; } }
-  @media (hover:hover) { .mt-x:hover { border-color:var(--accent); } }
-  .mt-x:active { transform:translateY(3px) scale(.96); }
+  .mt-x svg { width:30px; height:30px; pointer-events:none; filter:var(--kb-ico); }
+  .mt-x .btn-art { width:44px; height:44px; object-fit:contain; pointer-events:none; }
+  .mt-x:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
   .mt-card > .mt-x { top:-24px; right:-20px; }
   /* A CARD WITH NO PLATE — one object standing on the veil (a picture, a
      playing card read at full size) — has no corner of its own to wear it
@@ -950,156 +961,195 @@
 
   /* =========================================================================
      BUTTON — the one button of the motor and of the web shell, and it is ONE
-     GLASS: the material of the casual front's top bar and of its count pills
-     (packages/front-casual, .cz-gpill), named once below (--glass-*) so the
-     bar and every control are one sheet. A clear pane the scene is read
-     through, a light rim of ONE thickness all round, a gloss inside it (never
-     a line under its edge: on a rounded box that is a crescent, and the rim
-     then reads thicker at the top than at the foot), a soft shadow under it,
-     and a WHITE INK ON A DARK STROKE, which is what keeps a word readable on
-     a glass that hides nothing. Nothing is dark and nothing is opaque.
-     The one variation is COLOURED GLASS, the same sheet holding a colour at a
-     quarter strength (--glass-tint) so the scene still shows through, with
-     that colour gathering along its foot as light does in a tinted pane: the
-     SKIN's own (--cta-a / --cta-b) for the button — the one to press — and
-     for whatever is picked or on (a bet, a language, a switch, a filter), the
-     danger's for the destructive one. Off is the glass with its gloss, its
-     shadow and half its ink gone. Chosen in lab/button.html, whose
-     "Production" frame loads this block as it ships.
-     A WebView with no color-mix() (an old one, under a playable) cannot hold
-     a colour at a fraction: there the button keeps its colour opaque under
-     the same gloss and rim, and its own ink (--cta-text).
+     MATERIAL: JELLY. Chosen in lab/mobile-button.html (theme jelly, colours
+     the game's, painted white pictograms, round icon buttons, the ring).
+
+     A BUTTON IS ONE COLOUR, `--kb-base`, and the colour says what it DOES,
+     the same on every screen (`--k-*`, below): go, neutral, buy, ad, danger,
+     off. Everything a button is painted with is derived from that one colour
+     by color-mix() — its body, its frame, the lip it is pressed onto, the
+     stroke of its ink — so a state is the colour changed (lighter under a
+     pointer, darker under a finger, grey when off) and nothing else is
+     rewritten.
+
+     THE JELLY: a see-through body (the scene shows through it, sharp — no
+     backdrop blur anywhere, a phone pays for one on every frame), denser at
+     the rim, lit from below (the glow gathered at its foot), a film on its
+     top half, a wet streak under the top edge that fades along its length
+     (::before) and the glint that ends it, the light coming back up the
+     bottom edge. Under it a LIP: the press is physical, the block goes down
+     onto it. And it wobbles — a shiver under a pointer, a bounce under a
+     finger (shell.js, `Jelly`: an animation played by script, so it never
+     replaces an entrance the button is already playing).
+     The ink is white on a stroke of the button's own colour, darkened.
+
+     THE CHAIN is declared on `.btn`, on every `button` and on `.kb` (the
+     class a control that is not a <button> opts in with): custom properties
+     only, so it paints nothing by itself. A control of another stylesheet —
+     the card's cross, a filter, the top bar's pills — wears the material by
+     reading it: `background:var(--kb-fill)`, `border:… var(--kb-bd)`,
+     `box-shadow:var(--kb-sh)` (`--kb-sh-on` pressed), with its own height in
+     `--kb-h` (the lip, the streak and the glint are fractions of it) and its
+     role in `--kb-base`. The casual front's buttons do (kit.css).
+     A WebView with no color-mix() (an old one, under a playable) keeps the
+     colour flat under the same light, on a dark frame.
 
      The list, and nothing outside it:
-       .btn               the button: rest, :hover (a desk), :active (a finger),
-                          .btn-shiny (the one to press), :disabled (off)
+       .btn               the button — go: rest, :hover (a desk), :active (a
+                          finger), .btn-shiny (the one to press: a ring leaves
+                          it), :disabled (off)
        .btn-sm / .btn-lg  the sizes; medium is the default
        .btn-danger        the destructive one
-       .btn-icon          an icon alone: round, the clear glass, coloured when
+       .btn-icon          a pictogram alone: round, neutral, go when
                           .btn-shiny
-       .btn-plate         the clear glass on a word — the choice that is not
-                          the offer
-       .btn-switch        off / on, read off aria-pressed
-       .btn-pub           a rewarded ad: ALWAYS the play glyph, .btn-txt (the
-                          line shouted, "watch an ad" under it), .btn-reward
+       .btn-plate         neutral, on a word — the answer that is not the
+                          offer
+       .btn-switch        off / on, read off aria-pressed: a slot, and a bead
+                          that crosses it
+       .btn-pub           a rewarded ad: the glyph, .btn-txt (the line
+                          shouted, "watch an ad" under it), .btn-reward
        .btn-buy           a purchase: ALWAYS a word, then .btn-badge (the
                           currency's picture and the figure) — the button's
                           own right end, parted from the word by one line
        .btn-wide          the width of its column
        .is-off            looks off and still answers — the tap is refused by
                           a Notify rather than by a dead control
+       .btn-art           a PAINTED pictogram (the web shell's, CONFIG.
+                          shellArt.btn*): bigger than the stroke it replaces
      A label is written in normal case and shouted by upper(); this block
-     never transforms the case. The height is the unit: radius, padding, icon,
-     reward and badge are fractions of it, so the three sizes are one object at
-     three scales. The colours are the SKIN's --cta-a / --cta-b / --cta-text,
-     so every game wears it in its own palette without a line of its own.
+     never transforms the case. The height is the unit: radius, padding, lip,
+     icon, reward and badge are fractions of it, so the three sizes are one
+     object at three scales.
      ========================================================================= */
   :root {
     --btn-h:         74px;                  /* medium height                 */
     --btn-fs:        28px;                  /* medium type size              */
     --btn-ls:        1.5px;
-    --btn-edge:      2px;
-    /* THE GLASS — the one definition of it: the casual front reads these
-       (kit.css, --cz-gl-*), so a change here is a change to the bar and to
-       every control at once. */
-    --glass-bg:      rgba(255,255,255,.14);
-    --glass-bd:      rgba(255,255,255,.5);  /* the rim, one thickness all round */
-    --glass-rim:     var(--glass-bd);
-    /* the light: the top lit and fading, INSIDE the pane. It EASES out over
-       four stops and never stops short: a gloss that reached zero at 64 %
-       left a band with no light in it across the middle of a tall button,
-       and the edge of that band read as a line — one that shimmered on a
-       button that breathes. */
-    --glass-gloss:   linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.13) 34%, rgba(255,255,255,.045) 62%, rgba(255,255,255,0) 90%);
-    --glass-sh:      0 10px 24px rgba(0,0,0,.25);
-    --glass-blur:    blur(14px) saturate(1.5);
-    /* the pane as a `background`: what a control that is not a .btn wears (the
-       cross, an arrow, a filter, a switch's track) */
-    --glass-plate:   var(--glass-gloss), linear-gradient(var(--glass-bg), var(--glass-bg));
-    /* HOW MUCH COLOUR a coloured glass holds: at its top, at its foot, and in
-       the glow along its foot. The clear glass is white at 14 %: a colour at
-       about twice that still reads as a pane and no longer as a plate. */
-    --glass-tint-a:    17%;
-    --glass-tint:      24%;
-    --glass-tint-glow: 36%;
-    /* THE INK: white on a dark outline. A stroke where the engine paints it
-       UNDER the fill (paint-order on HTML text), the same outline as eight
-       shadows where it would not — a stroke painted over a letter eats it. */
-    --glass-ink-st:  rgba(8,8,20,.8);
-    --glass-ink:     .085em 0 0 var(--glass-ink-st), -.085em 0 0 var(--glass-ink-st),
-                     0 .085em 0 var(--glass-ink-st), 0 -.085em 0 var(--glass-ink-st),
-                     .06em .06em 0 var(--glass-ink-st), -.06em .06em 0 var(--glass-ink-st),
-                     .06em -.06em 0 var(--glass-ink-st), -.06em -.06em 0 var(--glass-ink-st);
-    --glass-ico:     drop-shadow(0 0 1.5px var(--glass-ink-st)) drop-shadow(0 1px 0 var(--glass-ink-st));
+    --btn-edge:      3px;                   /* the frame                     */
+    /* WHAT A BUTTON DOES — its colour. `go` is the game's own (its CTA; a
+       SKIN whose CTA would read as another code — a red is "danger" — names
+       its primary instead: `--k-go`), the neutral is tinted by its accent,
+       and the rest is the same in every game. Two meanings never share a
+       colour on a screen: a game whose "go" is a violet sends the ad's to
+       teal (`--k-ad:#12b3bf`, in its SKIN). */
+    --k-go:          var(--cta-b);
+    --k-neutral:     #4a5788;
+    --k-buy:         #ffb326;
+    --k-ad:          #a35bff;
+    --k-danger:      #ff4458;
+    --k-off:         #8e94aa;
+    --k-xp:          #ffd43b;
+    /* what a control wears until it says otherwise */
+    --kb-base:       var(--k-neutral);
+    --kb-h:          84px;
   }
-  /* WHAT IS PICKED OR ON, outside a .btn — a filter, a switch: the coloured
-     glass in the SKIN's colour, as a `background` and its `box-shadow`. Only
-     where color-mix() exists; a reader names its own fallback first. */
   @supports (background:color-mix(in srgb, red 50%, transparent)) {
-    :root {
-      --glass-pick:    var(--glass-gloss),
-                       linear-gradient(180deg,
-                         color-mix(in srgb, var(--cta-a) var(--glass-tint-a), transparent),
-                         color-mix(in srgb, var(--cta-b) var(--glass-tint), transparent));
-      --glass-pick-sh: inset 0 -8px 18px color-mix(in srgb, var(--cta-b) var(--glass-tint-glow), transparent);
-    }
+    :root { --k-neutral:color-mix(in srgb, var(--accent) 30%, #46527f); }
   }
+  /* THE CHAIN — one colour in, the whole material out */
+  .btn, button, .kb {
+    --kb-m:var(--kb-base);
+    --kb-c:var(--kb-m);
+    --kb-lip:calc(var(--kb-h) * .07);
+    /* without color-mix(): the colour flat, a dark frame */
+    --kb-hi:var(--kb-c); --kb-lo:var(--kb-c);
+    --kb-edge:rgba(8,8,20,.6); --kb-st:rgba(8,8,20,.8);
+    --kb-bd:rgba(8,8,20,.55); --kb-lipc:rgba(8,8,20,.6);
+    --kb-body:linear-gradient(var(--kb-c), var(--kb-c));
+    --kb-rim:inset 0 0 0 3px rgba(8,8,20,.16);
+    /* the glow it gathers at its foot */
+    --kb-gloss:radial-gradient(ellipse 66% 58% at 50% 112%, rgba(255,255,255,.55), rgba(255,255,255,0) 74%);
+    /* the glint that ends the streak, and the film on the top half */
+    --kb-over:
+      radial-gradient(ellipse calc(var(--kb-h) * .071) calc(var(--kb-h) * .054) at calc(100% - var(--kb-h) * .3) calc(var(--kb-h) * .167),
+        rgba(255,255,255,.95) 0, rgba(255,255,255,.95) 78%, rgba(255,255,255,0) 100%),
+      linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.1) 34%, rgba(255,255,255,0) 56%);
+    /* the light coming back up the bottom edge */
+    --kb-glow:inset 0 calc(var(--kb-h) * -.07) 0 calc(var(--kb-h) * -.024) rgba(255,255,255,.34);
+    --kb-fill:var(--kb-over), var(--kb-gloss), var(--kb-body);
+    --kb-in:var(--kb-glow), var(--kb-rim);
+    --kb-sh:var(--kb-in), 0 var(--kb-lip) 0 var(--kb-lipc), 0 calc(var(--kb-lip) + 4px) 0 rgba(0,0,0,.28);
+    --kb-sh-on:var(--kb-in), 0 0 0 var(--kb-lipc), 0 3px 0 rgba(0,0,0,.28);
+    /* the streak: its thickness, how far in it floats */
+    --kb-arc:calc(var(--kb-h) * .095); --kb-arc-d:calc(var(--kb-h) * .07);
+    /* the pictogram's edge */
+    --kb-ico:drop-shadow(0 2px 0 var(--kb-st));
+    /* the ink's edge, for a glyph set as text on a control (an arrow, a
+       count): eight shadows, where a stroke would eat a small figure */
+    --kb-ink:.085em 0 0 var(--kb-st), -.085em 0 0 var(--kb-st), 0 .085em 0 var(--kb-st), 0 -.085em 0 var(--kb-st),
+             .06em .06em 0 var(--kb-st), -.06em .06em 0 var(--kb-st), .06em -.06em 0 var(--kb-st), -.06em -.06em 0 var(--kb-st);
+  }
+  @supports (background:color-mix(in srgb, red 50%, transparent)) {
+    .btn, button, .kb {
+      --kb-hi:color-mix(in srgb, var(--kb-c) 58%, #fff);
+      --kb-lo:color-mix(in srgb, var(--kb-c) 80%, #000);
+      --kb-edge:color-mix(in srgb, var(--kb-c) 44%, #000);
+      --kb-st:color-mix(in srgb, var(--kb-c) 34%, #000);
+      --kb-bd:color-mix(in srgb, var(--kb-c) 66%, #000);
+      --kb-lipc:color-mix(in srgb, var(--kb-edge) 78%, transparent);
+      --kb-body:linear-gradient(180deg,
+        color-mix(in srgb, var(--kb-c) 84%, transparent) 0,
+        color-mix(in srgb, var(--kb-c) 58%, transparent) 52%,
+        color-mix(in srgb, var(--kb-hi) 66%, transparent) 100%);
+      --kb-rim:inset 0 0 0 3px color-mix(in srgb, var(--kb-lo) 46%, transparent);
+    }
+    /* the pointer's two states are the colour's: lighter, darker */
+    @media (hover:hover) {
+      .btn:hover:not(:disabled), button:hover:not(:disabled), .kb:hover { --kb-c:color-mix(in srgb, var(--kb-m) 76%, #fff); }
+    }
+    .btn:active:not(:disabled), button:active:not(:disabled), .kb:active { --kb-c:color-mix(in srgb, var(--kb-m) 88%, #000); }
+  }
+  /* THE STREAK: one border of a box that has the control's own corners, so
+     it follows a disc, a pill and a plate alike and thins out into them.
+     Declarations a control of another stylesheet takes with its own
+     selector (`<control>::before`), since a pseudo-element cannot be lent. */
+  .btn::before, .mt-x::before, .kb-arc::before {
+    content:""; position:absolute; inset:var(--kb-arc-d); border-radius:inherit; pointer-events:none;
+    border:0 solid transparent; border-top:var(--kb-arc) solid rgba(255,255,255,.92);
+    -webkit-mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
+            mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
+  }
+
   .btn {
     --h:var(--btn-h); --fs:var(--btn-fs);
-    --b-a:var(--cta-a); --b-b:var(--cta-b); --b-ink:var(--cta-text);
-    /* without color-mix(): the colour, opaque, under the gloss */
-    --b-fill:var(--glass-gloss), linear-gradient(180deg, var(--b-a), var(--b-b));
-    --b-edge:var(--glass-rim); --b-halo:var(--b-a); --b-sh:var(--glass-sh);
+    --kb-base:var(--k-go); --kb-h:var(--h);
     position:relative; box-sizing:border-box; flex:0 0 auto;
-    display:inline-flex; align-items:center; justify-content:center; gap:calc(var(--h) * .17);
-    height:var(--h); min-width:var(--h); margin:0; padding:0 calc(var(--h) * .42);
-    /* the bar's pills: 30 px of corner on 76 of height */
+    display:inline-flex; align-items:center; justify-content:center; gap:calc(var(--h) * .15);
+    height:var(--h); min-width:var(--h); margin:0; padding:0 calc(var(--h) * .38);
     border-radius:calc(var(--h) * .4);
-    border:var(--btn-edge) solid var(--b-edge);
-    box-shadow:var(--b-sh);
-    /* ONE PAINT OVER THE WHOLE BOX, border included, and the edge drawn over
-       it. It was the fill in the padding box and a rim in the border box:
-       two gradients that meet at a seam, and — worse — a fill of two layers
-       (the danger's sheen over its colour) whose top layer had no box of its
-       own, so it tiled into the 3 px border and drew a dark line along the
-       top and a light one along the bottom. */
-    background:var(--b-fill);
+    border:var(--btn-edge) solid var(--kb-bd);
+    /* ONE PAINT OVER THE WHOLE BOX, border included, and the frame drawn
+       over it: a fill held in the padding box meets its frame at a seam. */
+    background:var(--kb-fill);
     background-origin:border-box; background-clip:border-box; background-repeat:no-repeat;
-    color:var(--b-ink);
+    box-shadow:var(--kb-sh);
+    color:#fff;
     font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-size:var(--fs);
     letter-spacing:var(--btn-ls); line-height:1; white-space:nowrap; text-decoration:none;
     font-variant-numeric:tabular-nums;
+    /* THE INK: white on a stroke of the button's own colour. The outline as
+       eight shadows where a stroke would be painted OVER the letter and eat
+       it; a real stroke where the engine paints it under the fill (below). */
+    text-shadow:.085em 0 0 var(--kb-st), -.085em 0 0 var(--kb-st), 0 .085em 0 var(--kb-st), 0 -.085em 0 var(--kb-st),
+                .06em .06em 0 var(--kb-st), -.06em .06em 0 var(--kb-st), .06em -.06em 0 var(--kb-st), -.06em -.06em 0 var(--kb-st);
     cursor:pointer; -webkit-tap-highlight-color:transparent; outline:none;
     -webkit-appearance:none; appearance:none;
-    transition:transform .08s ease, filter .14s ease;
-  }
-  /* COLOURED GLASS: the colour seen through, the gloss over it, the colour
-     gathering along the foot — and the white ink on its outline */
-  @supports (background:color-mix(in srgb, red 50%, transparent)) {
-    .btn {
-      --b-ink:#fff;
-      --b-fill:var(--glass-gloss),
-        linear-gradient(180deg,
-          color-mix(in srgb, var(--b-a) var(--glass-tint-a), transparent),
-          color-mix(in srgb, var(--b-b) var(--glass-tint), transparent));
-      --b-sh:inset 0 calc(var(--h) * -.1) calc(var(--h) * .26) color-mix(in srgb, var(--b-b) var(--glass-tint-glow), transparent), var(--glass-sh);
-      text-shadow:var(--glass-ink);
-      -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-    }
-    .btn > svg { filter:var(--glass-ico); }
+    transition:translate .08s ease, box-shadow .08s ease;
   }
   /* light-dark() shipped with paint-order on HTML text (Chrome 123) or after
-     it (Safari, Firefox): where it is known, the outline is a real stroke */
-  @supports (background:color-mix(in srgb, red 50%, transparent)) and (color:light-dark(#000, #fff)) {
-    .btn { text-shadow:none; -webkit-text-stroke:calc(var(--fs) * .17) var(--glass-ink-st); paint-order:stroke fill; }
-    .btn-txt i, .btn-badge { -webkit-text-stroke-width:4px; }
+     it (Safari, Firefox): where it is known, the outline is a real stroke,
+     and the letter stands on a drop of the same colour */
+  @supports (color:light-dark(#000, #fff)) {
+    .btn { text-shadow:0 .09em 0 var(--kb-st); -webkit-text-stroke:calc(var(--fs) * .2) var(--kb-st); paint-order:stroke fill; }
+    .btn-txt i, .btn-badge { -webkit-text-stroke-width:.2em; }
   }
+  .btn > svg { filter:var(--kb-ico); }
   .btn:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
-  @media (hover:hover) {
-    .btn:hover { filter:brightness(1.12); }
-    .btn-plate:hover, .btn-icon:not(.btn-shiny):hover { --b-edge:var(--accent); }
-  }
-  .btn:active:not(:disabled) { transform:translateY(3px) scale(.96); }
+  /* THE PRESS IS PHYSICAL: the block goes down onto its lip. `translate`, not
+     `transform`: a screen that places or reveals a button with a transform of
+     its own (the end screen's way out) must not lose the press to it. */
+  @media (hover:hover) { .btn:hover:not(:disabled) { translate:0 -2px; } }
+  .btn:active:not(:disabled) { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 
   .btn-sm { --h:calc(var(--btn-h) * .74); --fs:calc(var(--btn-fs) * .78); }
   .btn-lg { --h:calc(var(--btn-h) * 1.22); --fs:calc(var(--btn-fs) * 1.18); }
@@ -1111,132 +1161,111 @@
     white-space:normal; text-align:center; line-height:1.15;
   }
 
-  /* the same glass, in the danger's colour */
-  .btn-danger { --b-a:var(--danger); --b-b:var(--danger); --b-ink:#fff; --b-halo:var(--danger); }
-  /* THE CLEAR GLASS: the pane with no colour in it. What stands behind it is
-     read through it, blurred — on a desk. A backdrop blur is read back on
-     every frame, and a phone GPU pays for it over a round or a breathing
-     village (view.css, NO BACKDROP BLUR ON A PHONE): there the glass is the
-     fill, the rim and the gloss. */
-  .btn-plate, .btn-icon:not(.btn-shiny) {
-    --b-fill:var(--glass-plate); --b-sh:var(--glass-sh);
-    --b-edge:var(--glass-bd); --b-ink:#fff; --b-halo:transparent;
-    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-  }
-  @media (hover: none) and (pointer: coarse) {
-    .btn, .btn-switch { -webkit-backdrop-filter:none; backdrop-filter:none; }
-  }
+  /* what a button does: its colour */
+  .btn-danger { --kb-base:var(--k-danger); }
+  .btn-plate, .btn-icon:not(.btn-shiny) { --kb-base:var(--k-neutral); }
+  .btn-buy { --kb-base:var(--k-buy); }
+  .btn-pub { --kb-base:var(--k-ad); }
 
-  /* the pictogram, and the icon alone */
-  .btn > svg, .btn > .ico { width:calc(var(--h) * .44); height:calc(var(--h) * .44); flex:0 0 auto; }
+  /* the pictogram — stroked, or painted (.btn-art, which carries its own
+     ink and stands a little bigger) — and the icon alone */
+  .btn > svg, .btn > .ico { width:calc(var(--h) * .47); height:calc(var(--h) * .47); flex:0 0 auto; }
+  .btn > .btn-art { width:calc(var(--h) * .6); height:calc(var(--h) * .6); flex:0 0 auto; object-fit:contain; pointer-events:none; filter:none; }
   .btn-icon { padding:0; width:var(--h); border-radius:50%; }
   /* THE OUTLINE IS THE LABEL'S, and it is inherited: an icon alone has no
      label, so whatever rides on it (a count on its corner) keeps its own ink.
      A tag riding on a button that HAS a label resets both itself — a dark
      figure on a gold tag under a dark stroke is a blot. */
   .btn-icon { -webkit-text-stroke:0; text-shadow:none; }
-  .btn-icon > svg, .btn-icon > .ico { width:calc(var(--h) * .48); height:calc(var(--h) * .48); }
+  .btn-icon > svg, .btn-icon > .ico { width:calc(var(--h) * .5); height:calc(var(--h) * .5); }
+  .btn-icon > .btn-art { width:calc(var(--h) * .67); height:calc(var(--h) * .67); }
 
   /* THE SHINY ONE — a ring leaves its edge and fades, on a loop: the one
      button on a screen that is the offer. */
   .btn-shiny::after {
-    content:""; position:absolute; inset:calc(var(--btn-edge) * -1); border-radius:inherit;
-    pointer-events:none; border:3px solid var(--b-halo);
-    animation:btn-ring 1.8s ease-out infinite;
+    content:""; position:absolute; inset:calc(var(--h) * -.07); border-radius:inherit;
+    pointer-events:none; border:4px solid var(--kb-hi);
+    animation:btn-ring 1.7s ease-out infinite;
   }
   .btn-icon.btn-shiny::after { animation-name:btn-ring-round; }
-  /* ...and it takes no backdrop blur: a ring animating over a blurred
-     backdrop has that backdrop read back and re-cut on every frame, and the
-     browser's tiles flash as lines across the button. What moves is paint
-     only (the casual front's Play follows the same rule, kit.css). */
-  .btn-shiny { -webkit-backdrop-filter:none; backdrop-filter:none; }
-  @keyframes btn-ring { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.2, 1.45); opacity:0; } }
-  @keyframes btn-ring-round { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.4); opacity:0; } }
+  @keyframes btn-ring { 0% { transform:scale(1); opacity:.95; } 100% { transform:scale(1.14, 1.5); opacity:0; } }
+  @keyframes btn-ring-round { 0% { transform:scale(1); opacity:.95; } 100% { transform:scale(1.4); opacity:0; } }
 
-  /* the ad: play · the line and "watch an ad" · what it pays */
+  /* the ad: the glyph · the line and "watch an ad" · what it pays */
   .btn-pub { --h:calc(var(--btn-h) * 1.3); }
   .btn-pub.btn-sm { --h:calc(var(--btn-h) * .96); }
-  .btn-pub > svg:first-child { width:calc(var(--h) * .34); height:calc(var(--h) * .34); }
+  .btn-pub > svg:first-child { width:calc(var(--h) * .4); height:calc(var(--h) * .4); }
   .btn-txt { display:flex; flex-direction:column; align-items:flex-start; gap:calc(var(--h) * .06);
              flex:0 1 auto; min-width:0; white-space:nowrap; text-align:left; }
   .btn-txt b { font-weight:inherit; }
-  /* the sub line is READ, not shouted: normal case, lighter, under the verb */
-  .btn-txt i { font-style:normal; font-size:max(20px, .72em); letter-spacing:.5px; opacity:.82; }
+  /* the sub line is READ, not shouted: normal case, under the verb */
+  .btn-txt i { font-style:normal; font-size:max(20px, .72em); letter-spacing:.5px; text-shadow:none; }
+  /* the reward leans out of the button's corner, as a prize does */
   .btn > .btn-reward {
-    height:calc(var(--h) * .78); width:auto; flex:0 0 auto;
-    margin:calc(var(--h) * -.12) calc(var(--h) * -.1) calc(var(--h) * -.12) calc(var(--h) * .04);
-    transform:rotate(-6deg); filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));
+    position:relative; z-index:1; height:calc(var(--h) * .78); width:auto; flex:0 0 auto;
+    margin:calc(var(--h) * -.14) calc(var(--h) * -.2) calc(var(--h) * -.02) calc(var(--h) * .04);
+    transform:rotate(-6deg);
   }
   .btn > svg.btn-reward { height:calc(var(--h) * .5); width:calc(var(--h) * .5); margin:0; }
 
   /* THE PURCHASE: a word, then its price — and the price is THE BUTTON'S OWN
-     END. It was a medallion hanging off the right edge: on a glass, half of
-     it stood over the button and half over the scene, the button's rim ran
-     through it, and a disc set inside instead read as a button in a button.
-     So it runs from the top rim to the bottom one, takes the button's own
+     END: it runs from the top rim to the bottom one, takes the button's own
      corners, and the only line it draws is the one that parts it from the
-     word: the currency over the figure, on a pane a shade lighter. */
-  .btn-buy { padding-right:calc(var(--h) * 1.06); }
+     word — the currency, then the figure, on a pane a shade darker. Never a
+     medallion hanging off the edge, never a disc set inside (a button in a
+     button). */
+  .btn-buy { padding-right:0; gap:calc(var(--h) * .19); }
+  .btn-buy > span:first-child { flex:1 1 auto; min-width:0; }
   .btn-badge {
-    position:absolute; z-index:2; right:0; top:0; bottom:0;
-    /* its end's width, until the figure is wider than that: at the 18 px
-       type floor a four-digit price ("3 750") widens it toward the word */
-    box-sizing:border-box; min-width:calc(var(--h) * .92); padding:0 calc(var(--h) * .12);
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    /* the button's corner, less the rim it stands inside */
-    border-radius:0 calc(var(--h) * .4 - var(--btn-edge)) calc(var(--h) * .4 - var(--btn-edge)) 0;
-    font-size:max(18px, .66em); line-height:1; letter-spacing:0; white-space:nowrap;
+    position:relative; z-index:1; flex:0 0 auto; align-self:stretch; box-sizing:border-box;
+    display:flex; align-items:center; justify-content:center; gap:calc(var(--h) * .083);
+    padding:0 calc(var(--h) * .19) 0 calc(var(--h) * .143);
+    /* the button's corner, less the frame it stands inside */
+    border-radius:0 calc(var(--h) * .4 - var(--btn-edge) - 1px) calc(var(--h) * .4 - var(--btn-edge) - 1px) 0;
+    font-size:max(18px, .93em); line-height:1; letter-spacing:0; white-space:nowrap;
     color:#fff;
-    background:rgba(255,255,255,.2);
-    border-left:var(--btn-edge) solid var(--glass-bd);
+    background:rgba(0,0,0,.16);
+    border-left:var(--btn-edge) solid var(--kb-edge);
   }
-  .btn-badge img, .btn-badge svg {
-    width:calc(var(--h) * .4); height:calc(var(--h) * .4); object-fit:contain;
-    margin-bottom:calc(var(--h) * -.02);
-  }
+  /* a wide button pads its label top and bottom: the price end does not */
+  .btn-wide > .btn-badge { margin:calc(var(--h) * -.14) 0; }
+  .btn-badge img, .btn-badge svg { width:calc(var(--h) * .45); height:calc(var(--h) * .45); object-fit:contain; }
 
-  /* OFF — a control that cannot act right now: the glass gone out. No gloss,
-     no shadow, half its ink, and the price goes out with it. */
+  /* OFF — a control that cannot act right now: the same material in grey,
+     with no light on it, and the price goes out with it. */
   .btn:disabled, .btn.is-off {
-    --b-fill:linear-gradient(rgba(255,255,255,.07), rgba(255,255,255,.07));
-    --b-edge:rgba(255,255,255,.2); --b-ink:rgba(255,255,255,.45); --b-halo:transparent;
-    --b-sh:none; filter:none; text-shadow:none; -webkit-text-stroke-color:rgba(8,8,20,.35);
-    -webkit-backdrop-filter:none; backdrop-filter:none;
+    --kb-base:var(--k-off); --kb-fill:var(--kb-body); --kb-in:var(--kb-rim);
+    color:#dfe2ee;
   }
   .btn:disabled { cursor:not-allowed; }
-  .btn:disabled img, .btn.is-off img { filter:grayscale(1) opacity(.5); }
-  .btn:disabled > svg, .btn.is-off > svg { filter:none; }
+  .btn:disabled img, .btn.is-off img { filter:grayscale(1) opacity(.6); }
+  .btn:disabled::before, .btn.is-off::before,
   .btn:disabled::after, .btn.is-off::after { display:none; }
-  .btn:disabled .btn-badge, .btn.is-off .btn-badge {
-    color:rgba(255,255,255,.45); background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.2);
-  }
 
-  /* the switch — the same glass: a clear track, coloured when on, a white
-     bead in both */
+  /* the switch — a slot, and a bead that crosses it: grey when off, the
+     game's "go" when on */
   .btn-switch {
     --h:calc(var(--btn-h) * .66);
+    --kb-base:var(--k-off); --kb-h:var(--h);
     position:relative; flex:0 0 auto; box-sizing:border-box; margin:0; padding:0;
-    width:calc(var(--h) * 1.9); height:var(--h); border-radius:calc(var(--h) * .5);
-    border:2px solid var(--glass-bd); background:var(--glass-plate); cursor:pointer;
-    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+    width:calc(var(--h) * 1.94); height:var(--h); border-radius:calc(var(--h) * .5);
+    border:2px solid var(--kb-bd);
+    background:linear-gradient(180deg, var(--kb-lo), var(--kb-c)); background-origin:border-box;
+    box-shadow:inset 0 calc(var(--h) * .07) 0 rgba(0,0,0,.24), 0 calc(var(--h) * .057) 0 rgba(0,0,0,.28);
+    cursor:pointer;
     -webkit-tap-highlight-color:transparent; -webkit-appearance:none; appearance:none;
-    transition:background .18s ease, border-color .18s ease, box-shadow .18s ease;
   }
+  .btn-switch[aria-pressed="true"] { --kb-base:var(--k-go); }
   .btn-switch::before {
-    content:""; position:absolute; top:50%; left:calc(var(--h) * .1);
-    width:calc(var(--h) * .7); height:calc(var(--h) * .7); margin-top:calc(var(--h) * -.35);
-    border-radius:50%; background:rgba(255,255,255,.6); box-shadow:0 2px 4px rgba(0,0,0,.4);
-    transition:transform .18s ease, background .18s ease;
+    content:""; position:absolute; top:50%; left:calc(var(--h) * .07);
+    width:calc(var(--h) * .77); height:calc(var(--h) * .77); margin-top:calc(var(--h) * -.43);
+    border-radius:50%; background:linear-gradient(180deg, #ffffff, #dde3f3);
+    box-shadow:0 calc(var(--h) * .057) 0 #98a2c4, 0 calc(var(--h) * .1) 0 rgba(0,0,0,.25);
+    transition:transform .16s cubic-bezier(.3,1.4,.5,1);
   }
-  /* ON is what is picked: the coloured glass (--glass-pick). Without
-     color-mix() it is the CTA colour held down under a shade, as it was. */
-  .btn-switch[aria-pressed="true"] {
-    background:linear-gradient(rgba(0,0,0,.3), rgba(0,0,0,.3)), linear-gradient(180deg, var(--cta-a), var(--cta-b));
-  }
-  @supports (background:color-mix(in srgb, red 50%, transparent)) {
-    .btn-switch[aria-pressed="true"] { background:var(--glass-pick); box-shadow:var(--glass-pick-sh); }
-  }
-  .btn-switch[aria-pressed="true"]::before { transform:translateX(calc(var(--h) * .92)); background:#fff; }
+  .btn-switch[aria-pressed="true"]::before { transform:translateX(calc(var(--h) * .94)); }
+  .btn-switch:active::before { transform:translateX(calc(var(--h) * .114)) scale(1.1, .92); }
+  .btn-switch[aria-pressed="true"]:active::before { transform:translateX(calc(var(--h) * .83)) scale(1.1, .92); }
   .btn-switch:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1879,6 +1908,8 @@
     --bg:#0a0718; --text:#f0f4ff; --muted:#a99cc6;
     --accent:#7ef9ff;
     --cta-a:#ff9a44; --cta-b:#e0362c; --cta-text:#2c0900;
+    /* the button's "go" (motor.css, BUTTON): the CTA is a red, which reads as danger */
+    --k-go:#1bb9dc;
     --danger:#ff3d6e; --gold:#ffd43b; --good:#6dffb0;
     --panel:rgba(110,135,200,.07); --panel-line:rgba(143,166,216,.16);
     /* the machine is violet steel and chrome; the electric is the game's cyan,
@@ -2711,7 +2742,7 @@
      it down the left edge of the title screen. ---- */
   CONFIG.brand = {
     label: "Newrare",
-    version: "2.13.0",
+    version: "2.14.0",
     mark: "data:image/webp;base64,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"
   };
 
@@ -2820,6 +2851,9 @@
     return clamp(scale * (window.devicePixelRatio || 1), 1, cap);
   }
 
+  /* The default cap of the tall frame (fitCanvas): 720 x 1680 is 9:21. */
+  var TALL_MAX = 1680;
+
   function fitCanvas() {
     var winW = window.innerWidth, winH = window.innerHeight;
 
@@ -2844,11 +2878,15 @@
        frame's height for the stylesheet, `--frame-dy` half of what was added,
        for a layer composed in the 1280 space that has to stay centred, and
        `--frame-k` the ratio of the two heights, unitless, for the one view
-       that is stretched rather than grown (the village). A game that does not
-       set the cap keeps the letterbox. */
+       that is stretched rather than grown (the village).
+       EVERY game grows: a frame that takes the whole screen is the rule
+       (Poki's for one, a store app's in full screen for another), so the cap
+       is TALL_MAX — 9:21, the tallest phone ratio in use — unless a game
+       names its own. `designHeightMax: 1280` is the way back to the
+       letterbox, for a game whose world cannot spread. */
     var baseH = CONFIG.designHeight;
     var scale = Math.min(vw / view.w, vh / baseH);
-    var maxH = Math.max(baseH, CONFIG.designHeightMax || 0);
+    var maxH = Math.max(baseH, CONFIG.designHeightMax == null ? TALL_MAX : CONFIG.designHeightMax);
     view.h = Math.max(baseH, Math.min(maxH, Math.floor(vh / scale)));
     cssVar("--frame-h", view.h + "px");
     cssVar("--frame-dy", ((view.h - baseH) / 2).toFixed(1) + "px");
@@ -6181,7 +6219,10 @@
       var b = document.createElement("button");
       b.type = "button";
       b.className = "mt-x";
-      b.innerHTML = SVG;
+      /* painted where the build carries the shell's button pictograms
+         (CONFIG.shellArt, web target), the stroke otherwise */
+      var art = CONFIG.shellArt && CONFIG.shellArt.btnClose;
+      b.innerHTML = art ? '<img class="btn-art" alt="" draggable="false" src="' + art + '">' : SVG;
       b.setAttribute("aria-label", Lang.t("Close"));
       if (fn) {
         /* the press is the card's, never the round's under it */
@@ -6249,6 +6290,124 @@
      bob and depth — in front of the screen's content or behind it.
 
      A game opts out with `CONFIG.decor = false`. */
+  /* --- Jelly: the button's wobble -------------------------------------------
+
+     The motor's button is jelly (motor.css, BUTTON): a shiver under a
+     pointer, a bounce under a finger. Both are played BY SCRIPT, on the
+     `scale` property, and not by a class: a press is over long before a
+     wobble has played, so :active cannot carry it — and a CSS animation set
+     on a button would replace the one it may already be playing (an
+     entrance, a hop), which would start again from its first frame the
+     moment the wobble let go. A script animation is laid over whatever the
+     button is doing and leaves nothing behind.
+
+       Jelly.also(selector, part)   one more kind of control that wobbles:
+                                    `part`, if given, is the child that
+                                    moves (a face, where the control also
+                                    holds a word standing under it)
+
+     The switch does not wobble (its bead answers), nor does anything under
+     prefers-reduced-motion. An engine with no `scale` property plays
+     nothing.
+
+     THE WOBBLE NEVER PASSES WHAT HOLDS IT. A bounce is 14 % of the control's
+     width, which is 4 px a side on an icon and 39 on a bar as wide as its
+     card — and a card's scrolling body, a sheet or the frame cuts whatever
+     passes its edge. So the keyframes are fitted when they are played: the
+     room left around the control, down to the nearest box that clips on each
+     axis (its lip and the shade under it counted), scales the whole wobble
+     down, its shape kept. A control with room to move plays it in full; one
+     standing against an edge moves by what the edge leaves (motor.css,
+     `--kb-room`, is the room the shell's own scrollers keep for it). */
+  var Jelly = (function () {
+    var E = "ease-out";
+    var TAP = [
+      { scale: "1 1", easing: E }, { scale: "1.14 0.84", offset: 0.22, easing: E },
+      { scale: "0.92 1.11", offset: 0.46, easing: E }, { scale: "1.06 0.95", offset: 0.68, easing: E },
+      { scale: "0.98 1.02", offset: 0.86, easing: E }, { scale: "1 1" }];
+    var OVER = [
+      { scale: "1 1", easing: E }, { scale: "1.04 0.96", offset: 0.28, easing: E },
+      { scale: "0.98 1.03", offset: 0.52, easing: E }, { scale: "1.01 0.995", offset: 0.76, easing: E },
+      { scale: "1 1" }];
+    var kinds = [[".btn, .mt-x, .kb-arc", null]];
+    var still = false;
+    try { still = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { still = false; }
+
+    /* the control under a pointer, and the part of it that moves */
+    function find(t) {
+      if (!t || !t.closest || t.tagName === "CANVAS") return null;
+      for (var i = 0; i < kinds.length; i++) {
+        var b = t.closest(kinds[i][0]);
+        if (!b) continue;
+        if (b.disabled) return null;
+        return { ctl: b, part: kinds[i][1] ? b.querySelector(kinds[i][1]) : b };
+      }
+      return null;
+    }
+    /* the room around a control, in screen px: across and down */
+    function room(n, r) {
+      var k = n.offsetHeight ? r.height / n.offsetHeight : 1;
+      var lip = r.height * 0.07 + 4 * k;
+      var x = 1e6, y = 1e6;
+      for (var a = n.parentElement; a; a = a.parentElement) {
+        var cs = window.getComputedStyle(a);
+        var cx = cs.overflowX !== "visible", cy = cs.overflowY !== "visible";
+        if (!cx && !cy) continue;
+        var q = a.getBoundingClientRect();
+        if (cx) x = Math.min(x, r.left - q.left, q.right - r.right);
+        if (cy) y = Math.min(y, r.top - q.top, q.bottom - r.bottom - lip);
+      }
+      return { x: Math.max(0, x), y: Math.max(0, y) };
+    }
+    /* the keyframes, scaled down to that room */
+    function fit(n, frames) {
+      var r = n.getBoundingClientRect();
+      if (!r.width || !r.height) return frames;
+      var m = room(n, r), px = 0, py = 0, i, p, k;
+      for (i = 0; i < frames.length; i++) {
+        p = frames[i].scale.split(" ");
+        px = Math.max(px, (p[0] - 1) / 2); py = Math.max(py, (p[1] - 1) / 2);
+      }
+      k = Math.min(1, m.x / (r.width * px), m.y / (r.height * py));
+      if (k >= 1) return frames;
+      if (k < 0.1) return null;                 /* no room: it stays still */
+      return frames.map(function (f) {
+        var s = f.scale.split(" ");
+        var o = { scale: (1 + (s[0] - 1) * k).toFixed(4) + " " + (1 + (s[1] - 1) * k).toFixed(4) };
+        if (f.offset != null) o.offset = f.offset;
+        if (f.easing) o.easing = f.easing;
+        return o;
+      });
+    }
+    function play(n, frames, ms) {
+      if (!n || !n.animate) return;
+      /* a theme whose controls are not jelly keeps them still (CONFIG.theme,
+         injected by the web build: tools/build/build.mjs, THE THEMES) */
+      if (typeof CONFIG !== "undefined" && CONFIG.theme && CONFIG.theme.still) return;
+      try {
+        frames = fit(n, frames);
+        if (frames) n.animate(frames, { duration: ms });
+      } catch (e) { /* no `scale` here */ }
+    }
+    if (!still && document.addEventListener) {
+      /* capture: a card's cross stops its own press from reaching the round */
+      document.addEventListener("pointerdown", function (e) {
+        var f = find(e.target);
+        if (f) play(f.part, TAP, 700);
+      }, true);
+      document.addEventListener("pointerover", function (e) {
+        if (e.pointerType !== "mouse") return;
+        var f = find(e.target);
+        if (!f) return;
+        var from = e.relatedTarget;
+        if (from && (from === f.ctl || f.ctl.contains(from))) return;
+        play(f.part, OVER, 600);
+      }, true);
+    }
+    return { also: function (sel, part) { kinds.push([sel, part || null]); } };
+  })();
+
+
   var Decor = (function () {
     var art = CONFIG.art || {};
     var OFF = CONFIG.decor === false;

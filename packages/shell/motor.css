@@ -175,6 +175,7 @@
      builds the slots, this block is how every one of them looks.
      ========================================================================= */
   :root {
+    --kb-room: 12px;            /* what a scroller keeps around a button */
     --card-rim-a: var(--accent);
     --card-rim-b: var(--cta-b);
     --card-rim: 1px;
@@ -208,7 +209,18 @@
   /* A CARD OF A FIXED HEIGHT (the modal's `height` option): the slots keep
      their size and the body takes what is left, scrolling inside it. Every
      other card is the height of what it holds. */
-  .mt-card.fixed .mt-body { flex:1 1 auto; min-height:0; overflow-x:hidden; overflow-y:auto; }
+  .mt-card.fixed .mt-body {
+    flex:1 1 auto; min-height:0; overflow-x:hidden; overflow-y:auto;
+    /* A SCROLLER CUTS WHAT PASSES ITS EDGE, AND A BUTTON IS BIGGER THAN ITS
+       BOX: a lip and its shade under it, and a wobble around it (shell.js,
+       Jelly). So a part that scrolls is `--kb-room` wider than what it
+       holds on every side a button may stand against, and pulled back by as
+       much: nothing moves, and a button as wide as the card keeps its lip
+       and has room to bounce. */
+    min-width:calc(100% + 2 * var(--kb-room));
+    margin:0 calc(-1 * var(--kb-room)) calc(-1 * var(--kb-room));
+    padding:0 var(--kb-room) var(--kb-room);
+  }
   .mt-card .mt-h {
     margin:0; max-width:100%; text-align:center; white-space:nowrap;
     font-size:50px; letter-spacing:3px; line-height:1.1;
@@ -253,20 +265,19 @@
     width:64px; height:64px; margin:0; padding:0; border-radius:50%;
     display:grid; place-items:center; cursor:pointer;
     -webkit-appearance:none; appearance:none; font:inherit;
-    /* THE GLASS of every button (BUTTON, --glass-*): the clear pane */
-    background:var(--glass-plate);
-    border:2px solid var(--glass-bd);
-    box-shadow:var(--glass-sh);
-    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+    /* THE MATERIAL of every button (BUTTON, --kb-*): neutral */
+    --kb-h:64px;
+    background:var(--kb-fill); background-origin:border-box;
+    border:var(--btn-edge) solid var(--kb-bd);
+    box-shadow:var(--kb-sh);
     color:#fff;
     -webkit-tap-highlight-color:transparent;
-    transition:transform .08s ease, border-color .12s ease;
+    transition:translate .08s ease, box-shadow .08s ease;
   }
   .mt-x::after { content:""; position:absolute; inset:-14px; border-radius:50%; }
-  .mt-x svg { width:30px; height:30px; pointer-events:none; filter:var(--glass-ico); }
-  @media (hover: none) and (pointer: coarse) { .mt-x { -webkit-backdrop-filter:none; backdrop-filter:none; } }
-  @media (hover:hover) { .mt-x:hover { border-color:var(--accent); } }
-  .mt-x:active { transform:translateY(3px) scale(.96); }
+  .mt-x svg { width:30px; height:30px; pointer-events:none; filter:var(--kb-ico); }
+  .mt-x .btn-art { width:44px; height:44px; object-fit:contain; pointer-events:none; }
+  .mt-x:active { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
   .mt-card > .mt-x { top:-24px; right:-20px; }
   /* A CARD WITH NO PLATE — one object standing on the veil (a picture, a
      playing card read at full size) — has no corner of its own to wear it
@@ -916,156 +927,195 @@
 
   /* =========================================================================
      BUTTON — the one button of the motor and of the web shell, and it is ONE
-     GLASS: the material of the casual front's top bar and of its count pills
-     (packages/front-casual, .cz-gpill), named once below (--glass-*) so the
-     bar and every control are one sheet. A clear pane the scene is read
-     through, a light rim of ONE thickness all round, a gloss inside it (never
-     a line under its edge: on a rounded box that is a crescent, and the rim
-     then reads thicker at the top than at the foot), a soft shadow under it,
-     and a WHITE INK ON A DARK STROKE, which is what keeps a word readable on
-     a glass that hides nothing. Nothing is dark and nothing is opaque.
-     The one variation is COLOURED GLASS, the same sheet holding a colour at a
-     quarter strength (--glass-tint) so the scene still shows through, with
-     that colour gathering along its foot as light does in a tinted pane: the
-     SKIN's own (--cta-a / --cta-b) for the button — the one to press — and
-     for whatever is picked or on (a bet, a language, a switch, a filter), the
-     danger's for the destructive one. Off is the glass with its gloss, its
-     shadow and half its ink gone. Chosen in lab/button.html, whose
-     "Production" frame loads this block as it ships.
-     A WebView with no color-mix() (an old one, under a playable) cannot hold
-     a colour at a fraction: there the button keeps its colour opaque under
-     the same gloss and rim, and its own ink (--cta-text).
+     MATERIAL: JELLY. Chosen in lab/mobile-button.html (theme jelly, colours
+     the game's, painted white pictograms, round icon buttons, the ring).
+
+     A BUTTON IS ONE COLOUR, `--kb-base`, and the colour says what it DOES,
+     the same on every screen (`--k-*`, below): go, neutral, buy, ad, danger,
+     off. Everything a button is painted with is derived from that one colour
+     by color-mix() — its body, its frame, the lip it is pressed onto, the
+     stroke of its ink — so a state is the colour changed (lighter under a
+     pointer, darker under a finger, grey when off) and nothing else is
+     rewritten.
+
+     THE JELLY: a see-through body (the scene shows through it, sharp — no
+     backdrop blur anywhere, a phone pays for one on every frame), denser at
+     the rim, lit from below (the glow gathered at its foot), a film on its
+     top half, a wet streak under the top edge that fades along its length
+     (::before) and the glint that ends it, the light coming back up the
+     bottom edge. Under it a LIP: the press is physical, the block goes down
+     onto it. And it wobbles — a shiver under a pointer, a bounce under a
+     finger (shell.js, `Jelly`: an animation played by script, so it never
+     replaces an entrance the button is already playing).
+     The ink is white on a stroke of the button's own colour, darkened.
+
+     THE CHAIN is declared on `.btn`, on every `button` and on `.kb` (the
+     class a control that is not a <button> opts in with): custom properties
+     only, so it paints nothing by itself. A control of another stylesheet —
+     the card's cross, a filter, the top bar's pills — wears the material by
+     reading it: `background:var(--kb-fill)`, `border:… var(--kb-bd)`,
+     `box-shadow:var(--kb-sh)` (`--kb-sh-on` pressed), with its own height in
+     `--kb-h` (the lip, the streak and the glint are fractions of it) and its
+     role in `--kb-base`. The casual front's buttons do (kit.css).
+     A WebView with no color-mix() (an old one, under a playable) keeps the
+     colour flat under the same light, on a dark frame.
 
      The list, and nothing outside it:
-       .btn               the button: rest, :hover (a desk), :active (a finger),
-                          .btn-shiny (the one to press), :disabled (off)
+       .btn               the button — go: rest, :hover (a desk), :active (a
+                          finger), .btn-shiny (the one to press: a ring leaves
+                          it), :disabled (off)
        .btn-sm / .btn-lg  the sizes; medium is the default
        .btn-danger        the destructive one
-       .btn-icon          an icon alone: round, the clear glass, coloured when
+       .btn-icon          a pictogram alone: round, neutral, go when
                           .btn-shiny
-       .btn-plate         the clear glass on a word — the choice that is not
-                          the offer
-       .btn-switch        off / on, read off aria-pressed
-       .btn-pub           a rewarded ad: ALWAYS the play glyph, .btn-txt (the
-                          line shouted, "watch an ad" under it), .btn-reward
+       .btn-plate         neutral, on a word — the answer that is not the
+                          offer
+       .btn-switch        off / on, read off aria-pressed: a slot, and a bead
+                          that crosses it
+       .btn-pub           a rewarded ad: the glyph, .btn-txt (the line
+                          shouted, "watch an ad" under it), .btn-reward
        .btn-buy           a purchase: ALWAYS a word, then .btn-badge (the
                           currency's picture and the figure) — the button's
                           own right end, parted from the word by one line
        .btn-wide          the width of its column
        .is-off            looks off and still answers — the tap is refused by
                           a Notify rather than by a dead control
+       .btn-art           a PAINTED pictogram (the web shell's, CONFIG.
+                          shellArt.btn*): bigger than the stroke it replaces
      A label is written in normal case and shouted by upper(); this block
-     never transforms the case. The height is the unit: radius, padding, icon,
-     reward and badge are fractions of it, so the three sizes are one object at
-     three scales. The colours are the SKIN's --cta-a / --cta-b / --cta-text,
-     so every game wears it in its own palette without a line of its own.
+     never transforms the case. The height is the unit: radius, padding, lip,
+     icon, reward and badge are fractions of it, so the three sizes are one
+     object at three scales.
      ========================================================================= */
   :root {
     --btn-h:         74px;                  /* medium height                 */
     --btn-fs:        28px;                  /* medium type size              */
     --btn-ls:        1.5px;
-    --btn-edge:      2px;
-    /* THE GLASS — the one definition of it: the casual front reads these
-       (kit.css, --cz-gl-*), so a change here is a change to the bar and to
-       every control at once. */
-    --glass-bg:      rgba(255,255,255,.14);
-    --glass-bd:      rgba(255,255,255,.5);  /* the rim, one thickness all round */
-    --glass-rim:     var(--glass-bd);
-    /* the light: the top lit and fading, INSIDE the pane. It EASES out over
-       four stops and never stops short: a gloss that reached zero at 64 %
-       left a band with no light in it across the middle of a tall button,
-       and the edge of that band read as a line — one that shimmered on a
-       button that breathes. */
-    --glass-gloss:   linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.13) 34%, rgba(255,255,255,.045) 62%, rgba(255,255,255,0) 90%);
-    --glass-sh:      0 10px 24px rgba(0,0,0,.25);
-    --glass-blur:    blur(14px) saturate(1.5);
-    /* the pane as a `background`: what a control that is not a .btn wears (the
-       cross, an arrow, a filter, a switch's track) */
-    --glass-plate:   var(--glass-gloss), linear-gradient(var(--glass-bg), var(--glass-bg));
-    /* HOW MUCH COLOUR a coloured glass holds: at its top, at its foot, and in
-       the glow along its foot. The clear glass is white at 14 %: a colour at
-       about twice that still reads as a pane and no longer as a plate. */
-    --glass-tint-a:    17%;
-    --glass-tint:      24%;
-    --glass-tint-glow: 36%;
-    /* THE INK: white on a dark outline. A stroke where the engine paints it
-       UNDER the fill (paint-order on HTML text), the same outline as eight
-       shadows where it would not — a stroke painted over a letter eats it. */
-    --glass-ink-st:  rgba(8,8,20,.8);
-    --glass-ink:     .085em 0 0 var(--glass-ink-st), -.085em 0 0 var(--glass-ink-st),
-                     0 .085em 0 var(--glass-ink-st), 0 -.085em 0 var(--glass-ink-st),
-                     .06em .06em 0 var(--glass-ink-st), -.06em .06em 0 var(--glass-ink-st),
-                     .06em -.06em 0 var(--glass-ink-st), -.06em -.06em 0 var(--glass-ink-st);
-    --glass-ico:     drop-shadow(0 0 1.5px var(--glass-ink-st)) drop-shadow(0 1px 0 var(--glass-ink-st));
+    --btn-edge:      3px;                   /* the frame                     */
+    /* WHAT A BUTTON DOES — its colour. `go` is the game's own (its CTA; a
+       SKIN whose CTA would read as another code — a red is "danger" — names
+       its primary instead: `--k-go`), the neutral is tinted by its accent,
+       and the rest is the same in every game. Two meanings never share a
+       colour on a screen: a game whose "go" is a violet sends the ad's to
+       teal (`--k-ad:#12b3bf`, in its SKIN). */
+    --k-go:          var(--cta-b);
+    --k-neutral:     #4a5788;
+    --k-buy:         #ffb326;
+    --k-ad:          #a35bff;
+    --k-danger:      #ff4458;
+    --k-off:         #8e94aa;
+    --k-xp:          #ffd43b;
+    /* what a control wears until it says otherwise */
+    --kb-base:       var(--k-neutral);
+    --kb-h:          84px;
   }
-  /* WHAT IS PICKED OR ON, outside a .btn — a filter, a switch: the coloured
-     glass in the SKIN's colour, as a `background` and its `box-shadow`. Only
-     where color-mix() exists; a reader names its own fallback first. */
   @supports (background:color-mix(in srgb, red 50%, transparent)) {
-    :root {
-      --glass-pick:    var(--glass-gloss),
-                       linear-gradient(180deg,
-                         color-mix(in srgb, var(--cta-a) var(--glass-tint-a), transparent),
-                         color-mix(in srgb, var(--cta-b) var(--glass-tint), transparent));
-      --glass-pick-sh: inset 0 -8px 18px color-mix(in srgb, var(--cta-b) var(--glass-tint-glow), transparent);
-    }
+    :root { --k-neutral:color-mix(in srgb, var(--accent) 30%, #46527f); }
   }
+  /* THE CHAIN — one colour in, the whole material out */
+  .btn, button, .kb {
+    --kb-m:var(--kb-base);
+    --kb-c:var(--kb-m);
+    --kb-lip:calc(var(--kb-h) * .07);
+    /* without color-mix(): the colour flat, a dark frame */
+    --kb-hi:var(--kb-c); --kb-lo:var(--kb-c);
+    --kb-edge:rgba(8,8,20,.6); --kb-st:rgba(8,8,20,.8);
+    --kb-bd:rgba(8,8,20,.55); --kb-lipc:rgba(8,8,20,.6);
+    --kb-body:linear-gradient(var(--kb-c), var(--kb-c));
+    --kb-rim:inset 0 0 0 3px rgba(8,8,20,.16);
+    /* the glow it gathers at its foot */
+    --kb-gloss:radial-gradient(ellipse 66% 58% at 50% 112%, rgba(255,255,255,.55), rgba(255,255,255,0) 74%);
+    /* the glint that ends the streak, and the film on the top half */
+    --kb-over:
+      radial-gradient(ellipse calc(var(--kb-h) * .071) calc(var(--kb-h) * .054) at calc(100% - var(--kb-h) * .3) calc(var(--kb-h) * .167),
+        rgba(255,255,255,.95) 0, rgba(255,255,255,.95) 78%, rgba(255,255,255,0) 100%),
+      linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.1) 34%, rgba(255,255,255,0) 56%);
+    /* the light coming back up the bottom edge */
+    --kb-glow:inset 0 calc(var(--kb-h) * -.07) 0 calc(var(--kb-h) * -.024) rgba(255,255,255,.34);
+    --kb-fill:var(--kb-over), var(--kb-gloss), var(--kb-body);
+    --kb-in:var(--kb-glow), var(--kb-rim);
+    --kb-sh:var(--kb-in), 0 var(--kb-lip) 0 var(--kb-lipc), 0 calc(var(--kb-lip) + 4px) 0 rgba(0,0,0,.28);
+    --kb-sh-on:var(--kb-in), 0 0 0 var(--kb-lipc), 0 3px 0 rgba(0,0,0,.28);
+    /* the streak: its thickness, how far in it floats */
+    --kb-arc:calc(var(--kb-h) * .095); --kb-arc-d:calc(var(--kb-h) * .07);
+    /* the pictogram's edge */
+    --kb-ico:drop-shadow(0 2px 0 var(--kb-st));
+    /* the ink's edge, for a glyph set as text on a control (an arrow, a
+       count): eight shadows, where a stroke would eat a small figure */
+    --kb-ink:.085em 0 0 var(--kb-st), -.085em 0 0 var(--kb-st), 0 .085em 0 var(--kb-st), 0 -.085em 0 var(--kb-st),
+             .06em .06em 0 var(--kb-st), -.06em .06em 0 var(--kb-st), .06em -.06em 0 var(--kb-st), -.06em -.06em 0 var(--kb-st);
+  }
+  @supports (background:color-mix(in srgb, red 50%, transparent)) {
+    .btn, button, .kb {
+      --kb-hi:color-mix(in srgb, var(--kb-c) 58%, #fff);
+      --kb-lo:color-mix(in srgb, var(--kb-c) 80%, #000);
+      --kb-edge:color-mix(in srgb, var(--kb-c) 44%, #000);
+      --kb-st:color-mix(in srgb, var(--kb-c) 34%, #000);
+      --kb-bd:color-mix(in srgb, var(--kb-c) 66%, #000);
+      --kb-lipc:color-mix(in srgb, var(--kb-edge) 78%, transparent);
+      --kb-body:linear-gradient(180deg,
+        color-mix(in srgb, var(--kb-c) 84%, transparent) 0,
+        color-mix(in srgb, var(--kb-c) 58%, transparent) 52%,
+        color-mix(in srgb, var(--kb-hi) 66%, transparent) 100%);
+      --kb-rim:inset 0 0 0 3px color-mix(in srgb, var(--kb-lo) 46%, transparent);
+    }
+    /* the pointer's two states are the colour's: lighter, darker */
+    @media (hover:hover) {
+      .btn:hover:not(:disabled), button:hover:not(:disabled), .kb:hover { --kb-c:color-mix(in srgb, var(--kb-m) 76%, #fff); }
+    }
+    .btn:active:not(:disabled), button:active:not(:disabled), .kb:active { --kb-c:color-mix(in srgb, var(--kb-m) 88%, #000); }
+  }
+  /* THE STREAK: one border of a box that has the control's own corners, so
+     it follows a disc, a pill and a plate alike and thins out into them.
+     Declarations a control of another stylesheet takes with its own
+     selector (`<control>::before`), since a pseudo-element cannot be lent. */
+  .btn::before, .mt-x::before, .kb-arc::before {
+    content:""; position:absolute; inset:var(--kb-arc-d); border-radius:inherit; pointer-events:none;
+    border:0 solid transparent; border-top:var(--kb-arc) solid rgba(255,255,255,.92);
+    -webkit-mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
+            mask-image:linear-gradient(98deg, #000 0, #000 30%, rgba(0,0,0,.28) 58%, rgba(0,0,0,0) 80%);
+  }
+
   .btn {
     --h:var(--btn-h); --fs:var(--btn-fs);
-    --b-a:var(--cta-a); --b-b:var(--cta-b); --b-ink:var(--cta-text);
-    /* without color-mix(): the colour, opaque, under the gloss */
-    --b-fill:var(--glass-gloss), linear-gradient(180deg, var(--b-a), var(--b-b));
-    --b-edge:var(--glass-rim); --b-halo:var(--b-a); --b-sh:var(--glass-sh);
+    --kb-base:var(--k-go); --kb-h:var(--h);
     position:relative; box-sizing:border-box; flex:0 0 auto;
-    display:inline-flex; align-items:center; justify-content:center; gap:calc(var(--h) * .17);
-    height:var(--h); min-width:var(--h); margin:0; padding:0 calc(var(--h) * .42);
-    /* the bar's pills: 30 px of corner on 76 of height */
+    display:inline-flex; align-items:center; justify-content:center; gap:calc(var(--h) * .15);
+    height:var(--h); min-width:var(--h); margin:0; padding:0 calc(var(--h) * .38);
     border-radius:calc(var(--h) * .4);
-    border:var(--btn-edge) solid var(--b-edge);
-    box-shadow:var(--b-sh);
-    /* ONE PAINT OVER THE WHOLE BOX, border included, and the edge drawn over
-       it. It was the fill in the padding box and a rim in the border box:
-       two gradients that meet at a seam, and — worse — a fill of two layers
-       (the danger's sheen over its colour) whose top layer had no box of its
-       own, so it tiled into the 3 px border and drew a dark line along the
-       top and a light one along the bottom. */
-    background:var(--b-fill);
+    border:var(--btn-edge) solid var(--kb-bd);
+    /* ONE PAINT OVER THE WHOLE BOX, border included, and the frame drawn
+       over it: a fill held in the padding box meets its frame at a seam. */
+    background:var(--kb-fill);
     background-origin:border-box; background-clip:border-box; background-repeat:no-repeat;
-    color:var(--b-ink);
+    box-shadow:var(--kb-sh);
+    color:#fff;
     font-family:var(--web-font, inherit); font-weight:var(--web-fw, 900); font-size:var(--fs);
     letter-spacing:var(--btn-ls); line-height:1; white-space:nowrap; text-decoration:none;
     font-variant-numeric:tabular-nums;
+    /* THE INK: white on a stroke of the button's own colour. The outline as
+       eight shadows where a stroke would be painted OVER the letter and eat
+       it; a real stroke where the engine paints it under the fill (below). */
+    text-shadow:.085em 0 0 var(--kb-st), -.085em 0 0 var(--kb-st), 0 .085em 0 var(--kb-st), 0 -.085em 0 var(--kb-st),
+                .06em .06em 0 var(--kb-st), -.06em .06em 0 var(--kb-st), .06em -.06em 0 var(--kb-st), -.06em -.06em 0 var(--kb-st);
     cursor:pointer; -webkit-tap-highlight-color:transparent; outline:none;
     -webkit-appearance:none; appearance:none;
-    transition:transform .08s ease, filter .14s ease;
-  }
-  /* COLOURED GLASS: the colour seen through, the gloss over it, the colour
-     gathering along the foot — and the white ink on its outline */
-  @supports (background:color-mix(in srgb, red 50%, transparent)) {
-    .btn {
-      --b-ink:#fff;
-      --b-fill:var(--glass-gloss),
-        linear-gradient(180deg,
-          color-mix(in srgb, var(--b-a) var(--glass-tint-a), transparent),
-          color-mix(in srgb, var(--b-b) var(--glass-tint), transparent));
-      --b-sh:inset 0 calc(var(--h) * -.1) calc(var(--h) * .26) color-mix(in srgb, var(--b-b) var(--glass-tint-glow), transparent), var(--glass-sh);
-      text-shadow:var(--glass-ink);
-      -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-    }
-    .btn > svg { filter:var(--glass-ico); }
+    transition:translate .08s ease, box-shadow .08s ease;
   }
   /* light-dark() shipped with paint-order on HTML text (Chrome 123) or after
-     it (Safari, Firefox): where it is known, the outline is a real stroke */
-  @supports (background:color-mix(in srgb, red 50%, transparent)) and (color:light-dark(#000, #fff)) {
-    .btn { text-shadow:none; -webkit-text-stroke:calc(var(--fs) * .17) var(--glass-ink-st); paint-order:stroke fill; }
-    .btn-txt i, .btn-badge { -webkit-text-stroke-width:4px; }
+     it (Safari, Firefox): where it is known, the outline is a real stroke,
+     and the letter stands on a drop of the same colour */
+  @supports (color:light-dark(#000, #fff)) {
+    .btn { text-shadow:0 .09em 0 var(--kb-st); -webkit-text-stroke:calc(var(--fs) * .2) var(--kb-st); paint-order:stroke fill; }
+    .btn-txt i, .btn-badge { -webkit-text-stroke-width:.2em; }
   }
+  .btn > svg { filter:var(--kb-ico); }
   .btn:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
-  @media (hover:hover) {
-    .btn:hover { filter:brightness(1.12); }
-    .btn-plate:hover, .btn-icon:not(.btn-shiny):hover { --b-edge:var(--accent); }
-  }
-  .btn:active:not(:disabled) { transform:translateY(3px) scale(.96); }
+  /* THE PRESS IS PHYSICAL: the block goes down onto its lip. `translate`, not
+     `transform`: a screen that places or reveals a button with a transform of
+     its own (the end screen's way out) must not lose the press to it. */
+  @media (hover:hover) { .btn:hover:not(:disabled) { translate:0 -2px; } }
+  .btn:active:not(:disabled) { translate:0 var(--kb-lip); box-shadow:var(--kb-sh-on); }
 
   .btn-sm { --h:calc(var(--btn-h) * .74); --fs:calc(var(--btn-fs) * .78); }
   .btn-lg { --h:calc(var(--btn-h) * 1.22); --fs:calc(var(--btn-fs) * 1.18); }
@@ -1077,132 +1127,111 @@
     white-space:normal; text-align:center; line-height:1.15;
   }
 
-  /* the same glass, in the danger's colour */
-  .btn-danger { --b-a:var(--danger); --b-b:var(--danger); --b-ink:#fff; --b-halo:var(--danger); }
-  /* THE CLEAR GLASS: the pane with no colour in it. What stands behind it is
-     read through it, blurred — on a desk. A backdrop blur is read back on
-     every frame, and a phone GPU pays for it over a round or a breathing
-     village (view.css, NO BACKDROP BLUR ON A PHONE): there the glass is the
-     fill, the rim and the gloss. */
-  .btn-plate, .btn-icon:not(.btn-shiny) {
-    --b-fill:var(--glass-plate); --b-sh:var(--glass-sh);
-    --b-edge:var(--glass-bd); --b-ink:#fff; --b-halo:transparent;
-    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
-  }
-  @media (hover: none) and (pointer: coarse) {
-    .btn, .btn-switch { -webkit-backdrop-filter:none; backdrop-filter:none; }
-  }
+  /* what a button does: its colour */
+  .btn-danger { --kb-base:var(--k-danger); }
+  .btn-plate, .btn-icon:not(.btn-shiny) { --kb-base:var(--k-neutral); }
+  .btn-buy { --kb-base:var(--k-buy); }
+  .btn-pub { --kb-base:var(--k-ad); }
 
-  /* the pictogram, and the icon alone */
-  .btn > svg, .btn > .ico { width:calc(var(--h) * .44); height:calc(var(--h) * .44); flex:0 0 auto; }
+  /* the pictogram — stroked, or painted (.btn-art, which carries its own
+     ink and stands a little bigger) — and the icon alone */
+  .btn > svg, .btn > .ico { width:calc(var(--h) * .47); height:calc(var(--h) * .47); flex:0 0 auto; }
+  .btn > .btn-art { width:calc(var(--h) * .6); height:calc(var(--h) * .6); flex:0 0 auto; object-fit:contain; pointer-events:none; filter:none; }
   .btn-icon { padding:0; width:var(--h); border-radius:50%; }
   /* THE OUTLINE IS THE LABEL'S, and it is inherited: an icon alone has no
      label, so whatever rides on it (a count on its corner) keeps its own ink.
      A tag riding on a button that HAS a label resets both itself — a dark
      figure on a gold tag under a dark stroke is a blot. */
   .btn-icon { -webkit-text-stroke:0; text-shadow:none; }
-  .btn-icon > svg, .btn-icon > .ico { width:calc(var(--h) * .48); height:calc(var(--h) * .48); }
+  .btn-icon > svg, .btn-icon > .ico { width:calc(var(--h) * .5); height:calc(var(--h) * .5); }
+  .btn-icon > .btn-art { width:calc(var(--h) * .67); height:calc(var(--h) * .67); }
 
   /* THE SHINY ONE — a ring leaves its edge and fades, on a loop: the one
      button on a screen that is the offer. */
   .btn-shiny::after {
-    content:""; position:absolute; inset:calc(var(--btn-edge) * -1); border-radius:inherit;
-    pointer-events:none; border:3px solid var(--b-halo);
-    animation:btn-ring 1.8s ease-out infinite;
+    content:""; position:absolute; inset:calc(var(--h) * -.07); border-radius:inherit;
+    pointer-events:none; border:4px solid var(--kb-hi);
+    animation:btn-ring 1.7s ease-out infinite;
   }
   .btn-icon.btn-shiny::after { animation-name:btn-ring-round; }
-  /* ...and it takes no backdrop blur: a ring animating over a blurred
-     backdrop has that backdrop read back and re-cut on every frame, and the
-     browser's tiles flash as lines across the button. What moves is paint
-     only (the casual front's Play follows the same rule, kit.css). */
-  .btn-shiny { -webkit-backdrop-filter:none; backdrop-filter:none; }
-  @keyframes btn-ring { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.2, 1.45); opacity:0; } }
-  @keyframes btn-ring-round { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.4); opacity:0; } }
+  @keyframes btn-ring { 0% { transform:scale(1); opacity:.95; } 100% { transform:scale(1.14, 1.5); opacity:0; } }
+  @keyframes btn-ring-round { 0% { transform:scale(1); opacity:.95; } 100% { transform:scale(1.4); opacity:0; } }
 
-  /* the ad: play · the line and "watch an ad" · what it pays */
+  /* the ad: the glyph · the line and "watch an ad" · what it pays */
   .btn-pub { --h:calc(var(--btn-h) * 1.3); }
   .btn-pub.btn-sm { --h:calc(var(--btn-h) * .96); }
-  .btn-pub > svg:first-child { width:calc(var(--h) * .34); height:calc(var(--h) * .34); }
+  .btn-pub > svg:first-child { width:calc(var(--h) * .4); height:calc(var(--h) * .4); }
   .btn-txt { display:flex; flex-direction:column; align-items:flex-start; gap:calc(var(--h) * .06);
              flex:0 1 auto; min-width:0; white-space:nowrap; text-align:left; }
   .btn-txt b { font-weight:inherit; }
-  /* the sub line is READ, not shouted: normal case, lighter, under the verb */
-  .btn-txt i { font-style:normal; font-size:max(20px, .72em); letter-spacing:.5px; opacity:.82; }
+  /* the sub line is READ, not shouted: normal case, under the verb */
+  .btn-txt i { font-style:normal; font-size:max(20px, .72em); letter-spacing:.5px; text-shadow:none; }
+  /* the reward leans out of the button's corner, as a prize does */
   .btn > .btn-reward {
-    height:calc(var(--h) * .78); width:auto; flex:0 0 auto;
-    margin:calc(var(--h) * -.12) calc(var(--h) * -.1) calc(var(--h) * -.12) calc(var(--h) * .04);
-    transform:rotate(-6deg); filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));
+    position:relative; z-index:1; height:calc(var(--h) * .78); width:auto; flex:0 0 auto;
+    margin:calc(var(--h) * -.14) calc(var(--h) * -.2) calc(var(--h) * -.02) calc(var(--h) * .04);
+    transform:rotate(-6deg);
   }
   .btn > svg.btn-reward { height:calc(var(--h) * .5); width:calc(var(--h) * .5); margin:0; }
 
   /* THE PURCHASE: a word, then its price — and the price is THE BUTTON'S OWN
-     END. It was a medallion hanging off the right edge: on a glass, half of
-     it stood over the button and half over the scene, the button's rim ran
-     through it, and a disc set inside instead read as a button in a button.
-     So it runs from the top rim to the bottom one, takes the button's own
+     END: it runs from the top rim to the bottom one, takes the button's own
      corners, and the only line it draws is the one that parts it from the
-     word: the currency over the figure, on a pane a shade lighter. */
-  .btn-buy { padding-right:calc(var(--h) * 1.06); }
+     word — the currency, then the figure, on a pane a shade darker. Never a
+     medallion hanging off the edge, never a disc set inside (a button in a
+     button). */
+  .btn-buy { padding-right:0; gap:calc(var(--h) * .19); }
+  .btn-buy > span:first-child { flex:1 1 auto; min-width:0; }
   .btn-badge {
-    position:absolute; z-index:2; right:0; top:0; bottom:0;
-    /* its end's width, until the figure is wider than that: at the 18 px
-       type floor a four-digit price ("3 750") widens it toward the word */
-    box-sizing:border-box; min-width:calc(var(--h) * .92); padding:0 calc(var(--h) * .12);
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    /* the button's corner, less the rim it stands inside */
-    border-radius:0 calc(var(--h) * .4 - var(--btn-edge)) calc(var(--h) * .4 - var(--btn-edge)) 0;
-    font-size:max(18px, .66em); line-height:1; letter-spacing:0; white-space:nowrap;
+    position:relative; z-index:1; flex:0 0 auto; align-self:stretch; box-sizing:border-box;
+    display:flex; align-items:center; justify-content:center; gap:calc(var(--h) * .083);
+    padding:0 calc(var(--h) * .19) 0 calc(var(--h) * .143);
+    /* the button's corner, less the frame it stands inside */
+    border-radius:0 calc(var(--h) * .4 - var(--btn-edge) - 1px) calc(var(--h) * .4 - var(--btn-edge) - 1px) 0;
+    font-size:max(18px, .93em); line-height:1; letter-spacing:0; white-space:nowrap;
     color:#fff;
-    background:rgba(255,255,255,.2);
-    border-left:var(--btn-edge) solid var(--glass-bd);
+    background:rgba(0,0,0,.16);
+    border-left:var(--btn-edge) solid var(--kb-edge);
   }
-  .btn-badge img, .btn-badge svg {
-    width:calc(var(--h) * .4); height:calc(var(--h) * .4); object-fit:contain;
-    margin-bottom:calc(var(--h) * -.02);
-  }
+  /* a wide button pads its label top and bottom: the price end does not */
+  .btn-wide > .btn-badge { margin:calc(var(--h) * -.14) 0; }
+  .btn-badge img, .btn-badge svg { width:calc(var(--h) * .45); height:calc(var(--h) * .45); object-fit:contain; }
 
-  /* OFF — a control that cannot act right now: the glass gone out. No gloss,
-     no shadow, half its ink, and the price goes out with it. */
+  /* OFF — a control that cannot act right now: the same material in grey,
+     with no light on it, and the price goes out with it. */
   .btn:disabled, .btn.is-off {
-    --b-fill:linear-gradient(rgba(255,255,255,.07), rgba(255,255,255,.07));
-    --b-edge:rgba(255,255,255,.2); --b-ink:rgba(255,255,255,.45); --b-halo:transparent;
-    --b-sh:none; filter:none; text-shadow:none; -webkit-text-stroke-color:rgba(8,8,20,.35);
-    -webkit-backdrop-filter:none; backdrop-filter:none;
+    --kb-base:var(--k-off); --kb-fill:var(--kb-body); --kb-in:var(--kb-rim);
+    color:#dfe2ee;
   }
   .btn:disabled { cursor:not-allowed; }
-  .btn:disabled img, .btn.is-off img { filter:grayscale(1) opacity(.5); }
-  .btn:disabled > svg, .btn.is-off > svg { filter:none; }
+  .btn:disabled img, .btn.is-off img { filter:grayscale(1) opacity(.6); }
+  .btn:disabled::before, .btn.is-off::before,
   .btn:disabled::after, .btn.is-off::after { display:none; }
-  .btn:disabled .btn-badge, .btn.is-off .btn-badge {
-    color:rgba(255,255,255,.45); background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.2);
-  }
 
-  /* the switch — the same glass: a clear track, coloured when on, a white
-     bead in both */
+  /* the switch — a slot, and a bead that crosses it: grey when off, the
+     game's "go" when on */
   .btn-switch {
     --h:calc(var(--btn-h) * .66);
+    --kb-base:var(--k-off); --kb-h:var(--h);
     position:relative; flex:0 0 auto; box-sizing:border-box; margin:0; padding:0;
-    width:calc(var(--h) * 1.9); height:var(--h); border-radius:calc(var(--h) * .5);
-    border:2px solid var(--glass-bd); background:var(--glass-plate); cursor:pointer;
-    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+    width:calc(var(--h) * 1.94); height:var(--h); border-radius:calc(var(--h) * .5);
+    border:2px solid var(--kb-bd);
+    background:linear-gradient(180deg, var(--kb-lo), var(--kb-c)); background-origin:border-box;
+    box-shadow:inset 0 calc(var(--h) * .07) 0 rgba(0,0,0,.24), 0 calc(var(--h) * .057) 0 rgba(0,0,0,.28);
+    cursor:pointer;
     -webkit-tap-highlight-color:transparent; -webkit-appearance:none; appearance:none;
-    transition:background .18s ease, border-color .18s ease, box-shadow .18s ease;
   }
+  .btn-switch[aria-pressed="true"] { --kb-base:var(--k-go); }
   .btn-switch::before {
-    content:""; position:absolute; top:50%; left:calc(var(--h) * .1);
-    width:calc(var(--h) * .7); height:calc(var(--h) * .7); margin-top:calc(var(--h) * -.35);
-    border-radius:50%; background:rgba(255,255,255,.6); box-shadow:0 2px 4px rgba(0,0,0,.4);
-    transition:transform .18s ease, background .18s ease;
+    content:""; position:absolute; top:50%; left:calc(var(--h) * .07);
+    width:calc(var(--h) * .77); height:calc(var(--h) * .77); margin-top:calc(var(--h) * -.43);
+    border-radius:50%; background:linear-gradient(180deg, #ffffff, #dde3f3);
+    box-shadow:0 calc(var(--h) * .057) 0 #98a2c4, 0 calc(var(--h) * .1) 0 rgba(0,0,0,.25);
+    transition:transform .16s cubic-bezier(.3,1.4,.5,1);
   }
-  /* ON is what is picked: the coloured glass (--glass-pick). Without
-     color-mix() it is the CTA colour held down under a shade, as it was. */
-  .btn-switch[aria-pressed="true"] {
-    background:linear-gradient(rgba(0,0,0,.3), rgba(0,0,0,.3)), linear-gradient(180deg, var(--cta-a), var(--cta-b));
-  }
-  @supports (background:color-mix(in srgb, red 50%, transparent)) {
-    .btn-switch[aria-pressed="true"] { background:var(--glass-pick); box-shadow:var(--glass-pick-sh); }
-  }
-  .btn-switch[aria-pressed="true"]::before { transform:translateX(calc(var(--h) * .92)); background:#fff; }
+  .btn-switch[aria-pressed="true"]::before { transform:translateX(calc(var(--h) * .94)); }
+  .btn-switch:active::before { transform:translateX(calc(var(--h) * .114)) scale(1.1, .92); }
+  .btn-switch[aria-pressed="true"]:active::before { transform:translateX(calc(var(--h) * .83)) scale(1.1, .92); }
   .btn-switch:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
 
   @media (prefers-reduced-motion: reduce) {

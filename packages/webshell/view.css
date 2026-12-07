@@ -93,16 +93,15 @@
    a part that still scrolls, gone once its end is reached. A control: a tap
    on it scrolls on. */
 .mt-modal .mt-more {
-  position:absolute; left:50%; z-index:6; width:58px; height:58px; margin-left:-29px;
+  position:absolute; left:50%; z-index:6; width:58px; height:58px; margin-left:-29px; --kb-h:58px;
   display:grid; place-items:center; padding:0; border-radius:50%; cursor:pointer;
-  /* the glass of every button (motor.css, BUTTON — --glass-*) */
-  background:var(--glass-plate); border:2px solid var(--glass-bd); box-shadow:var(--glass-sh); color:#fff;
-  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  /* the material of every button (motor.css, BUTTON — --kb-*) */
+  background:var(--kb-fill); background-origin:border-box; border:var(--btn-edge) solid var(--kb-bd); box-shadow:var(--kb-sh); color:#fff;
   opacity:0; pointer-events:none; transition:opacity .2s ease;
   -webkit-tap-highlight-color:transparent;
 }
 .mt-modal .mt-more.on { opacity:1; pointer-events:auto; animation:mt-more-bob 1.1s ease-in-out infinite; }
-.mt-modal .mt-more svg { width:30px; height:30px; filter:var(--glass-ico); }
+.mt-modal .mt-more svg { width:30px; height:30px; filter:var(--kb-ico); }
 @media (hover: none) and (pointer: coarse) { .mt-modal .mt-more { -webkit-backdrop-filter:none; backdrop-filter:none; } }
 @keyframes mt-more-bob { 0%, 100% { transform:translateY(-4px); } 50% { transform:translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .mt-modal .mt-more.on { animation:none; } }
@@ -165,8 +164,9 @@
 #web-ctls .web-ctl { --h:62px; }
 /* The circle is 62 design px, which is about 34 real px on a phone — under
    any thumb. The TAP AREA is grown by a transparent pseudo-element instead,
-   so the control stays discreet over the game and the finger still lands. */
-.web-ctl::before { content:""; position:absolute; inset:-12px; border-radius:50%; }
+   so the control stays discreet over the game and the finger still lands.
+   On ::after: ::before is the button's own streak (motor.css, BUTTON). */
+.web-ctl::after { content:""; position:absolute; inset:-12px; border-radius:50%; }
 
 
 

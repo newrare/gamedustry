@@ -6,6 +6,8 @@
   :root {
     --bg:#04060f; --accent:#7ef9ff;
     --cta-a:#ff9ae8; --cta-b:#c026d3; --cta-text:#2b0033;
+    /* the ad button's colour: the purple of the kit is this game's "go" */
+    --k-ad:#12b3bf;
     --danger:#ff2d78; --gold:#ffd43b; --good:#4ade80;
     /* the arc the whole game is drawn in, shared by the intro stage */
     --arc:#7ef9ff;

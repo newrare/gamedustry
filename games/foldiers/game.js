@@ -2945,7 +2945,7 @@
         var p = PIECES[i];
         if (p.decor && !seen[p.reg]) continue;
         var s = scr(p.u, p.v);
-        if (s.x < -margin || s.x > 720 + margin || s.y < -margin || s.y > 1280 + margin) continue;
+        if (s.x < -margin || s.x > 720 + margin || s.y < -margin || s.y > view.h + margin) continue;
         if (p.rank < 0) { drawPiece(p, s, time); continue; }      // the decor is the ground's
         var fx = null;
         if (p.troop && phase === "resolve") {
@@ -4779,7 +4779,7 @@
           (g.kind === "troop" ? countTag(g.n) : "") + (off ? tapeCross(true) : "") + "</button>";
       });
       el.innerHTML = '<div class="fh-row">' + row + "</div>" + (col ? '<div class="fh-col">' + col + "</div>" : "") + closePaper(!!col);
-      el.style.bottom = (1280 - footY()) + "px";
+      el.style.bottom = (view.h - footY()) + "px";
       el.className = "on";
       if (handDealt !== s) { handDealt = s; dealCards(); }
     }
@@ -4788,7 +4788,7 @@
     function dealCards() {
       var r = regions[selected];
       if (!r || !handEl) return;
-      var g = scr(r.tx, r.ty), fr = document.getElementById("frame").getBoundingClientRect(), k = fr.height / 1280;
+      var g = scr(r.tx, r.ty), fr = document.getElementById("frame").getBoundingClientRect(), k = fr.width / 720;
       Array.prototype.forEach.call(handEl.querySelectorAll(".fh-card"), function (c, i) {
         var b = c.getBoundingClientRect(), x = (b.left - fr.left) / k + b.width / k / 2, y = (b.top - fr.top) / k + b.height / k / 2;
         var d = Math.min(i, 16) * 22;
@@ -4805,7 +4805,7 @@
     // the cards just played fly onto their target
     function flyCards(t) {
       if (!handEl) return;
-      var r = regions[t], q = scr(r.tx, r.ty), fr = document.getElementById("frame").getBoundingClientRect(), k = fr.height / 1280;
+      var r = regions[t], q = scr(r.tx, r.ty), fr = document.getElementById("frame").getBoundingClientRect(), k = fr.width / 720;
       Array.prototype.forEach.call(handEl.querySelectorAll(".fh-card.on"), function (c, i) {
         var b = c.getBoundingClientRect(), x = (b.left - fr.left) / k, y = (b.top - fr.top) / k, w = b.width / k, h = b.height / k;
         var f = c.cloneNode(true);
@@ -5161,7 +5161,7 @@
       var D = spotD();
       upgSpots.forEach(function (sp) {
         var q = spotXY(sp);
-        if (q.x < -D || q.x > 720 + D || q.y < -D || q.y > 1280 + D) return;
+        if (q.x < -D || q.x > 720 + D || q.y < -D || q.y > view.h + D) return;
         var y = q.y + Math.sin(clock * 2.4 + sp.reg) * 4, k = 1 + 0.07 * Math.max(0, Math.sin(clock * 3 + sp.reg * 0.7));
         shineAt(q.x, y, D * 1.05, clock + sp.reg);
         ctx.save(); ctx.translate(q.x, y); ctx.scale(k, k); upgBadge(upgOf(sp.key), 0, 0, D); ctx.restore();

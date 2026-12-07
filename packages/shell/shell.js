@@ -1422,7 +1422,10 @@
       var b = document.createElement("button");
       b.type = "button";
       b.className = "mt-x";
-      b.innerHTML = SVG;
+      /* painted where the build carries the shell's button pictograms
+         (CONFIG.shellArt, web target), the stroke otherwise */
+      var art = CONFIG.shellArt && CONFIG.shellArt.btnClose;
+      b.innerHTML = art ? '<img class="btn-art" alt="" draggable="false" src="' + art + '">' : SVG;
       b.setAttribute("aria-label", Lang.t("Close"));
       if (fn) {
         /* the press is the card's, never the round's under it */
@@ -1490,6 +1493,124 @@
      bob and depth — in front of the screen's content or behind it.
 
      A game opts out with `CONFIG.decor = false`. */
+  /* --- Jelly: the button's wobble -------------------------------------------
+
+     The motor's button is jelly (motor.css, BUTTON): a shiver under a
+     pointer, a bounce under a finger. Both are played BY SCRIPT, on the
+     `scale` property, and not by a class: a press is over long before a
+     wobble has played, so :active cannot carry it — and a CSS animation set
+     on a button would replace the one it may already be playing (an
+     entrance, a hop), which would start again from its first frame the
+     moment the wobble let go. A script animation is laid over whatever the
+     button is doing and leaves nothing behind.
+
+       Jelly.also(selector, part)   one more kind of control that wobbles:
+                                    `part`, if given, is the child that
+                                    moves (a face, where the control also
+                                    holds a word standing under it)
+
+     The switch does not wobble (its bead answers), nor does anything under
+     prefers-reduced-motion. An engine with no `scale` property plays
+     nothing.
+
+     THE WOBBLE NEVER PASSES WHAT HOLDS IT. A bounce is 14 % of the control's
+     width, which is 4 px a side on an icon and 39 on a bar as wide as its
+     card — and a card's scrolling body, a sheet or the frame cuts whatever
+     passes its edge. So the keyframes are fitted when they are played: the
+     room left around the control, down to the nearest box that clips on each
+     axis (its lip and the shade under it counted), scales the whole wobble
+     down, its shape kept. A control with room to move plays it in full; one
+     standing against an edge moves by what the edge leaves (motor.css,
+     `--kb-room`, is the room the shell's own scrollers keep for it). */
+  var Jelly = (function () {
+    var E = "ease-out";
+    var TAP = [
+      { scale: "1 1", easing: E }, { scale: "1.14 0.84", offset: 0.22, easing: E },
+      { scale: "0.92 1.11", offset: 0.46, easing: E }, { scale: "1.06 0.95", offset: 0.68, easing: E },
+      { scale: "0.98 1.02", offset: 0.86, easing: E }, { scale: "1 1" }];
+    var OVER = [
+      { scale: "1 1", easing: E }, { scale: "1.04 0.96", offset: 0.28, easing: E },
+      { scale: "0.98 1.03", offset: 0.52, easing: E }, { scale: "1.01 0.995", offset: 0.76, easing: E },
+      { scale: "1 1" }];
+    var kinds = [[".btn, .mt-x, .kb-arc", null]];
+    var still = false;
+    try { still = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { still = false; }
+
+    /* the control under a pointer, and the part of it that moves */
+    function find(t) {
+      if (!t || !t.closest || t.tagName === "CANVAS") return null;
+      for (var i = 0; i < kinds.length; i++) {
+        var b = t.closest(kinds[i][0]);
+        if (!b) continue;
+        if (b.disabled) return null;
+        return { ctl: b, part: kinds[i][1] ? b.querySelector(kinds[i][1]) : b };
+      }
+      return null;
+    }
+    /* the room around a control, in screen px: across and down */
+    function room(n, r) {
+      var k = n.offsetHeight ? r.height / n.offsetHeight : 1;
+      var lip = r.height * 0.07 + 4 * k;
+      var x = 1e6, y = 1e6;
+      for (var a = n.parentElement; a; a = a.parentElement) {
+        var cs = window.getComputedStyle(a);
+        var cx = cs.overflowX !== "visible", cy = cs.overflowY !== "visible";
+        if (!cx && !cy) continue;
+        var q = a.getBoundingClientRect();
+        if (cx) x = Math.min(x, r.left - q.left, q.right - r.right);
+        if (cy) y = Math.min(y, r.top - q.top, q.bottom - r.bottom - lip);
+      }
+      return { x: Math.max(0, x), y: Math.max(0, y) };
+    }
+    /* the keyframes, scaled down to that room */
+    function fit(n, frames) {
+      var r = n.getBoundingClientRect();
+      if (!r.width || !r.height) return frames;
+      var m = room(n, r), px = 0, py = 0, i, p, k;
+      for (i = 0; i < frames.length; i++) {
+        p = frames[i].scale.split(" ");
+        px = Math.max(px, (p[0] - 1) / 2); py = Math.max(py, (p[1] - 1) / 2);
+      }
+      k = Math.min(1, m.x / (r.width * px), m.y / (r.height * py));
+      if (k >= 1) return frames;
+      if (k < 0.1) return null;                 /* no room: it stays still */
+      return frames.map(function (f) {
+        var s = f.scale.split(" ");
+        var o = { scale: (1 + (s[0] - 1) * k).toFixed(4) + " " + (1 + (s[1] - 1) * k).toFixed(4) };
+        if (f.offset != null) o.offset = f.offset;
+        if (f.easing) o.easing = f.easing;
+        return o;
+      });
+    }
+    function play(n, frames, ms) {
+      if (!n || !n.animate) return;
+      /* a theme whose controls are not jelly keeps them still (CONFIG.theme,
+         injected by the web build: tools/build/build.mjs, THE THEMES) */
+      if (typeof CONFIG !== "undefined" && CONFIG.theme && CONFIG.theme.still) return;
+      try {
+        frames = fit(n, frames);
+        if (frames) n.animate(frames, { duration: ms });
+      } catch (e) { /* no `scale` here */ }
+    }
+    if (!still && document.addEventListener) {
+      /* capture: a card's cross stops its own press from reaching the round */
+      document.addEventListener("pointerdown", function (e) {
+        var f = find(e.target);
+        if (f) play(f.part, TAP, 700);
+      }, true);
+      document.addEventListener("pointerover", function (e) {
+        if (e.pointerType !== "mouse") return;
+        var f = find(e.target);
+        if (!f) return;
+        var from = e.relatedTarget;
+        if (from && (from === f.ctl || f.ctl.contains(from))) return;
+        play(f.part, OVER, 600);
+      }, true);
+    }
+    return { also: function (sel, part) { kinds.push([sel, part || null]); } };
+  })();
+
+
   var Decor = (function () {
     var art = CONFIG.art || {};
     var OFF = CONFIG.decor === false;

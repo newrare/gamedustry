@@ -1,7 +1,7 @@
 {
   "slug": "bridgessa",
   "title": "Bridgessa",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "tagline": "Play both hands and win the tricks your contract asks for",
   "order": 170,
   "draft": false,
@@ -366,6 +366,7 @@
     }
   },
   "web": {
+    "theme": "paper",
     "copy": {
       "helpAura": "<b>Tap</b> what <b>glows</b> to read its rule.",
       "fr": {
@@ -829,8 +830,8 @@
   },
   "android": {
     "appId": "com.newrare.bridgessa",
-    "versionName": "0.8.0",
-    "versionCode": 3,
+    "versionName": "0.9.0",
+    "versionCode": 4,
     "ads": {
       "rewarded": false,
       "interstitial": false

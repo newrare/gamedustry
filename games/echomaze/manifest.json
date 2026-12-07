@@ -1,7 +1,7 @@
 {
   "slug": "echomaze",
   "title": "Echomaze",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "tagline": "Find and aim the right way through the maze to the exit",
   "order": 90,
   "draft": false,
@@ -324,8 +324,8 @@
   },
   "android": {
     "appId": "com.newrare.echomaze",
-    "versionName": "1.11.0",
-    "versionCode": 2,
+    "versionName": "1.12.0",
+    "versionCode": 4,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -340,6 +340,7 @@
     }
   },
   "web": {
+    "theme": "neon",
     "copy": {
       "fr": {
         "tagline": "<b class=\"w-echo\">Trouve</b> et vise le bon chemin du <b class=\"w-maze\">labyrinthe</b> jusqu'à&nbsp;la&nbsp;<b class=\"w-exit\">sortie</b>",
