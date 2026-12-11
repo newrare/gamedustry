@@ -29,17 +29,19 @@
 #                              each door x tab → assets/image/screen/ (old ones deleted)
 #   make map   [GAME=<slug>]   just the level map
 #   make guides [GAME=<slug>]  re-read the site's guide pages out of the games, words AND pictures
+#   make video GAME=<slug> [FORMAT=short|long|trailer|vertical|square] [COUNT=n|SEED=n] [IN=en|fr]  the game's videos (docs/VIDEO.md)
 #   make android GAME=<slug>   the signed .aab for the Play Console
 #   make ng      zip the 13 for a Newgrounds submission
 #   make gamepix GAME=<slug>   the zip to upload on GamePix (their SDK wired in)
 #   make poki GAME=<slug>      the zip to upload on Poki (their SDK wired in)
+#   make crazygames GAME=<slug> the zip to upload on CrazyGames (their SDK v3 wired in)
 #
 # Written for GNU Make 3.81, which is what macOS ships: no .ONESHELL, so every
 # recipe line is its own shell.
 
 MD := docs/ README.md CLAUDE.md TODO.md
 
-.PHONY: help check test push itch site serve preview lab studio store events sfx kit models text village stickers listings play meta shots map guides ng android gamepix poki
+.PHONY: help check test push itch site serve preview lab studio store events sfx kit models text village stickers listings play meta shots map guides video ng android gamepix poki crazygames
 
 # Matched, not a line range: adding a target used to mean editing a `sed` range
 # here too, and forgetting silently truncated this list.
@@ -214,6 +216,13 @@ map:
 guides:
 	node tools/build/gen-guides.mjs --shoot $(GAME)
 
+# A game's videos, from its storyboard (video/<slug>/) to dist/video/<slug>/:
+# the trailer for Play, itch and YouTube, the vertical cut for Shorts, the
+# square hover preview for Poki (docs/VIDEO.md). The takes are kept between
+# runs; RESHOOT=<id>|all shoots one again.
+video:
+	node tools/video/video.mjs $(GAME) $(if $(FORMAT),--format $(FORMAT)) $(if $(IN),--lang $(IN)) $(if $(RESHOOT),--reshoot $(RESHOOT)) $(if $(COUNT),--count $(COUNT)) $(if $(SEED),--seed $(SEED))
+
 # One game to one .aab. The web build, the Capacitor project and Gradle, in
 # that order — gen-native re-runs the build itself, so this target is the same
 # command whether native/<slug>/ exists or not. It signs only if
@@ -266,3 +275,14 @@ poki:
 	node tools/build/build.mjs --target=web --dest=poki --game=$(GAME)
 	cd dist/poki/$(GAME) && zip -q -X -FS ../$(GAME).zip index.html
 	@ls -l dist/poki/$(GAME).zip | awk '{printf "  %5.0f KB  %s\n", $$5/1024, $$9}'
+
+# CrazyGames takes a zip with index.html at its top level, uploaded in the
+# developer portal (https://developer.crazygames.com/). Same build as Poki's
+# with packages/platform/crazygames.js as section 4 and the SDK v3 in the
+# <head>. Locally the SDK runs in its `local` environment (simulated ads):
+#   cd dist/crazygames/<slug> && python3 -m http.server 8097
+crazygames:
+	@test -n "$(GAME)" || { echo "usage: make crazygames GAME=<slug>"; exit 1; }
+	node tools/build/build.mjs --target=web --dest=crazygames --game=$(GAME)
+	cd dist/crazygames/$(GAME) && zip -q -X -FS ../$(GAME).zip index.html
+	@ls -l dist/crazygames/$(GAME).zip | awk '{printf "  %5.0f KB  %s\n", $$5/1024, $$9}'

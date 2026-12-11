@@ -21,7 +21,7 @@
 
   Inputs:
     packages/shell/motor.css        packages/shell/script-open.js
-    packages/engine/engine.js       packages/platform/<mraid|web|capacitor|gamepix|poki>.js
+    packages/engine/engine.js       packages/platform/<mraid|web|capacitor|gamepix|poki|crazygames>.js
     packages/shell/shell.js         packages/engine/bootstrap.js
     packages/shell/screenfx.{css,js} (joined to motor.css and shell.js)
     packages/shell/script-close.js
@@ -68,6 +68,12 @@
       gamepix, the only destination allowed that external request: Poki
       serves its own SDK and blocks everything else. `make poki GAME=<slug>`
       zips it for the upload.
+    --dest=crazygames      dist/crazygames/<slug>/index.html — the same single
+      document for CrazyGames, with packages/platform/crazygames.js as
+      section 4 and the portal's SDK v3 loaded by a <script> in the <head>
+      (crazygamesHead, below). Same rule as gamepix and poki: the one
+      external request, made by this destination only.
+      `make crazygames GAME=<slug>` zips it for the upload.
 
   --target=android is that same web build with the third platform adapter —
   packages/platform/capacitor.js instead of web.js — written to
@@ -119,7 +125,7 @@ if (!TARGETS.includes(target)) {
    target?" is really asking this. */
 const WEBISH = target === 'web' || target === 'android';
 
-const DESTS = ['site', 'itch', 'gamepix', 'poki'];
+const DESTS = ['site', 'itch', 'gamepix', 'poki', 'crazygames'];
 if (!DESTS.includes(dest)) {
   console.error(`--dest=${dest} is not implemented (have: ${DESTS.join(', ')}).`);
   process.exit(1);
@@ -140,6 +146,7 @@ const OUT_DIR = target === 'android' ? 'dist/android'
               : dest === 'itch' ? 'dist/itch'
               : dest === 'gamepix' ? 'dist/gamepix'
               : dest === 'poki' ? 'dist/poki'
+              : dest === 'crazygames' ? 'dist/crazygames'
               : 'dist/web';
 
 const read = (rel) => readFile(path.join(ROOT, rel), 'utf8');
@@ -280,6 +287,7 @@ function wantsTarget(manifest) {
 const PLATFORM = target === 'android' ? 'packages/platform/capacitor.js'
                : target === 'web' && dest === 'gamepix' ? 'packages/platform/gamepix.js'
                : target === 'web' && dest === 'poki' ? 'packages/platform/poki.js'
+               : target === 'web' && dest === 'crazygames' ? 'packages/platform/crazygames.js'
                : target === 'web' ? 'packages/platform/web.js'
                : 'packages/platform/mraid.js';
 
@@ -1121,6 +1129,14 @@ async function webMusic(configSrc, manifest) {
 */
 const GAMEPIX_SDK = 'https://integration.gamepix.com/sdk/v3/gamepix.sdk.js';
 
+/* A portal refuses any outbound link, and its review reads the code. The
+   playable's store links (CONFIG.storeUrl) are already dead on a portal —
+   no CTA bar, Ad.openStore a no-op — so the URLs are emptied in the shipped
+   file rather than left for a reviewer to find. */
+function portalNoStoreUrl(config) {
+  return config.replace(/(\b(?:ios|android|fallback)\s*:\s*)"https?:\/\/[^"]*"/g, '$1""');
+}
+
 function gamepixHead(page, where) {
   if (page.split('</head>').length !== 2) throw new Error(`${where}: expected exactly one </head>`);
   return page.replace('</head>', () =>
@@ -1145,6 +1161,24 @@ function pokiHead(page, where) {
   return page.replace('</head>', () =>
     `<!-- Poki SDK, in front of the game (tools/build/build.mjs, pokiHead). -->\n` +
     `<script src="${POKI_SDK}"></script>\n</head>`);
+}
+
+/*
+  THE CRAZYGAMES SDK — --dest=crazygames only.
+
+  The HTML5 SDK v3 is one script in the <head>, in front of the game, which
+  then calls `await CrazyGames.SDK.init()` itself
+  (packages/platform/crazygames.js). Same placement rule as gamepixHead, for
+  the same reason. A blocked script leaves no `window.CrazyGames` and the
+  game plays as the web build.
+*/
+const CRAZYGAMES_SDK = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
+
+function crazygamesHead(page, where) {
+  if (page.split('</head>').length !== 2) throw new Error(`${where}: expected exactly one </head>`);
+  return page.replace('</head>', () =>
+    `<!-- CrazyGames SDK v3, in front of the game (tools/build/build.mjs, crazygamesHead). -->\n` +
+    `<script src="${CRAZYGAMES_SDK}"></script>\n</head>`);
 }
 
 function webDress(html, menuCss, menuJs) {
@@ -1634,6 +1668,8 @@ async function main() {
     // The portal's SDK, in front of the game's own script (THE GAMEPIX SDK).
     if (dest === 'gamepix') src.page = gamepixHead(src.page, `${unit.dir}/page.html`);
     if (dest === 'poki') src.page = pokiHead(src.page, `${unit.dir}/page.html`);
+    if (dest === 'crazygames') src.page = crazygamesHead(src.page, `${unit.dir}/page.html`);
+    if (dest === 'gamepix' || dest === 'poki' || dest === 'crazygames') src.config = portalNoStoreUrl(src.config);
 
     if (SPLIT) {
       const w = await writeSplit(unit, src, webCfg, shared, font, front, theme);
@@ -1697,6 +1733,7 @@ async function main() {
     if (dest === 'itch') console.log(`\nPush one with:  node tools/publish/deploy-itch.mjs --game=<slug>`);
     if (dest === 'gamepix') console.log(`\nZip one for the upload with:  make gamepix GAME=<slug>`);
     if (dest === 'poki') console.log(`\nZip one for the upload with:  make poki GAME=<slug>`);
+    if (dest === 'crazygames') console.log(`\nZip one for the upload with:  make crazygames GAME=<slug>`);
     if (target === 'android') console.log(`\nWrap one with:  node tools/publish/gen-native.mjs <slug>`);
     return;
   }

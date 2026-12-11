@@ -1,0 +1,220 @@
+{
+  "_": "arcider's videos (tools/video/video.mjs, docs/VIDEO.md). Takes are shot once per language; `in` and `len` are seconds of a take, the cut plays them in order. Captions are store.copy lines by index. The track is 150 bpm; its biome stretches (CONFIG.ladder.biomes[].music) start at 12, 48, 76, 112 and 142 s.",
+  "fps": 60,
+  "music": {
+    "from": 48,
+    "gain": 0.6,
+    "sfx": 0.7
+  },
+  "takes": {
+    "night": {
+      "level": 29,
+      "warmup": 20,
+      "seconds": 8,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "overcast": {
+      "level": 23,
+      "warmup": 20,
+      "seconds": 6.5,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "mist": {
+      "level": 17,
+      "warmup": 20,
+      "seconds": 6,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "day": {
+      "level": 11,
+      "warmup": 20,
+      "seconds": 6,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "dusk": {
+      "level": 5,
+      "warmup": 8,
+      "seconds": 10,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "map": {
+      "progress": 22,
+      "seconds": 6,
+      "before": [
+        {
+          "do": "open-map"
+        },
+        {
+          "do": "settle",
+          "quiet": 6
+        },
+        {
+          "do": "home"
+        },
+        {
+          "do": "wait",
+          "s": 1.5
+        }
+      ],
+      "script": [
+        {
+          "at": 0,
+          "do": "open-map"
+        },
+        {
+          "at": 0,
+          "do": "scroll",
+          "from": "bottom",
+          "to": 22,
+          "s": 3.2
+        },
+        {
+          "at": 3.6,
+          "do": "tap-level",
+          "level": 22
+        }
+      ]
+    },
+    "night2": {
+      "level": 30,
+      "warmup": 22,
+      "seconds": 6.5,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  },
+  "cut": [
+    {
+      "take": "night",
+      "in": 0.5,
+      "len": 5.5,
+      "caption": 0
+    },
+    {
+      "take": "map",
+      "in": 0.25,
+      "len": 4.5,
+      "caption": 3
+    },
+    {
+      "take": "day",
+      "in": 0.3,
+      "len": 5.0,
+      "caption": 1
+    },
+    {
+      "take": "mist",
+      "in": 0.3,
+      "len": 5.0,
+      "caption": 2
+    },
+    {
+      "take": "night2",
+      "in": 0.3,
+      "len": 5.0,
+      "caption": 4
+    }
+  ],
+  "endCard": 3.5,
+  "cta": [
+    "site",
+    "discord"
+  ],
+  "subject": {
+    "side": 100,
+    "above": 130,
+    "below": 60
+  },
+  "square": {
+    "artIn": 0.8,
+    "artOut": 0.8,
+    "crop": 720,
+    "cropTop": 170,
+    "cut": [
+      {
+        "take": "night",
+        "in": 2.5,
+        "len": 1.7
+      },
+      {
+        "take": "day",
+        "in": 2.0,
+        "len": 1.7
+      }
+    ]
+  },
+  "formats": {
+    "trailer": {
+      "langs": [
+        "en",
+        "fr"
+      ]
+    },
+    "square": {
+      "langs": [
+        "en"
+      ]
+    }
+  },
+  "montage": {
+    "_": "The montage (short: TikTok and Shorts). No word. `sections` are the track's biome stretches, one per seed in turn; the track is 150 bpm. `hud`: design px under which the round's HUD stands, kept out of a zoomed frame.",
+    "lang": "en",
+    "bpm": 150,
+    "pool": [
+      "dusk",
+      "day",
+      "mist",
+      "overcast",
+      "night"
+    ],
+    "map": "map",
+    "sections": [
+      48,
+      142,
+      112,
+      76,
+      12
+    ],
+    "music": {
+      "gain": 0.75,
+      "sfx": 0.6
+    },
+    "short": {
+      "seconds": 27
+    },
+    "hud": 120
+  }
+}

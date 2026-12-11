@@ -238,6 +238,17 @@
     if (box) box.classList.toggle("cz-nolab", !labelsOn);
   }
 
+  /* WHAT THE LAST ROUNDS' XP OWES THE PLAYER (meta.js, `arrive`: the bar
+     runs, then the LEVEL UP card and its ticket), once the band is up — and
+     only while the home is the screen ON TOP. The end screen's map lands on
+     the home and opens over it in the same tick: read under the map, the
+     card opened over the board's first fly-over. It waits for the home
+     instead, and the room put away over it says so (`onChange` below). */
+  function arrive() {
+    if (!CZ.metaed()) return;
+    setTimeout(function () { if (VW.top() === "village") MT.arrive(); }, 0);
+  }
+
   CZ.onMount(function () {
     if (MENU.setting) setLabels(MENU.setting("labels"));
 
@@ -249,7 +260,7 @@
         if (CZ.toy) CZ.toy.show();
         /* what the last rounds' xp owes the player, once the band is up
            (the village does the same, for the same reason) */
-        if (CZ.metaed()) setTimeout(function () { if (VW.isOpen("village")) MT.arrive(); }, 0);
+        arrive();
       },
       hud: true
     });
@@ -259,6 +270,9 @@
 
     if (CZ.metaed()) MT.onChange(refresh);
     VW.onChange(function () {
+      /* a room put away over the home: the home is what the player is
+         looking at again, and what the xp owes is read there */
+      if (VW.top() === "village") arrive();
       /* the album opened: what its badge counted has been seen */
       if (VW.top() === "sticker" && CZ.metaed()) { seenSet(DOORS.waiting("album")); refresh(); }
       if (box) relabel();

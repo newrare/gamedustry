@@ -19,9 +19,12 @@
 }
 .tw-stage.holding { cursor:grabbing; }
 /* the game's world from the side, and the sky that goes on above it */
+/* THE STAGE'S SIZE AND NO MORE: it was a 7000 px layer moved by a
+   transform, which a phone's GPU rasters in tiles and shows black wherever a
+   tile is late. The fall is now its background-position (tower.js, drawRead). */
 .tw-bg {
-  position:absolute; left:0; width:100%; pointer-events:none; will-change:transform;
-  background-repeat:no-repeat; background-position:center bottom;
+  position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none;
+  background-repeat:no-repeat;
 }
 .tw-cv { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; }
 .tw-world { z-index:1; }

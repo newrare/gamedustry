@@ -17,6 +17,7 @@
                         every ad and whenever the portal covers the game
        ads              interstitial(), between two rounds and never
                         inside one
+       moments          happyMoment() / sadMoment(), one per finished round
 
      https://partners.gamepix.com/sdk/doc/javascript is the reference.
      Outside the Player (localhost, file://) the SDK simulates it, and
@@ -198,8 +199,27 @@
       } catch (e) { fin(false); }
     }
 
+    /* ── happy and sad moments ────────────────────────────────────────────
+       The SDK's two analytics signals, which the Player ranks a game on:
+       one per finished round, said as the end screen opens. The result is
+       read through onResult, registered last (watchVisibility runs from
+       init(), after the level layer's filter), so `stars` is the level's
+       own count: a star or more is a level cleared, none a level failed.
+       A round left from the pause card calls no endRound and says nothing. */
+    var lastResult = null;
+
+    function moment() {
+      var gp = sdk(), r = lastResult;
+      lastResult = null;
+      if (!gp || !r) return;
+      try {
+        if (r.stars > 0) { if (typeof gp.happyMoment === "function") gp.happyMoment("level_complete"); }
+        else if (typeof gp.sadMoment === "function") gp.sadMoment("level_failed");
+      } catch (e) {}
+    }
+
     function onScreen(s) {
-      if (s === "end") { owed = true; return; }
+      if (s === "end") { owed = true; moment(); return; }
       if (s !== "playing") return;
       /* gameStart() is said once, on the first round: the SDK ignores every
          call after the first, and so does this. */
@@ -251,6 +271,7 @@
         gp.events.on("pause", function () { by.player = true; settle(); });
         gp.events.on("resume", function () { by.player = false; settle(); });
       }
+      onResult(function (r) { lastResult = r; });
       onState(onScreen);
     }
 

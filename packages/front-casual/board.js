@@ -282,8 +282,11 @@
   /* Every band is laid where its islet's ground is really bare (the zones),
      never over a palm tree, a crystal or the cliff. The grid keeps its shape;
      what moves is its spacing, across and down, and where it stands — the
-     widest fit, nearest the middle, first. Pieces are drawn at 90% then 82%
-     before any may touch the decor. Measured once a session. */
+     widest fit, nearest the middle, first. THE PIECES TAKE THE ROOM THE
+     GROUND GIVES: the biggest size that fits comes first (up to 145%, a
+     64 px tile drawn at 93), and only an islet with too little bare ground
+     draws them at 90% then 82% before any may touch the decor. Measured once
+     a session. */
   var placed = false;
   function bare(hex, x, y) {
     if (!hex) return true;
@@ -298,49 +301,92 @@
     return n.k === "level" ? (n.fort ? [38, 68, 48] : [34, 36, 46]) : n.k === "chest" && n.big ? [42, 42, 42] : n.k === "dot" ? [14, 14, 14]
       : n.far ? [40, 48, 46] : n.k === "gate" ? [36, 50, 32] : n.k === "rock" || n.k === "spot" ? [31, 31, 44] : n.k === "portal" ? [35, 35, 37] : [31, 31, 33];
   }
-  var OFFS = null, SIZES = null;
+  var OFFS = null, COARSE = null, SIZES = null;
   function grids() {
     if (OFFS) return;
     OFFS = [];
     for (var dx = -112; dx <= 112; dx += 8) for (var dy = -144; dy <= 144; dy += 8) OFFS.push([dx, dy]);
     OFFS.sort(function (a, b) { return hyp(a[0], a[1] * 0.8) - hyp(b[0], b[1] * 0.8); });
-    SIZES = [1, 0.9, 0.82].map(function (k) {
+    COARSE = OFFS.filter(function (o) { return o[0] % 16 === 0 && o[1] % 16 === 0; });
+    SIZES = [1.45, 1.3, 1.15, 1.08, 1, 0.9, 0.82].map(function (k) {
       var s = [];
-      for (var sx = 1.12; sx >= (62 * k + 16) / 120 - 1e-9; sx -= 0.04) for (var sy = 1.08; sy >= (84 * k + 6) / 105.6 - 1e-9; sy -= 0.04) s.push([sx, sy]);
+      /* a size up from the old three is searched on a coarser grid (spread
+         and place): it is the one most often tried for nothing, and the map
+         opens on it */
+      var st = k > 1 ? 0.08 : 0.04;
+      for (var sx = k > 1 ? 1.6 : 1.12; sx >= (62 * k + 16) / 120 - 1e-9; sx -= st) for (var sy = k > 1 ? 1.5 : 1.08; sy >= (84 * k + 6) / 105.6 - 1e-9; sy -= st) s.push([sx, sy]);
       s.sort(function (p, q) { return Math.min(q[0], q[1] * 1.04) - Math.min(p[0], p[1] * 1.04) || q[0] * q[1] - p[0] * p[1]; });
       return { k: k, s: s };
     });
   }
   var CORNERS = [[0, 0], [-1, -1], [1, -1], [-1, 2], [1, 2], [-1, 0], [1, 0], [0, -1], [0, 2]];
+  /* tried tens of thousands of times a board: no allocation in it, and the
+     ground read off a table (`ground`) rather than the zone's hex */
   function fits(ns, es, k, sx, sy, dx, dy, ok) {
-    function at(n) { return [360 + dx + (180 + n.gc * 120 - 360) * sx, 475 + dy + (1056 * (0.2 + n.gr * 0.1) - 475) * sy]; }
-    var i, j;
+    var i, j, n, x, y, r, c, ax, ay, bx, by, m;
     for (i = 0; i < ns.length; i++) {
-      var p = at(ns[i]), r = reachOf(ns[i]);
+      n = ns[i]; r = n.reach;
+      x = 360 + dx + (180 + n.gc * 120 - 360) * sx; y = 475 + dy + (1056 * (0.2 + n.gr * 0.1) - 475) * sy;
       for (j = 0; j < CORNERS.length; j++) {
-        var c = CORNERS[j], u = c[0] * (r[0] * k + 6), v = c[1] === 2 ? (r[2] * k + 6) : c[1] * (r[1] * k + 6);
-        if (!ok(p[0] + u, p[1] + v)) return false;
+        c = CORNERS[j];
+        if (!ok(x + c[0] * (r[0] * k + 6), y + (c[1] === 2 ? (r[2] * k + 6) : c[1] * (r[1] * k + 6)), j > 0)) return false;
       }
     }
     for (i = 0; i < es.length; i++) {
-      var a = at(es[i][0]), b = at(es[i][1]), m = Math.max(1, Math.round(hyp(b[0] - a[0], b[1] - a[1]) / 18));
-      for (j = 1; j < m; j++) if (!ok(a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m)) return false;
+      n = es[i][0]; ax = 360 + dx + (180 + n.gc * 120 - 360) * sx; ay = 475 + dy + (1056 * (0.2 + n.gr * 0.1) - 475) * sy;
+      n = es[i][1]; bx = 360 + dx + (180 + n.gc * 120 - 360) * sx; by = 475 + dy + (1056 * (0.2 + n.gr * 0.1) - 475) * sy;
+      m = Math.max(1, Math.round(hyp(bx - ax, by - ay) / 18));
+      for (j = 1; j < m; j++) if (!ok(ax + (bx - ax) * j / m, ay + (by - ay) * j / m, false)) return false;
     }
     return true;
   }
+  function ground(hex) {
+    var g = new Uint8Array(600), i;
+    for (i = 0; i < 600; i++) g[i] = hex ? (parseInt(hex.charAt(i >> 2), 16) >> (3 - (i & 3))) & 1 : 1;
+    return g;
+  }
   function fit(hex, ns, es) {
     grids();
-    function clean(x, y) { return bare(hex, x, y); }
-    for (var a = 0; a < SIZES.length; a++) for (var b = 0; b < SIZES[a].s.length; b++) for (var c = 0; c < OFFS.length; c++) {
-      var s = SIZES[a].s[b], o = OFFS[c];
-      if (fits(ns, es, SIZES[a].k, s[0], s[1], o[0], o[1], clean)) return { k: SIZES[a].k, sx: s[0], sy: s[1], dx: o[0], dy: o[1], ok: true };
+    var gd = ground(hex);
+    function at(x, y) {
+      if (x < 0 || y < 0 || x >= 720 || y >= 1080) return 0;
+      return gd[((y / 36) | 0) * 20 + ((x / 36) | 0)];
+    }
+    function clean(x, y) { return at(x, y) === 1; }
+    /* ...or, a size up, with the rim of a piece (never its middle, never a
+       road) allowed half a zone cell over the edge of the bare ground: the
+       zones are read cautiously, and a rim on the first tuft of grass is a
+       bigger tile the player can read, where a strict fit drew it small */
+    function loose(x, y, rim) {
+      return at(x, y) === 1 || (rim && (at(x - 18, y) === 1 || at(x + 18, y) === 1 || at(x, y - 18) === 1 || at(x, y + 18) === 1));
+    }
+    /* the bare ground's extent, and the board's own, so a size and a spread
+       that cannot fit anywhere are never tried at a thousand places */
+    var zx0 = 720, zx1 = 0, zy0 = 1080, zy1 = 0, x, y;
+    for (y = 0; y < 30; y++) for (x = 0; x < 20; x++) if (gd[y * 20 + x]) {
+      zx0 = Math.min(zx0, x * 36); zx1 = Math.max(zx1, x * 36 + 36); zy0 = Math.min(zy0, y * 36); zy1 = Math.max(zy1, y * 36 + 36);
+    }
+    var c0 = 9, c1 = -9, r0 = 9, r1 = -9, rx = 0, ry = 0;
+    ns.forEach(function (n) {
+      var r = n.reach = reachOf(n);
+      c0 = Math.min(c0, n.gc); c1 = Math.max(c1, n.gc); r0 = Math.min(r0, n.gr); r1 = Math.max(r1, n.gr);
+      rx = Math.max(rx, r[0]); ry = Math.max(ry, r[1] + r[2]);
+    });
+    for (var a = 0; a < SIZES.length; a++) for (var pass = 0; pass < 2; pass++) for (var b = 0; b < SIZES[a].s.length; b++) {
+      var s = SIZES[a].s[b], k = SIZES[a].k, test = pass ? loose : clean, slack = pass ? 36 : 0;
+      if ((c1 - c0) * 120 * s[0] + 2 * (rx * k + 6) > zx1 - zx0 + slack || (r1 - r0) * 105.6 * s[1] + ry * k + 12 > zy1 - zy0 + slack) continue;
+      var offs = k > 1 ? COARSE : OFFS;
+      for (var c = 0; c < offs.length; c++) {
+        var o = offs[c];
+        if (fits(ns, es, k, s[0], s[1], o[0], o[1], test)) return { k: k, sx: s[0], sy: s[1], dx: o[0], dy: o[1], ok: true };
+      }
     }
     /* nowhere clean: the placement that leaves the fewest points on the decor, at the smallest size */
-    var best = null, last = SIZES[2], tight = last.s.slice(-4);
+    var best = null, last = SIZES[SIZES.length - 1], tight = last.s.slice(-4);
     tight.forEach(function (s) {
       OFFS.forEach(function (o) {
         var off = 0;
-        fits(ns, es, last.k, s[0], s[1], o[0], o[1], function (x, y) { if (!bare(hex, x, y)) off++; return true; });
+        fits(ns, es, last.k, s[0], s[1], o[0], o[1], function (x, y) { if (!clean(x, y)) off++; return true; });
         if (!best || off < best.off) best = { k: last.k, sx: s[0], sy: s[1], dx: o[0], dy: o[1], off: off };
       });
     });
@@ -564,17 +610,57 @@
     box.appendChild(bar);
 
     nodes.addEventListener("click", onTap);
-    sc.addEventListener("scroll", parallax, { passive: true });
+    if (!TIMELINE) sc.addEventListener("scroll", parallax, { passive: true });
+    sc.addEventListener("scroll", moving, { passive: true });
+    window.addEventListener("resize", function () { if (sc.clientHeight) parallax(); });
+    /* what drifts is only animated near the screen (board.css, czm-live) */
+    if (window.IntersectionObserver) {
+      live = new window.IntersectionObserver(wake, { root: sc, rootMargin: "400px 0px" });
+      fogLive = new window.IntersectionObserver(wake, { root: sc, rootMargin: "400px 0px" });
+      [back, front].forEach(function (l) { if (l) [].forEach.call(l.children, function (n) { live.observe(n); }); });
+    } else {
+      [].forEach.call(box.querySelectorAll(".czm-drift img"), function (n) { n.classList.add("czm-live"); });
+    }
     sc.addEventListener("wheel", function () { if (flying) skip = true; }, { passive: true });
     sc.addEventListener("pointerdown", function () { if (flying) skip = true; });
     $("frame").appendChild(box);
   }
 
-  /* the ground slides slower than the islets hanging over it, the clouds in
-     front pass faster */
+  var TIMELINE = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()"));
+  var live = null, fogLive = null;
+  var still = 0;
+  function moving() {
+    if (!still) box.classList.add("czm-moving");
+    else clearTimeout(still);
+    still = setTimeout(function () { still = 0; box.classList.remove("czm-moving"); }, 220);
+  }
+  function wake(list) { list.forEach(function (e) { e.target.classList.toggle("czm-live", e.isIntersecting); }); }
+
+  /* THE PARALLAX'S DISTANCES, for the whole climb: the ground slides slower
+     than the islets hanging over it, the clouds behind slower still, the
+     clouds in front pass faster. The scroll timeline (board.css) moves each
+     layer from 0 to its distance as the board goes from its top to its foot;
+     the ground reaches up by its own distance, so it is never short of
+     picture at the top. Measured once the board is on screen. */
+  var parMax = -1;
+  function depth() {
+    var max = Math.max(0, sc.scrollHeight - sc.clientHeight);
+    if (max === parMax) return;
+    parMax = max;
+    var y = Math.round(max * PARALLAX);
+    sky.style.top = -y + "px";
+    sky.style.backgroundPositionY = y + "px";
+    sky.style.setProperty("--czm-par", y + "px");
+    if (back) back.style.setProperty("--czm-par", Math.round(y * 0.55) + "px");
+    if (front) front.style.setProperty("--czm-par", Math.round(-y * 0.6) + "px");
+  }
+  /* ...and, with no scroll timeline, the same moves from the scroll event:
+     transforms of layers of their own, never a repaint */
   function parallax() {
+    depth();
+    if (TIMELINE) return;
     var y = sc.scrollTop * PARALLAX;
-    sky.style.backgroundPositionY = Math.round(y) + "px";
+    sky.style.transform = "translateY(" + Math.round(y) + "px)";
     if (back) back.style.transform = "translateY(" + Math.round(y * 0.55) + "px)";
     if (front) front.style.transform = "translateY(" + Math.round(-y * 0.6) + "px)";
   }
@@ -610,12 +696,16 @@
     var waiting = {};
     W.secrets.forEach(function (s) { if (s.t === "star3" && !S.fired[s.id]) s.of.forEach(function (i) { waiting[i] = 1; }); });
     var stU = "", stR = "", over = "", under = "", h = "", fog = "";
+    /* everything drawn, as discs: no cloud of the cover may lie on one */
+    var shown = [];
+    function mark(x, y, r) { shown.push({ x: x, y: y, r: r }); }
     W.edges.forEach(function (e) {
       var a = node(e.a), b = node(e.b), k = knownE(e), d = path(a, b, e.c);
       if (!k) return;
       if (!(vis(a) || mist(a)) || !(vis(b) || mist(b)) || (!vis(a) && !vis(b))) return;
       /* a portal has no line: its point is to go where no road leads */
       if (e.k === "warp") return;
+      for (var q = 1, m = Math.max(2, Math.round(dist(a, b) / 40)); q < m; q++) mark(a.x + (b.x - a.x) * q / m, a.y + (b.y - a.y) * q / m, 12);
       /* four kinds of road: faint dots toward the unknown (a bridge still
          down included), a road (a bridge laid included), the road a secret
          reveals drawing itself in, and the bold leap between islets */
@@ -629,10 +719,12 @@
 
     W.nodes.forEach(function (n) {
       if (!knownN(n)) return;
-      var pos = ' style="left:' + n.x + "px;top:" + n.y + "px;" + (n.zk < 1 ? "transform:scale(" + n.zk + ");" : "") + '" data-i="' + n.id + '"';
+      var pos = ' style="left:' + n.x + "px;top:" + n.y + "px;" + (n.zk && n.zk !== 1 ? "transform:scale(" + n.zk + ");" : "") + '" data-i="' + n.id + '"';
       var face = '<span class="czm-sh"><span class="czm-fill"><i class="czm-sn"></i></span></span>';
+      var rr = reachOf(n);
+      if (vis(n) || mist(n)) mark(n.x, n.y, Math.max(rr[0], rr[1], rr[2]) * (n.zk || 1));
       if (!vis(n)) {
-        if (mist(n)) h += '<span class="czm-nd czm-bt czm-dia czm-t-unknown"' + pos + ">" + face + '<span class="czm-ct">?</span></span>';
+        if (mist(n)) h +='<span class="czm-nd czm-bt czm-dia czm-t-unknown"' + pos + ">" + face + '<span class="czm-ct">?</span></span>';
         return;
       }
       if (n.trophy) {
@@ -688,25 +780,52 @@
     /* the cover: three of the library's clouds a cell, over a haze */
     var nc = +MAP.clouds || 0, wide = nc - 3, spin = +MAP.spin || 9, cloud = MAP.cloud || "cloud", pics = CLOUDS && nc > 3;
     function twist(k) { return "scaleX(" + (rnd(k, 4) < 0.5 ? -1 : 1) + ") rotate(" + Math.round((rnd(k, 5) - 0.5) * 2 * spin) + "deg)"; }
-    function puff(k, px, py, wd) {
-      return '<img src="' + src(cloud + "-" + nn(1 + Math.floor(rnd(k, 0) * wide))) + '" alt="" draggable="false" style="left:' +
-        Math.round(px + (rnd(k, 1) - 0.5) * 70) + "px;top:" + Math.round(py + (rnd(k, 2) - 0.5) * 50) + "px;width:" +
-        Math.round(wd * (0.6 + rnd(k, 3) * 0.75)) + "px;transform:" + twist(k) + '">';
+    /* a cell's three clouds, in its 350 px box: centre and width */
+    var PUFFS = [[120, 110, 300], [235, 180, 300], [150, 250, 280]];
+    function puffsOf(i) {
+      return PUFFS.map(function (p, j) {
+        var k = i * 3 + j;
+        return { k: k, l: Math.round(p[0] + (rnd(k, 1) - 0.5) * 70), t: Math.round(p[1] + (rnd(k, 2) - 0.5) * 50), w: Math.round(p[2] * (0.6 + rnd(k, 3) * 0.75)) };
+      });
+    }
+    function puff(q) {
+      return '<img src="' + src(cloud + "-" + nn(1 + Math.floor(rnd(q.k, 0) * wide))) + '" alt="" draggable="false" style="left:' +
+        q.l + "px;top:" + q.t + "px;width:" + q.w + "px;transform:" + twist(q.k) + '">';
+    }
+    /* Does the cell's cover lie on something drawn? The haze is a disc, a
+       cloud an ellipse as tall as the tallest of the library's (0.8 of its
+       width), both widened by the drift. A cell is judged by what its clouds
+       REACH, not by its centre: they spread a good 250 px around it, and a
+       cell left fogged beside a lifted one buried the level, the bonus or
+       the road standing between the two. */
+    function buries(c, i) {
+      var ps = pics ? puffsOf(i) : [];
+      return shown.some(function (p) {
+        if (hyp(p.x - c.x, p.y - c.y) < 140 + p.r) return true;
+        return ps.some(function (q) {
+          var a = q.w / 2 + 14 + p.r, b = q.w * 0.4 + 14 + p.r, dx = p.x - (c.x - 175 + q.l), dy = p.y - (c.y - 175 + q.t);
+          return dx * dx / (a * a) + dy * dy / (b * b) < 1;
+        });
+      });
     }
     if (COVER_ON) W.cells.forEach(function (c, i) {
       /* the far level and its portal lift the cloud over them as soon as they
          show: they are there to be SEEN out of reach */
-      var fg = !!FOG && !W.nodes.some(function (n) { return (T.seen[n.id] || ((n.far || n.farOut) && knownN(n) && vis(n))) && dist(n, c) < 178; });
+      var fg = !!FOG && !W.nodes.some(function (n) { return (T.seen[n.id] || ((n.far || n.farOut) && knownN(n) && vis(n))) && dist(n, c) < 178; }) && !buries(c, i);
       if (fg || fogWas[i]) {
         fog += '<i class="czm-fog' + (pics ? " czm-pic" : "") + (fg ? "" : " czm-lift") + '" style="left:' + Math.round(c.x) + "px;top:" + Math.round(c.y) +
-          "px;--d:" + -((i * 1.7) % 7).toFixed(1) + 's">' + (pics ? puff(i * 3, 120, 110, 300) + puff(i * 3 + 1, 235, 180, 300) + puff(i * 3 + 2, 150, 250, 280) : "") + "</i>";
+          "px;--d:" + -((i * 1.7) % 7).toFixed(1) + 's">' + (pics ? puffsOf(i).map(puff).join("") : "") + "</i>";
       }
       fogWas[i] = fg;
     });
     fogl.innerHTML = fog;
+    if (fogLive) {
+      fogLive.disconnect();
+      [].forEach.call(fogl.children, function (n) { fogLive.observe(n); });
+    } else [].forEach.call(fogl.children, function (n) { n.classList.add("czm-live"); });
 
     var me = S.me != null ? node(S.me) : start();
-    if (pawn) { pawn.style.left = me.x - 30 + "px"; pawn.style.top = me.y - 40 + "px"; }
+    if (pawn) { var z = me.zk || 1; pawn.style.left = me.x - 30 * z + "px"; pawn.style.top = me.y - 40 * z + "px"; }
     words();
     T.fresh = {}; T.pop = null;
   }
@@ -1010,7 +1129,7 @@
     var at = p.y + padTop() - sc.scrollTop;
     return at > -20 && at < sc.clientHeight + 40;
   }
-  function put(p) { pawn.style.left = p.x - 30 + "px"; pawn.style.top = p.y - 40 + "px"; }
+  function put(p) { var z = p.zk || 1; pawn.style.left = p.x - 30 * z + "px"; pawn.style.top = p.y - 40 * z + "px"; }
   function landed(g) {
     if (g !== gen) return null;
     pawn.style.transition = "";
@@ -1200,6 +1319,7 @@
     var at = gains.length ? gains[0].n : (S.me != null ? node(S.me) : start());
     sc.scrollTop = Math.max(0, centre(at.y));
     parallax();
+    requestAnimationFrame(depth);       // a board measured before it was laid out
     CZ.enter(box);
     var first = INTRO && !S.flown ? flyover() : Promise.resolve();
     first.then(function () {

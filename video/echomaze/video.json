@@ -1,0 +1,66 @@
+{
+  "_": "echomaze's videos (tools/video/video.mjs, docs/VIDEO.md). Takes are shot once per language; `in` and `len` are seconds of a take, the cut plays them in order. Captions are store.copy lines by index. The track is 105 bpm; its band windows (CONFIG.bands[].music) start at 18, 57, 87, 114 and 128 s.",
+  "fps": 60,
+  "music": {
+    "from": 128,
+    "gain": 0.6,
+    "sfx": 0.7
+  },
+  "takes": {
+    "meltdown": { "level": 29, "warmup": 0.2, "seconds": 8, "seeds": [1, 2, 3, 4, 5] },
+    "overdrive": { "level": 22, "warmup": 2.5, "seconds": 7, "seeds": [1, 2, 3, 4, 5] },
+    "squeeze": { "level": 14, "warmup": 2.5, "seconds": 7, "seeds": [1, 2, 3, 4, 5] },
+    "pressure": { "level": 9, "warmup": 2.5, "seconds": 7, "seeds": [1, 2, 3, 4, 5] },
+    "warmup": { "level": 2, "warmup": 2.5, "seconds": 8, "seeds": [1, 2, 3] },
+    "map": {
+      "progress": 22,
+      "seconds": 6,
+      "before": [
+        { "do": "open-map" },
+        { "do": "settle", "quiet": 6 },
+        { "do": "home" },
+        { "do": "wait", "s": 1.5 }
+      ],
+      "script": [
+        { "at": 0, "do": "open-map" },
+        { "at": 0, "do": "scroll", "from": "bottom", "to": 22, "s": 3.2 },
+        { "at": 3.6, "do": "tap-level", "level": 22 }
+      ]
+    }
+  },
+  "cut": [
+    { "take": "meltdown", "in": 0.0, "len": 6.0 },
+    { "take": "overdrive", "in": 0.3, "len": 5.0, "caption": 1 },
+    { "take": "squeeze", "in": 0.3, "len": 5.0, "caption": 2 },
+    { "take": "pressure", "in": 0.3, "len": 5.0, "caption": 4 },
+    { "take": "map", "in": 0.0, "len": 5.0 }
+  ],
+  "endCard": 3.5,
+  "cta": ["site", "discord"],
+  "subject": { "side": 230, "above": 260, "below": 260 },
+  "square": {
+    "artIn": 0.8,
+    "artOut": 0.8,
+    "crop": 600,
+    "cropTop": 160,
+    "cut": [
+      { "take": "meltdown", "in": 2.0, "len": 1.7 },
+      { "take": "overdrive", "in": 2.5, "len": 1.7 }
+    ]
+  },
+  "formats": {
+    "trailer": { "langs": ["en", "fr"] },
+    "square": { "langs": ["en"] }
+  },
+  "montage": {
+    "_": "The montage (short: TikTok and Shorts). No word. `sections` are the track's band windows (CONFIG.bands[].music), one per seed in turn; the track is 105 bpm. `hud`: design px under which the round's HUD stands, kept out of a zoomed frame.",
+    "lang": "en",
+    "bpm": 105,
+    "pool": ["warmup", "pressure", "squeeze", "overdrive", "meltdown"],
+    "map": "map",
+    "sections": [128, 114, 87, 57, 18],
+    "music": { "gain": 0.75, "sfx": 0.6 },
+    "short": { "seconds": 27 },
+    "hud": 125
+  }
+}

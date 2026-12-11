@@ -489,7 +489,7 @@
   /* One sixtieth of a second: the forge, the hold, the physics, the bricks
      that fell, the settling. */
   function tick() {
-    var i, b, loose = 0, quiet = true, free;
+    var i, b, loose = 0, quiet = true;
     clock += TICK;
     if (job) {
       job.t += TICK;
@@ -514,17 +514,6 @@
       b = grab.b;
       grab.tx = wx(grab.sx); grab.ty = wy(grab.sy);
       settled = false; settleT = 0;
-      /* A brick out of the basket is a ghost until it has room to exist, and
-         it only looks for that room ABOVE the plinth: the basket is right
-         under it, and a brick turned solid on its way up would be caught
-         under the slab. */
-      if (b.ghost && b.maxy < 0) {
-        free = true;
-        for (i = 0; i < bodies.length && free; i++) {
-          if (bodies[i] !== b && !bodies[i].ghost && collide(b, bodies[i])) free = false;
-        }
-        if (free) b.ghost = false;
-      }
     }
     if (settled) return;
     for (i = 0; i < SUBSTEPS; i++) step(TICK / SUBSTEPS);
@@ -703,7 +692,7 @@
   function unFull() {
     if (!fullH) return;
     fullH = null;
-    if (grab) { pointer = null; grab.b.ghost = true; pUp(); }
+    if (grab) { pointer = null; pUp(true); }
     stage.classList.remove("full");
     pageEl.insertBefore(stage, pageEl.firstChild);
     relay();
@@ -718,6 +707,7 @@
   var cw = 0, ch = 0, GROUND = 0, PANEL = 0, CAM_K = 0;
   var slotX = 0, slotY = 0, slotW = 0, forgeBox = { x: 0, y: 0, w: 0, h: 0 };
   var fontFam = "sans-serif", fontW = "700", shownFig = "", shownMove = null, shownFall = -1;
+  var bgFoot = 0, bgH = 0;
 
   function zoom() {
     if (!viewAll) return 1;
@@ -801,6 +791,7 @@
        row): the measures follow, or a slot would not be where it is drawn. */
     if (window.ResizeObserver) {
       new window.ResizeObserver(function () {
+        if (wantShow && !awake) { show(); return; }
         if (awake && (stage.clientWidth !== cw || stage.clientHeight !== ch) && layout()) dirty = 6;
       }).observe(stage);
     }
@@ -850,12 +841,11 @@
     /* the background: the picture's ground at the foot of the plinth, and the
        sky carried on above it from the colour the picture ends on */
     var g = GEO.bg, bh = g.h * cw / g.w, foot = GROUND + bh / 8;
-    bgEl.style.bottom = (ch - foot) + "px";
-    bgEl.style.height = SKY_H + "px";
+    bgFoot = foot; bgH = bh;
     bgEl.style.backgroundImage = "url(" + ART[g.art] + "),linear-gradient(to top," + g.top + " 0," + g.top + " " +
       Math.round(bh) + "px," + mixHex(g.top, "#16226a", 0.6) + " " + Math.round(bh + 1700) + "px,#05040f " +
       Math.round(bh + 4200) + "px)";
-    bgEl.style.backgroundSize = cw + "px auto, 100% 100%";
+    bgEl.style.backgroundSize = cw + "px auto, 100% " + SKY_H + "px";
     shownFall = -1;
     return true;
   }
@@ -954,7 +944,12 @@
     if (fig !== shownFig) { shownFig = fig; readFig.textContent = fig; }
     if (shownMove !== !settled) { shownMove = !settled; readEl.classList.toggle("moving", !settled); }
     var fall = Math.round(Math.max(0, Math.min(SKY_H - ch - 60, (viewAll ? 0 : -camY) * FALL)));
-    if (fall !== shownFall) { shownFall = fall; bgEl.style.transform = "translateY(" + fall + "px)"; }
+    if (fall !== shownFall) {
+      /* the picture stands on the foot line and the sky runs SKY_H above
+         it; both slide down by the fall, inside a layer the stage's size */
+      shownFall = fall;
+      bgEl.style.backgroundPosition = "center " + Math.round(bgFoot + fall - bgH) + "px, 0 " + Math.round(bgFoot + fall - SKY_H) + "px";
+    }
   }
 
   /* Everything written in words and figures, and whether a button can act.
@@ -1057,11 +1052,31 @@
     var c = Math.cos(b.a), sn = Math.sin(b.a), dx = x - b.x, dy = y - b.y;
     hold(b, c * dx + sn * dy, -sn * dx + c * dy, px, py);
   }
-  function pUp() {
+  /* A brick out of the basket is a GHOST for as long as it is held: carried
+     up through the tower, it went solid the moment it had room and the hand
+     then dragged it through the bricks already laid. It turns solid where it
+     is LET GO — lifted first, if it was dropped into another brick, to the
+     first place it fits, where it starts still. */
+  function overlaps(b) {
+    for (var i = 0; i < bodies.length; i++) {
+      if (bodies[i] !== b && !bodies[i].ghost && collide(b, bodies[i])) return true;
+    }
+    return false;
+  }
+  function land(b) {
+    var lifted = false, roof = towerTop() - 800;
+    while (overlaps(b) && b.y > roof) { b.y -= 4; place(b); lifted = true; }
+    if (lifted) { b.vx = b.vy = b.w = 0; }
+    b.ghost = false;
+  }
+  /* `back`: the brick goes back to the basket whatever it was over (the
+     page left, the full screen put away) */
+  function pUp(back) {
     if (!grab) return;
     var b = grab.b, v;
-    if (b.ghost || grab.sy >= PANEL) toBasket(b);
+    if (back || grab.sy >= PANEL) toBasket(b);
     else {
+      if (b.ghost) land(b);
       v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
       if (v > THROW_MAX) { b.vx *= THROW_MAX / v; b.vy *= THROW_MAX / v; }
       b.w = Math.max(-6, Math.min(6, b.w));
@@ -1117,9 +1132,16 @@
     raf = window.requestAnimationFrame(frame);
   }
 
+  /* The album can show this page before the sheet has given the stage its
+     size (the top bar's door opens the room and the page in one tick): the
+     wake is then left to the stage's ResizeObserver, or the page stayed a
+     half-drawn stage until the tab was changed. */
+  var wantShow = false;
   function show() {
     if (awake) { paint(); return; }
+    wantShow = true;
     if (!layout()) return;
+    wantShow = false;
     if (!loaded) { loaded = true; restore(); }
     awake = true; last = 0; acc = 0; dirty = 6; shownFig = ""; shownMove = null;
     paint();
@@ -1130,10 +1152,11 @@
      basket, a tower still falling is given a few seconds to finish, and the
      state is written. */
   function sleep() {
+    wantShow = false;
     if (!awake) return;
     var g;
     if (fullH) fullH.close();
-    if (grab) { pointer = null; grab.b.ghost = true; pUp(); }
+    if (grab) { pointer = null; pUp(true); }
     for (g = 0; !settled && g < 360; g++) tick();
     if (!settled) saveAll(true);
     awake = false;

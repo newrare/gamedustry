@@ -1,0 +1,63 @@
+{
+  "_": "pawko's videos (tools/video/video.mjs, docs/VIDEO.md). Takes are shot once per language; `in` and `len` are seconds of a take, the cut plays them in order. Captions are store.copy lines by index. A round is five waves of ~7-10 s; the warmup puts each take on a wave that is falling. The track is 120 bpm; its band windows (CONFIG.bands[].music) start at 10, 55, 105, 135 and 155 s.",
+  "fps": 60,
+  "pilotAnchor": "return { reset: reset, onDown: onDown, onMove: onMove, onUp: onUp, update: update, render: render,",
+  "music": { "from": 135, "gain": 0.6, "sfx": 0.7 },
+  "takes": {
+    "jackpot": { "level": 28, "warmup": 14, "seconds": 11, "seeds": [1, 2, 3, 4, 5] },
+    "vault": { "level": 22, "warmup": 14, "seconds": 11, "seeds": [1, 2, 3, 4, 5] },
+    "highroller": { "level": 15, "warmup": 14, "seconds": 11, "seeds": [1, 2, 3, 4, 5] },
+    "tables": { "level": 9, "warmup": 14, "seconds": 11, "seeds": [1, 2, 3, 4, 5] },
+    "lobby": { "level": 3, "warmup": 14, "seconds": 11, "seeds": [1, 2, 3] },
+    "map": {
+      "progress": 22,
+      "seconds": 6,
+      "before": [
+        { "do": "open-map" },
+        { "do": "settle", "quiet": 6 },
+        { "do": "home" },
+        { "do": "wait", "s": 1.5 }
+      ],
+      "script": [
+        { "at": 0, "do": "open-map" },
+        { "at": 0, "do": "scroll", "from": "bottom", "to": 22, "s": 3.2 },
+        { "at": 3.6, "do": "tap-level", "level": 22 }
+      ]
+    }
+  },
+  "cut": [
+    { "take": "jackpot", "in": 0.2, "len": 4.0, "caption": 0 },
+    { "take": "tables", "in": 0.2, "len": 4.0, "caption": 1 },
+    { "take": "highroller", "in": 0.2, "len": 4.0, "caption": 2 },
+    { "take": "vault", "in": 0.2, "len": 4.0, "caption": 4 },
+    { "take": "map", "in": 0.1, "len": 5.0, "caption": 3 }
+  ],
+  "endCard": 3.5,
+  "cta": ["site", "discord"],
+  "subject": { "side": 220, "above": 220, "below": 220 },
+  "square": {
+    "artIn": 0.8,
+    "artOut": 0.8,
+    "crop": 660,
+    "cropTop": 160,
+    "cut": [
+      { "take": "jackpot", "in": 0.6, "len": 1.7 },
+      { "take": "vault", "in": 0.6, "len": 1.7 }
+    ]
+  },
+  "formats": {
+    "trailer": { "langs": ["en", "fr"] },
+    "square": { "langs": ["en"] }
+  },
+  "montage": {
+    "_": "The montage (short: TikTok and Shorts). No word. `sections` are the track's band windows (CONFIG.bands[].music), one per seed in turn; the track is 120 bpm. `hud`: design px under which the round's HUD stands, kept out of a zoomed frame.",
+    "lang": "en",
+    "bpm": 120,
+    "pool": ["lobby", "tables", "highroller", "vault", "jackpot"],
+    "map": "map",
+    "sections": [135, 155, 105, 55, 10],
+    "music": { "gain": 0.75, "sfx": 0.6 },
+    "short": { "seconds": 27 },
+    "hud": 120
+  }
+}

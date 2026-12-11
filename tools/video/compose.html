@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Video composer</title>
+<!--
+  tools/video/compose.html — the motion-design composer of the video tool.
+
+  One canvas the size of the video. tools/video/compose.mjs writes the cut as
+  window.__SPEC (the format, the scenes on the video's timeline, the takes'
+  frames, the game's art, colours, face and words), then asks for one frame at
+  a time — `await window.renderFrame(f)` — and captures the page. Nothing here
+  runs on a clock: frame f is a pure function of f, so a render is the same
+  on every machine and at any speed.
+
+  Three formats, one vocabulary (see FORMATS at the bottom):
+    trailer   1920x1080  the phone standing in the game's desk scene, a caption
+                         on the left, the world and level on the right
+    vertical  1080x1920  the round full-bleed, the caption over its foot
+    square    1080x1080  no word at all: the game's art, two cuts of play
+                         framed on the action, back to the art (a loop)
+  and CrazyGames' preview, silent and wordless, opening and closing on its
+  static cover (the cover files are those first frames):
+    crazy-landscape  1920x1080  the phone in the middle, its picture blurred
+                                either side (no black bar)
+    crazy-portrait   1080x1620  the round full-bleed, cut to 2:3
+    crazy-square     1080x1080  the square cover alone
+-->
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+(function () {
+  "use strict";
+  var S = window.__SPEC, W = S.w, H = S.h, FPS = S.fps;
+  var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  cv.width = W; cv.height = H;
+
+  /* ---------------------------------------------------------------- tools */
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function k01(t, a, b) { return clamp((t - a) / (b - a), 0, 1); }
+  function outCubic(k) { return 1 - Math.pow(1 - k, 3); }
+  function inCubic(k) { return k * k * k; }
+  function outBack(k) { var c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }
+  function inOut(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+  }
+  /* the house's capitals: no accent, and a unit glued to a figure stays low */
+  function upper(s) {
+    s = String(s).normalize("NFD").replace(/[̀-ͯ]/g, "");
+    var out = s.toUpperCase();
+    s.replace(/([0-9])([a-z]+)/g, function (m, d, u, i) {
+      out = out.slice(0, i + 1) + u + out.slice(i + 1 + u.length);
+      return m;
+    });
+    return out;
+  }
+
+  var imgs = {}, order = [];
+  function load(src) {
+    if (imgs[src]) return imgs[src];
+    var im = new Image();
+    var p = new Promise(function (res) {
+      im.onload = function () { (im.decode ? im.decode() : Promise.resolve()).then(function () { res(im); }, function () { res(im); }); };
+      im.onerror = function () { console.error("missing picture " + src); res(null); };
+    });
+    im.src = src;
+    imgs[src] = p; order.push(src);
+    // takes are read in order: keep the art, forget old frames
+    if (order.length > 400) {
+      for (var i = 0; i < order.length - 300; i++) if (/\/frames\//.test(order[i])) delete imgs[order[i]];
+      order = order.filter(function (s) { return !!imgs[s]; });
+    }
+    return p;
+  }
+
+  /* ------------------------------------------------- nothing on the words
+     The logotype and the character never stand on a word. Every frame lists
+     what it wrote (the words' boxes) and where those two pictures are really
+     opaque (their alpha read once, not their padded frame); renderFrame
+     returns every meeting, and compose.mjs refuses a video that has one. */
+  var marks = { art: [], text: [], over: [], subject: [], screen: [], card: [], badge: [] };
+  /* a word drawn in the font set NOW must fit the box drawn for it: a pill
+     sized in one face and filled in another overflowed, ink on the dark */
+  function fits(name, str, room) {
+    if (ctx.globalAlpha < 0.05) return;
+    var w = ctx.measureText(str).width;
+    if (w > room + 1) marks.over.push(name + " overflows its box (" + Math.round(w) + " > " + Math.round(room) + " px)");
+  }
+  function mark(kind, name, x, y, w, h) {
+    if (ctx.globalAlpha < 0.05 || w <= 0 || h <= 0) return;
+    marks[kind].push({ name: name, x: x, y: y, w: w, h: h });
+  }
+  function opaque(im) {
+    if (im._opaque) return im._opaque;
+    var c = document.createElement("canvas"), n = 256, a = im.width / im.height;
+    c.width = a >= 1 ? n : Math.round(n * a); c.height = a >= 1 ? Math.round(n / a) : n;
+    var g = c.getContext("2d"); g.drawImage(im, 0, 0, c.width, c.height);
+    var d = g.getImageData(0, 0, c.width, c.height).data, x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (var y = 0; y < c.height; y++) for (var x = 0; x < c.width; x++) {
+      if (d[(y * c.width + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    im._opaque = x1 < 0 ? { x0: 0, y0: 0, x1: 0, y1: 0 } :
+      { x0: x0 / c.width, y0: y0 / c.height, x1: (x1 + 1) / c.width, y1: (y1 + 1) / c.height };
+    return im._opaque;
+  }
+  function meetings() {
+    var out = marks.over.slice(), pad = 12;
+    function meet(top, under, verb) {
+      top.forEach(function (a) {
+        under.forEach(function (t) {
+          if (a.x < t.x + t.w + pad && t.x < a.x + a.w + pad && a.y < t.y + t.h + pad && t.y < a.y + a.h + pad)
+            out.push(a.name + verb + t.name);
+        });
+      });
+    }
+    meet(marks.art, marks.text, " on ");
+    /* the game's own subject (the snake, the ball…) is never hidden: no word
+       and no picture stands where the pilot says the action is */
+    meet(marks.text, marks.subject, " over ");
+    meet(marks.art, marks.subject, " over ");
+    /* the trailer's phone is the game: no word stands on any of it */
+    meet(marks.text, marks.screen, " over ");
+    /* the site's address stays on screen the whole video: nothing meets it */
+    meet(marks.badge, marks.text, " on ");
+    meet(marks.badge, marks.art, " under ");
+    meet(marks.badge, marks.subject, " over ");
+    meet(marks.badge, marks.screen, " over ");
+    /* the end card's blocks (the sentence, each code) never meet each other */
+    marks.card.forEach(function (a, i) { meet([a], marks.card.slice(i + 1), " on "); });
+    return out;
+  }
+
+  /* a picture drawn to cover a box, centred on (fx, fy) of itself */
+  function cover(im, x, y, w, h, zoom, fx, fy) {
+    if (!im) return;
+    var s = Math.max(w / im.width, h / im.height) * (zoom || 1);
+    var sw = w / s, sh = h / s;
+    var sx = clamp(im.width * (fx == null ? 0.5 : fx) - sw / 2, 0, im.width - sw);
+    var sy = clamp(im.height * (fy == null ? 0.5 : fy) - sh / 2, 0, im.height - sh);
+    ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  }
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  /* ------------------------------------------------------------ the words */
+  var FACE = "'Game', 'Arial Rounded MT Bold', system-ui, sans-serif";
+  function font(px, weight) { return (weight || S.fontWeight || 800) + " " + px + "px " + FACE; }
+  /* "<b>Reptile</b> movement" → runs; <b> is the accent */
+  function runs(html) {
+    var out = [], re = /<b[^>]*>(.*?)<\/b>/g, last = 0, m;
+    while ((m = re.exec(html))) {
+      if (m.index > last) out.push({ t: html.slice(last, m.index), b: false });
+      out.push({ t: m[1], b: true }); last = re.lastIndex;
+    }
+    if (last < html.length) out.push({ t: html.slice(last), b: false });
+    return out.map(function (r) { r.t = r.t.replace(/&nbsp;/g, " ").replace(/<[^>]+>/g, ""); return r; });
+  }
+  /* wrap runs into lines no wider than maxW, word by word */
+  function layout(rs, px, maxW, caps) {
+    ctx.font = font(px);
+    var words = [];
+    rs.forEach(function (r) {
+      (caps ? upper(r.t) : r.t).split(/(\s+)/).forEach(function (w) { if (w) words.push({ t: w, b: r.b }); });
+    });
+    var lines = [[]], lw = 0;
+    words.forEach(function (w) {
+      var ww = ctx.measureText(w.t).width;
+      if (/^\s+$/.test(w.t)) { if (lines[lines.length - 1].length) { lines[lines.length - 1].push({ t: " ", b: w.b, w: ctx.measureText(" ").width }); lw += ctx.measureText(" ").width; } return; }
+      if (lw + ww > maxW && lines[lines.length - 1].length) {
+        var L = lines[lines.length - 1]; if (L.length && L[L.length - 1].t === " ") L.pop();
+        lines.push([]); lw = 0;
+      }
+      lines[lines.length - 1].push({ t: w.t, b: w.b, w: ww }); lw += ww;
+    });
+    return lines.map(function (L) { return { parts: L, w: L.reduce(function (a, p) { return a + p.w; }, 0) }; });
+  }
+  /* draw laid-out lines; align: 0 left, 0.5 centre. Ink with a dark stroke. */
+  function drawLines(lines, x, y, px, lh, align, colour, accent, alpha) {
+    ctx.save();
+    ctx.globalAlpha *= alpha == null ? 1 : alpha;
+    ctx.font = font(px); ctx.textBaseline = "alphabetic";
+    ctx.lineJoin = "round"; ctx.lineWidth = Math.max(5, px * 0.2); ctx.strokeStyle = "rgba(0,0,0,0.9)";
+    lines.forEach(function (L, i) {
+      var cx = x - L.w * align, cy = y + i * lh;
+      mark("text", "words", cx, cy - px * 0.85, L.w, px * 1.1);
+      L.parts.forEach(function (p) {
+        ctx.strokeText(p.t, cx, cy);
+        ctx.fillStyle = p.b ? accent : colour; ctx.fillText(p.t, cx, cy);
+        cx += p.w;
+      });
+    });
+    ctx.restore();
+  }
+
+  /* --------------------------------------------------------- the scenes */
+  /* scene i on the timeline: { take, in, len, start, caption, chip } */
+  function sceneAt(t) {
+    for (var i = S.scenes.length - 1; i >= 0; i--) if (t >= S.scenes[i].start) return i;
+    return 0;
+  }
+  function takeFrame(sc, t) {
+    var tk = S.takes[sc.take], local = sc.in + (t - sc.start) * (sc.speed || 1);
+    var f = clamp(Math.round(local * tk.fps), 0, tk.frames - 1);
+    return { src: tk.dir + "/frames/" + String(f).padStart(5, "0") + ".jpg", f: f, tk: tk };
+  }
+  /* the action's centre in a take, smoothed over half a second */
+  function focusOf(tk, f) {
+    if (!tk.focus) return { x: 360, y: 640 };
+    var n = 0, x = 0, y = 0, i, p;
+    for (i = f - 15; i <= f + 15; i++) {
+      p = tk.focus[clamp(i, 0, tk.focus.length - 1)];
+      if (p) { x += p.x; y += p.y; n++; }
+    }
+    return n ? { x: x / n, y: y / n } : { x: 360, y: 640 };
+  }
+  var TRANS = 0.22;   // seconds a cut takes: zoom through, and a flash
+
+  /* the take of the scene playing at t, drawn into a box, with the cut */
+  async function drawPlay(t, box, opts) {
+    var i = sceneAt(t), sc = S.scenes[i], into = t - sc.start;
+    var a = takeFrame(sc, t), im = await load(a.src);
+    var k = i > 0 ? k01(into, 0, TRANS) : 1;
+    ctx.save();
+    rrect(box.x, box.y, box.w, box.h, box.r || 0); ctx.clip();
+    if (k < 1) {
+      // the scene before, zooming through as it leaves
+      var prev = S.scenes[i - 1], b = takeFrame(prev, Math.min(t, prev.start + prev.len - 1 / FPS)), pim = await load(b.src);
+      drawFrame(pim, b, box, opts, 1 + 0.18 * outCubic(k));
+      ctx.globalAlpha = outCubic(k);
+      drawFrame(im, a, box, opts, 1.12 - 0.12 * outCubic(k));
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "rgba(255,255,255," + (0.55 * (1 - k)) + ")";
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+    } else drawFrame(im, a, box, opts, 1);
+    ctx.restore();
+    return sc;
+  }
+  /* a take's frame in a box: whole (the phone), or a crop around the action */
+  function drawFrame(im, a, box, opts, zoom) {
+    if (!im) return;
+    var tk = a.tk, sx = 0, sy = 0, sw = im.width, sh = im.height, px = im.width / tk.design.w;
+    if (opts && opts.crop && tk.focus) {
+      var c = opts.crop, fo = focusOf(tk, a.f);
+      var cw = c, ch = c * box.h / box.w;
+      var cx = clamp(fo.x, cw / 2, tk.design.w - cw / 2);
+      var cy = clamp(fo.y - ch * 0.12, (opts.top || 0) + ch / 2, tk.design.h - ch / 2);
+      sx = (cx - cw / 2) * px; sy = (cy - ch / 2) * px; sw = cw * px; sh = ch * px;
+    }
+    var z = zoom || 1, dw = box.w * z, dh = box.h * z;
+    ctx.drawImage(im, sx, sy, sw, sh, box.x - (dw - box.w) / 2, box.y - (dh - box.h) / 2, dw, dh);
+    /* where the subject is in this frame: the pilot's focus (the head), a
+       margin round it and the body trailing below (S.subject, design px) */
+    var fo = tk.focus && !(opts && opts.crop) ? tk.focus[a.f] : null;
+    if (fo) {
+      var k = dw / tk.design.w, ox = box.x - (dw - box.w) / 2, oy = box.y - (dh - box.h) / 2, sb = S.subject;
+      mark("subject", "the subject", ox + (fo.x - sb.side) * k, oy + (fo.y - sb.above) * k, sb.side * 2 * k, (sb.above + sb.below) * k);
+    }
+  }
+
+  /* the caption of a scene: a kicker in capitals, the line under it */
+  /* the plate a block of words stands on: dark, nearly opaque, edged in the
+     accent — whatever the round shows behind it, the words read */
+  function plate(x, y, w, h, r) {
+    mark("text", "plate", x, y, w, h);
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+    rrect(x, y, w, h, r); ctx.fillStyle = "rgba(6,10,12,0.84)"; ctx.fill();
+    ctx.restore();
+    rrect(x, y, w, h, r); ctx.strokeStyle = rgba(S.theme.accent, 0.95); ctx.lineWidth = 4; ctx.stroke();
+  }
+
+  function caption(sc, t, x, y, maxW, sizes, align) {
+    if (sc.caption == null) return;
+    var c = S.captions[sc.caption]; if (!c) return;
+    var into = t - sc.start, left = sc.start + sc.len - t;
+    var kIn = outBack(k01(into, 0.15, 0.6)), kLine = outCubic(k01(into, 0.3, 0.75));
+    var out = sc.last ? 1 : 1 - inCubic(k01(-left, -0.3, 0));
+    var a = clamp(kLine, 0, 1) * out;
+    if (a <= 0) return;
+    var dx = (1 - kLine) * -60 * (align ? 0 : 1);
+    ctx.save();
+    ctx.globalAlpha = out;
+    // the kicker: a pill in the accent, never wider than the caption's own
+    // column — a wide face (Orbitron) makes it smaller, never longer
+    var ks = sizes.kicker, kt = upper(c.kicker);
+    ctx.font = font(ks);
+    var kw = ctx.measureText(kt).width + ks * 1.2;
+    if (kw > maxW) { ks = Math.max(26, ks * maxW / kw); ctx.font = font(ks); kw = ctx.measureText(kt).width + ks * 1.2; }
+    var kh = ks * 1.6;
+    var kx = x - kw * align, ky = y;
+    // the line too: a word wider than the column (TRAJECTORIES in a wide
+    // face) makes the whole line smaller, never the plate wider
+    var lp = sizes.line, lines = layout(runs(c.line), lp, maxW, false);
+    var widest = Math.max.apply(null, lines.map(function (L) { return L.w; }));
+    if (widest > maxW) { lp = Math.max(44, lp * maxW / widest); lines = layout(runs(c.line), lp, maxW, false); }
+    var bw = Math.max(kw, Math.max.apply(null, lines.map(function (L) { return L.w; }))), pad = lp * 0.45;
+    var bh = kh + lp * 0.4 + lines.length * lp * 1.08 + pad * 0.6;
+    // a long caption rises rather than runs past sizes.bottom (the site's address)
+    if (sizes.bottom) { ky = Math.min(ky, sizes.bottom - bh - pad); kx = x - kw * align; }
+    ctx.save(); ctx.globalAlpha = out * clamp(kIn, 0, 1);
+    plate(x - bw * align - pad + dx, ky - pad, bw + pad * 2, bh + pad * 2, 26);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(kx + kw / 2, ky + kh / 2); ctx.scale(kIn, kIn); ctx.translate(-(kx + kw / 2), -(ky + kh / 2));
+    mark("text", "caption", kx, ky, kw, kh);
+    rrect(kx, ky, kw, kh, kh / 2); ctx.fillStyle = S.theme.accent; ctx.fill();
+    // layout() above measured the lines in their own face: set the kicker's back
+    ctx.font = font(ks);
+    fits("caption kicker", kt, kw - ks * 1.2);
+    ctx.fillStyle = S.theme.ink; ctx.textBaseline = "middle"; ctx.fillText(kt, kx + ks * 0.6, ky + kh / 2 + ks * 0.06);
+    ctx.restore();
+    drawLines(lines, x + dx, ky + kh + lp * 1.15, lp, lp * 1.08, align, "#ffffff", S.theme.accent, a);
+    ctx.restore();
+  }
+
+  /* the world and level of a scene played on a level */
+  function chip(sc, t, x, y, align, scale, maxW) {
+    var tk = S.takes[sc.take];
+    if (!tk.band) return;
+    var into = t - sc.start, left = sc.start + sc.len - t, s = scale || 1;
+    var k = outBack(k01(into, 0.25, 0.7)), out = sc.last ? 1 : 1 - inCubic(k01(-left, -0.3, 0));
+    if (k <= 0 || out <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = clamp(k, 0, 1) * out;
+    var small = upper(S.words.world + " " + (tk.band.index + 1)), big = upper(tk.band.name), lvl = upper(S.words.level + " " + tk.level);
+    // a world name of several words (VERROU DE CRISTAL) takes two lines
+    // before it gets smaller; one word too wide for the column (Orbitron's
+    // MELTDOWN) makes the whole chip smaller: it never grows over the phone
+    var w1, w2, w3, bigs;
+    function measure() {
+      ctx.font = font(34 * s); w1 = ctx.measureText(small).width;
+      ctx.font = font(86 * s); bigs = [""];
+      big.split(" ").forEach(function (wd) {
+        var cur = bigs[bigs.length - 1], next = cur ? cur + " " + wd : wd;
+        if (cur && maxW && ctx.measureText(next).width > maxW && bigs.length < 2) bigs.push(wd);
+        else bigs[bigs.length - 1] = next;
+      });
+      w2 = Math.max.apply(null, bigs.map(function (L) { return ctx.measureText(L).width; }));
+      ctx.font = font(36 * s); w3 = ctx.measureText(lvl).width + 44 * s;
+    }
+    measure();
+    if (maxW && Math.max(w1, w2, w3) > maxW) { s *= maxW / Math.max(w1, w2, w3); measure(); }
+    var nb = bigs.length, bh = 88 * s * nb;
+    var w = Math.max(w1, w2, w3), x0 = x - w * align + (1 - k) * 80 * (align === 1 ? 1 : align === 0 ? -1 : 0);
+    ctx.textBaseline = "alphabetic";
+    var cp = 30 * s;
+    plate(x0 - cp, y - cp, w + cp * 2, 34 * s + bh + 26 * s + 58 * s + cp * 2, 24 * s);
+    ctx.fillStyle = rgba("#ffffff", 0.8); ctx.font = font(34 * s);
+    ctx.fillText(small, x0 + (w - w1) * align, y + 34 * s);
+    ctx.font = font(86 * s);
+    drawLines(bigs.map(function (L) { var lw = ctx.measureText(L).width; return { parts: [{ t: L, b: true, w: lw }], w: lw }; }),
+      x0 + w * align, y + 34 * s + 88 * s, 86 * s, 88 * s, align, "#fff", S.theme.accent, 1);
+    var py = y + 34 * s + bh + 26 * s, px0 = x0 + (w - w3) * align;
+    rrect(px0, py, w3, 58 * s, 29 * s); ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fill();
+    ctx.strokeStyle = rgba(S.theme.accent, 0.9); ctx.lineWidth = 3 * s; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = font(36 * s); ctx.textBaseline = "middle";
+    fits("chip level", lvl, w3 - 44 * s);
+    ctx.fillText(lvl, px0 + 22 * s, py + 29 * s + 2 * s);
+    ctx.restore();
+  }
+
+  /* the backdrop: the game's desk scene, breathing, darkened */
+  async function backdrop(t, src, dark, blur) {
+    var im = await load(src);
+    ctx.save();
+    if (blur) ctx.filter = "blur(" + blur + "px)";
+    // the end card holds still once it has landed: the scene stops breathing
+    var tz = t > S.endAt + 1.3 && S.endAt < S.duration ? S.endAt + 1.3 : t;
+    var z = 1.12 - 0.08 * (tz / S.duration);
+    cover(im, -20, -20, W + 40, H + 40, z, 0.5, 0.5);
+    ctx.restore();
+    ctx.fillStyle = "rgba(0,0,0," + dark + ")"; ctx.fillRect(0, 0, W, H);
+    var g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.55)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  /* a picture laid at its natural aspect, `h` tall, centred on (x, y) */
+  async function picture(src, x, y, h, alpha, rot) {
+    var im = await load(src); if (!im || alpha <= 0) return null;
+    var w = h * im.width / im.height;
+    if (src === S.art.title || src === S.art.character) {
+      var o = opaque(im), ga = ctx.globalAlpha;
+      ctx.globalAlpha = ga * alpha;
+      mark("art", src === S.art.title ? "logotype" : "character",
+           x - w / 2 + o.x0 * w, y - h / 2 + o.y0 * h, (o.x1 - o.x0) * w, (o.y1 - o.y0) * h);
+      ctx.globalAlpha = ga;
+    }
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot);
+    ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+    return { w: w, h: h };
+  }
+
+  /* the studio signature, as the title screen signs itself: the mark, then
+     the name in capitals, centred as one group on (x, y) */
+  async function studio(x, y, h, alpha) {
+    var im = await load(S.art.studio); if (!im) return;
+    var word = upper("newrare"), px = Math.round(h * 0.55);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = font(px);
+    var tw = ctx.measureText(word).width, gap = h * 0.3, w = h + gap + tw, x0 = x - w / 2;
+    mark("text", "studio", x0, y - h / 2, w, h);
+    mark("card", "the studio", x0, y - h / 2, w, h);
+    ctx.drawImage(im, x0, y - h / 2, h, h);
+    ctx.fillStyle = "#ffffff"; ctx.textBaseline = "middle";
+    ctx.fillText(word, x0 + h + gap, y + px * 0.05);
+    ctx.restore();
+  }
+
+  /* the Discord logo (its own SVG path, as site/index.html draws it) */
+  var DISCORD = new Path2D("M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z");
+  var DISCORD_BLURPLE = "#5865F2", studioMark = null;
+
+  /* the logo in the middle of a code: a white margin of one module, then a
+     rounded tile — the studio mark on the dark, or the Discord logo on its
+     blurple. It hides about 6 % of the modules; the code is level H, which
+     rebuilds 30 %. */
+  function qrLogo(c, x, y, m, M) {
+    var n = M.length, lm = Math.round(n * 0.27);
+    if (lm % 2 !== n % 2) lm++;                         // centred on the module grid
+    var off = (n - lm) / 2, bx = x + (off + 4) * m, by = y + (off + 4) * m, bs = lm * m;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(bx - m * 0.5, by - m * 0.5, bs + m, bs + m);
+    rrect(bx + m * 0.25, by + m * 0.25, bs - m * 0.5, bs - m * 0.5, bs * 0.22);
+    if (c.logo === "discord") {
+      ctx.fillStyle = DISCORD_BLURPLE; ctx.fill();
+      var lw = bs * 0.66, sc = lw / 127.14;
+      ctx.save();
+      ctx.translate(bx + bs / 2 - lw / 2, by + bs / 2 - 96.36 * sc / 2); ctx.scale(sc, sc);
+      ctx.fillStyle = "#ffffff"; ctx.fill(DISCORD);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#0b0f12"; ctx.fill();
+      var im = studioMark;
+      if (im) ctx.drawImage(im, bx + bs * 0.1, by + bs * 0.1, bs * 0.8, bs * 0.8);
+    }
+  }
+
+  /* the links as QR codes, in a row centred on q.x from q.y: a white tile
+     per link (its quiet zone inside), its logo in the middle, its name under
+     it; the label's height is returned by qrLabel so a row can be fitted */
+  function qrLabel(size) { return Math.max(34, Math.round(size * 0.13)); }
+  function qrRow(q, k) {
+    var n = S.cta.length, step = q.size + q.gap, x0 = q.x - (n * q.size + (n - 1) * q.gap) / 2;
+    var lp = qrLabel(q.size);
+    S.cta.forEach(function (c, i) {
+      var x = x0 + i * step, y = q.y, cx = x + q.size / 2, cy = y + q.size / 2;
+      ctx.save();
+      ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy);
+      var M = c.modules, m = q.size / (M.length + 8);
+      mark("text", "qr", x, y, q.size, q.size + lp * 1.6);
+      mark("card", "the " + c.key + " code", x - 4, y - 4, q.size + 8, q.size + lp * 1.6 + 4);
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+      rrect(x, y, q.size, q.size, q.size * 0.08); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.restore();
+      rrect(x - 4, y - 4, q.size + 8, q.size + 8, q.size * 0.08 + 4);
+      ctx.strokeStyle = c.logo === "discord" ? DISCORD_BLURPLE : S.theme.accent; ctx.lineWidth = 5; ctx.stroke();
+      ctx.fillStyle = "#000000";
+      for (var r = 0; r < M.length; r++) for (var cc = 0; cc < M.length; cc++)
+        if (M[r][cc]) ctx.fillRect(Math.floor(x + (cc + 4) * m), Math.floor(y + (r + 4) * m), Math.ceil(m), Math.ceil(m));
+      if (c.logo) qrLogo(c, x, y, m, M);
+      ctx.font = font(lp); ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.lineJoin = "round"; ctx.lineWidth = Math.max(5, lp * 0.2); ctx.strokeStyle = "rgba(0,0,0,0.9)";
+      ctx.strokeText(c.label, cx, y + q.size + lp * 0.45);
+      ctx.fillStyle = "#ffffff"; ctx.fillText(c.label, cx, y + q.size + lp * 0.45);
+      ctx.restore();
+    });
+  }
+
+  /* the site's address, on screen from the first frame of a video with words
+     to its last: the studio mark and the address on a dark pill, h tall,
+     anchored on (x, y) by align (0 its left end, 0.5 its middle) */
+  async function siteBadge(x, y, h, align, alpha) {
+    if (!S.site) return;
+    var im = await load(S.art.studio), px = Math.round(h * 0.62);
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.font = font(px);
+    var tw = ctx.measureText(S.site).width, pad = h * 0.3, gap = h * 0.22;
+    var w = pad + h + gap + tw + pad * 1.4, bh = h + pad, x0 = x - w * align, y0 = y - bh / 2;
+    mark("badge", "the site's address", x0, y0, w, bh);
+    rrect(x0, y0, w, bh, bh / 2); ctx.fillStyle = "rgba(6,10,12,0.8)"; ctx.fill();
+    ctx.strokeStyle = rgba(S.theme.accent, 0.9); ctx.lineWidth = 3; ctx.stroke();
+    if (im) ctx.drawImage(im, x0 + pad, y - h / 2, h, h);
+    ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(4, px * 0.18); ctx.strokeStyle = "rgba(0,0,0,0.9)";
+    ctx.strokeText(S.site, x0 + pad + h + gap, y + px * 0.05);
+    ctx.fillStyle = "#ffffff"; ctx.fillText(S.site, x0 + pad + h + gap, y + px * 0.05);
+    ctx.restore();
+  }
+
+  /* the end card: the logotype, the character, the sentence, the links, the
+     studio (L.tag, L.qr and L.studio may be left out). It lands in 1.3 s and
+     then holds still to the last frame: no fade to black, since a player
+     that stops on the last frame shows that frame. The codes stand under the
+     sentence whatever its number of lines, and get smaller rather than run
+     past L.qr.bottom. */
+  async function endCard(t, L) {
+    var k = k01(t, S.endAt, S.endAt + 0.6), e = outCubic(k);
+    if (k <= 0) return;
+    ctx.fillStyle = "rgba(0,0,0," + (0.35 * e) + ")"; ctx.fillRect(0, 0, W, H);
+    // the character slides in and stops on its place: the overshoot of
+    // outBack would carry a wide one (chainring's) over the sentence
+    var kc = outBack(k01(t, S.endAt + 0.15, S.endAt + 0.75));
+    await picture(S.art.character, L.char.x + Math.max(0, 1 - kc) * L.char.dx, L.char.y, L.char.h, clamp(kc, 0, 1), 0);
+    var kl = outBack(k01(t, S.endAt, S.endAt + 0.55));
+    await picture(S.art.title, L.logo.x, L.logo.y, L.logo.h * Math.max(0.01, kl), clamp(kl * 1.5, 0, 1), 0);
+    var kt = outCubic(k01(t, S.endAt + 0.5, S.endAt + 1.0)), tagBottom = null;
+    if (S.tagline && L.tag) {
+      var lines = layout(runs(S.tagline), L.tag.px, L.tag.w, false);
+      var tw = Math.max.apply(null, lines.map(function (l) { return l.w; })), tp = L.tag.px * 0.5;
+      var pt = L.tag.y - L.tag.px - tp * 0.6, ph = lines.length * L.tag.px * 1.15 + tp * 1.3;
+      tagBottom = pt + ph;
+      if (kt > 0) {
+        ctx.save(); ctx.globalAlpha = kt;
+        mark("card", "the sentence", L.tag.x - tw / 2 - tp, pt, tw + tp * 2, ph);
+        plate(L.tag.x - tw / 2 - tp, pt + (1 - kt) * 30, tw + tp * 2, ph, 26);
+        ctx.restore();
+        drawLines(lines, L.tag.x, L.tag.y + (1 - kt) * 30, L.tag.px, L.tag.px * 1.15, 0.5, "#ffffff", S.theme.accent, kt);
+      }
+    }
+    var kq = outBack(k01(t, S.endAt + 0.6, S.endAt + 1.1));
+    if (kq > 0 && L.qr && S.cta.length) {
+      var q = Object.assign({}, L.qr);
+      if (tagBottom != null) q.y = Math.max(q.y, tagBottom + 44);
+      while (q.bottom && q.size > 140 && q.y + q.size + qrLabel(q.size) * 1.6 > q.bottom) q.size -= 2;
+      if (!studioMark) studioMark = await load(S.art.studio);
+      qrRow(q, clamp(kq, 0.01, 1.2));
+    }
+    var kb = outCubic(k01(t, S.endAt + 0.8, S.endAt + 1.3));
+    if (kb > 0 && L.studio) await studio(L.studio.x, L.studio.y, L.studio.h, kb);
+  }
+
+  /* ------------------------------------------------------------- formats */
+  var FORMATS = {
+    trailer: async function (t) {
+      await backdrop(t, S.art.desk, 0.42, 6);
+      var playing = t < S.endAt + 0.6;
+      if (playing) {
+        // the phone: in with a punch, out down the frame at the end card
+        var kIn = outBack(k01(t, 0, 0.6)), kOut = inCubic(k01(t, S.endAt - 0.1, S.endAt + 0.5));
+        var ph = 1000, pw = ph * 9 / 16, s = lerp(1.18, 1, kIn) * (1 - 0.25 * kOut);
+        var i = sceneAt(t), bump = i > 0 ? 1 + 0.025 * Math.sin(Math.PI * k01(t - S.scenes[i].start, 0, 0.3)) : 1;
+        var cx = W / 2, cy = H / 2 + kOut * 700, w = pw * s * bump, h = ph * s * bump;
+        var box = { x: cx - w / 2, y: cy - h / 2, w: w, h: h, r: 36 * s };
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 18;
+        rrect(box.x - 12, box.y - 12, box.w + 24, box.h + 24, box.r + 12); ctx.fillStyle = "#0b0f12"; ctx.fill();
+        ctx.restore();
+        rrect(box.x - 12, box.y - 12, box.w + 24, box.h + 24, box.r + 12);
+        ctx.strokeStyle = rgba(S.theme.accent, 0.85); ctx.lineWidth = 4; ctx.stroke();
+        var sc = await drawPlay(t, box);
+        if (t < S.endAt) mark("screen", "the game screen", box.x - 12, box.y - 12, box.w + 24, box.h + 24);
+        if (t < S.endAt) {
+          caption(sc, t, 110, 540, 470, { kicker: 44, line: 80, bottom: 985 }, 0);
+          chip(sc, t, W - 150, 600, 1, 1, 450);   // the room between the phone and the edge
+          // a scene with no world (the map): the character keeps the right side
+          if (!S.takes[sc.take].band) {
+            var kc = outBack(k01(t - sc.start, 0.2, 0.8)), kx = sc.last ? 1 : 1 - inCubic(k01(t, sc.start + sc.len - 0.3, sc.start + sc.len));
+            await picture(S.art.character, W - 330 + (1 - kc) * 260, 600 + Math.sin(t * 2.4) * 10, 620, clamp(kc, 0, 1) * kx, 0.04);
+          }
+        }
+        // the logotype: big over the left at the start, then a mark in the corner
+        var kl = outBack(k01(t, 0.1, 0.7)), mv = inOut(k01(t, 3.2, 4.0)), lo = 1 - inCubic(k01(t, S.endAt - 0.3, S.endAt));
+        await picture(S.art.title, lerp(370, 230, mv), lerp(290, 110, mv), lerp(210, 150, mv) * Math.max(0.01, kl), clamp(kl, 0, 1) * lo, 0);
+      }
+      // the address in the bottom-left corner signs the end card as well
+      await endCard(t, {
+        logo: { x: 620, y: 250, h: 330 }, char: { x: W - 330, y: 600, h: 780, dx: 300 },
+        tag: { x: 620, y: 560, px: 54, w: 1000 }, qr: { x: 620, y: 680, size: 230, gap: 110, bottom: 975 }
+      });
+      await siteBadge(60, H - 50, 48, 0);
+    },
+
+    vertical: async function (t) {
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      // the end card's backdrop is opaque: the round stops where it starts
+      if (t < S.endAt) {
+        var kOut = inCubic(k01(t, S.endAt - 0.1, S.endAt + 0.6));
+        var sc = await drawPlay(t, { x: 0, y: 0, w: W, h: H * (1 - 0 * kOut) });
+        if (kOut > 0) { ctx.fillStyle = "rgba(0,0,0," + (0.6 * kOut) + ")"; ctx.fillRect(0, 0, W, H); }
+        if (t < S.endAt) {
+          /* the words go UP, under the HUD: the snake lives in the lower
+             half, and nothing may stand on it. The first scene's words wait
+             for the logotype, which opens in their place. */
+          var wsc = sc === S.scenes[0] ? Object.assign({}, sc, { start: 3.0, len: sc.len - 3.0 }) : sc;
+          if (t >= wsc.start) {
+            caption(wsc, t, 60, 250, 560, { kicker: 46, line: 84 }, 0);
+            chip(wsc, t, W - 60, 250, 1, 0.75, 400);
+          }
+        }
+        var kl = outBack(k01(t, 0.1, 0.7)), lo = 1 - inCubic(k01(t, 2.6, 3.1));
+        if (lo > 0) await picture(S.art.title, W / 2, 470, 250 * Math.max(0.01, kl), clamp(kl, 0, 1) * lo, 0);
+      }
+      if (t >= S.endAt) await backdrop(t, S.art.phone, 0.25 * outCubic(k01(t, S.endAt, S.endAt + 0.6)), 0);
+      await endCard(t, {
+        logo: { x: W / 2, y: 290, h: 250 }, char: { x: W / 2, y: 1500, h: 560, dx: 0 },
+        tag: { x: W / 2, y: 560, px: 58, w: 900 }, qr: { x: W / 2, y: 800, size: 300, gap: 90, bottom: 1190 }
+      });
+      // under the world chip, right: the snake lives in the lower half; the
+      // end card's sentence takes that place, so it moves to the foot (a
+      // quick crossfade: a slide would cross the character rising)
+      var ko = k01(t, S.endAt, S.endAt + 0.2), ki = k01(t, S.endAt + 0.2, S.endAt + 0.5);
+      if (ko < 1) await siteBadge(W - 60, 660, 56, 1, 1 - ko);
+      if (ki > 0) await siteBadge(W / 2, H - 66, 56, 0.5, ki);
+    },
+
+    /* Poki's hover preview: no word, the art, two cuts of play, the art again */
+    square: async function (t) {
+      var a = S.artIn, b = S.duration - S.artOut;
+      var kIn = k01(t, a - 0.25, a + 0.05), kBack = k01(t, b - 0.05, b + 0.3);
+      if (kIn < 1 || kBack > 0) await thumb(t);
+      if (t > a - 0.25 && t < b + 0.3) {
+        ctx.save();
+        var vis = t < a + 0.05 ? outCubic(kIn) : 1 - inCubic(kBack);
+        ctx.globalAlpha = vis;
+        var z = t < a + 0.05 ? lerp(1.3, 1, outCubic(kIn)) : lerp(1, 1.25, kBack);
+        ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+        await drawPlay(clamp(t, a, b - 1 / FPS), { x: 0, y: 0, w: W, h: H }, { crop: S.crop || 600, top: S.cropTop || 0 });
+        ctx.restore();
+      }
+    }
+  };
+  /* ------------------------------------------------------------ montage */
+
+  /* One shot of a montage at t into a box: the take at its speed (slow
+     motion blends the two frames it falls between), zoomed on the action
+     from zoom[0] to zoom[1], and how it came in (a hard cut punches, a
+     flash whitens, a zoom goes through the shot before). */
+  async function drawShot(t, box) {
+    var i = sceneAt(t), sc = S.scenes[i], into = t - sc.start, k = clamp(into / sc.len, 0, 1);
+    ctx.save();
+    rrect(box.x, box.y, box.w, box.h, box.r || 0); ctx.clip();
+    if (sc.trans === "zoom" && i > 0 && into < TRANS) {
+      var prev = S.scenes[i - 1];
+      await shot(prev, prev.start + prev.len - 1 / FPS, box, 1 + 0.25 * outCubic(into / TRANS), 1);
+      await shot(sc, t, box, lerp(1.15, 1, outCubic(into / TRANS)), outCubic(into / TRANS));
+    } else {
+      var punch = sc.trans === "cut" && i > 0 ? 0.07 * (1 - outCubic(k01(into, 0, 0.12))) : 0;
+      await shot(sc, t, box, 1 + punch, 1);
+    }
+    if (sc.trans === "flash" && i > 0 && into < 0.16) {
+      ctx.fillStyle = "rgba(255,255,255," + (0.65 * (1 - into / 0.16)) + ")";
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+    }
+    ctx.restore();
+    return sc;
+  }
+  /* the frame of scene sc at video time t, in a 9:16 box */
+  async function shot(sc, t, box, extra, alpha) {
+    var tk = S.takes[sc.take], into = t - sc.start, k = clamp(into / sc.len, 0, 1);
+    var local = sc.in + into * (sc.speed || 1), fl = local * tk.fps;
+    var f0 = clamp(Math.floor(fl), 0, tk.frames - 1), f1 = clamp(f0 + 1, 0, tk.frames - 1), mix = sc.blend ? fl - Math.floor(fl) : 0;
+    var z = lerp(sc.zoom ? sc.zoom[0] : 1, sc.zoom ? sc.zoom[1] : 1, inOut(k)) * (extra || 1);
+    var fo = focusOf(tk, f0), dw = tk.design.w, dh = tk.design.h;
+    /* the crop takes the BOX's shape: a 9:16 box gets the whole width, a
+       2:3 one (CrazyGames) the whole width and less of the height */
+    var cw = dw / z, ch = cw * box.h / box.w;
+    if (ch > dh / z) { ch = dh / z; cw = ch * box.w / box.h; }
+    var cx = clamp(fo.x, cw / 2, dw - cw / 2), cy = clamp(fo.y - ch * 0.15, ch / 2, dh - ch / 2);
+    /* a zoomed frame leaves the HUD out whole rather than cut in half */
+    if (z > 1.001 && tk.focus && S.hud)
+      cy = ch > dh - S.hud ? ch / 2                     // too little zoom to leave it out: keep it whole
+         : clamp(cy, S.hud + ch / 2, dh - ch / 2);
+    async function one(f, a) {
+      var im = await load(tk.dir + "/frames/" + String(f).padStart(5, "0") + ".jpg");
+      if (!im || a <= 0) return;
+      var px = im.width / dw;
+      ctx.globalAlpha = a;
+      ctx.drawImage(im, (cx - cw / 2) * px, (cy - ch / 2) * px, cw * px, ch * px, box.x, box.y, box.w, box.h);
+    }
+    ctx.save();
+    await one(f0, alpha);
+    if (mix > 0.02) await one(f1, alpha * mix);
+    ctx.restore();
+  }
+  /* the frame behind the phone on a wide video: the same picture, blurred */
+  /* blurred at a small size and then scaled up smooth: a 48x27 picture
+     stretched to the frame read as blocks of colour */
+  var haze = document.createElement("canvas"); haze.width = 192; haze.height = 108;
+  function hazeFrom(box) {
+    var h = haze.getContext("2d");
+    h.clearRect(0, 0, haze.width, haze.height);
+    h.filter = "blur(5px)";
+    h.drawImage(cv, box.x + box.w * 0.1, box.y + box.h * 0.3, box.w * 0.8, box.h * 0.45, -12, -12, haze.width + 24, haze.height + 24);
+    h.filter = "none";
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(haze, 0, 0, W, H);
+    ctx.restore();
+  }
+
+  FORMATS.short = async function (t) {
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    if (t < S.endAt) { await drawShot(t, { x: 0, y: 0, w: W, h: H }); return; }
+    await backdrop(t, S.art.phone, 0.25, 0);
+    await endCard(t, {
+      logo: { x: W / 2, y: 330, h: 280 }, char: { x: W / 2, y: 1450, h: 640, dx: 0 },
+      qr: { x: W / 2, y: 620, size: 320, gap: 90, bottom: 1100 }, studio: { x: W / 2, y: H - 80, h: 50 }
+    });
+  };
+  FORMATS.long = async function (t) {
+    if (t < S.endAt) { await longPlay(t); return; }
+    await backdrop(t, S.art.desk, 0.42, 6);
+    await endCard(t, {
+      logo: { x: 620, y: 260, h: 360 }, char: { x: W - 330, y: 580, h: 800, dx: 300 },
+      qr: { x: 620, y: 560, size: 260, gap: 120, bottom: 960 }, studio: { x: 620, y: 1010, h: 48 }
+    });
+  };
+  async function longPlay(t) {
+    var ph = H, pw = ph * 9 / 16, box = { x: (W - pw) / 2, y: 0, w: pw, h: ph };
+    await drawShot(t, box);
+    // the haze is drawn under the phone, then darkened at its sides
+    hazeFrom(box);
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    var g = ctx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, "rgba(0,0,0,0.55)"); g.addColorStop(box.x / W, "rgba(0,0,0,0.25)");
+    g.addColorStop(box.x / W, "rgba(0,0,0,0)"); g.addColorStop((box.x + box.w) / W, "rgba(0,0,0,0)");
+    g.addColorStop((box.x + box.w) / W, "rgba(0,0,0,0.25)"); g.addColorStop(1, "rgba(0,0,0,0.55)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(box.x - 3, 0, 3, H); ctx.fillRect(box.x + box.w, 0, 3, H);
+  }
+
+  /* CrazyGames' preview: the cover, still, then the montage, then the cover
+     again — drawn at t = 0 both times, so the last frame is the first and
+     the hover loop has no seam. No word anywhere, no card of links. */
+  async function crazyCover(kind) {
+    if (kind === "landscape") {
+      await backdrop(0, S.art.desk, 0.18, 0);
+      /* the character against the right edge by its OPAQUE width (a robot or
+         a marshmallow is far wider than a person), the logotype centred in
+         what is left on the left — the two never meet */
+      var ci = await load(S.art.character), ch = H * 0.86, cx = W * 0.72, left = W * 0.5;
+      if (ci) {
+        var co = opaque(ci), ratio = ci.width / ci.height;
+        var ow = function (h) { return (co.x1 - co.x0) * h * ratio; };
+        if (ow(ch) > W * 0.42) ch = W * 0.42 / ((co.x1 - co.x0) * ratio);
+        var cw = ch * ratio;
+        cx = W * 0.97 - (co.x1 - 0.5) * cw;
+        left = cx - cw / 2 + co.x0 * cw;
+      }
+      var ti = await load(S.art.title), th = H * 0.42, room = left - W * 0.04 - W * 0.03;
+      if (ti) { var to = opaque(ti); th = Math.min(th, room / ((to.x1 - to.x0) * ti.width / ti.height)); }
+      var tx = (W * 0.04 + left - W * 0.03) / 2;
+      if (ti) tx -= ((to.x0 + to.x1) / 2 - 0.5) * th * ti.width / ti.height;
+      await picture(S.art.title, tx, H * 0.45, th, 1, -0.03);
+      await picture(S.art.character, cx, H * 0.56, ch, 1, 0);
+    } else if (kind === "portrait") {
+      await backdrop(0, S.art.phone, 0.12, 0);
+      await picture(S.art.character, W * 0.55, H * 0.64, H * 0.6, 1, 0);
+      await picture(S.art.title, W * 0.5, H * 0.17, H * 0.2, 1, -0.03);
+    } else {
+      await backdrop(0, S.art.phone, 0.12, 0);
+      await picture(S.art.character, W * 0.62, H * 0.64, H * 0.64, 1, 0);
+      await picture(S.art.title, W * 0.5, H * 0.17, H * 0.22, 1, -0.03);
+    }
+  }
+  async function crazy(t, kind, play) {
+    var a = S.artIn, b = S.duration - S.artOut;
+    var kIn = k01(t, a - 0.3, a), kBack = k01(t, b, b + 0.4);
+    if (kIn < 1 || kBack > 0) await crazyCover(kind);
+    if (t <= a - 0.3 || t >= b + 0.4) return;
+    var vis = t < a ? outCubic(kIn) : 1 - inCubic(kBack);
+    var off = document.createElement("canvas");
+    ctx.save();
+    ctx.globalAlpha = 1;
+    if (vis < 1) {
+      // the play crossfades over the cover: drawn on its own layer first
+      var keep = ctx.getImageData(0, 0, W, H);
+      // on a clear canvas: the landscape play lays its haze UNDER itself
+      ctx.clearRect(0, 0, W, H);
+      await play(clamp(t, a, b - 1 / FPS));
+      var playImg = ctx.getImageData(0, 0, W, H);
+      off.width = W; off.height = H; off.getContext("2d").putImageData(playImg, 0, 0);
+      ctx.putImageData(keep, 0, 0);
+      ctx.globalAlpha = vis;
+      ctx.drawImage(off, 0, 0);
+    } else await play(clamp(t, a, b - 1 / FPS));
+    ctx.restore();
+  }
+  FORMATS["crazy-landscape"] = function (t) { return crazy(t, "landscape", longPlay); };
+  FORMATS["crazy-portrait"] = function (t) {
+    return crazy(t, "portrait", function (tt) { return drawShot(tt, { x: 0, y: 0, w: W, h: H }); });
+  };
+  FORMATS["crazy-square"] = function () { return crazyCover("square"); };
+
+  /* the static artwork Poki's hover preview opens and closes on */
+  async function thumb(t) {
+    await backdrop(t, S.art.phone, 0.12, 0);
+    var b = Math.sin(t * 3) * 6;
+    await picture(S.art.character, W * 0.62, H * 0.64 + b, H * 0.64, 1, 0);
+    await picture(S.art.title, W * 0.5, H * 0.17, H * 0.22, 1, -0.03);
+  }
+
+  /* The face, once, before the first frame. */
+  var ready = (function () {
+    var f = new FontFace("Game", "url(" + S.font + ")");
+    return f.load().then(function (ff) { document.fonts.add(ff); }, function () { console.error("font failed"); })
+      .then(function () { return Promise.all(Object.keys(S.art).map(function (k) { return load(S.art[k]); })); });
+  })();
+
+  window.renderFrame = async function (f) {
+    await ready;
+    var t = f / FPS;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none";
+    ctx.clearRect(0, 0, W, H);
+    marks = { art: [], text: [], over: [], subject: [], screen: [], card: [], badge: [] };
+    await FORMATS[S.format](t);
+    return meetings();
+  };
+})();
+</script>
+</body>
+</html>

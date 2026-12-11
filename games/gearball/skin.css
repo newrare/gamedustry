@@ -32,7 +32,11 @@
   #hud-left .hud-pill { letter-spacing:0; color:#ff9ab8; white-space:nowrap; }
   /* one heart per heart the level deals: filled while it is left, dark and
      cracked once a shattered marble has cost it (Game.showHearts) */
-  .gb-h { display:inline-block; width:24px; height:22px; margin:0 1px; vertical-align:-3px;
+  /* the row of hearts: four at most on a line, so the eight a run can reach
+     stand in two rows inside the theme's fixed 176 px side readout */
+  .gb-hs { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:2px 3px;
+    max-width:100px; margin:2px 0 0; }
+  .gb-h { display:inline-block; flex:none; width:22px; height:20px; margin:0;
     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff5d86' stroke='%230b0720' stroke-width='1.6' d='M12 21.3l-1.4-1.3C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z'/%3E%3Cpath fill='%23ffffff' fill-opacity='.55' d='M6.5 6.2c-1.3.4-2 1.5-2 2.6.4-.9 1.2-1.6 2.3-1.8z'/%3E%3C/svg%3E") center / contain no-repeat;
     filter:drop-shadow(0 0 5px rgba(255,93,134,.55)); }
   .gb-h.gb-x { filter:none; opacity:.8;

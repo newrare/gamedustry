@@ -329,7 +329,10 @@ bed and the audio context on the Player's `pause` and gives them back on
 `resume`, takes the language from `GamePix.lang()` (the player's own switch
 still wins) and asks for ONE interstitial at the start of a round that follows
 a finished one, two minutes apart at least — never inside a round, never over
-the end screen, never before the first round. The rewarded offers stay off
+the end screen, never before the first round. It says one `happyMoment`
+(a star or more) or `sadMoment` (none) as each round's end screen opens, and
+the portal builds (gamepix, poki) ship the playable's store URLs emptied
+(`portalNoStoreUrl`), since the portal's review reads the code. The rewarded offers stay off
 (`CONFIG.ads = false`): `Meta.ad` is still a placeholder, and `Ad.rewarded` is
 there for the day it is not. Outside the Player the SDK simulates it, so the
 build is tested over http: `?gpx_inspector=1` shows its state and
@@ -3323,7 +3326,12 @@ its own, deployed by Vercel from this repo.
   so there is still one host on the network tab, and it loads nothing at all off
   the deployed site — a local copy and a `localhost` run never touch the numbers.
   Report an event with `track(name, data)`; it is a no-op when the collector was
-  never loaded, so no caller checks anything. The games stay clean: nothing is
+  never loaded, so no caller checks anything.
+  **A link we post carries `?from=<where>`** (`newrare.app/?from=tiktok`,
+  `/guide/vipera?from=yt-vipera`; `utm_source` is read too): `script.js`
+  keeps the word for the session, reports one `arrival` event and adds it as
+  `source` to every event of the visit, so a play or a store click is put down
+  to the post that sent it. The games stay clean: nothing is
   injected into them, and what they report (phase 4) they will `postMessage` to
   the page.
 - **`vercel.json` owns the deploy**: build command, output directory, headers,

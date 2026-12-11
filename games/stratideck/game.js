@@ -3172,34 +3172,61 @@
     /* A tent of the village, and the door to its list. The picture is the
        hub's own (`art.objects`: infirmary, prison); a build with no artwork
        draws a plain plate with the word, which is all the door needs. */
+    /* The tent, its pad and its word, painted ONCE into a canvas of the
+       device's own pixels and blitted after. Redrawn every frame for both
+       tents — the scaled radial pad, the picture and above all a `ctx.font`
+       parsed again on every call — they were the round's heaviest script on
+       a phone, under battles that stuttered. Keyed on what it is made of, so
+       a resize, a dpr step, the language or the art landing rebuilds it. */
+    var doorCache = {};
+    function doorSprite(role, w, h, tint, lit, open) {
+      var img = art(role), k = view.dpr || 1, word = upper(Lang.t(role === "infirmary" ? "Infirmary" : "Prison"));
+      var sig = [w, h, k, tint, lit ? 1 : 0, open ? 1 : 0, img ? 1 : 0, word].join(",");
+      var slot = role + (lit ? "+" : "") + (open ? "o" : "");
+      var c = doorCache[slot];
+      if (c && c.sig === sig) return c;
+      if (c) freeCanvas(c.cv);
+      var cv = document.createElement("canvas"), g = cv.getContext("2d");
+      g.font = font(18, 900);
+      var pad = Math.ceil(Math.max(w * 0.06, (g.measureText(word).width - w) / 2 + 2));
+      var cw = w + 2 * pad, ch = Math.ceil(Math.max(h * 0.9 + w * 0.18, h + 28)) + 4;
+      cv.width = Math.round(cw * k); cv.height = Math.round(ch * k);
+      g = cv.getContext("2d");
+      g.scale(k, k);
+      /* the pad it stands on, in its own colour: the prison is a black tent
+         and a black tent on a night scene is a door nobody finds */
+      g.save();
+      g.translate(pad + w / 2, h * 0.9);
+      g.scale(1, 0.32);
+      var halo = g.createRadialGradient(0, 0, 0, 0, 0, w * 0.55);
+      halo.addColorStop(0, rgba(tint, 0.55)); halo.addColorStop(1, rgba(tint, 0));
+      g.fillStyle = halo;
+      g.beginPath(); g.arc(0, 0, w * 0.55, 0, Math.PI * 2); g.fill();
+      g.restore();
+      if (img) {
+        g.globalAlpha = lit ? 1 : 0.88;
+        g.drawImage(img, pad, 0, w, h);
+        g.globalAlpha = 1;
+      } else {
+        roundRect(g, pad + 8, 8, w - 16, h - 12, 12);
+        g.fillStyle = rgba(tint, 0.25); g.fill();
+        g.lineWidth = 2; g.strokeStyle = rgba(tint, 0.7); g.stroke();
+      }
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = font(18, 900); g.fillStyle = rgba(INK, open ? 1 : 0.8);
+      g.fillText(word, pad + w / 2, h + 14);
+      c = doorCache[slot] = { cv: cv, sig: sig, pad: pad, cw: cw, ch: ch };
+      return c;
+    }
     function drawDoor(role, x, count, tint) {
-      var img = art(role), y = G.doorY, w = G.doorW, h = G.doorH;
+      var y = G.doorY, w = G.doorW, h = G.doorH;
       var open = sheet && sheet.kind === role;
       if (!Enter.begin(x + w / 2, y + h / 2)) return;
       ctx.save();
-      /* the pad it stands on, in its own colour: the prison is a black tent
-         and a black tent on a night scene is a door nobody finds */
-      ctx.save();
-      ctx.translate(x + w / 2, y + h * 0.9);
-      ctx.scale(1, 0.32);
-      var halo = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.55);
-      halo.addColorStop(0, rgba(tint, 0.55)); halo.addColorStop(1, rgba(tint, 0));
-      ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(0, 0, w * 0.55, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      if (img) {
-        ctx.globalAlpha = count || open ? 1 : 0.88;
-        ctx.drawImage(img, x, y, w, h);
-      } else {
-        roundRect(ctx, x + 8, y + 8, w - 16, h - 12, 12);
-        ctx.fillStyle = rgba(tint, 0.25); ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = rgba(tint, 0.7); ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.font = font(18, 900); ctx.fillStyle = rgba(INK, open ? 1 : 0.8);
-      ctx.fillText(upper(Lang.t(role === "infirmary" ? "Infirmary" : "Prison")), x + w / 2, y + h + 14);
+      var sp = doorSprite(role, w, h, tint, !!(count || open), !!open);
+      ctx.drawImage(sp.cv, x - sp.pad, y, sp.cw, sp.ch);
       if (count) {
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
         var bx = x + w - 12, by = y + 10;
         ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2);
         ctx.fillStyle = tint; ctx.fill();

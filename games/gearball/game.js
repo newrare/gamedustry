@@ -3829,11 +3829,13 @@
 
     /* The hearts: filled for what is left, cracked and dark for what is gone,
        as many as the level deals. Drawn by the SKIN (.gb-h), because a glyph
-       reads differently in every face the web build may ship. */
+       reads differently in every face the web build may ship. They ride in
+       ONE row node (.gb-hs): the web theme lays the pill out as a column, and
+       loose hearts became one line each. */
     function showHearts() {
       var s = "", i;
       for (i = 0; i < heartsMax; i++) s += i < hearts ? '<i class="gb-h"></i>' : '<i class="gb-h gb-x"></i>';
-      HUD.setLeft(s, "Hearts", hearts <= 1 ? "warn" : "");
+      HUD.setLeft('<span class="gb-hs">' + s + '</span>', "Hearts", hearts <= 1 ? "warn" : "");
     }
     /* ---------------- update ----------------------------------------- */
     function update(dt) {

@@ -144,7 +144,7 @@ var SPAN = {
 };
 
 /* The scripted players (SWEEP, RACK, GAME_PILOT and the generic pilot by
-   demo type) live in tools/lab/pilots.mjs, shared with shoot-clip.mjs. */
+   demo type) live in tools/lab/pilots.mjs. */
 
 
 /* Officers shot at full size, a picture per FACE. A game that declares

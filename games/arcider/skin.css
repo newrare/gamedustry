@@ -96,9 +96,21 @@
     background-size:100% 52px, 100% 100%;
     background-repeat:repeat-y, no-repeat;
     background-position:0 0, 0 0;
+    /* the far stripes are thinner than a device pixel and shimmer as they
+       scroll: the distance is faded down to a ghost of itself */
+    -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.3) 0 30%, #000 62%);
+    mask-image:linear-gradient(180deg, rgba(0,0,0,.3) 0 30%, #000 62%);
+    will-change:transform;
     animation:demoFloor .6s linear infinite;
   }
-  @keyframes demoFloor { to { background-position:0 52px, 0 0; } }
+  /* The plane slides ONE stripe toward the lens and jumps back, which reads as
+     an endless road. It is the TRANSFORM that moves and never the background:
+     a background-position animation repainted this 1100x2500 plane on every
+     frame, which a phone's GPU answered with a flickering, half-drawn road. */
+  @keyframes demoFloor {
+    from { transform:perspective(381px) rotateX(60deg) translateY(0); }
+    to   { transform:perspective(381px) rotateX(60deg) translateY(52px); }
+  }
 
   /* the craft, seen from behind: a lit hull with a spoiler across its shoulders
      and a thrust plume blowing down the lens, banking into whichever side is

@@ -1,7 +1,7 @@
 {
   "slug": "gearball",
   "title": "Gearball",
-  "version": "2.14.0",
+  "version": "2.14.1",
   "tagline": "Unlock the gates in time and move the socket under the electric marble",
   "order": 100,
   "draft": false,
@@ -324,8 +324,8 @@
   },
   "android": {
     "appId": "com.newrare.gearball",
-    "versionName": "2.14.0",
-    "versionCode": 4,
+    "versionName": "2.14.1",
+    "versionCode": 5,
     "ads": {
       "rewarded": false,
       "interstitial": false

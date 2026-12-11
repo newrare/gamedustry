@@ -284,13 +284,24 @@ function patchAppGradle(m, a) {
   (CONFIG.designHeightMax) has nothing to grow into. Re-applied on every
   focus, because the system brings the bars back when a dialog or the
   recents screen takes it.
+
+  The screen stays ON while the game is in front (FLAG_KEEP_SCREEN_ON, which
+  the system drops on its own once the window is not visible): a round
+  watched rather than touched — marbles rolling, a battle playing out — let
+  the phone dim and lock under the player. The WebView has no Screen Wake
+  Lock API, so the web shell's own lock (packages/webshell/menu.js) cannot
+  do it here.
+
+  The whole file is ours, so it is REWRITTEN when it carries the mark and
+  differs, rather than kept: a project generated before a change here would
+  otherwise never get it.
 */
 function patchMainActivity(a) {
   const file = `android/app/src/main/java/${a.appId.replace(/\./g, '/')}/MainActivity.java`;
-  return patch(file, (java) => {
-    need(java, 'extends BridgeActivity', 'MainActivity.java');
-    return `package ${a.appId};
+  const abs = path.join(NATIVE, file);
+  const ours = (java) => `package ${a.appId};
 
+import android.os.Bundle;
 import android.os.Build;
 import android.view.WindowManager;
 import androidx.core.view.WindowCompat;
@@ -300,6 +311,12 @@ import com.getcapacitor.BridgeActivity;
 
 // ${MARK}: full screen, see patchMainActivity in tools/publish/gen-native.mjs
 public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
@@ -319,6 +336,18 @@ public class MainActivity extends BridgeActivity {
     }
 }
 `;
+  if (existsSync(abs)) {
+    const before = readFileSync(abs, 'utf8');
+    if (before.includes(MARK)) {
+      const after = ours(before);
+      if (after === before) return `kept   ${file} (current)`;
+      writeFileSync(abs, after);
+      return `patch  ${file} (rewritten)`;
+    }
+  }
+  return patch(file, (java) => {
+    need(java, 'extends BridgeActivity', 'MainActivity.java');
+    return ours(java);
   });
 }
 

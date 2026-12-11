@@ -1,8 +1,8 @@
 /* The PILOTS: the scripted players that play a game's round for a camera.
 
-   Shared by tools/lab/shoot-screens.mjs (store screenshots) and
-   tools/lab/shoot-clip.mjs (promo gameplay clips): a pilot is written once,
-   here, and both tools play the same round with it.
+   Used by tools/lab/shoot-screens.mjs (store screenshots). The videos have
+   their own players, one per game in video/<slug>/pilot.js (docs/VIDEO.md):
+   a video wants a round played well, a screenshot only a busy one.
 
    Three tables tune the generic pilot for a game whose demo type alone does
    not play it (SWEEP, RACK), and GAME_PILOT is the game's own player — a hook

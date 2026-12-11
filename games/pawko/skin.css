@@ -355,34 +355,18 @@
     background:#200010; color:#fff8e6; border-radius:14px; padding:2px 12px 0; font-size:var(--num-fs);
   }
 
+
   /* ---- THE BIG CARD, over the round (game.js, openZoom) ---------------------
-     The motor's CARD with no plate behind it: the card is the card, on a
-     veil, the motor's cross in the frame's top-right corner. It takes no
-     pointer — the next tap reaches the canvas, which puts it away. */
+     The card alone on a veil, the motor's cross in the frame's top-right
+     corner, as a card of stratideck's camp opens: it flies out of the card
+     that was tapped (game.js writes where it starts) and grows into the
+     middle. It takes no pointer — the next tap reaches the canvas, which
+     puts it away. */
   #pk-zoom {
     position:absolute; inset:0; z-index:30; pointer-events:none;
-    display:flex; align-items:center; justify-content:center; padding:0 50px;
+    display:flex; align-items:center; justify-content:center;
     background:rgba(10,2,6,.78); opacity:0; transition:opacity .2s ease;
   }
   #pk-zoom.on { opacity:1; }
-  #pk-zoom .pk-zc { background:none; box-shadow:none; padding:0; gap:22px; }
-  #pk-zoom .pk-zc::before { content:none; }
-  #pk-zoom .pk-cbox { transform:scale(.6) translateY(60px); transition:transform .32s cubic-bezier(.2,1.3,.4,1); }
-  #pk-zoom.on .pk-cbox { transform:none; }
-  .pk-zinfo {
-    width:100%; padding:20px 24px; border-radius:22px;
-    background:rgba(26,4,12,.85); border:1px solid rgba(255,184,48,.3);
-    display:flex; flex-direction:column; gap:12px;
-  }
-  .pk-chips { display:flex; flex-wrap:wrap; gap:8px; }
-  .pk-chips span {
-    padding:4px 13px; border-radius:999px; background:rgba(255,255,255,.08);
-    font-size:20px; font-weight:800; color:#e8d9c0;
-  }
-  /* the web build's way to the rule of the card's kind (the guide): the one
-     control of a layer that otherwise takes no pointer */
-  .pk-zinfo .pk-zrule { align-self:flex-start; pointer-events:auto; }
-  .pk-hint {
-    margin:0; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-weight:500; font-size:22px; line-height:1.4; color:rgba(255,230,190,.7);
-  }
+  #pk-zoom .pk-cbox { transform-origin:50% 50%; will-change:transform;
+    transition:transform .45s cubic-bezier(.2,.9,.3,1.12); }

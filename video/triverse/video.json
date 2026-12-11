@@ -1,0 +1,96 @@
+{
+  "_": "triverse's videos (tools/video/video.mjs, docs/VIDEO.md). Takes are shot once per language; `in` and `len` are seconds of a take, the cut plays them in order. Captions are store.copy lines by index.",
+  "fps": 60,
+  "music": {
+    "from": 108.43,
+    "gain": 0.6,
+    "sfx": 0.7
+  },
+  "takes": {
+    "fusion": {
+      "level": 28,
+      "warmup": 8,
+      "seconds": 9,
+      "seeds": [1, 2, 3, 4, 5]
+    },
+    "comets": {
+      "level": 22,
+      "warmup": 8,
+      "seconds": 9,
+      "seeds": [1, 2, 3, 4, 5]
+    },
+    "storm": {
+      "level": 16,
+      "warmup": 8,
+      "seconds": 9,
+      "seeds": [1, 2, 3, 4, 5]
+    },
+    "prism": {
+      "level": 10,
+      "warmup": 8,
+      "seconds": 9,
+      "seeds": [1, 2, 3, 4, 5]
+    },
+    "neon": {
+      "level": 4,
+      "warmup": 4,
+      "seconds": 10,
+      "seeds": [1, 2, 3]
+    },
+    "map": {
+      "progress": 22,
+      "seconds": 6,
+      "before": [
+        { "do": "open-map" },
+        { "do": "settle", "quiet": 6 },
+        { "do": "home" },
+        { "do": "wait", "s": 1.5 }
+      ],
+      "script": [
+        { "at": 0, "do": "open-map" },
+        { "at": 0, "do": "scroll", "from": "bottom", "to": 22, "s": 3.2 },
+        { "at": 3.6, "do": "tap-level", "level": 22 }
+      ]
+    }
+  },
+  "cut": [
+    { "take": "fusion", "in": 0.5, "len": 6.0, "caption": 0 },
+    { "take": "map", "in": 0.0, "len": 5.0, "caption": 3 },
+    { "take": "prism", "in": 0.3, "len": 5.0, "caption": 1 },
+    { "take": "storm", "in": 0.3, "len": 5.0, "caption": 2 },
+    { "take": "comets", "in": 0.5, "len": 5.5, "caption": 4 }
+  ],
+  "endCard": 3.5,
+  "cta": ["site", "discord"],
+  "subject": { "side": 60, "above": 90, "below": 90 },
+  "square": {
+    "artIn": 0.8,
+    "artOut": 0.8,
+    "crop": 720,
+    "cropTop": 160,
+    "cut": [
+      { "take": "fusion", "in": 2.0, "len": 1.7 },
+      { "take": "comets", "in": 2.5, "len": 1.7 }
+    ]
+  },
+  "formats": {
+    "trailer": { "langs": ["en", "fr"] },
+    "square": { "langs": ["en"] }
+  },
+  "montage": {
+    "_": "The montage (short: TikTok and Shorts). No word. `sections` are the track's biome stretches (CONFIG.biomes[].music), one per seed in turn; the track is 123.5 bpm. `hud`: design px under which the round's HUD stands, kept out of a zoomed frame.",
+    "lang": "en",
+    "bpm": 123.5,
+    "pool": ["neon", "prism", "storm", "comets", "fusion"],
+    "map": "map",
+    "sections": [108.43, 48.16, 139.53, 74.89, 17.05],
+    "music": {
+      "gain": 0.75,
+      "sfx": 0.6
+    },
+    "short": {
+      "seconds": 27
+    },
+    "hud": 124
+  }
+}

@@ -218,6 +218,30 @@
 
     // ---- lob ------------------------------------------------------------
     var LOB_G = 2400, LOB_MIN = 120, LOB_MAX = 950, LOB_T0 = 0.45, LOB_TK = 1 / 2200;
+    /* THE REACH FOLLOWS THE FIELD. LOB_MAX and SHOT_MAX were tuned on the
+       1280 fairway, tee to gate line ~1036 px. A phone taller than 9:16
+       stretches the course (place, SY), and a lob capped at 950 then stopped
+       at three quarters of it: the far end could not be aimed at. `reach()`
+       is how much longer the field is than that, never shorter. */
+    function reach() {
+      var raw = (B && B.raw) || B;
+      return raw ? Math.max(1, (TEE_Y - TOP()) / (TEE_Y_PLAYABLE - raw.top)) : 1;
+    }
+    function lobMax() { return LOB_MAX * reach(); }
+    /* ...and a full-power roll goes that much farther too: the speed whose
+       roll on open grass is SHOT_MAX's times the reach, solved once per
+       reach (the roll is not linear in the speed: the drag bites harder). */
+    var shotMaxFor = 1, shotMaxV = 0;
+    function shotMax() {
+      var r = reach();
+      if (r === 1) return SHOT_MAX;
+      if (r !== shotMaxFor) {
+        var want = rollOf(SHOT_MAX) * r, lo = SHOT_MAX, hi = SHOT_MAX * r * 1.5;
+        for (var it = 0; it < 18; it++) { var m = (lo + hi) / 2; if (rollOf(m) < want) lo = m; else hi = m; }
+        shotMaxFor = r; shotMaxV = (lo + hi) / 2;
+      }
+      return shotMaxV;
+    }
     /* A lob is not a laser: it lands somewhere in a circle round the aimed
        spot, whose radius grows with the range — a chip by the tee is near
        exact, a lob to the far end lands anywhere within ~95 px. The preview
@@ -1033,7 +1057,7 @@
 
     // ---- the launcher ----------------------------------------------------
     function gunPhase() { return phase !== "normal"; }
-    function speedOf(p) { return SHOT_MIN + (SHOT_MAX - SHOT_MIN) * clamp(p, 0, 1); }
+    function speedOf(p) { return SHOT_MIN + (shotMax() - SHOT_MIN) * clamp(p, 0, 1); }
     function angleTo(x, y) { return Math.atan2(x - TEE_X, TEE_Y - y); }
     function vecTo(x, y, p) {
       var dx = x - TEE_X, dy = y - TEE_Y, l = Math.sqrt(dx * dx + dy * dy);
@@ -1053,7 +1077,7 @@
     // flat, so the line is straight and only the speed is searched)
     function climbTo(x, y) {
       y = Math.max(TOP() + BALL_R, Math.min(y, TEE_Y - 40));
-      var a = angleTo(x, y), dist = Math.hypot(x - TEE_X, y - TEE_Y), lo = MIN_CLIMB, hi = SHOT_MAX, s = SHOT_MAX;
+      var a = angleTo(x, y), dist = Math.hypot(x - TEE_X, y - TEE_Y), lo = MIN_CLIMB, hi = shotMax(), s = hi;
       for (var it = 0; it < 16; it++) {
         s = (lo + hi) / 2;
         if (rollOf(s) < dist) lo = s; else hi = s;
@@ -1065,7 +1089,7 @@
       return d < DEAD_ZONE ? null : d >= SPLIT_R && d < LOB_R ? "lob" : "direct";
     }
     function scatterOf(range) {
-      var f = clamp((range - LOB_MIN) / (LOB_MAX - LOB_MIN), 0, 1);
+      var f = clamp((range - LOB_MIN) / (lobMax() - LOB_MIN), 0, 1);
       return LOB_SCATTER_MIN + (LOB_SCATTER_MAX - LOB_SCATTER_MIN) * Math.pow(f, LOB_SCATTER_POW);
     }
     function lobVec(x, y, p) {
@@ -1073,7 +1097,7 @@
       if (l < DEAD_ZONE) return null;
       var ux = dx / l, uy = dy / l;
       if (uy > -MIN_UP) { uy = -MIN_UP; ux = (ux < 0 ? -1 : 1) * Math.sqrt(1 - uy * uy); }
-      var range = LOB_MIN + (LOB_MAX - LOB_MIN) * p, T = LOB_T0 + range * LOB_TK, sp = range / T;
+      var range = LOB_MIN + (lobMax() - LOB_MIN) * p, T = LOB_T0 + range * LOB_TK, sp = range / T;
       return { vx: ux * sp, vy: uy * sp, p: p, lob: true, vz: LOB_G * T / 2, T: T, range: range };
     }
     function aimVec() {
@@ -3936,7 +3960,7 @@
         for (var i = 0; i < ms.length; i++) { var d = Math.hypot(ms[i].x - p.x, ms[i].y - p.y); if (d < bd) { bd = d; best = ms[i]; } }
         x = best ? best.x : p.x; y = best ? best.y : p.y;
       }
-      var v = lob ? lobVec(x, y, clamp((Math.hypot(x - TEE_X, y - TEE_Y) - LOB_MIN) / (LOB_MAX - LOB_MIN), 0, 1))
+      var v = lob ? lobVec(x, y, clamp((Math.hypot(x - TEE_X, y - TEE_Y) - LOB_MIN) / (lobMax() - LOB_MIN), 0, 1))
                   : vecTo(x, y, power == null ? 0.7 : power);
       if (!v) return;
       var b = newBall(TEE_X, TEE_Y, v.vx, v.vy, ++shotId, true);

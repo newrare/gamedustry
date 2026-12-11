@@ -532,6 +532,65 @@ own SDK for the interstitial between two rounds, and exposes
 `Ad.interstitial` / `Ad.rewarded` for the day the meta layer's offers are
 wired to a real network.
 
+`foldiers` was approved for distribution on 2026-11-21, but **without the SDK
+integration approval** ("consider submitting a new package to add SDK
+integration"), with no reason given. The build was re-checked on 2026-12-08
+against the SDK v3 guide — manual lifecycle, idempotent `pause` / `resume`
+that mute every sound, `localStorage` read key by key, interstitial at a
+natural break — and two things were added: the `happyMoment` / `sadMoment`
+signals, one per finished round, and the store URLs emptied in the portal
+builds. The SDK integration is also a box to tick on the game's dashboard
+page ("SDK integration"), which the trial upload may not have had.
+
+**CrazyGames is the third adapter** (2026-12-10):
+`packages/platform/crazygames.js`, the HTML5 SDK v3, built with
+`build.mjs --target=web --dest=crazygames` and zipped by
+`make crazygames GAME=<slug>`. Same shape as Poki's: `gameplayStart` /
+`gameplayStop` on the one question "is the player playing", a `midgame` ad
+at the start of a round that follows a finished one (the SDK caps it at one
+per 3 minutes and answers `adCooldown` before that), the round held from the
+ask but the sound cut only once the ad has started, `happytime` on a
+three-star level only, the portal's `muteAudio` honoured live, and ENGLISH
+as the default language whatever the browser says (the shell picks the
+language as it loads, before the SDK answers, so the portal's locale is not
+used; the player's own switch in OPTIONS still wins). The portal's mute goes
+through the motor's own switches (`Sound.setMuted`, `Music.setMuted`,
+wrapped), since a suspended audio context is woken again by the first
+gesture. **The save is mirrored into the SDK's data module** — CrazyGames'
+Automatic Progress Save does not cover an iframe game's localStorage (their
+support, 2026-12-10): one item, `newrare`, a stamped snapshot of every
+`Store` key, pushed on every write; at load a cloud save newer than the
+local one is written back into localStorage and the page reloads once. At
+submission, the progress question is answered *Yes, using the Data Module
+from the CrazyGames SDK*. Nothing is said on a focus loss: the portal says it
+itself. On localhost the SDK runs in its `local` environment and simulates
+the ad. What the portal asks beyond the code (docs.crazygames.com,
+2026-12-10):
+
+- **content aimed at kids is a rejection reason** — the site is 13+ and
+  PEGI 12; a game is submitted as all-ages, never as a children's game;
+- **Basic Launch** (no ads, no revenue, SDK optional) comes first, **Full
+  Launch** (ads, revenue share) only once CrazyGames selects the game;
+- portrait is accepted, shown with art in the side bands (Delta 9, as on
+  Poki), but the text is judged in a 16:9 iframe down to 907x510 — the frame
+  is then 287 px wide, so a game with small words is a poor first pick;
+- covers 1920x1080, 800x1200 and 800x800, and a preview video of 15–20 s,
+  silent, in 1080p 16:9 AND 2:3, its first frame the cover;
+- no store link and no cross-promotion; English required; payout monthly from
+  EUR 100, by wire or PayPal.
+
+Their submission checklist, as the user received it (2026-12-10), and where
+each line stands for a build of this repo:
+
+| checklist line                                                   | how it is met                                                                                                                           |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| loads and plays in desktop Chrome within 20 s, no errors         | one self-contained file, playable 0.6 s after load on localhost, no console error (echomaze)                                            |
+| tested and works on mobile, or marked desktop only               | the web build is portrait-first; checked in a 390x844 touch viewport                                                                    |
+| default language is English                                      | `CONFIG.web.lang = "en"` in the adapter                                                                                                 |
+| the first minute makes it clear what to do, minimal reading      | the first launch opens on level 1 under the Help card (one sentence, the animated demo)                                                 |
+| someone other than you has tested the game start to finish       | done: the games were played start to finish by other testers (the user, 2026-12-10)                                                     |
+| not an asset template or a clone; rights to all code, art, sound | code written here, art painted for the studio, sfx CC0 or public domain, every music track free with its licence (the user, 2026-12-10) |
+
 ## android
 
 **Scope narrowed on 2026-09-10: this is the only phase still tracked in

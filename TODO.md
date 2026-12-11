@@ -7,84 +7,50 @@ holds the reasoning. A task is **removed** once it is verifiably done.
 - **AUTO** — a command; no code to write.
 - **CODE** — something to develop.
 
-Five scopes are tracked here: **android**, the **content pass on the
-games**, **new games** — parked until the thirteen are validated and live on
-Google Play — **acquisition** — TikTok and the web portals, un-parked on
-2026-09-18 — and **the codebase**. Levels, the meta layer and a village ship
+Six scopes are tracked here: **the studio** (the company and the money),
+**android**, the **content pass on the games**, **new games** — parked until
+the catalogue is live on Google Play — **acquisition** — video and the web
+portals — and **the codebase**. Levels, the meta layer and a village ship
 on every game; the ad measurement gate is parked, not done.
+
+______________________________________________________________________
+
+## The studio
+
+- [ ] MAIN — **create the company** (in progress). The ad network, the portals'
+  payouts and the Play merchant profile are paid to it, so each of them waits
+  for its legal identity and its bank account
+- [ ] MAIN — **a professional account on an ad network**, the one that pays
+  the apps' ads: AdMob first (Families-certified, see *Android* below). The
+  portals need none — they pay their own revenue share
 
 ______________________________________________________________________
 
 ## Android
 
-**Prerequisites — the Play account:** the account is **active with an app
-already in production** (2026-09-10) — an app outside this repo — so identity
-verification and the public developer address are done, and **production
-access is granted at the account level, not per app**: the 12-testers /
-14-consecutive-days closed test gates a personal account's *first* production
-release, which that app already made. Confirm it in *Test and release →
-Production* before planning a closed test anyway.
+**The account and the apps are done** (2026-12-08): the 21 games exist in
+the Play Console, signed with the studio keystore (one alias per game,
+`~/.newrare/signing.properties`), each with a bundle on the internal track,
+its listing, its *App content* declarations (audience under 13) and its
+category. `make android GAME=<slug>` then
+`node tools/publish/play-push.mjs --game=<slug> --bundle` updates one. Closed
+testing is set up since 2026-12-09: `chainring` on its own track
+`12chainring`, the 20 others on `alpha`, testers the console lists *amis*
+and *famille*.
 
-**Every game is for an audience under 13**, so Google Play's Families policy
-applies to all of them: only Families-certified ad SDKs, no personalised ads,
-and a *Data safety* form answered accordingly.
-
+- [ ] MAIN — **from closed testing to production**, one game at a time: send
+  each release for review (the user's go every time), collect the testers'
+  feedback, then promote to production
 - [ ] MAIN — *only if answering from the studio address is ever needed*: the
   support address is a redirection, so it receives but cannot send. Turning it
   into a real OVH mailbox means wiring Gmail's "send mail as" to
   `ssl0.ovh.net:465` — routing it through Gmail's own servers instead fails SPF,
   which is a strict `-all`
 
-**The build** — done for `radiam`, and it is the same command for every other
-game: `--target=android`, `packages/platform/capacitor.js`,
-`tools/publish/gen-native.mjs` and `make android GAME=<slug>` all exist, and
-the unsigned `.aab` builds (4.1 MB). What is left:
-
-- [ ] MAIN — generate the studio keystore, **one file for every game with one
-  key alias per game**, and back it up off the signing machine.
-  Losing it costs an app its updates. Then write
-  `~/.newrare/signing.properties` (`storeFile`, `storePassword`) — once, for
-  every game — and re-run `make android`: the same bundle comes out signed.
-  ```bash
-  keytool -genkeypair -v -keystore ~/keys/newrare.keystore \
-    -alias radiam -keyalg RSA -keysize 4096 -validity 10000
-  ```
-- [ ] MAIN — add `"android"` to `targets` in the other manifests, one at a
-  time, as each game earns the store
-- [ ] AUTO — `fastlane android beta` once the app exists and the Play service
-  account JSON is downloaded; `native/<slug>/fastlane/` is generated but
-  fastlane itself is not installed on this machine
-
-**Per app, on the console:**
-
-- [ ] MAIN — create the Play app: listing, screenshots, content rating
-  questionnaire, *Data safety* form, privacy URL, support e-mail, target API
-  level. `node tools/publish/store-meta.mjs --game=<slug> --play` prints the
-  whole form — the copy against Play's own length limits, and the content
-  rating and *Data safety* answers derived from what the manifest says the app
-  does
-- [ ] MAIN — declare the target audience **under 13** in *App content → Target
-  audience and content*, before the *Data safety* form: it decides what ads
-  and what data collection the app is allowed
-- [ ] MAIN — upload the listing images, all four generated by
-  `node tools/lab/shoot-store.mjs <slug>` (or composed by hand in `make store`,
-  which saves a layout the batch then shoots with): the phone gallery
-  `assets/image/google/<lang>/<slug>-NN.jpg` (1080×1920) and the tablet pair
-  `-desk-NN.jpg` (1920×1080), both dressed with the game's character, its own
-  objects and one punchline per language; plus the icon
-  `native/<slug>/store/icon-512.png` and the 1024×500 feature graphic
-  `assets/image/google/feature/<slug>.png` (`shoot-cover.mjs <slug> --play`). Play holds one
-  graphics set per locale — `store-meta.mjs --game=<slug> --play --lang=fr`
-  names the French one
-- [ ] MAIN — upload the very first `.aab` by hand; `fastlane supply` cannot
-  create the app
-- [ ] MAIN — add the game's key to the studio keystore
-  (`keytool -genkeypair -alias <slug> -keystore ~/keys/newrare.keystore …`);
-  `gen-native.mjs` names the alias after the slug
-
 **Only if the apps are monetized** — the CMP is a legal requirement:
 
-- [ ] MAIN — AdMob account, tax and payment profile, ad units linked to the app
+- [ ] MAIN — ad units linked to each app, once the studio's AdMob account
+  exists (*The studio* above)
 - [ ] CODE — a TCF-certified CMP (Google UMP) for EEA/UK traffic, and
   `Platform.ads` wired to AdMob through the Capacitor adapter, every request
   tagged child-directed (`tagForChildDirectedTreatment`)
@@ -115,31 +81,25 @@ algorithm amplifies traction, it does not create it, so the catalogue only pays
 off once something feeds them. Two channels do, and neither needs a budget —
 short vertical video, and the web portals that bring their own traffic.
 
-### TikTok — the discovery channel
+### Video — the discovery channel
 
 The unit of the lottery is the **clip**, not the game: every art direction
-is its own content angle, and a clip costs an hour. This is the one lever
-that moves the per-game odds; the portfolio only multiplies them.
+is its own content angle. The tooling exists: `tools/video/` and the
+`game-video` skill ([docs/VIDEO.md](docs/VIDEO.md)), vipera the validated
+model (2026-12-08).
 
-- [ ] MAIN — **open the studio account.** TikTok first, then the same captures
-  on Shorts and Reels — one capture, three uploads. The bio links the site and
-  not a store: the site is the single page that leads to every game
-- [ ] CODE — **a pilot per game in `tools/lab/shoot-clip.mjs`.** The capture
-  exists (1080×1920 under virtual time, HUD and callouts included, the sound
-  logged for the mix) and plays only what a pilot plays: `echomaze` has one,
-  the other games do not. A pilot is a hook inside the Game module, like
-  `GAME_PILOT` in `shoot-screens.mjs`, playing the round a promo wants to show
-- [ ] CODE — **a motion-design promo video for every game**, made with
-  HyperFrames. `echomaze` is done: `promo/echomaze/` (composition +
-  `promo.json`), rendered by `node tools/lab/promo.mjs echomaze` to
-  `dist/promo/echomaze-{en,fr}.mp4`. One per game, FR and EN, the game's own
-  shots, art, music and sound as its only inputs
-- [ ] MAIN — **review the echomaze promo and post it** — TikTok first, then
-  Shorts and Reels
-- [ ] MAIN — **write the clip recipe down once**: 15–30 s, vertical, the most
-  satisfying beat of the mechanic, no voice-over, cut so it loops. Then ten
-  variants of one game before judging any of them — what is being tested is the
-  clip, not the game
+- [ ] MAIN — **link each game's YouTube trailer on Play and itch** — every
+  trailer, EN and FR, is on YouTube since 2026-12-11; Play takes a trailer as a
+  YouTube link only, and monetisation stays off on it, or Play hides the video
+- [ ] MAIN — **TikTok and Shorts, one clip a day** (account open since
+  2026-12-10; the arcider and vipera shorts posted on both, 2026-12-11): every
+  game has its 30 s short in `dist/video/<slug>/`. The bio links
+  `newrare.app/?from=tiktok` once TikTok offers the link field (no business
+  switch found on the account; the address is in the bio text meanwhile), and
+  `?from=` on every link we post says which post sent the player
+  (`site/script.js`). Reels later — one capture, three uploads
+- [ ] MAIN — **ten short variants of one game before judging any of them** —
+  what is being tested is the clip, not the game (one seed per variant)
 - [ ] MAIN — **a cadence and a kill criterion.** A clip is dead at 48 h; one
   that passes earns a second round of variants. Attribute the installs it sent:
   `?from=` on a site link, the Play install referrer on a store link
@@ -149,22 +109,14 @@ that moves the per-game odds; the portfolio only multiplies them.
 The site writes every page in English (`/…`) and French (`/fr/…`), a guide
 page per game (`/guide/<slug>`), a `sitemap.xml` and a `robots.txt`
 (`tools/build/build-site.mjs`). Google finds the sitemap through `robots.txt`
-on its own; declaring it is what makes the indexing visible and faster.
+on its own, and the site is declared in Google Search Console and Bing
+Webmaster Tools (imported from Search Console) since 2026-12-10 — the domain
+verified by the OVH TXT record, which stays in the zone.
 
-- [ ] MAIN — **declare the site in Google Search Console**, once the build
-  with `sitemap.xml` is deployed (`https://newrare.app/sitemap.xml` must
-  answer the XML, not a 404):
-  1. <https://search.google.com/search-console> → *Add property* → **Domain**
-     → `newrare.app`; copy the `google-site-verification=…` TXT record
-  1. OVH (the DNS is there: `ns111.ovh.net`) → *Web Cloud → Domain names →
-     newrare.app → DNS zone → Add an entry* → **TXT**, sub-domain empty, the
-     value pasted; leave the `v=spf1 …` record alone (the mail's)
-  1. back in Search Console → *Verify* (minutes to a few hours of propagation)
-  1. *Sitemaps* → `sitemap.xml` → *Submit*; expect "Success" and 48 URLs
-  1. *URL inspection* → *Request indexing* for `/`, `/fr`, `/guide`,
-     `/fr/guide` (the quota is about ten a day)
-  1. Bing Webmaster Tools → *Import from Google Search Console* (covers
-     DuckDuckGo and Ecosia too)
+- [ ] MAIN — **read Search Console and Bing around 2026-12-17**: *Pages* should show
+  the 48 URLs indexed (the builds under `/games/` excluded by `noindex`, as
+  meant), *Sitemaps* "Success"; then *Performances* for what brings people to
+  the guides
 - [ ] MAIN — **a share image** for the home and the privacy page: 1200×630,
   the studio's look. Their `og:image` is the 192 px logo today (`headBlock` in
   `build-site.mjs`), which a social network shows as a thumbnail rather than
@@ -175,30 +127,38 @@ on its own; declaring it is what makes the indexing visible and faster.
 Un-parked on 2026-09-18. Finished web builds are an asset here and a
 liability on Play: a portal has no listing, no target API deadline, no reviews
 to collect and no store graphics to redo per locale. Detail in
-[docs/INDUSTRIALIZATION.md](docs/INDUSTRIALIZATION.md), *Web portals*.
+[docs/INDUSTRIALIZATION.md](docs/INDUSTRIALIZATION.md), *Web portals*. Live
+today: the newrare site, itch, GamePix and CrazyGames (`echomaze`).
 
-- [ ] CODE — **`Platform.ads`, the fourth implementation of the slot MRAID
-  occupies.** All three portals monetize with their own SDK against a revenue
-  share, and all three want `gameplayStart()` / `gameplayStop()` so they know
-  when interrupting is safe. Build the abstraction in `packages/platform/`
-  before the first adapter, not after the second
+- [ ] MAIN — **GamePix: `slipdeck`** is the one game not live there; a support
+  request is open. Every other game is published
+  (`make gamepix GAME=<slug>`, `packages/platform/gamepix.js`); every change to
+  a game is a new upload and a new review there
+- [ ] MAIN — **Poki: the first submission, `echomaze`, is under review.**
+  [docs/POKI.md](docs/POKI.md) holds the plan and the open questions
+  (exclusivity against the site and itch); `packages/platform/poki.js` is the
+  adapter. Apply the review notes to the rest in one pass
+- [ ] MAIN — **CrazyGames: submit the other games** — `echomaze` passed QA
+  (2026-12-11), `arcider` next. Per game: the zip (`make crazygames GAME=<slug>`, `packages/platform/crazygames.js`, SDK v3), the two silent
+  previews and three covers already in `dist/video/<slug>/` (all 21 rendered
+  2026-12-10, `make video GAME=<slug> FORMAT=crazygames` after a change), the
+  form answers in docs/INDUSTRIALIZATION.md (*Web portals*: progress save
+  "Data Module", mobile yes, SDK mute yes). Kids-looking content is refused
+  there (13+, PEGI 12), the text is judged in a 16:9 iframe down to 907x510,
+  and `stratideck` (47.8 MB) misses the 20 MB mobile homepage threshold
+- [ ] MAIN — **a game Poki selects leaves the other portals**: Poki's
+  exclusive deal covers the open web, so it is taken down from CrazyGames,
+  GamePix and the others once Poki confirms
+- [ ] CODE — **`Platform.ads`**, one interface over the portals' SDKs (GamePix,
+  Poki, CrazyGames) and AdMob: `gameplayStart()` / `gameplayStop()`, the
+  interstitial, the rewarded ad. Three adapters now carry their own; factor
+  them before a fourth
 - [ ] CODE — **`packages/platform/newgrounds.js`** — open access, upload
-  immediately, SDK optional. It is where the adapter gets shaken down; it is
-  not the traffic
-- [ ] CODE — **`packages/platform/crazygames.js`** — the first real reachable
-  traffic. SDK required, QA review, and **no outbound links, no ads of your
-  own**: the target drops the site CTA and every cross-promo link, a build-time
-  decision of the same kind as zeroing `ctaHeight` on web
-- [ ] MAIN — **GamePix: wait for the review of `foldiers`**, submitted on
-  2026-11-17 as a trial (`make gamepix GAME=foldiers`,
-  `packages/platform/gamepix.js`). If it is accepted, submit the 21 other
-  games the same way — one `make gamepix GAME=<slug>` and one form each —
-  then look at automating the updates, since every change to a game is a new
-  upload and a new review there
-- [ ] MAIN — **submit three games, not the whole catalogue.** Wait for the QA notes and
-  apply them to the rest in one pass
-- [ ] MAIN — Poki is a goal, not a checkbox: curated, strict QA, sometimes
-  exclusive. Revisit once CrazyGames has produced numbers
+  immediately, SDK optional. Shakes down an adapter; it is not the traffic
+- [ ] MAIN — **more portals, to look at once CrazyGames is live**:
+  GameDistribution (syndicates one game to thousands of sites), Coolmath Games
+  (curated, a young audience like ours), the alternative Android stores
+  (Amazon, Samsung) from the same bundle. Check each one's terms first
 
 ______________________________________________________________________
 
@@ -208,6 +168,10 @@ The audit is [docs/AUDIT.md](docs/AUDIT.md) (2026-09-21): every finding with
 its `file:line` and its fix. The steps below are its section 5, kept as
 separate changes so each can be reviewed on its own.
 
+- [ ] CODE — **a cleanup pass before the acquisition work**: an inventory of
+  what is obsolete (one-shot scripts, lab pages whose choice shipped, dead
+  code paths such as `web.front: "village"` and the village's light cycle),
+  approved by the user, then removed in separate changes
 - [ ] CODE — **audit, step 1 — what is left of the servers** (AUDIT 1.1–1.5,
   3.4): `serve-site.mjs` onto `tools/lib/serve.mjs`; numeric validation and
   `\x3c` escaping in `apply-events.mjs` / `apply-text.mjs`; a CSP with

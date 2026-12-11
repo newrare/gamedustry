@@ -1,0 +1,223 @@
+{
+  "_": "grudgeon's videos (tools/video/video.mjs, docs/VIDEO.md). Takes are shot once per language; `in` and `len` are seconds of a take, the cut plays them in order. Captions are store.copy lines by index. The track is 96 bpm; its band windows (CONFIG.bands[].music) start at 25, 55, 94, 124 and 134 s. The pilot (video/grudgeon/pilot.js) walks the map to a hero or a fight and plays the fight's turns, so every take is a party in a fight.",
+  "fps": 60,
+  "music": {
+    "from": 55,
+    "gain": 0.6,
+    "sfx": 0.7
+  },
+  "takes": {
+    "yomi": {
+      "level": 29,
+      "warmup": 23,
+      "seconds": 9,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "storage": {
+        "fightHelp:grudgeon": true
+      }
+    },
+    "village": {
+      "level": 23,
+      "warmup": 14,
+      "seconds": 8,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "storage": {
+        "fightHelp:grudgeon": true
+      }
+    },
+    "forest": {
+      "level": 17,
+      "warmup": 12.5,
+      "seconds": 8,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "storage": {
+        "fightHelp:grudgeon": true
+      }
+    },
+    "hospital": {
+      "level": 11,
+      "warmup": 10,
+      "seconds": 8,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "storage": {
+        "fightHelp:grudgeon": true
+      }
+    },
+    "school": {
+      "level": 3,
+      "warmup": 6,
+      "seconds": 8,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "storage": {
+        "fightHelp:grudgeon": true
+      }
+    },
+    "map": {
+      "progress": 22,
+      "seconds": 6,
+      "before": [
+        {
+          "do": "open-map"
+        },
+        {
+          "do": "settle",
+          "quiet": 6
+        },
+        {
+          "do": "home"
+        },
+        {
+          "do": "wait",
+          "s": 1.5
+        }
+      ],
+      "script": [
+        {
+          "at": 0,
+          "do": "open-map"
+        },
+        {
+          "at": 0,
+          "do": "scroll",
+          "from": "bottom",
+          "to": 22,
+          "s": 3.2
+        },
+        {
+          "at": 3.6,
+          "do": "tap-level",
+          "level": 22
+        }
+      ]
+    }
+  },
+  "cut": [
+    {
+      "take": "yomi",
+      "in": 2.0,
+      "len": 6.0,
+      "caption": 0
+    },
+    {
+      "take": "village",
+      "in": 0.5,
+      "len": 5.0,
+      "caption": 1
+    },
+    {
+      "take": "forest",
+      "in": 3.8,
+      "len": 4.1,
+      "caption": 2
+    },
+    {
+      "take": "hospital",
+      "in": 1.5,
+      "len": 5.5,
+      "caption": 4
+    },
+    {
+      "take": "map",
+      "in": 0.0,
+      "len": 5.0,
+      "caption": 3
+    }
+  ],
+  "endCard": 3.5,
+  "cta": [
+    "site",
+    "discord"
+  ],
+  "subject": {
+    "side": 200,
+    "above": 200,
+    "below": 220
+  },
+  "square": {
+    "artIn": 0.8,
+    "artOut": 0.8,
+    "crop": 600,
+    "cropTop": 300,
+    "cut": [
+      {
+        "take": "yomi",
+        "in": 3.2,
+        "len": 1.7
+      },
+      {
+        "take": "forest",
+        "in": 4.4,
+        "len": 1.7
+      }
+    ]
+  },
+  "formats": {
+    "trailer": {
+      "langs": [
+        "en",
+        "fr"
+      ]
+    },
+    "square": {
+      "langs": [
+        "en"
+      ]
+    }
+  },
+  "montage": {
+    "_": "The wordless montage (short: TikTok and Shorts). `sections` are the track's band windows (CONFIG.bands[].music), one per seed in turn; the track is 96 bpm. `hud`: design px under which the round's HUD stands, kept out of a zoomed frame.",
+    "lang": "en",
+    "bpm": 96,
+    "pool": [
+      "school",
+      "hospital",
+      "forest",
+      "village",
+      "yomi"
+    ],
+    "map": "map",
+    "sections": [
+      25,
+      55,
+      94,
+      124,
+      134
+    ],
+    "music": {
+      "gain": 0.75,
+      "sfx": 0.6
+    },
+    "short": {
+      "seconds": 27
+    },
+    "hud": 290
+  }
+}

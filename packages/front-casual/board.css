@@ -15,7 +15,21 @@
   position:relative; overflow:hidden; --fog:236,243,255; --shade:10,40,90; --lift:26px;
   padding:calc(var(--inset-top) + var(--wh-band, 56px) + 150px) 0 calc(var(--inset-bottom) + 170px);
 }
-.czm-sky { position:absolute; inset:0; background-repeat:repeat-y; background-position:center top; background-size:720px auto; }
+/* the ground is its own layer, MOVED and never repainted: its parallax was a
+   background-position written on every scroll event, which repainted the
+   whole visible board, islets and their blurred shadows included (board.js,
+   depth). It reaches up by what the parallax will move it (`top`). */
+.czm-sky { position:absolute; inset:0; background-repeat:repeat-y; background-position:center top; background-size:720px auto; will-change:transform; }
+/* THE PARALLAX ON THE COMPOSITOR: the three layers follow the scroll through
+   a scroll timeline, with no script on the scroll at all — a layer moved by
+   a scroll listener is one frame late on a phone, and shakes against the
+   islets. The distances are the board's (board.js, depth); a browser with no
+   scroll timeline gets them from a listener instead. */
+.czm-scroll { scroll-timeline:--czm block; }
+@supports (animation-timeline: scroll()) {
+  .czm-sky, .czm-back, .czm-front { animation:czm-par linear both; animation-timeline:--czm; }
+}
+@keyframes czm-par { to { transform:translateY(var(--czm-par, 0px)); } }
 .czm-world { position:relative; width:720px;
   /* the tiles wear the game's own primary colour */
   --c1:color-mix(in srgb, var(--accent) 82%, #fff); --c2:color-mix(in srgb, var(--accent) 68%, #000); }
@@ -27,7 +41,10 @@
 .czm-fog { position:absolute; z-index:4; width:350px; height:350px; margin:-175px 0 0 -175px; pointer-events:none;
   background:radial-gradient(closest-side, rgba(var(--fog),.8) 0, rgba(var(--fog),.55) 50%, rgba(var(--fog),0) 100%); }
 .czm-fog img { position:absolute; display:block; height:auto; translate:-50% -50%; }
-.cz-idle .czm-fog { animation:czm-drift 7s ease-in-out infinite alternate; animation-delay:var(--d, 0s); }
+/* ONLY WHAT IS NEAR THE SCREEN MOVES (board.js, `live`): a hundred and
+   twenty clouds, crumbs and fog cells drifting down the whole climb were as
+   many layers composited on every frame of a scroll, for nobody */
+.cz-idle .czm-fog.czm-live:not(.czm-lift) { animation:czm-drift 7s ease-in-out infinite alternate; animation-delay:var(--d, 0s); }
 .czm-fog.czm-lift { animation:czm-lift 1s ease-out forwards; }
 @keyframes czm-drift { from { translate:-10px 4px; } to { translate:12px -6px; } }
 @keyframes czm-lift { to { opacity:0; scale:1.5; } }
@@ -37,11 +54,18 @@
 .czm-back { opacity:.85; }
 .czm-front { z-index:3; }
 .czm-drift img { position:absolute; display:block; height:auto; }
-.cz-idle .czm-drift img { animation:czm-sail 26s ease-in-out infinite alternate; animation-delay:var(--d, 0s); }
+.cz-idle .czm-drift img.czm-live { animation:czm-sail 26s ease-in-out infinite alternate; animation-delay:var(--d, 0s); }
 @keyframes czm-sail { from { translate:-34px 0; } to { translate:34px 0; } }
 /* the floaters: crumbs of the theme's own matter, each turning as it bobs */
 .czm-back img.czm-fl { opacity:.72; filter:saturate(.75); }
-.cz-idle .czm-drift img.czm-fl { animation-name:czm-bob; animation-duration:11s; }
+.cz-idle .czm-drift img.czm-fl.czm-live { animation-name:czm-bob; animation-duration:11s; }
+/* ...and nothing idle moves while the board does: every frame of a scroll
+   or a glide ticked each of those animations on the main thread. Held, they
+   cost nothing, and a cloud's drift of a few pixels is not missed under a
+   moving board (board.js, `moving`). One-shots — a pop, a lift, the pawn —
+   are left alone. */
+.czm-moving .czm-drift img, .czm-moving .czm-fog:not(.czm-lift), .czm-moving .czm-sp,
+.czm-moving .czm-vx i, .czm-moving .czm-trophy > img, .czm-moving .czm-bt *, .czm-moving .decor-piece { animation-play-state:paused !important; }
 @keyframes czm-bob { from { translate:-10px -16px; rotate:-8deg; } to { translate:12px 16px; rotate:9deg; } }
 
 /* ---- the roads -------------------------------------------------------------
@@ -63,7 +87,10 @@
 .czm-nodes, .czm-fogl, .czm-fx, .czm-veil { position:absolute; inset:0; pointer-events:none; }
 .czm-nodes { z-index:2; }
 .czm-fogl { z-index:4; }
-.czm-veil { z-index:5; background:#04050c; opacity:0; transition:opacity .3s; }
+/* The veil dims the whole screen, not only the world: past the world's top
+   and bottom the pad's own padding is on screen too (under the header, over
+   the foot bar), and the pad's overflow is what clips it. */
+.czm-veil { z-index:5; top:-3000px; bottom:-3000px; background:#04050c; opacity:0; transition:opacity .3s; }
 .czm-veil.czm-on { opacity:.55; }
 .czm-fx { z-index:6; }
 

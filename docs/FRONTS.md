@@ -303,6 +303,23 @@ beside a portal.
   fitted into that ground so no level stands on the decor. Web target only,
   and only for this layout.
 
+- **The pieces take the room their islet gives** (`fit` in `board.js`): the
+  biggest size that fits wins, from 145% of the 64 px tile down to 82%, and
+  only then the widest spacing. At each size a strict fit comes first, then
+  one that lets the rim of a piece reach half a zone cell (18 px) past the
+  bare ground. The middle of a piece and its roads always stay on the bare
+  ground. A size above 100% is searched on a coarser grid, so the fit costs
+  a few tens of milliseconds the first time the map opens.
+
+- **Moving the board costs the main thread as little as possible.** The
+  parallax of the ground and the two cloud layers runs on a scroll timeline
+  (`czm-par` in `board.css`), and nothing is written on a scroll event. A
+  browser without scroll timelines moves the same layers from the scroll
+  event with transforms. The ground was a `background-position`, which
+  repainted the whole board on every scroll. Only the clouds, crumbs and fog
+  cells near the screen are animated (`czm-live`, an IntersectionObserver).
+  All of them hold still while the board scrolls or glides (`czm-moving`).
+
 - `stages.board` is the lab's *Board* row: `intro` (the fly-over, once),
   `hint` (the spark on a level holding a secret), `plain`, `fx`, `camera`,
   `speed`, `fog`. A level always opens its card (the lab's `tap`), and the

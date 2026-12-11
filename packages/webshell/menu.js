@@ -74,6 +74,39 @@
 
   var CONFIG = W.CONFIG;
 
+  /* THE SCREEN STAYS ON. A phone dims and locks after half a minute without
+     a touch, and a round is often WATCHED — marbles rolling, a battle
+     playing out — so the game held no lock and the screen went black under
+     the player. The Screen Wake Lock API holds it while the page is visible;
+     the browser drops it whenever the tab is hidden, so it is asked for
+     again on the way back and on every touch (a browser may want a gesture).
+     A player who walks away is not kept lit for ever: IDLE_MS without any
+     touch or key lets it go, and the next touch takes it back. A browser
+     without the API (Android's WebView among them: the app keeps its screen
+     on natively, tools/publish/gen-native.mjs) or an iframe not allowed it
+     simply keeps the old behaviour. */
+  (function () {
+    var nav = window.navigator, lock = null, asking = false, idle = 0;
+    var IDLE_MS = 5 * 60 * 1000;
+    if (!nav.wakeLock || !nav.wakeLock.request) return;
+    function release() { if (lock) { try { lock.release(); } catch (e) {} lock = null; } }
+    function hold() {
+      clearTimeout(idle);
+      idle = setTimeout(release, IDLE_MS);
+      if (lock || asking || document.hidden) return;
+      asking = true;
+      nav.wakeLock.request("screen").then(function (l) {
+        asking = false; lock = l;
+        l.addEventListener("release", function () { if (lock === l) lock = null; });
+      }, function () { asking = false; });
+    }
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) hold(); });
+    window.addEventListener("pointerdown", hold, true);
+    window.addEventListener("touchstart", hold, { capture: true, passive: true });
+    window.addEventListener("keydown", hold, true);
+    hold();
+  })();
+
   /* The level layer, published by packages/webshell/levels.js — which the
      builder loads immediately before this file. It is inert for a game that
      declares no `web.levels` in its manifest, and `LV.active()` is then false

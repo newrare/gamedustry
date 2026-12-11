@@ -14,6 +14,7 @@ node tools/publish/deploy-itch.mjs --game=vipera --dry-run   # print the command
 node tools/publish/deploy-itch.mjs --game=vipera             # → html5
 node tools/publish/deploy-itch.mjs --game=vipera --channel=html5
 node tools/publish/store-meta.mjs --all --out=dist/meta
+node tools/publish/store-meta.mjs --all --youtube   # → dist/meta/youtube/, one .txt a trailer
 ```
 
 Two things neither script will do. **butler cannot edit an itch page** — title,

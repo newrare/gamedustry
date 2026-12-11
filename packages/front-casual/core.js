@@ -235,16 +235,21 @@
     var k = (sum / mass - (INK_PX + adv / 2)) / INK_PX;
     return Math.max(-INK_MAX, Math.min(INK_MAX, k));
   }
-  /* writes `s` in a badge and centres it; the badge's rule reads `--cz-nx` */
+  /* writes `s` in a badge and centres it; the badge's rule reads `--cz-nx`.
+     A badge already showing `s`, centred, is left alone: getComputedStyle
+     forces a style recalc of the whole page, and a caller repainting its
+     badges while a round moves its pieces (stratideck's battles) paid one
+     per call. */
   function count(node, s) {
+    if (node._czc === s && node.textContent === s) return;
     if (node.textContent !== s) node.textContent = s;
-    if (!s) return;
+    if (!s) { node._czc = s; return; }
     var cs = window.getComputedStyle(node);
     if (!cs || !cs.fontFamily) return;           // not in the document yet
     var font = cs.fontWeight + " " + INK_PX + "px " + cs.fontFamily, key = font + "|" + s;
     function apply() {
       if (inkCache[key] == null) inkCache[key] = inkShift(font, s);
-      if (node.textContent === s) node.style.setProperty("--cz-nx", inkCache[key].toFixed(3) + "em");
+      if (node.textContent === s) { node.style.setProperty("--cz-nx", inkCache[key].toFixed(3) + "em"); node._czc = s; }
     }
     if (inkCache[key] != null) { apply(); return; }
     var fonts = document.fonts, p = null;

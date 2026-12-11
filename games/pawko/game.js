@@ -641,8 +641,8 @@
        A card is played in one gesture: pressed in the hand, carried over the
        board, let go where the wave should fall from. Let go anywhere else and
        it springs back to its slot. A TAP on a card — pressed and let go
-       without moving — opens it at full size with what it does, and so does a
-       tap on a charm in force; the next tap anywhere puts it away. */
+       without moving — opens it at full size, and so does a tap on a charm in
+       force; the next tap anywhere puts it away. */
     function clampX(x) { return clamp(x, BL + 40, BR - 40); }
     function overBoard(p) { return p.y >= BOARD_TOP - 30 && p.y <= GATE_TOP; }
     function refuse(word) {
@@ -654,13 +654,13 @@
       if (zoom) { closeZoom(); return; }
       if (ended) return;
       var i = cardAt(p), c = charmAt(p);
-      if (c) { openZoom(c, false); return; }
+      if (c) { openZoom(c, { x: chipX(charmOrder.indexOf(c)), y: CHARM_Y, w: CHIP }); return; }
       if (i >= 0 && hand[i].key && !hand[i].used) {
         if (state === "choose") {
           drag = { i: i, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false, k: 1, tilt: 0 };
           hand[i].dx = 0; hand[i].dy = 0;
           Sound.clip("card", 0.3, 1.35);
-        } else openZoom(hand[i].key, false);
+        } else openZoom(hand[i].key, handRect(i));
         return;
       }
       if (state === "choose" && overBoard(p)) refuse();
@@ -675,7 +675,7 @@
       if (!drag) return;
       var d = drag, s = hand[d.i];
       drag = null;
-      if (!d.moved) { openZoom(s.key, true); return; }
+      if (!d.moved) { openZoom(s.key, handRect(d.i)); return; }
       if (state === "choose" && overBoard(p) && playCard(d.i, clampX(p.x), d)) return;
       // back to the slot, from where the finger let it go
       s.dx = d.x - (cardX(d.i) + CARD_W / 2);
@@ -2026,7 +2026,7 @@
       return box;
     }
     /* What the card is, in the player's language, for whatever writes it
-       next to the card: the round's big card and the collection's panel.
+       next to the card: the collection's panel.
        What it DOES is sewn on the card itself, so it carries no `text`. */
     function cardInfo(key) {
       var def = CARDS[key], K = KINDS[def.kind], R = RARITY[def.w];
@@ -2035,62 +2035,45 @@
                        { text: Lang.t(R.name), color: R.color }] };
     }
 
-    /* THE BIG CARD, over the round. It is the card and what it does, on a
-       veil, and nothing on it is a control: the layer takes no pointer, so the
-       next tap reaches the canvas and onDown puts it away (the way
-       games/stratideck's sheets work). It does not stop the world — a card is
-       read in a second, and a falling wave is still worth watching behind
-       it. */
-    function openZoom(key, fromHand) {
+    /* THE BIG CARD, over the round — and nothing else. Like a card of
+       games/stratideck's camp opened at full size (the barracks' file,
+       packages/webshell/army.js), it FLIES OUT OF THE CARD THAT WAS TAPPED
+       and grows into the middle of the frame, on a veil, with the motor's
+       cross in the frame's top-right corner. No panel under it: what the
+       card does is sewn on its face, and its rule is the guide's.
+
+       Nothing on it is a control: the layer takes no pointer, so the next
+       tap reaches the canvas and onDown puts it away. It does not stop the
+       world — a card is read in a second, and a falling wave is still worth
+       watching behind it. `from` is where it was tapped, in design px: its
+       centre and its width. */
+    var ZOOM_W = 480;
+    function handRect(i) {
+      var s = hand[i];
+      return { x: cardX(i) + CARD_W / 2 + (s.dx || 0), y: DECK_Y + CARD_H / 2 + (s.dy || 0), w: CARD_W };
+    }
+    function openZoom(key, from) {
       closeZoom();
       var frame = document.getElementById("frame");
       if (!frame) return;
-      var info = cardInfo(key), lay = document.createElement("div"), i;
+      var lay = document.createElement("div");
       lay.id = "pk-zoom";
-      /* the motor's CARD (motor.css), with no plate behind it: the card is
-         the card, on the veil, and the way out is the motor's cross in the
-         frame's top-right corner (a card with no plate has no corner) */
-      var mc = document.createElement("div");
-      mc.className = "mt-card pk-zc";
-      lay.appendChild(mc);
-      var card = cardNode(key, { w: 400 });
-      mc.appendChild(card);
-      var panel = document.createElement("div");
-      panel.className = "pk-zinfo";
-      var chips = document.createElement("div");
-      chips.className = "pk-chips";
-      for (i = 0; i < info.chips.length; i++) {
-        var c = document.createElement("span");
-        c.textContent = info.chips[i].text;
-        if (info.chips[i].color) c.style.color = info.chips[i].color;
-        chips.appendChild(c);
-      }
-      panel.appendChild(chips);
-      if (fromHand && state === "choose" && !ended) {
-        var h = document.createElement("p");
-        h.className = "pk-hint"; h.textContent = Lang.t("Drag it onto the board to play it");
-        panel.appendChild(h);
-      }
-      /* the web build's guide holds the rule of the card's kind: a button to
-         its page, the one control of this layer (the rest takes no pointer) */
-      if (window.__GUIDE__) {
-        var rule = document.createElement("button");
-        rule.className = "btn btn-sm btn-plate pk-zrule";
-        rule.textContent = upper(Lang.t(KIND_PAGE[CARDS[key].kind]));
-        rule.addEventListener("click", function (e) {
-          e.stopPropagation();
-          closeZoom();
-          window.__GUIDE__.open("kind-" + CARDS[key].kind);
-        });
-        panel.appendChild(rule);
-      }
-      mc.appendChild(panel);
+      var card = cardNode(key, { w: ZOOM_W });
+      lay.appendChild(card);
       /* drawn, not wired: the layer takes no pointer, so a tap on the cross
          reaches the canvas like any other and onDown puts the card away */
       Cross.corner(lay);
       frame.appendChild(lay);
       zoom = { node: lay, key: key };
-      requestAnimationFrame(function () { lay.classList.add("on"); });
+      /* THE FLIGHT: the big card put back on the small one it came out of,
+         then let go — the layer is the frame, so design px are its px */
+      var dx = from ? from.x - view.w / 2 : 0, dy = from ? from.y - view.h / 2 : 60;
+      var sc = from ? Math.max(0.1, from.w / ZOOM_W) : 0.6;
+      card.style.transition = "none";
+      card.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + sc.toFixed(3) + ")";
+      void card.offsetWidth;                // the start is laid out before the move
+      card.style.transition = "";
+      requestAnimationFrame(function () { lay.classList.add("on"); card.style.transform = ""; });
       Sound.clip("card", 0.35, 1.2);
     }
     function closeZoom() {
@@ -2135,7 +2118,6 @@
        pictures build every peg, ball and gate they draw themselves and touch
        nothing of the round. A page's `lv` is the level that first deals the
        idea (the card's `lv`, or the level the tune first puts it on). */
-    var KIND_PAGE = { peg: "Peg cards", wave: "Wave cards", charm: "Charms", meta: "Tricks" };
     var PIC_W = 520, BOARD_W = 660;   // a page's picture, and the board's own width a scene is painted at
     function paintPic(W, H, fn) {
       var cv = document.createElement("canvas"), k = view.dpr || 1, keep = ctx;

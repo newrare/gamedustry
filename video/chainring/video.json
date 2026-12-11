@@ -1,0 +1,68 @@
+{
+  "_": "chainring's videos (tools/video/video.mjs, docs/VIDEO.md). Takes are shot once per language; `in` and `len` are seconds of a take, the cut plays them in order. Captions are store.copy lines by index. The five biomes each have a track (web.music); the video's bed is Nova's (144 bpm), whose bars start at 0.07 s + 1.667 s a bar.",
+  "fps": 60,
+  "pilotAnchor": "return { reset: reset, onDown: onDown, update: update, render: render,",
+  "music": {
+    "file": "assets/audio/music/embed/chainring-nova.mp3",
+    "from": 40.07,
+    "gain": 0.6,
+    "sfx": 0.7
+  },
+  "takes": {
+    "nova": { "level": 28, "warmup": 12, "seconds": 9, "seeds": [1, 2, 3, 4, 5] },
+    "glacier": { "level": 22, "warmup": 12, "seconds": 9, "seeds": [1, 2, 3, 4, 5] },
+    "eclipse": { "level": 16, "warmup": 12, "seconds": 9, "seeds": [1, 2, 3, 4, 5] },
+    "amber": { "level": 9, "warmup": 12, "seconds": 9, "seeds": [1, 2, 3, 4, 5] },
+    "neon": { "level": 3, "warmup": 10, "seconds": 9, "seeds": [1, 2, 3] },
+    "map": {
+      "progress": 22,
+      "seconds": 6,
+      "before": [
+        { "do": "open-map" },
+        { "do": "settle", "quiet": 6 },
+        { "do": "home" },
+        { "do": "wait", "s": 1.5 }
+      ],
+      "script": [
+        { "at": 0, "do": "open-map" },
+        { "at": 0, "do": "scroll", "from": "bottom", "to": 22, "s": 3.2 },
+        { "at": 3.6, "do": "tap-level", "level": 22 }
+      ]
+    }
+  },
+  "cut": [
+    { "take": "nova", "in": 0.5, "len": 5.5, "caption": 0 },
+    { "take": "eclipse", "in": 0.5, "len": 5.0, "caption": 1 },
+    { "take": "amber", "in": 0.5, "len": 5.0, "caption": 2 },
+    { "take": "glacier", "in": 0.5, "len": 5.0, "caption": 4 },
+    { "take": "map", "in": 0.0, "len": 5.0, "caption": 3 }
+  ],
+  "endCard": 3.5,
+  "cta": ["site", "discord"],
+  "subject": { "side": 50, "above": 50, "below": 50 },
+  "square": {
+    "artIn": 0.8,
+    "artOut": 0.8,
+    "crop": 600,
+    "cropTop": 160,
+    "cut": [
+      { "take": "nova", "in": 2.0, "len": 1.7 },
+      { "take": "glacier", "in": 2.5, "len": 1.7 }
+    ]
+  },
+  "formats": {
+    "trailer": { "langs": ["en", "fr"] },
+    "square": { "langs": ["en"] }
+  },
+  "montage": {
+    "_": "The montage (short: TikTok and Shorts). No word. `sections` are stretches of Nova's track with drive, on its bars (144 bpm, first kick at 0.07 s), one per seed in turn. `hud`: design px under which the round's HUD stands, kept out of a zoomed frame.",
+    "lang": "en",
+    "bpm": 144,
+    "pool": ["neon", "amber", "eclipse", "glacier", "nova"],
+    "map": "map",
+    "sections": [40.07, 66.74, 96.74, 113.4, 130.07],
+    "music": { "gain": 0.75, "sfx": 0.6 },
+    "short": { "seconds": 27 },
+    "hud": 150
+  }
+}

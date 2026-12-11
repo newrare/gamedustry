@@ -426,6 +426,14 @@
        but only a village that was already loaded hears that call. */
     if (MENU.setting) setLabels(MENU.setting("labels"));
 
+    /* Read only while the village is the screen ON TOP: the end screen's map
+       lands on the village and opens over it in the same tick, and the LEVEL
+       UP card read under it opened over the board's first fly-over. */
+    function arrive() {
+      if (!metaed()) return;
+      setTimeout(function () { if (VW.top() === "village") MT.arrive(); }, 0);
+    }
+
     VW.define("village", {
       build: build,
       node: function () { return box; },
@@ -436,7 +444,7 @@
            `arrive`). Deferred a tick: the view system raises the band AFTER
            `show` returns, and a bar that is not on screen yet measures zero
            and would swallow the reading. */
-        if (metaed()) setTimeout(function () { if (VW.isOpen("village")) MT.arrive(); }, 0);
+        arrive();
       },
       hud: true
     });
@@ -457,7 +465,11 @@
     if (metaed()) MT.onChange(refresh);
     /* The language is rewritten rather than reloaded (menu.js, setLang), so
        the words a village carries follow it on the same beat. */
-    if (VW.onChange) VW.onChange(function () { if (box) relabel(); });
+    if (VW.onChange) VW.onChange(function () {
+      if (box) relabel();
+      /* a room put away over the village: it is on top again */
+      if (VW.top() === "village") arrive();
+    });
   }
 
   /* menu.js registered first and therefore mounts first, which is what this

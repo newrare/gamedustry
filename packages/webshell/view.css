@@ -548,7 +548,9 @@
    were 2 to 10 px under a veil of 50 to 90 %, so dropping them on a touch
    screen costs nothing a player sees; a desk keeps them. */
 /* What a view or a card covers is held still (view.js, syncRest). */
-.wv-under, .wv-under * { animation-play-state:paused !important; }
+/* a ::before / ::after is not matched by `*`: a button's ring and glint
+   (kit.css) kept turning under every room */
+.wv-under, .wv-under *, .wv-under *::before, .wv-under *::after { animation-play-state:paused !important; }
 
 @media (hover: none) and (pointer: coarse) {
   /* THE SHEET, ON A PHONE: one cheap layer to slide. It is a near-full-frame

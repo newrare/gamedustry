@@ -1283,6 +1283,13 @@
     transition:opacity .25s ease;
   }
   .screen.hidden { opacity:0; pointer-events:none; }
+  /* a screen faded out stays in the document: the loading spinner and the
+     title's float kept turning under every view of the web build, frame
+     after frame, under a map being scrolled (front-casual/board.js). What is
+     hidden, and the title screen under a view or a card, is held still. */
+  #screen-loading.hidden *, #screen-intro.hidden *, #screen-intro.hidden *::before, #screen-intro.hidden *::after,
+  #frame.wv-covered #screen-intro *, #frame.wv-covered #screen-intro *::before, #frame.wv-covered #screen-intro *::after {
+    animation-play-state:paused !important; }
 
   /* ---- The painted screens ------------------------------------------------
      `assets/image/embed/<slug>-background-phone.webp`, inserted as the first child of

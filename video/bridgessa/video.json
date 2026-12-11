@@ -1,0 +1,201 @@
+{
+  "_": "bridgessa's videos (tools/video/video.mjs, docs/VIDEO.md). Takes are shot once per language; `in` and `len` are seconds of a take, the cut plays them in order. Captions are store.copy lines by index. The track is 106 bpm; its band stretches (CONFIG.bands[].music) start at 5.0, 23.2, 41.4, 59.6 and 77.8 s.",
+  "pilotAnchor": "return { reset:reset, update:update, render:render,",
+  "fps": 60,
+  "music": {
+    "from": 59.638,
+    "gain": 0.6,
+    "sfx": 0.7
+  },
+  "takes": {
+    "lanterns": {
+      "level": 29,
+      "warmup": 3.5,
+      "seconds": 8,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "olive": {
+      "level": 23,
+      "warmup": 3.5,
+      "seconds": 7,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "terrace": {
+      "level": 17,
+      "warmup": 3.5,
+      "seconds": 7,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "lagoon": {
+      "level": 11,
+      "warmup": 3.5,
+      "seconds": 7,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "beach": {
+      "level": 5,
+      "warmup": 3,
+      "seconds": 8,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "map": {
+      "progress": 22,
+      "seconds": 6,
+      "before": [
+        {
+          "do": "open-map"
+        },
+        {
+          "do": "settle",
+          "quiet": 6
+        },
+        {
+          "do": "home"
+        },
+        {
+          "do": "wait",
+          "s": 1.5
+        }
+      ],
+      "script": [
+        {
+          "at": 0,
+          "do": "open-map"
+        },
+        {
+          "at": 0,
+          "do": "scroll",
+          "from": "bottom",
+          "to": 22,
+          "s": 3.2
+        },
+        {
+          "at": 3.6,
+          "do": "tap-level",
+          "level": 22
+        }
+      ]
+    }
+  },
+  "cut": [
+    {
+      "take": "lanterns",
+      "in": 0.5,
+      "len": 6.0,
+      "caption": 0
+    },
+    {
+      "take": "beach",
+      "in": 0.5,
+      "len": 5.0,
+      "caption": 1
+    },
+    {
+      "take": "terrace",
+      "in": 0.5,
+      "len": 5.0,
+      "caption": 2
+    },
+    {
+      "take": "olive",
+      "in": 0.5,
+      "len": 5.0,
+      "caption": 4
+    },
+    {
+      "take": "map",
+      "in": 0.4,
+      "len": 4.6,
+      "caption": 3
+    }
+  ],
+  "endCard": 3.5,
+  "cta": [
+    "site",
+    "discord"
+  ],
+  "subject": {
+    "side": 200,
+    "above": 170,
+    "below": 170
+  },
+  "square": {
+    "artIn": 0.8,
+    "artOut": 0.8,
+    "crop": 600,
+    "cropTop": 160,
+    "cut": [
+      {
+        "take": "lanterns",
+        "in": 2.0,
+        "len": 1.7
+      },
+      {
+        "take": "olive",
+        "in": 2.5,
+        "len": 1.7
+      }
+    ]
+  },
+  "formats": {
+    "trailer": {
+      "langs": [
+        "en",
+        "fr"
+      ]
+    },
+    "square": {
+      "langs": [
+        "en"
+      ]
+    }
+  },
+  "montage": {
+    "_": "The montage (short: TikTok and Shorts). No word. `sections` are the track's band stretches, one per seed in turn; the track is 106 bpm. `hud`: design px under which the round's HUD stands, kept out of a zoomed frame.",
+    "lang": "en",
+    "bpm": 106,
+    "pool": [
+      "beach",
+      "lagoon",
+      "terrace",
+      "olive",
+      "lanterns"
+    ],
+    "map": "map",
+    "sections": [
+      59.638,
+      77.837,
+      41.439,
+      23.24,
+      5.041
+    ],
+    "music": {
+      "gain": 0.75,
+      "sfx": 0.6
+    },
+    "short": {
+      "seconds": 27
+    },
+    "hud": 130
+  }
+}

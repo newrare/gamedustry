@@ -16,11 +16,46 @@
 
 /* ───────────────────────────── 0. analytics ──────────────────────────── */
 
+/* WHERE THE VISITOR CAME FROM. A link we post ourselves carries `?from=` —
+   the TikTok bio, a YouTube description, a portal page, a Discord post:
+   `newrare.app/?from=tiktok`, `newrare.app/guide/vipera?from=yt-vipera` —
+   and that word rides on every event of the visit as `source`, so a play or
+   a store click is put down to the post that sent it. It is kept for the
+   session (sessionStorage), since the language toggle and the links between
+   pages drop the query; the first one of a session wins. A plain visit has
+   none and sends none. `utm_source` is read too, for a link someone else
+   tagged. The word is reduced to [a-z0-9-_] and 40 characters: it is shown
+   in a dashboard, never trusted. */
+var SOURCE_KEY = 'newrare.from';
+var arrived = ''; // the source this page load brought in, reported once
+var source = (function () {
+  /* No location when the builder runs this file to bake the cards. */
+  var search = typeof location === 'undefined' ? '' : location.search;
+  var m = /[?&](?:from|utm_source)=([^&#]*)/.exec(search);
+  var fresh = '';
+  if (m) {
+    try { fresh = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { fresh = m[1]; }
+    fresh = fresh.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  }
+  var kept = '';
+  try { kept = sessionStorage.getItem(SOURCE_KEY) || ''; } catch (e) {}
+  if (kept) return kept;
+  if (fresh) {
+    try { sessionStorage.setItem(SOURCE_KEY, fresh); } catch (e) {}
+    arrived = fresh;
+  }
+  return fresh;
+})();
+
 /* analytics.js is optional and inert off the deployed site, so callers never
    check anything: this is the whole interface the page uses. */
 function track(name, data) {
-  if (window.Analytics) window.Analytics.track(name, data);
+  if (!window.Analytics) return;
+  data = data || {};
+  if (source && data.source === undefined) data.source = source;
+  window.Analytics.track(name, data);
 }
+
 
 /* Scrolling this page is decoration too: a visitor who asked for no motion
    gets the jump, exactly as the stylesheet gives them no transition. */
@@ -743,6 +778,8 @@ function closeTopModal() {
 /* ──────────────────────────────── wiring ────────────────────────────── */
 
 document.addEventListener('DOMContentLoaded', function () {
+  /* The arrival itself: one event per session, on the page the link opened. */
+  if (arrived) track('arrival', { page: location.pathname });
   lang = readLang();
 
   initNav();
@@ -803,6 +840,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var href = link.getAttribute('href') || '';
     if (href.indexOf('play.google.com') > -1) track('store', { store: 'play', href: href });
     else if (href.indexOf('discord.gg') > -1) track('discord', {});
+    else if (href.indexOf('youtube.com') > -1) track('youtube', {});
     else if (href.indexOf('mailto:') === 0) track('contact', {});
   });
 

@@ -1063,7 +1063,13 @@
      (#frame is already a stacking context, motor.css). */
   .cd-layer { position:absolute; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
   .cd-layer.flat { background:linear-gradient(180deg,#132048,#070a18); }
-  .cd-layer .card { position:absolute; left:0; top:0; transition:none; }
+  /* Every card is its OWN compositor layer. A card is moved by its
+     transform on every frame of a battle (the flight, the flip, the duel),
+     and on the shared layer each step re-rasterised it — the blurred scene,
+     the drop-shadows of its badges — and whatever it passed over: five
+     times the raster of a promoted card, which a phone paid in dropped
+     frames, and the motor's clamped dt turned those into slow motion. */
+  .cd-layer .card { position:absolute; left:0; top:0; transition:none; will-change:transform; }
   /* the one card over the canvas: the token under a dragging finger */
   .cd-layer.cd-top { z-index:5; }
   /* the camp's panel, under the cards rather than a veil over them */

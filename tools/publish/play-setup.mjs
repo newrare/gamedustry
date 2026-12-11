@@ -78,6 +78,9 @@ async function goto(url) {
   await t.send('Page.navigate', { url });
   await sleep(1000);
   await waitFor(`document.readyState === 'complete'`, 30000, 'page load');
+  /* The console's own splash ("Chargement de la Google Play Console") can
+     outlive the document's load by several seconds: wait it out too. */
+  await waitFor(`!!document.body && !/Chargement de la Google Play Console|Loading Google Play Console/.test(document.body.innerText)`, 60000, 'the console splash to go');
   await sleep(3000);
 }
 
@@ -213,8 +216,10 @@ async function create(m) {
   await ev(`Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox]')).forEach(function (e) { if (!e.checked) e.click(); })`);
   await sleep(800);
   await clickText('Créer une application');
-  await waitFor(`/\\/app\\/\\d+\\//.test(location.href) || /déjà utilisé|already in use|existe déjà|${LIMIT_RE}/i.test(document.body.innerText)`, 60000, 'the app to be created');
-  if (await ev(`/${LIMIT_RE}/i.test(document.body.innerText)`)) throw new WeeklyLimit('the console\'s weekly app creation limit is reached — try again later');
+  await waitFor(`/\\/app\\/\\d+\\//.test(location.href) || /déjà utilisé|already in use|existe déjà|${LIMIT_RE}/i.test(document.body ? document.body.innerText : '')`, 60000, 'the app to be created');
+  /* The console navigates to the new app here, and document.body is null
+     for a moment while it does: read it guarded. */
+  if (await ev(`/${LIMIT_RE}/i.test(document.body ? document.body.innerText : '')`)) throw new WeeklyLimit('the console\'s weekly app creation limit is reached — try again later');
   const u = await url();
   const id = (/\/app\/(\d+)\//.exec(u) || [])[1];
   if (!id) throw new Error('the console refused the creation — the package name is probably taken');

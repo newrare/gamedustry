@@ -223,7 +223,9 @@
   position:absolute; top:-40px; width:14px; height:24px; border-radius:3px; background:var(--c);
   animation:cz-fall var(--du) linear var(--dl) 2 both;
 }
-@keyframes cz-fall { 0% { transform:translateY(0) rotate(0) rotateY(0); } 100% { transform:translateY(1380px) rotate(var(--r)) rotateY(720deg); } }
+/* the fall is the frame's own height: a tall phone's frame is taller than
+   1280 (engine.js, --frame-h), and a fixed 1380 stopped short of its foot */
+@keyframes cz-fall { 0% { transform:translateY(0) rotate(0) rotateY(0); } 100% { transform:translateY(calc(var(--frame-h, 1280px) + 100px)) rotate(var(--r)) rotateY(720deg); } }
 @media (prefers-reduced-motion: reduce) { .cz-conf { display:none; } }
 
 /* ---- the way on: three small ways out and ONE big button -----------------

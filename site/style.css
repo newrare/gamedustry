@@ -958,19 +958,26 @@ h1 span { display: block; }
 
 .btn-discord:hover { transform: translateY(-2px); box-shadow: 0 18px 36px -14px rgba(0, 0, 0, .7); }
 
-.btn-discord svg, .foot-discord svg { width: 1.35em; height: auto; }
+.btn-discord svg, .foot-icon svg { width: 1.35em; height: auto; }
 
 .community-note { font-size: 12.5px; line-height: 1.45; opacity: .75; }
 
-/* In the footer, Discord is the round social icon beside the store button. */
+/* In the footer, Discord and YouTube are round social icons beside the store
+   button, each lit in its own brand colour on hover. */
 .foot-social { display: flex; gap: 8px; flex: none; }
 
-.foot-discord { width: 41px; height: 41px; padding: 0; }
+.foot-icon { width: 41px; height: 41px; padding: 0; }
 
 .foot-discord:hover {
   color: #8891f7;
   background-color: rgba(88, 101, 242, .1);
   box-shadow: inset 0 0 0 1px #5865f2;
+}
+
+.foot-youtube:hover {
+  color: #ff4e45;
+  background-color: rgba(255, 0, 0, .1);
+  box-shadow: inset 0 0 0 1px #ff0000;
 }
 
 @media (max-width: 900px) {

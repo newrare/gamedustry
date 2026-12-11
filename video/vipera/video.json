@@ -1,0 +1,208 @@
+{
+  "_": "vipera's videos (tools/video/video.mjs, docs/VIDEO.md). Takes are shot once per language; `in` and `len` are seconds of a take, the cut plays them in order. Captions are store.copy lines by index.",
+  "fps": 60,
+  "music": {
+    "from": 108,
+    "gain": 0.6,
+    "sfx": 0.7
+  },
+  "takes": {
+    "volcano": {
+      "level": 23,
+      "warmup": 10,
+      "seconds": 8,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "swamp": {
+      "level": 11,
+      "warmup": 10,
+      "seconds": 6,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "temple": {
+      "level": 17,
+      "warmup": 10,
+      "seconds": 6,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "lair": {
+      "level": 29,
+      "warmup": 10,
+      "seconds": 7,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "map": {
+      "progress": 22,
+      "seconds": 6,
+      "before": [
+        {
+          "do": "open-map"
+        },
+        {
+          "do": "settle",
+          "quiet": 6
+        },
+        {
+          "do": "home"
+        },
+        {
+          "do": "wait",
+          "s": 1.5
+        }
+      ],
+      "script": [
+        {
+          "at": 0,
+          "do": "open-map"
+        },
+        {
+          "at": 0,
+          "do": "scroll",
+          "from": "bottom",
+          "to": 22,
+          "s": 3.2
+        },
+        {
+          "at": 3.6,
+          "do": "tap-level",
+          "level": 22
+        }
+      ]
+    },
+    "jungle": {
+      "level": 4,
+      "warmup": 1,
+      "seconds": 10,
+      "seeds": [
+        1
+      ]
+    }
+  },
+  "cut": [
+    {
+      "take": "volcano",
+      "in": 0.5,
+      "len": 6.0,
+      "caption": 0
+    },
+    {
+      "take": "map",
+      "in": 0.0,
+      "len": 5.0,
+      "caption": 3
+    },
+    {
+      "take": "swamp",
+      "in": 0.3,
+      "len": 5.0,
+      "caption": 1
+    },
+    {
+      "take": "temple",
+      "in": 0.3,
+      "len": 5.0,
+      "caption": 2
+    },
+    {
+      "take": "lair",
+      "in": 0.5,
+      "len": 5.5,
+      "caption": 4
+    }
+  ],
+  "endCard": 3.5,
+  "cta": ["site", "discord"],
+  "subject": { "side": 120, "above": 120, "below": 420 },
+  "square": {
+    "artIn": 0.8,
+    "artOut": 0.8,
+    "crop": 600,
+    "cropTop": 160,
+    "cut": [
+      {
+        "take": "volcano",
+        "in": 2.0,
+        "len": 1.7
+      },
+      {
+        "take": "lair",
+        "in": 2.5,
+        "len": 1.7
+      }
+    ]
+  },
+  "formats": {
+    "trailer": {
+      "langs": [
+        "en",
+        "fr"
+      ]
+    },
+    "vertical": {
+      "langs": [
+        "en",
+        "fr"
+      ]
+    },
+    "square": {
+      "langs": [
+        "en"
+      ]
+    }
+  },
+  "montage": {
+    "_": "The montages (short: TikTok and Shorts, long: YouTube). No word. `sections` are the track's biome stretches (CONFIG.biomes[].music), one per seed in turn; the track is 120 bpm. `hud`: design px under which the round's HUD stands, kept out of a zoomed frame.",
+    "lang": "en",
+    "bpm": 120,
+    "pool": [
+      "jungle",
+      "volcano",
+      "swamp",
+      "temple",
+      "lair"
+    ],
+    "map": "map",
+    "sections": [
+      108,
+      138,
+      65,
+      92,
+      32
+    ],
+    "music": {
+      "gain": 0.75,
+      "sfx": 0.6
+    },
+    "short": {
+      "beats": 48
+    },
+    "long": {
+      "beats": 128
+    },
+    "hud": 130
+  }
+}
