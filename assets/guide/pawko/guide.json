@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/pawko — do not edit",
  "slug": "pawko",
- "stamp": "e334147cc4d0ab27",
+ "stamp": "e85b1c94f0ee9986",
  "en": {
   "title": "Pawko",
   "howTo": "Drag a card onto the board to drop a wave of balls",
@@ -72,6 +72,28 @@
        "file": "objective.en.webp",
        "w": 520,
        "h": 239,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jam",
+      "title": "Jammed ball",
+      "eyebrow": null,
+      "lv": null,
+      "text": [
+       "A ball that gets stuck blows up the peg it rests on. That peg is gone for the game, but its blast pays fifty classic pegs."
+      ],
+      "rows": [
+       [
+        "Busted peg",
+        "x50",
+        "#ffd166"
+       ]
+      ],
+      "pic": {
+       "file": "jam.webp",
+       "w": 520,
+       "h": 197,
        "kind": "scene"
       }
      }
@@ -443,6 +465,492 @@
     ]
    },
    {
+    "key": "jinx",
+    "label": "Jinxes",
+    "pages": [
+     {
+      "id": "jinx",
+      "title": "Jinxes",
+      "eyebrow": null,
+      "lv": 2,
+      "text": [
+       "From level 2, a jinx can strike the board between two waves. Click its token under the board to read what it does."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx.webp",
+       "w": 520,
+       "h": 150,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-rust",
+      "title": "Rust",
+      "eyebrow": null,
+      "lv": 2,
+      "text": [
+       "Rusty pegs pay nothing."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-rust.webp",
+       "w": 520,
+       "h": 195,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-short",
+      "title": "Short wave",
+      "eyebrow": null,
+      "lv": 3,
+      "text": [
+       "This wave has 3 fewer balls."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-short.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-barrier",
+      "title": "Barrier",
+      "eyebrow": null,
+      "lv": 4,
+      "text": [
+       "A barrier stands on the board and balls roll along it."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-barrier.webp",
+       "w": 520,
+       "h": 236,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-trap",
+      "title": "Trap",
+      "eyebrow": null,
+      "lv": 5,
+      "text": [
+       "A trap peg swallows one ball a wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-trap.webp",
+       "w": 486,
+       "h": 216,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-lid",
+      "title": "Lid",
+      "eyebrow": null,
+      "lv": 6,
+      "text": [
+       "The jackpot pays nothing this wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-lid.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-wind",
+      "title": "Wind",
+      "eyebrow": null,
+      "lv": 7,
+      "text": [
+       "The wind pushes the balls to one side this wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-wind.webp",
+       "w": 520,
+       "h": 205,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-leech",
+      "title": "Leech",
+      "eyebrow": null,
+      "lv": 8,
+      "text": [
+       "A leech peg takes points away on every hit."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-leech.webp",
+       "w": 520,
+       "h": 195,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-vortex",
+      "title": "Vortex",
+      "eyebrow": null,
+      "lv": 9,
+      "text": [
+       "A vortex pulls balls in and drops them straight into the exit below."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-vortex.webp",
+       "w": 486,
+       "h": 216,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-tax",
+      "title": "Tax",
+      "eyebrow": null,
+      "lv": 10,
+      "text": [
+       "The global multiplier is halved this wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-tax.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-tar",
+      "title": "Tar",
+      "eyebrow": null,
+      "lv": 11,
+      "text": [
+       "A tar peg stops the ball and puts out its fire, ice and charge."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-tar.webp",
+       "w": 486,
+       "h": 216,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-penalty",
+      "title": "Bad exit",
+      "eyebrow": null,
+      "lv": 12,
+      "text": [
+       "One more exit takes points away this wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-penalty.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-fuse",
+      "title": "Short fuse",
+      "eyebrow": null,
+      "lv": 13,
+      "text": [
+       "Balls burn out after 14 hits this wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-fuse.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-mine",
+      "title": "Mine",
+      "eyebrow": null,
+      "lv": 14,
+      "text": [
+       "A mine blows up once a wave and destroys every ball near it."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-mine.webp",
+       "w": 520,
+       "h": 195,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-blackout",
+      "title": "Blackout",
+      "eyebrow": null,
+      "lv": 15,
+      "text": [
+       "Some special pegs go out this wave and act as classic pegs."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-blackout.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-blind",
+      "title": "Blindfold",
+      "eyebrow": null,
+      "lv": 16,
+      "text": [
+       "Your cards are face down for this turn."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-blind.webp",
+       "w": 508,
+       "h": 198,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-curse",
+      "title": "Cursed balls",
+      "eyebrow": null,
+      "lv": 17,
+      "text": [
+       "3 balls of this wave are cursed and their hits take points away."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-curse.webp",
+       "w": 520,
+       "h": 197,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-lock",
+      "title": "Padlock",
+      "eyebrow": null,
+      "lv": 18,
+      "text": [
+       "One card of your hand is locked for this turn."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-lock.en.webp",
+       "w": 508,
+       "h": 198,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-sinkhole",
+      "title": "Sinkhole",
+      "eyebrow": null,
+      "lv": 19,
+      "text": [
+       "A patch of pegs falls away for the rest of the game."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-sinkhole.webp",
+       "w": 520,
+       "h": 205,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-drain",
+      "title": "Drain",
+      "eyebrow": null,
+      "lv": 20,
+      "text": [
+       "A drain peg takes 0.2 off the global multiplier on every hit, until the end of the wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-drain.webp",
+       "w": 520,
+       "h": 195,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-tarnish",
+      "title": "Tarnish",
+      "eyebrow": null,
+      "lv": 21,
+      "text": [
+       "Some of your special pegs turn back into classic pegs."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-tarnish.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-roof",
+      "title": "Roof",
+      "eyebrow": null,
+      "lv": 22,
+      "text": [
+       "A roof stands over the jackpot."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-roof.webp",
+       "w": 520,
+       "h": 268,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-pickpocket",
+      "title": "Pickpocket",
+      "eyebrow": null,
+      "lv": 23,
+      "text": [
+       "A thief takes 8% of your score."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-pickpocket.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-razor",
+      "title": "Razor walls",
+      "eyebrow": null,
+      "lv": 24,
+      "text": [
+       "A ball that touches a side wall is destroyed this wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-razor.webp",
+       "w": 520,
+       "h": 205,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-phantom",
+      "title": "Phantom pegs",
+      "eyebrow": null,
+      "lv": 25,
+      "text": [
+       "Some classic pegs fade out this wave and balls pass through them."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-phantom.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-ceiling",
+      "title": "Ceiling",
+      "eyebrow": null,
+      "lv": 26,
+      "text": [
+       "The global multiplier can't go above x5 this wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-ceiling.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-hush",
+      "title": "Hush",
+      "eyebrow": null,
+      "lv": 27,
+      "text": [
+       "Your charms sleep through this wave."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-hush.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-burn",
+      "title": "Burnt card",
+      "eyebrow": null,
+      "lv": 28,
+      "text": [
+       "One card of your hand goes up in smoke."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-burn.en.webp",
+       "w": 508,
+       "h": 198,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-plague",
+      "title": "Plague",
+      "eyebrow": null,
+      "lv": 29,
+      "text": [
+       "Every jinxed peg spreads to a neighbour."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-plague.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-house",
+      "title": "House edge",
+      "eyebrow": null,
+      "lv": 30,
+      "text": [
+       "Exits pay half this wave and penalty exits take double."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-house.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     }
+    ]
+   },
+   {
     "key": "band1",
     "label": "Lobby",
     "pages": [
@@ -500,7 +1008,7 @@
       ],
       "rows": [],
       "pic": {
-       "file": "band3.webp",
+       "file": "band3.en.webp",
        "w": 200,
        "h": 331,
        "kind": "cut"
@@ -624,6 +1132,28 @@
        "file": "objective.fr.webp",
        "w": 520,
        "h": 240,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jam",
+      "title": "Bille coincée",
+      "eyebrow": null,
+      "lv": null,
+      "text": [
+       "Une bille coincée fait exploser le clou sur lequel elle repose. Ce clou disparaît pour la partie, mais son explosion rapporte autant que cinquante clous classiques."
+      ],
+      "rows": [
+       [
+        "Clou explosé",
+        "x50",
+        "#ffd166"
+       ]
+      ],
+      "pic": {
+       "file": "jam.webp",
+       "w": 520,
+       "h": 197,
        "kind": "scene"
       }
      }
@@ -995,6 +1525,492 @@
     ]
    },
    {
+    "key": "jinx",
+    "label": "Malus",
+    "pages": [
+     {
+      "id": "jinx",
+      "title": "Malus",
+      "eyebrow": null,
+      "lv": 2,
+      "text": [
+       "À partir du stage 2, un malus peut frapper le plateau entre deux vagues. Clique sur son jeton sous le plateau pour lire son effet."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx.webp",
+       "w": 520,
+       "h": 150,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-rust",
+      "title": "Rouille",
+      "eyebrow": null,
+      "lv": 2,
+      "text": [
+       "Les clous rouillés ne rapportent rien."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-rust.webp",
+       "w": 520,
+       "h": 195,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-short",
+      "title": "Vague courte",
+      "eyebrow": null,
+      "lv": 3,
+      "text": [
+       "Cette vague compte 3 billes de moins."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-short.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-barrier",
+      "title": "Barrière",
+      "eyebrow": null,
+      "lv": 4,
+      "text": [
+       "Une barrière se dresse sur le plateau et les billes roulent le long."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-barrier.webp",
+       "w": 520,
+       "h": 236,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-trap",
+      "title": "Piège",
+      "eyebrow": null,
+      "lv": 5,
+      "text": [
+       "Un clou piège avale une bille par vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-trap.webp",
+       "w": 486,
+       "h": 216,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-lid",
+      "title": "Couvercle",
+      "eyebrow": null,
+      "lv": 6,
+      "text": [
+       "Le jackpot ne rapporte rien pendant cette vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-lid.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-wind",
+      "title": "Vent",
+      "eyebrow": null,
+      "lv": 7,
+      "text": [
+       "Le vent pousse les billes d'un côté pendant cette vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-wind.webp",
+       "w": 520,
+       "h": 205,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-leech",
+      "title": "Sangsue",
+      "eyebrow": null,
+      "lv": 8,
+      "text": [
+       "Un clou sangsue retire des points à chaque impact."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-leech.webp",
+       "w": 520,
+       "h": 195,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-vortex",
+      "title": "Vortex",
+      "eyebrow": null,
+      "lv": 9,
+      "text": [
+       "Un vortex aspire les billes et les lâche droit dans la sortie du dessous."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-vortex.webp",
+       "w": 486,
+       "h": 216,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-tax",
+      "title": "Taxe",
+      "eyebrow": null,
+      "lv": 10,
+      "text": [
+       "Le multiplicateur global est divisé par deux pendant cette vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-tax.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-tar",
+      "title": "Goudron",
+      "eyebrow": null,
+      "lv": 11,
+      "text": [
+       "Un clou de goudron arrête la bille et lui retire son feu, sa glace et sa charge."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-tar.webp",
+       "w": 486,
+       "h": 216,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-penalty",
+      "title": "Mauvaise sortie",
+      "eyebrow": null,
+      "lv": 12,
+      "text": [
+       "Une sortie de plus retire des points pendant cette vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-penalty.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-fuse",
+      "title": "Mèche courte",
+      "eyebrow": null,
+      "lv": 13,
+      "text": [
+       "Les billes se consument après 14 impacts pendant cette vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-fuse.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-mine",
+      "title": "Mine",
+      "eyebrow": null,
+      "lv": 14,
+      "text": [
+       "Une mine explose une fois par vague et détruit toutes les billes proches."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-mine.webp",
+       "w": 520,
+       "h": 195,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-blackout",
+      "title": "Panne",
+      "eyebrow": null,
+      "lv": 15,
+      "text": [
+       "Des clous spéciaux s'éteignent pendant cette vague et comptent comme des clous classiques."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-blackout.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-blind",
+      "title": "Bandeau",
+      "eyebrow": null,
+      "lv": 16,
+      "text": [
+       "Tes cartes sont face cachée pour ce tour."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-blind.webp",
+       "w": 508,
+       "h": 198,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-curse",
+      "title": "Billes maudites",
+      "eyebrow": null,
+      "lv": 17,
+      "text": [
+       "3 billes de cette vague sont maudites et leurs impacts retirent des points."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-curse.webp",
+       "w": 520,
+       "h": 197,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-lock",
+      "title": "Cadenas",
+      "eyebrow": null,
+      "lv": 18,
+      "text": [
+       "Une carte de ta main est verrouillée pour ce tour."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-lock.fr.webp",
+       "w": 508,
+       "h": 198,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-sinkhole",
+      "title": "Effondrement",
+      "eyebrow": null,
+      "lv": 19,
+      "text": [
+       "Un groupe de clous s'effondre pour le reste de la partie."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-sinkhole.webp",
+       "w": 520,
+       "h": 205,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-drain",
+      "title": "Siphon",
+      "eyebrow": null,
+      "lv": 20,
+      "text": [
+       "Un clou siphon retire 0,2 au multiplicateur global à chaque impact, jusqu'à la fin de la vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-drain.webp",
+       "w": 520,
+       "h": 195,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-tarnish",
+      "title": "Usure",
+      "eyebrow": null,
+      "lv": 21,
+      "text": [
+       "Certains de tes clous spéciaux redeviennent des clous classiques."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-tarnish.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-roof",
+      "title": "Toit",
+      "eyebrow": null,
+      "lv": 22,
+      "text": [
+       "Un toit se dresse au-dessus du jackpot."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-roof.webp",
+       "w": 520,
+       "h": 268,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-pickpocket",
+      "title": "Pickpocket",
+      "eyebrow": null,
+      "lv": 23,
+      "text": [
+       "Un voleur emporte 8% de ton score."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-pickpocket.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-razor",
+      "title": "Murs rasoirs",
+      "eyebrow": null,
+      "lv": 24,
+      "text": [
+       "Une bille qui touche un mur latéral est détruite pendant cette vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-razor.webp",
+       "w": 520,
+       "h": 205,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-phantom",
+      "title": "Clous fantômes",
+      "eyebrow": null,
+      "lv": 25,
+      "text": [
+       "Des clous classiques s'effacent pendant cette vague et les billes passent au travers."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-phantom.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-ceiling",
+      "title": "Plafond",
+      "eyebrow": null,
+      "lv": 26,
+      "text": [
+       "Le multiplicateur global ne peut pas dépasser x5 pendant cette vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-ceiling.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-hush",
+      "title": "Silence",
+      "eyebrow": null,
+      "lv": 27,
+      "text": [
+       "Tes talismans dorment pendant cette vague."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-hush.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-burn",
+      "title": "Carte brûlée",
+      "eyebrow": null,
+      "lv": 28,
+      "text": [
+       "Une carte de ta main part en fumée."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-burn.fr.webp",
+       "w": 508,
+       "h": 198,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-plague",
+      "title": "Peste",
+      "eyebrow": null,
+      "lv": 29,
+      "text": [
+       "Chaque clou malus contamine un voisin."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-plague.webp",
+       "w": 220,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "jinx-house",
+      "title": "Avantage maison",
+      "eyebrow": null,
+      "lv": 30,
+      "text": [
+       "Les sorties rapportent moitié moins pendant cette vague et les sorties malus retirent le double."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "jinx-house.webp",
+       "w": 520,
+       "h": 158,
+       "kind": "scene"
+      }
+     }
+    ]
+   },
+   {
     "key": "band1",
     "label": "Hall",
     "pages": [
@@ -1052,7 +2068,7 @@
       ],
       "rows": [],
       "pic": {
-       "file": "band3.webp",
+       "file": "band3.fr.webp",
        "w": 200,
        "h": 331,
        "kind": "cut"

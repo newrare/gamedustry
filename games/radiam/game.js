@@ -188,7 +188,25 @@
 
       rayScore:   25,                // a ray pays this, times the combo
       comboMax:   8,
-      comboWindow: 1.0,              // seconds a chain survives without a pop
+      /* The chain DRAINS, and how fast depends on the player: standing still
+         it empties in `comboWindow` seconds, while a finger is on a plate (or
+         a released plate is still clicking home) it runs at `comboTurn` of
+         that speed. Doing nothing is what loses a chain, looking for the next
+         ray is what keeps it. `web.levels.tune` moves the window per level. */
+      comboWindow: 1.6,              // seconds a chain survives standing still
+      comboTurn:  0.3,               // ...the drain's speed while a plate turns
+      /* What the meter SAYS (drawHub): every ray paid throws a gold mote from
+         its beads into the hub, and the mote lights the next notch as it lands.
+         The notch that fills the meter fires a comet back out to the refill it
+         turned into a special, which keeps its badge hidden until hit. */
+      moteTime:   0.34,              // seconds a mote takes from the ray to its notch
+      moteStagger: 0.08,             // ...between two rays of one move
+      cometTime:  0.3,               // seconds the comet takes from the hub to the bead
+      /* Every level of the map ends at this many seconds of play, whatever it
+         has scored: the third star no longer stops the round (levelMaxed), so
+         a strong run keeps scoring instead of ending in two seconds. Hidden on
+         purpose, the eclipse mode shows no clock. */
+      levelSeconds: 40,
       comboBonus: 20,                // extra per combo step, on every 4th
       /* One cascade can pay three rays in a third of a second, as three
          refills land one after another. Measured on the headless pilot: it
@@ -196,6 +214,21 @@
          event, so the callout is rate-limited and the score counter carries
          what happens in between. */
       comboCall:  0.4,               // seconds between two COMBO callouts
+      /* THE SPARK. A ray only ever changed itself: its three refills land
+         back in the housings it emptied, so a cascade could only happen on
+         that same ray, and only when three random beads agreed (1 in 16 on
+         four hues). Now every bead of a paid ray sets fire to the beads of
+         its colour touching it on its own plate, one housing after the
+         next, both ways, until the colour breaks — so a ray lined up on a
+         colour that sits in a row on the plates takes the row with it,
+         housings empty all around the dial, and the refills open rays the
+         move never touched. A nova is wild and catches; an ice bead stops
+         the spark, since a hazard set off by a rule is a trap the player
+         never chose. The beads it takes pay like a wave's (blowBead) and
+         set off any special they carry. 0 turns it off. */
+      sparkDelay: 0.16,              // the ray's own pop is seen first...
+      sparkStep:  0.13,              // ...then a housing of the spark every step
+      sparkFade:  0.5,               // the trail it leaves, burning out
       /* Several rays in one move multiply what that move already paid, by ray
          count — so the skill beat scales with the chain instead of handing out
          the same flat bonus at x1 and at x8. The fourth tier is the NOVA
@@ -511,10 +544,16 @@
     var score, matches, multis, supers, cleared, combo, bestCombo, comboLeft, palette;
     var comboCallAt;               // last COMBO callout, to coalesce a cascade
     var charge;                     // rays banked toward the next free CHARGE
+    var meter = 0, meterLit = [];   // the notches the HUB shows, and when each lit
+    var meterOff = 0;               // 0 lit .. 1 dark: the dial has no room for a special
+    var motes = [], release = null; // gold motes flying in, the comet flying out
+    var comboSlow = false;          // a plate is turning: the chain drains slowly
+    var capped = false;             // the round ended on the hidden level clock
+    var blockedEnd = false;         // the endless run ended on a fusion the eclipse blocked
     var blastRun, blastGain, bestBlast;   // the power chain currently burning
     var best, clock, grab, touched, flyers, blobs, flares, resting, armed;
     var finale;                     // the wind-down after the clock (see onTimeUp)
-    var fuses, sweeps, novas, booms, beams;
+    var fuses, sweeps, novas, booms, beams, sparks;
     var mulK, mulLeft, mulSpan;     // the SCORE bead's round-wide multiplier
 
     /* --- what the level makes of the game --------------------------------
@@ -1546,14 +1585,34 @@
       return hits;
     }
 
-    function resolve(cascade) {
-      var hits = scan(), s;
+    /* `move` is true only for the read that follows the PLAYER turning a plate
+       (see update). The shadow's own re-read and a refill landing are not
+       attempts: the player did not aim at them, so they flare "Blocked" and
+       nothing more. */
+    function resolve(cascade, move) {
+      var hits = scan(), s, blocked = -1;
       if (hits.length) pop(hits, cascade);
       // ...and whatever the shadow just swallowed, so the board never simply
       // says nothing when the player had it right.
       if (Eclipse.on)
-        for (s = 0; s < N; s++) if (Eclipse.dead(s) && rawColour(s) >= 0) Eclipse.miss(s);
+        for (s = 0; s < N; s++) if (Eclipse.dead(s) && rawColour(s) >= 0) {
+          Eclipse.miss(s);
+          blocked = s;
+        }
+      /* THE ENDLESS RUN'S ONE RULE: a fusion the player tried and the eclipse
+         blocked ends the run, through the same power-down as a board that ran
+         out, so the move under way still pays. A level only flares it. */
+      if (blocked >= 0 && move && isEndless() && !finale) {
+        blockedEnd = true;
+        Pop.show("danger", { word: "Blocked", at: "hudUnder" });
+        Fx.shake(20, 0.5);
+        onTimeUp();
+      }
     }
+
+    // The endless run a perfect board unlocks: the shell sets this and only
+    // this, so a level (which runs the eclipse too) is never mistaken for it.
+    function isEndless() { return CONFIG.endlessRun === true; }
 
     /* Empty ONE housing: the bead dissolves, a refill is ordered from outside
        the rim, and whatever the bead was carrying is handed back so the caller
@@ -1602,17 +1661,47 @@
       fireSuper(v, r, k, hueOf(v));
     }
 
-    function fuse(r, k, delay) { fuses.push({ r: r, k: k, at: clock + delay }); }
+    // `v`, when given, is the bead the fuse was lit for: a housing emptied
+    // and refilled meanwhile keeps its new bead (the spark's runs are long).
+    function fuse(r, k, delay, v) { fuses.push({ r: r, k: k, at: clock + delay, v: v }); }
+
+    /* THE SPARK (D.sparkStep): the bead of a paid ray that sat in housing `k`
+       of plate `r` lights its neighbours of the ray's colour, along the
+       plate, both ways, one housing per step, until the colour breaks. Read
+       right after the bead itself was cleared, so the run starts at k ± 1.
+       Returns how many beads it lit. */
+    function spark(r, k, colour) {
+      if (!(D.sparkStep > 0)) return 0;
+      var n = 0, dir, j, kk, v;
+      for (dir = -1; dir <= 1; dir += 2) {
+        for (j = 1; j < N && n < N - 1; j++) {
+          kk = mod(k + dir * j, N);
+          v = r.slots[kk];
+          if (v === null || (v & ICE)) break;
+          if (!(v & NOVA) && hueOf(v) !== colour) break;
+          fuse(r, kk, D.sparkDelay + j * D.sparkStep, v);
+          n++;
+        }
+        // The fire you SEE: a head running along the plate, reaching each
+        // housing on the very beat its fuse burns (drawSpark).
+        if (j > 1) sparks.push({ r: r, k: k, dir: dir, len: j - 1, t: 0,
+                                 dur: D.sparkDelay + (j - 1) * D.sparkStep + D.sparkFade,
+                                 hex: D.colours[colour] });
+      }
+      return n;
+    }
 
     /* A power chain is over the moment no fuse is left burning — one wave, or
        a dozen supers setting each other off, it is one payout either way. It
-       reports ONCE, at the hub the waves came from: a callout per bead would
-       be a stream of noise over the very blast the player is watching. */
+       reports ONCE: a callout per bead would be a stream of noise over the
+       very blast the player is watching. And it reports UNDER the dial, in
+       the strip between the rim and the foot: on the hub it covered the two
+       things the player reads there, the combo and the charge meter. */
     function flushBlast() {
       if (blastRun > bestBlast) bestBlast = blastRun;
       if (blastRun >= D.blastCall)
         Pop.show("combo", { word: "Blast", sub: "+" + blastGain, cls: "blast",
-                            at: { x: cx, y: cy } });
+                            at: { x: cx, y: (cy + rimR + Layout.foot) / 2 } });
       blastRun = 0; blastGain = 0;
       Eclipse.blast();                   // a plate emptied whole buys daylight
     }
@@ -1850,8 +1939,10 @@
     /* Supers already on the dial, housings and refills in flight alike. A
        CHARGE only goes off when its own colour lines up on its own ray, so
        without a cap they pile up: measured, six crowns on the board at once,
-       which both looks like noise and makes each one worth nothing. Over the
-       cap the meter simply stays full and pays out the moment a super fires. */
+       which both looks like noise and makes each one worth nothing. At the
+       cap the meter is SHUT (meterShut): it goes dark, banks no ray and pays
+       nothing, and lights again, with what it held, once a super has fired.
+       A meter left glowing there promised a special it could not hand over. */
     function liveSupers() {
       var n = 0, i, k;
       // BOON and not SUPER: an ICE bead is a hazard the board threw at the
@@ -1862,6 +1953,7 @@
       for (i = 0; i < flyers.length; i++) if (flyers[i].colour & BOON) n++;
       return n;
     }
+    function meterShut() { return liveSupers() >= D.superCap; }
 
     /* Earning a special. It is not dropped on the board out of nowhere: one of
        the refills already flying in from the rim is upgraded, so the reward
@@ -1906,8 +1998,9 @@
       // The score bead's face climbs with the level: x2 low down, x10 only
       // where the round is long enough to spend a four-second window.
       if (bit === SCORE) v |= Rand.int(0, MUL_FACE - 1) << MULSHIFT;
-      flyers[Rand.pick(cand)].colour = v;
-      return true;
+      var fl = flyers[Rand.pick(cand)];
+      fl.colour = v;
+      return fl;
     }
 
     /* Everything a paid ray does: empty its three housings, set off whatever
@@ -1924,14 +2017,25 @@
        RAY banner is three things to read on the beat the player is looking at
        the beads. */
     function pop(hits, cascade) {
-      var i, j, s, k, r, a, v, hex, colour = 0, pts, gained = 0;
+      var i, j, s, k, r, a, v, hex, colour = 0, pts, gained = 0, sparked = 0, mote = null;
+      // Read before the rays fire anything: a meter that was dark when the
+      // move was made banks nothing from it and pays nothing on it.
+      var shut = meterShut();
       for (i = 0; i < hits.length; i++) {
         s = hits[i];
         colour = rayColour(s);
         hex = D.colours[colour];
         matches++;
         Eclipse.line();                      // ...which is this mode's "line"
-        charge++;
+        if (!shut) {
+          charge++;
+          // the meter's mote: from the ray's middle bead into the next notch
+          a = s * SLOT;
+          mote = { x: px(a, rings[1].rad), y: py(a, rings[1].rad),
+                   fill: Math.min(charge, D.chargeNeed), release: null,
+                   t: -i * D.moteStagger };
+          motes.push(mote);
+        }
         combo = Math.min(combo + 1, D.comboMax);
         if (combo > bestCombo) bestCombo = combo;
         comboLeft = D.comboWindow;
@@ -1943,6 +2047,7 @@
           r = rings[j];
           k = mod(s - r.step, N);
           v = clearBead(r, k);
+          sparked += spark(r, k, colour);      // read before a wave reshapes the plate
           fireSuper(v, r, k, colour);          // the ray's colour, not the bead's
         }
         flares.push({ s: s, hex: hex, life: D.flareTime });
@@ -1952,6 +2057,13 @@
                               at: { x: px(a, rings[1].rad), y: py(a, rings[1].rad) } });
         }
         Sound.clip("pop", 0.5, 1 + Math.min(combo, 8) * 0.05);
+      }
+
+      // The spark named once per player, the first time it takes a bead
+      // (web only: a playable has no guide to open).
+      if (sparked) {
+        Sound.clip("chain", 0.45, 1.35);
+        if (window.__GUIDE__) Notify.learn("spark");
       }
 
       if (hits.length > 1) {
@@ -2006,7 +2118,14 @@
       // small special. It is the floor under the whole reward curve — a player
       // who never lines up two rays at once still gets one every few moves,
       // and gets to watch it coming.
-      if (charge >= D.chargeNeed && grant(1, colour)) charge = 0;
+      if (!shut && charge >= D.chargeNeed) {
+        var won = grant(1, colour);
+        if (won) {
+          charge = 0;
+          won.hidden = true;               // its badge waits for the comet
+          if (mote) mote.release = won;
+        }
+      }
 
       // Milestones: every fourth link of the chain, up to the cap. The chain is
       // the other way to earn a super, so a long clean run pays a big one. It
@@ -2081,6 +2200,9 @@
       Music.play(CONFIG.level && BIO ? BIO.music : null);
       score = 0; matches = 0; multis = 0; supers = 0; cleared = 0;
       combo = 0; bestCombo = 0; comboLeft = 0; charge = 0; comboCallAt = -9;
+      meter = 0; meterLit = []; motes = []; release = null; comboSlow = false;
+      meterOff = 0;
+      capped = false; blockedEnd = false;
       blastRun = 0; blastGain = 0; bestBlast = 0;
       clock = 0; grab = null; touched = false; resting = true; armed = null;
       finale = null;
@@ -2090,7 +2212,7 @@
         rings[i].cold = 0; rings[i].coldT = 0;
       }
       flyers = []; blobs = []; flares = [];
-      fuses = []; sweeps = []; novas = []; booms = []; beams = [];
+      fuses = []; sweeps = []; novas = []; booms = []; beams = []; sparks = [];
       palette = [];
       for (i = 0; i < D.startColours; i++) palette.push(i);
       layout();
@@ -2108,6 +2230,9 @@
       var i, r, f, t, p, e, a, rad;
       clock += dt;
 
+      // The hidden level clock: a map round ends here, three stars or not.
+      if (CONFIG.level && !finale && clock >= D.levelSeconds) { capped = true; onTimeUp(); }
+
       // A plate the finger is not holding clicks onto its nearest housing.
       for (i = 0; i < 3; i++) {
         r = rings[i];
@@ -2124,7 +2249,7 @@
 
       // The dial pays on the frame it comes to rest, not on the way there.
       var rest = settled();
-      if (rest && !resting) resolve();
+      if (rest && !resting) resolve(false, true);
       resting = rest;
       armed = rest ? null : scan();          // the preview, only while turning
 
@@ -2163,6 +2288,7 @@
         if (clock < fuses[i].at) continue;
         f = fuses[i];
         fuses.splice(i, 1);
+        if (f.v != null && f.r.slots[f.k] !== f.v) continue;
         blowBead(f.r, f.k);
       }
       // Every wave has burnt out: settle the chain and pay it its callout.
@@ -2184,6 +2310,10 @@
         booms[i].t += dt;
         if (booms[i].t >= booms[i].dur) booms.splice(i, 1);
       }
+      for (i = sparks.length - 1; i >= 0; i--) {
+        sparks[i].t += dt;
+        if (sparks[i].t >= sparks[i].dur) sparks.splice(i, 1);
+      }
       for (i = beams.length - 1; i >= 0; i--) {
         beams[i].t += dt;
         if (beams[i].t >= beams[i].dur) beams.splice(i, 1);
@@ -2194,7 +2324,47 @@
       }
 
       // A chain only lives as long as the player keeps paying rays.
-      if (combo > 0) { comboLeft -= dt; if (comboLeft <= 0) combo = 0; }
+      // ...and it drains slower while the player is turning a plate.
+      comboSlow = !!grab || !settled();
+      if (combo > 0) {
+        comboLeft -= dt * (comboSlow ? D.comboTurn : 1);
+        if (comboLeft <= 0) combo = 0;
+      }
+
+      // The meter's motes landing on their notch, and the comet it fires.
+      for (i = motes.length - 1; i >= 0; i--) {
+        f = motes[i];
+        f.t += dt;
+        if (f.t < D.moteTime) continue;
+        motes.splice(i, 1);
+        meter = f.fill;
+        meterLit[f.fill - 1] = clock;
+        Sound.clip("pop", 0.3, 1.5 + f.fill * 0.12);
+        if (f.release) {
+          meter = 0;
+          release = { t: 0, fl: f.release, hit: false, x: cx, y: cy };
+          Sound.clip("chain", 0.55, 1.7);
+          Fx.ring(cx, cy, { from: hubR, to: hubR * 2.6, color: "#ffd43b", width: 6, life: 0.4 });
+        }
+      }
+      if (release) {
+        release.t += dt;
+        f = release.fl;
+        // the comet aims at the bead: in flight while it flies, its housing after
+        if (flyers.indexOf(f) >= 0 && f.t >= 0) { release.x = f.x; release.y = f.y; }
+        else { a = f.ring.angle + f.k * SLOT; release.x = px(a, f.ring.rad); release.y = py(a, f.ring.rad); }
+        if (!release.hit && release.t >= D.cometTime) {
+          release.hit = true;
+          f.hidden = false;
+          Fx.ring(release.x, release.y, { from: 8, to: 46, color: "#ffd43b", width: 4, life: 0.35 });
+          Fx.burst(release.x, release.y, { color: ["#ffd43b", "#ffffff"], count: 10, speed: 220,
+                                           life: 0.4, grav: 0, size: 4 });
+        }
+        if (release.t >= D.cometTime + 0.3) release = null;
+      }
+      // ...and the meter going dark while the dial has no room for a special,
+      // once its last mote has landed and its comet has left.
+      meterOff += ((meterShut() && !motes.length && !release ? 1 : 0) - meterOff) * Math.min(1, dt * 9);
 
       // The SCORE bead's window, and the cold. The ice thaws on RAYS (see pop)
       // and this is only its safety net: a board that cannot pay must never
@@ -2279,9 +2449,10 @@
        with the white HALO of an armed ray: that halo is a ring drawn AROUND
        the bead with a bar down its ray, this sits inside it.
 
-       ICE is the exception to the rim, and deliberately so: it is the one bead
-       the player does not want, so it wears a pale frost crust and a cold rim
-       instead of the gold. Gold on this dial means a reward.
+       ICE is the exception to all three, and deliberately so: it is the one
+       bead the player does not want, so it speaks the opposite language — a
+       crown of icicles instead of the gold rim, dark ink instead of white, a
+       shiver instead of a breath. Gold on this dial means a reward.
 
        Only a handful are ever on the board at once (D.superCap), so all of
        this can afford to be drawn live where the beads themselves cannot. */
@@ -2323,36 +2494,71 @@
         return;
       }
 
-      /* ICE — a crust of frost over the bead and a cold rim. No gold: this is
-         the one bead on the dial that costs the player something. */
+      /* ICE — the one bead that COSTS the player something, so it is drawn
+         in the opposite language to every boon. A boon is lit: a smooth gold
+         rim that breathes, a white glyph. This one is dead: a dull veil, a
+         crown of icicles pointing OUT (the only jagged outline on the dial),
+         the bead cracked through, the flake inverted to dark ink on frost,
+         and instead of breathing it SHIVERS, a short shudder every couple of
+         seconds, each bead on its own beat.
+
+         The hue still reads through the veil on purpose. An ICE bead MATCHES
+         like any other — it is a normal bead that punishes the plate it
+         breaks on — so hiding its colour would cost the player the move, not
+         just the plate. */
       if (v & ICE) {
-        /* The crust is light on purpose. An ICE bead MATCHES like any other —
-           it is a normal bead that punishes the plate it breaks on — so
-           whitening it until its hue is gone would cost the player the move,
-           not just the plate. */
-        ctx.fillStyle = rgba("#cfeeff", 0.17);
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.93, 0, TAU); ctx.fill();
-        t = 0.45 + 0.30 * (0.5 + 0.5 * Math.sin(clock * 2.4));
-        ctx.lineWidth = Math.max(1.4, r * 0.10);
-        ctx.strokeStyle = rgba("#9fdcff", t);
-        ctx.beginPath(); ctx.arc(0, 0, r * 1.02, 0, TAU); ctx.stroke();
-        stroked(function () {                      // the six-spoke flake
-          var j, a, fs = s * 0.86;
-          ctx.beginPath();
-          for (j = 0; j < 3; j++) {
-            a = j * Math.PI / 3;
-            ctx.moveTo(-Math.cos(a) * fs, -Math.sin(a) * fs);
-            ctx.lineTo(Math.cos(a) * fs, Math.sin(a) * fs);
-          }
-          for (j = 0; j < 6; j++) {                // ...and its barbs
-            a = j * Math.PI / 3;
-            var bx = Math.cos(a) * fs * 0.58, by = Math.sin(a) * fs * 0.58;
-            ctx.moveTo(bx, by);
-            ctx.lineTo(bx + Math.cos(a + 0.9) * fs * 0.34, by + Math.sin(a + 0.9) * fs * 0.34);
-            ctx.moveTo(bx, by);
-            ctx.lineTo(bx + Math.cos(a - 0.9) * fs * 0.34, by + Math.sin(a - 0.9) * fs * 0.34);
-          }
-        }, "#eaf8ff");
+        var ph = (clock + (x * 0.013 + y * 0.007)) % 2.4;
+        if (ph < 0.28) ctx.translate(Math.sin(ph * 90) * r * 0.07 * (1 - ph / 0.28), 0);
+        // the life drained out of it
+        ctx.fillStyle = rgba("#0b1626", 0.34);
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.97, 0, TAU); ctx.fill();
+        // frost creeping in from the edge
+        ctx.lineWidth = r * 0.2;
+        ctx.strokeStyle = rgba("#d8f2ff", 0.32);
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.84, 0, TAU); ctx.stroke();
+        // the icicles: a ring of spikes pointing out, ice over dark ink
+        ctx.beginPath();
+        for (i = 0; i < 20; i++) {
+          rr = i % 2 ? r * 0.98 : r * (i % 4 ? 1.2 : 1.13);
+          t = i * Math.PI / 10;
+          if (i) ctx.lineTo(Math.cos(t) * rr, Math.sin(t) * rr);
+          else ctx.moveTo(Math.cos(t) * rr, Math.sin(t) * rr);
+        }
+        ctx.closePath();
+        ctx.arc(0, 0, r * 0.9, 0, TAU, true);   // hollow: the bead shows inside
+        ctx.lineJoin = "miter";
+        ctx.lineWidth = Math.max(1.6, r * 0.12);
+        ctx.strokeStyle = rgba("#070414", 0.7); ctx.stroke();
+        ctx.fillStyle = rgba("#c4e8ff", 0.92); ctx.fill("evenodd");
+        // cracks running in from the rim: dark, with a pale lip
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.86, -r * 0.3); ctx.lineTo(-r * 0.5, -r * 0.18);
+        ctx.lineTo(-r * 0.42, r * 0.12); ctx.lineTo(-r * 0.12, r * 0.22);
+        ctx.moveTo(r * 0.7, -r * 0.5); ctx.lineTo(r * 0.42, -r * 0.3);
+        ctx.lineTo(r * 0.46, -r * 0.02);
+        ctx.moveTo(r * 0.22, r * 0.86); ctx.lineTo(r * 0.12, r * 0.52);
+        ctx.lineTo(r * 0.3, r * 0.36);
+        ctx.lineWidth = lw * 1.4; ctx.strokeStyle = rgba("#e8f7ff", 0.55); ctx.stroke();
+        ctx.lineWidth = lw * 0.7; ctx.strokeStyle = rgba("#06101e", 0.85); ctx.stroke();
+        // the flake, inverted: a pale pass under dark ink, never white on dark
+        ctx.beginPath();
+        var j, a, bx, by, fs = s * 0.78;
+        for (j = 0; j < 3; j++) {
+          a = j * Math.PI / 3;
+          ctx.moveTo(-Math.cos(a) * fs, -Math.sin(a) * fs);
+          ctx.lineTo(Math.cos(a) * fs, Math.sin(a) * fs);
+        }
+        for (j = 0; j < 6; j++) {                  // ...and its barbs
+          a = j * Math.PI / 3;
+          bx = Math.cos(a) * fs * 0.58; by = Math.sin(a) * fs * 0.58;
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(a + 0.9) * fs * 0.34, by + Math.sin(a + 0.9) * fs * 0.34);
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(a - 0.9) * fs * 0.34, by + Math.sin(a - 0.9) * fs * 0.34);
+        }
+        ctx.lineWidth = lw * 2.6; ctx.strokeStyle = rgba("#dff4ff", 0.9); ctx.stroke();
+        ctx.lineWidth = lw * 1.1; ctx.strokeStyle = "#0a1a30"; ctx.stroke();
         ctx.restore();
         return;
       }
@@ -2572,6 +2778,34 @@
       ctx.lineCap = "butt";
     }
 
+    /* THE SPARK: a burning head running along its plate from the bead of
+       the paid ray, one housing per D.sparkStep — the beat each fuse burns
+       on, so the head is over the bead going off — trailing a band of the
+       ray's colour that fades once the run is over. The glow is rings of
+       falling alpha, never shadowBlur. */
+    function drawSpark(w) {
+      var run = clamp((w.t - D.sparkDelay) / D.sparkStep, 0, w.len);
+      var end = D.sparkDelay + w.len * D.sparkStep, fade = w.t <= end ? 1 : Math.max(0, 1 - (w.t - end) / (w.dur - end));
+      var r = w.r, a0 = r.angle + w.k * SLOT, ah = a0 + w.dir * run * SLOT;
+      var lo = Math.min(a0, ah) - Math.PI / 2, hi = Math.max(a0, ah) - Math.PI / 2;
+      ctx.lineCap = "round";
+      ctx.lineWidth = r.band * 0.8;
+      ctx.strokeStyle = rgba(w.hex, 0.45 * fade);
+      ctx.beginPath(); ctx.arc(cx, cy, r.rad, lo, hi); ctx.stroke();
+      ctx.lineWidth = r.band * 0.26;
+      ctx.strokeStyle = rgba("#ffffff", 0.6 * fade);
+      ctx.beginPath(); ctx.arc(cx, cy, r.rad, lo, hi); ctx.stroke();
+      ctx.lineCap = "butt";
+      if (w.t > end + 0.05) return;
+      // the head, crackling: its size flickers on the clock
+      var x = px(ah, r.rad), y = py(ah, r.rad);
+      var R = r.ballR * (1.05 + 0.3 * Math.sin(clock * 47 + w.k));
+      ctx.fillStyle = rgba(w.hex, 0.2);  disc(ctx, x, y, R * 1.9);
+      ctx.fillStyle = rgba(w.hex, 0.4);  disc(ctx, x, y, R * 1.25);
+      ctx.fillStyle = rgba("#ffffff", 0.7); disc(ctx, x, y, R * 0.7);
+      ctx.fillStyle = rgba("#fff6d8", 1);  disc(ctx, x, y, R * 0.4);
+    }
+
     /* A bomb: the same shockwave as a nova's, wider and slower, and gold
        rather than the ray's own colour — it is the one wave that is not about
        a colour at all. */
@@ -2628,6 +2862,43 @@
       ctx.restore();
     }
 
+    /* A mote of the charge meter: from the ray that paid into the notch it
+       will light, accelerating as it falls in, on a slight curve, with a short
+       trail of its own path behind it. Glow is discs, never shadowBlur. */
+    function motePos(m, k) {
+      var na = -Math.PI / 2 + TAU * ((m.fill - 0.5) / D.chargeNeed);
+      var tx = cx + Math.cos(na) * (hubR - 7), ty = cy + Math.sin(na) * (hubR - 7);
+      var e = k * k * (3 - 2 * k), dx = tx - m.x, dy = ty - m.y;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1, bend = Math.sin(Math.PI * e) * 34;
+      return { x: m.x + dx * e - dy / len * bend, y: m.y + dy * e + dx / len * bend };
+    }
+    function drawMote(m) {
+      if (m.t < 0) return;
+      var k = clamp(m.t / D.moteTime, 0, 1), q = motePos(m, k), b = motePos(m, Math.max(0, k - 0.18));
+      ctx.lineCap = "round";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = rgba("#ffd43b", 0.45);
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+      ctx.lineCap = "butt";
+      ctx.fillStyle = rgba("#ffd43b", 0.3);  disc(ctx, q.x, q.y, 11);
+      ctx.fillStyle = rgba("#ffe58a", 0.7);  disc(ctx, q.x, q.y, 6);
+      ctx.fillStyle = rgba("#ffffff", 0.95); disc(ctx, q.x, q.y, 3);
+    }
+    /* The meter paying: a comet out of the hub to the refill it made special. */
+    function drawComet(w) {
+      if (w.hit) return;
+      var k = clamp(w.t / D.cometTime, 0, 1), e = k * k;
+      var x = cx + (w.x - cx) * e, y = cy + (w.y - cy) * e;
+      var e0 = Math.max(0, k - 0.25), bx = cx + (w.x - cx) * e0 * e0, by = cy + (w.y - cy) * e0 * e0;
+      ctx.lineCap = "round";
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = rgba("#ffd43b", 0.5);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(x, y); ctx.stroke();
+      ctx.lineCap = "butt";
+      ctx.fillStyle = rgba("#ffd43b", 0.35); disc(ctx, x, y, 15);
+      ctx.fillStyle = rgba("#fff6d8", 1);    disc(ctx, x, y, 6);
+    }
+
     /* The hub carries the two things the player has to keep an eye on and has
        nowhere else to put: the chain, and how close the next free CHARGE is.
        They are two concentric arcs on the cap, both starting at 12 o'clock. */
@@ -2638,39 +2909,81 @@
       ctx.lineWidth = 3; ctx.strokeStyle = rgba(D.wire, 0.6);
       ctx.beginPath(); ctx.arc(cx, cy, hubR, 0, TAU); ctx.stroke();
 
-      // outer arc: the charge meter, gold, one notch per ray
-      var cp = clamp(charge / D.chargeNeed, 0, 1);
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = rgba("#ffd43b", 0.16);
-      ctx.beginPath(); ctx.arc(cx, cy, hubR - 7, 0, TAU); ctx.stroke();
-      if (cp > 0) {
-        ctx.strokeStyle = rgba("#ffd43b", 0.95);
-        ctx.beginPath();
-        ctx.arc(cx, cy, hubR - 7, -Math.PI / 2, -Math.PI / 2 + TAU * cp);
-        ctx.stroke();
-      }
-      // the notches, so "one more ray" is countable rather than estimated
-      ctx.lineWidth = 2; ctx.strokeStyle = rgba(D.hub, 1);
-      for (i = 0; i < D.chargeNeed; i++) {
-        var na = -Math.PI / 2 + TAU * (i / D.chargeNeed);
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(na) * (hubR - 10), cy + Math.sin(na) * (hubR - 10));
-        ctx.lineTo(cx + Math.cos(na) * (hubR - 4), cy + Math.sin(na) * (hubR - 4));
-        ctx.stroke();
+      /* OUTER RING: the charge meter, one SEGMENT a ray, cut apart by gaps so
+         "one more ray" is counted rather than estimated. A segment lit by a
+         landing mote flashes white and swells, then settles gold; a meter full
+         pulses, since the next ray pays it; and the one that pays flashes
+         whole as its comet leaves. While the dial already carries its supers
+         (meterShut) the whole ring is DARK, a grey track and no gold at all:
+         it pays nothing there, and must not look as if it were about to. */
+      var need = D.chargeNeed, gap = 0.2, mr = hubR - 7, a0, a1, k, lit;
+      var on = PIC ? 1 : 1 - meterOff;
+      var full = meter >= need && !release;
+      var paying = release && release.t < 0.4 ? 1 - release.t / 0.4 : 0;
+      ctx.lineCap = "butt";
+      for (i = 0; i < need; i++) {
+        a0 = -Math.PI / 2 + TAU * i / need + gap / 2;
+        a1 = a0 + TAU / need - gap;
+        lit = i < meter;
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = rgba("#ffd43b", 0.16 * on);
+        ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        if (on < 1) {
+          ctx.strokeStyle = rgba(D.wire, 0.34 * (1 - on));
+          ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        }
+        if (paying > 0) {
+          ctx.lineWidth = 6 + 5 * paying;
+          ctx.strokeStyle = rgba("#fff6d8", 0.5 + 0.5 * paying);
+          ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+          continue;
+        }
+        if (!lit || on < 0.02) continue;
+        k = meterLit[i] != null ? clamp((clock - meterLit[i]) / 0.35, 0, 1) : 1;
+        if (full) {
+          ctx.lineWidth = 12;
+          ctx.strokeStyle = rgba("#ffd43b", (0.12 + 0.1 * Math.sin(clock * 8)) * on);
+          ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        }
+        ctx.lineWidth = 6 + 4 * (1 - k);
+        ctx.strokeStyle = rgba("#ffd43b", (full ? 0.7 + 0.3 * Math.sin(clock * 8) : 0.95) * on);
+        ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        if (k < 1) {
+          ctx.strokeStyle = rgba("#ffffff", 0.9 * (1 - k) * on);
+          ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        }
       }
 
+      /* INNER RING: the chain, and it IS its own countdown. It drains against
+         a dim track, its head marked, and its colour says how long is left —
+         cyan, then amber, then red and blinking with the figure shaking. While
+         a plate turns it drains slowly (comboSlow) and wears a halo instead of
+         blinking: the player is answering it. */
       if (combo >= 2) {
-        // inner arc: the chain, and it IS its own countdown
-        var p = clamp(comboLeft / D.comboWindow, 0, 1);
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = rgba(combo >= 8 ? "#ffd43b" : "#35e0ff", 0.95);
-        ctx.beginPath();
-        ctx.arc(cx, cy, hubR - 17, -Math.PI / 2, -Math.PI / 2 + TAU * p);
-        ctx.stroke();
-        ctx.fillStyle = "#ffffff";
+        var p = clamp(comboLeft / D.comboWindow, 0, 1), cr = hubR - 18;
+        var col = p > 0.5 ? (combo >= 8 ? "#ffd43b" : "#35e0ff") : p > 0.25 ? "#ffb02e" : "#ff4040";
+        var low = p < 0.3 && !comboSlow;
+        var al = low ? 0.55 + 0.45 * Math.sin(clock * 22) : 0.95;
+        var ae = -Math.PI / 2 + TAU * p;
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = rgba("#ffffff", 0.1);
+        ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.stroke();
+        ctx.lineCap = "round";
+        if (comboSlow) {
+          ctx.lineWidth = 12;
+          ctx.strokeStyle = rgba(col, 0.22);
+          ctx.beginPath(); ctx.arc(cx, cy, cr, -Math.PI / 2, ae); ctx.stroke();
+        }
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = rgba(col, al);
+        ctx.beginPath(); ctx.arc(cx, cy, cr, -Math.PI / 2, ae); ctx.stroke();
+        ctx.lineCap = "butt";
+        ctx.fillStyle = rgba("#ffffff", al);
+        disc(ctx, cx + Math.cos(ae) * cr, cy + Math.sin(ae) * cr, 3.5);
+        ctx.fillStyle = low ? "#ffd0d0" : "#ffffff";
         ctx.font = "900 " + Math.round(hubR * 0.58) + "px -apple-system,BlinkMacSystemFont,sans-serif";
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText("x" + combo, cx, cy + 1);
+        ctx.fillText("x" + combo, cx + (low ? Math.sin(clock * 60) * 1.6 : 0), cy + 1);
       } else {
         // the three plates, in miniature, on the cap they all turn on
         for (i = 0; i < 3; i++) {
@@ -2777,7 +3090,8 @@
 
       for (i = 0; i < flyers.length; i++) {
         if (flyers[i].t < 0) continue;
-        drawBall(flyers[i].colour, flyers[i].ring.idx, flyers[i].x, flyers[i].y, 1, flyers[i].a);
+        drawBall(flyers[i].hidden ? hueOf(flyers[i].colour) : flyers[i].colour,
+                 flyers[i].ring.idx, flyers[i].x, flyers[i].y, 1, flyers[i].a);
       }
 
       for (i = 0; i < blobs.length; i++) {
@@ -2798,12 +3112,19 @@
       if (Eclipse.on) Eclipse.draw(1);
       for (i = 0; i < flares.length; i++) drawFlare(flares[i]);
       for (i = 0; i < sweeps.length; i++) drawSweep(sweeps[i]);
+      for (i = 0; i < sparks.length; i++) drawSpark(sparks[i]);
       for (i = 0; i < novas.length; i++) drawNova(novas[i]);
       for (i = 0; i < booms.length; i++) drawBoom(booms[i]);
       for (i = 0; i < beams.length; i++) drawBeam(beams[i]);
       ctx.globalCompositeOperation = "source-over";
 
       if (Enter.begin(cx, cy)) { drawHub(); Enter.end(); }
+      if (motes.length || release) {
+        ctx.globalCompositeOperation = "lighter";
+        for (i = 0; i < motes.length; i++) drawMote(motes[i]);
+        if (release) drawComet(release);
+        ctx.globalCompositeOperation = "source-over";
+      }
       drawMul();                     // a score window never opens before the first move
       if (finale && finale.phase === "drama") drawFinale();
     }
@@ -2926,7 +3247,8 @@
         { label: "Best chain", value: "x" + bestCombo, grade: "accent" },
         { label: "Best score", value: Math.max(score, best), grade: "gold" });
       endRound({
-        title: Eclipse.on ? CONFIG.copy.eclipsed
+        title: blockedEnd ? Lang.t("Blocked")
+             : Eclipse.on && !capped ? CONFIG.copy.eclipsed
                          : stars === 3 ? Lang.t("Radiant!") : CONFIG.copy.timeUp,
         variant: stars === 3 ? "perfect" : stars === 2 ? "win" : "",
         score: score,
@@ -3033,7 +3355,7 @@
     function lendDial(o, fn) {
       var keep = [cx, cy, unit, rimR, hubR, rings, sprites, novaBodies, novaShells, wheel,
                   STYLE, ART_ON, clock, grab, touched, combo, comboLeft, charge,
-                  mulK, mulLeft, mulSpan, D.wire, D.plate, D.hub];
+                  mulK, mulLeft, mulSpan, D.wire, D.plate, D.hub, meter, release, comboSlow, meterLit];
       var mine = [], bio = bioAt(o.lv || 1), rs = [], i, k, c;
       try {
         PIC = true;
@@ -3047,6 +3369,7 @@
         D.wire = bio.wire; D.plate = bio.plate; D.hub = bio.hub;
         clock = 1.1; grab = null; touched = true;
         combo = o.combo || 0; comboLeft = D.comboWindow * 0.62; charge = o.charge || 0;
+        meter = charge; release = null; comboSlow = false; meterLit = [];
         mulK = 1; mulLeft = 0; mulSpan = 1;
         sprites = [];
         for (c = 0; c < D.colours.length; c++) {
@@ -3068,6 +3391,7 @@
         grab = keep[13]; touched = keep[14]; combo = keep[15]; comboLeft = keep[16];
         charge = keep[17]; mulK = keep[18]; mulLeft = keep[19]; mulSpan = keep[20];
         D.wire = keep[21]; D.plate = keep[22]; D.hub = keep[23];
+        meter = keep[24]; release = keep[25]; comboSlow = keep[26]; meterLit = keep[27];
         for (i = 0; i < mine.length; i++) freeCanvas(mine[i]);
         PIC = false;
       }
@@ -3222,9 +3546,17 @@
               [T("Three rays at once"), "×5"],
               [T("Four rays or more"), "×8"] ], text: T("Pop several rays in one move and everything the move pays is multiplied.") },
             { id: "chain", title: T("The chain"), pic: function () { return hubPic({ combo: 4, charge: 1 }); },
-              text: T("Each ray raises the combo, up to x8.\n\nPop the next ray within a second, or the combo falls back to zero.") },
+              text: T("Each ray raises the combo, up to x8. The ring around it drains fast while you wait, and slowly while you turn a ring.\n\nPop the next ray before it runs out, or the combo falls back to zero.") },
+            { id: "spark", title: T("The spark"), pic: function () {
+                return topPic(1, { armed: [0], marks: [[0, 1], [0, 2], [2, 11]], markHex: D.colours[1] },
+                              function (rs) {
+                  lineUp(rs, 0, 1);
+                  rs[0].slots[1] = 1; rs[0].slots[2] = 1; rs[0].slots[3] = 3;
+                  rs[2].slots[11] = 1; rs[2].slots[10] = 2;
+                });
+              }, text: T("When a ray pops, each of its beads sets fire to the beads of the same colour touching it on its ring, one after the other.\n\nLine up a colour that sits in a row on the rings and the whole row goes with it.") },
             { id: "meter", title: T("Earning a special"), pic: function () { return hubPic({ combo: 0, charge: 2 }); },
-              text: T("Two rays at once or a x4 chain earn a special. Three rays or a x8 chain earn a big one.\n\nA special goes off when its ray pops, or when another special's wave reaches it.") }
+              text: T("Each ray lights a notch of the gold ring in the centre. When it is full, one of the next beads becomes a special.\n\nTwo rays at once or a x4 chain also earn one, and three rays or a x8 chain a big one. A special goes off when its ray pops, or when another special's wave reaches it.\n\nThe ring goes dark while the dial holds three specials. Set one off to light it again.") }
           ] },
           { key: "eclipse", label: T("The eclipse"), pages: [
             { id: "eclipse", title: T("The eclipse"), pic: function () { return dialPic(1, { ink: 4.5 }); },
@@ -3297,9 +3629,64 @@
     /* The three-star finish: the web shell has already played the slow motion,
        and the round ends through the game's own result so the end screen keeps
        its stat rows. Ignored by the playable, which has no levels. */
+    /* THE FIRST THREE TURNS, coached on the very first launch (the web
+       shell's Coach): one plate a step, the three of them, and each the other
+       way round from the one before, the world held until the player does it.
+       The move is read off the real board, never a guess: of the plates not
+       turned yet, the one that brings three beads on a ray in the fewest
+       detents is shown, the finger starting on the bead that will land on the
+       ray. A board that offers none that way round gets a plain turn, since
+       what is taught is that every plate turns, both ways. A step ends once a
+       plate nobody had turned has been, and the finger is off. */
+    function coach() {
+      var turned = [false, false, false], from = [0, 0, 0], way = 1;
+      function findMove() {
+        var d, i, r, hits;
+        for (d = 1; d <= 6; d++) {
+          for (i = 2; i >= 0; i--) {
+            if (turned[i]) continue;
+            r = rings[i];
+            r.step += way * d;
+            hits = scan();
+            r.step -= way * d;
+            if (hits.length) return { r: r, s: hits[0], n: way * d };
+          }
+        }
+        for (i = 2; i >= 0; i--) if (!turned[i]) return { r: rings[i], s: way, n: way * 2 };
+        return null;
+      }
+      function turn() {
+        return {
+          gesture: "drag",
+          freeze: true,
+          begin: function () { for (var i = 0; i < 3; i++) from[i] = rings[i] ? rings[i].step : 0; },
+          when: function () { return !finale && !grab && resting && !flyers.length; },
+          path: function (u) {
+            var m = findMove();
+            if (!m) return null;
+            var a = (m.s - m.n * (1 - u)) * SLOT;
+            return { x: px(a, m.r.rad), y: py(a, m.r.rad) };
+          },
+          done: function () {
+            if (grab) return false;
+            for (var i = 0; i < 3; i++) {
+              if (turned[i] || rings[i].step === from[i]) continue;
+              way = rings[i].step > from[i] ? -1 : 1;      // the next one goes back the other way
+              turned[i] = true;
+              return true;
+            }
+            return false;
+          }
+        };
+      }
+      return [turn(), turn(), turn()];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp,
              onTimeUp: onTimeUp, onResize: onResize,
-             applyLevel: applyLevel, levelWon: gameOver, guide: guide };
+             applyLevel: applyLevel, levelWon: gameOver,
+             // the third star is a beat, not an ending: the level clock ends it
+             levelMaxed: function () { return !!CONFIG.level; }, guide: guide, coach: coach };
   })();
 

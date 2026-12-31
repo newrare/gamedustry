@@ -93,12 +93,14 @@
                                    // the foot bar, so there the wall takes the room back
     // The cure is as big as the disease: both of these are read against how
     // much of the wall has turned (see cureTargets).
-    cureReach: 2,                  // hex steps the cure travels on a clean board
-    cureReachMax: 4,               // ...and on one the rot has taken over
-    cureMin: 2,                    // bubbles one rainbow saves on a clean board
-    cureMax: 14,                   // ...and on one the rot has taken over
+    cureReach: 3,                  // hex steps the cure travels on a clean board
+    cureReachMax: 6,               // ...and on one the rot has taken over
+    cureMin: 8,                    // bubbles one rainbow saves on a clean board
+    cureMax: 30,                   // ...and on one the rot has taken over
     cureScore: 40,                 // what one purified bubble is worth
     fallBonus: 15,                 // a cut-off bubble bursting on the floor
+    clearBonus: 500,               // the whole wall shot down: x1, x2, x3… a round
+    clearRefill: 1.1,              // s between the wall gone and a new one falling in
 
     // Only THREE base colours — easy matching, punchy reads.
     palette: [
@@ -195,13 +197,22 @@
        a value copied when the file parsed would never see the change. A
        playable reads them once and they never move. */
     var ADD_SHOTS, WALL_SUP, SHOT_SUP;
+    /* THE ENDLESS RUN (the star above level 30, web target only) has a rule of
+       its own: ONE row of bubbles at the start, then a fresh row every two
+       shots. The wall is the pressure, the rot and the red line end it as in
+       any round, and the game has no clock to remove (gameSeconds is 0). The
+       two numbers live here and not in CONFIG on purpose: `tune(null)` only
+       restores the manifest's lerped knobs, so a CONFIG value overwritten for
+       this run would leak into the next level. */
+    var ENDLESS_ROWS = 1, ENDLESS_SHOTS = 2;
+    function isEndless() { return CONFIG.endlessRun === true; }
     /* How many of the palette this round is allowed to deal. The opening of a
        level caps it (the first three are played on two colours); every random
        colour on the board — the wall, the pushed rows, the launcher — goes
        through it, so the cap holds for the whole round and not just the seed. */
     var COLORN = PAL.length;
     function readTunables() {
-      ADD_SHOTS = CONFIG.addRowShots;
+      ADD_SHOTS = isEndless() ? ENDLESS_SHOTS : CONFIG.addRowShots;
       WALL_SUP = CONFIG.wallSuperChance;
       SHOT_SUP = CONFIG.shotSuperChance;
       var open = levelOpening();
@@ -260,6 +271,7 @@
     var score, ball, nextColor, nextSuper;
     var aimAngle, aiming, aimLoad;
     var shotCount, maxCombo, streak, ended, blackTimer, totalCleared;
+    var clears = 0, refillT = 0;      // walls shot down this round, the beat before the next
     /* A ROUND ENDS ON A STILL BOARD. `banked` is the score as it stood the
        last time nothing was moving — no ball in flight, no chain popping, no
        bubble still falling — and it is what the level's stars are measured
@@ -553,7 +565,7 @@
       var open = levelOpening();
       var art = open && open.art ? LV_ART[open.art] : null;
       var fill = open ? open.fill : "random";
-      var rows = art ? art.rows : (open ? open.rows : CONFIG.startRows);
+      var rows = art ? art.rows : (open ? open.rows : (isEndless() ? ENDLESS_ROWS : CONFIG.startRows));
       var half = view.w / 2, span = half - R;
       rows = Math.min(rows, ROWS - 2);
       clusterMap = {};
@@ -1110,7 +1122,7 @@
       ripple(cx, cy, 0.65 + Math.min(cleared, 14) * 0.035, R * 9);
 
       // Cascade: everything cut off from the ceiling falls (and scores).
-      var dropped = dropFloating();
+      var dropped = dropFloating(), wiped = boardEmpty();
       for (var d = 0; d < dropped.length; d++) {
         fallers.push({ x: dropped[d].x, y: dropped[d].y, vx: Rand.range(-70, 70), vy: Rand.range(-40, 40),
           color: dropped[d].color, sup: dropped[d].sup, blk: dropped[d].blk, r: R, life: 2.2,
@@ -1152,7 +1164,10 @@
       // The hero line above it only fires once the clear is worth shouting
       // about; a lone streak with a small clear keeps the corner sticker.
       var streakSub = mult > 1 ? "x" + mult + Lang.t(" streak") : cleared + Lang.t(" popped");
-      if (chain.cured) {
+      // A wall shot down has its own callout (boardClear): this one waits.
+      if (wiped) {
+        // nothing: the clear speaks for the shot
+      } else if (chain.cured) {
         Pop.show("combo", { word: "Purified!", hold: 420, cls: "pop-cure" });
       } else if (tier >= 1) {
         Pop.show(TIER_POP[tier], { word: TIER_WORD[tier], sub: streakSub,
@@ -1175,6 +1190,7 @@
       chain = null;
       spared = {};
       if (ended) return;
+      if (boardEmpty()) { boardClear(); return; }   // a new wall instead of a row
       if (shotCount > 0 && shotCount % ADD_SHOTS === 0) pushRow();
       if (lowestBubbleBottom() >= DANGER_Y) { endPending = "Overrun!"; return; }
       nextColor = pickShootColor(); nextSuper = Rand.chance(SHOT_SUP);
@@ -1194,6 +1210,57 @@
       Pop.show("bonus", { word: "Cascade", sub: "+" + drops.length + Lang.t(" fell"),
                           at: "lowerLeft", hold: 320 });
       Sound.clip("cheer", 0.5, Rand.range(0.97, 1.05));
+    }
+
+    /* THE WALL SHOT DOWN. A board with no bubble left has nothing to aim at
+       and no rot to race, so the round would stall: the clear is paid — a
+       big bonus, bigger at every clear of the same round — celebrated, and
+       after a beat a fresh wall falls in from the top, the level's own
+       opening dealt again (its shape, its colours, its outbreaks). */
+    function boardEmpty() {
+      for (var r = 0; r < ROWS; r++)
+        for (var c = 0; c < rowCols(r); c++)
+          if (grid[r][c] !== null) return false;
+      return true;
+    }
+    function boardClear() {
+      clears++;
+      var bonus = CONFIG.clearBonus * clears;
+      score += bonus;
+      HUD.setScore(score);
+      HUD.punch("#ffffff");
+      Pop.show("perfect", { word: "Board cleared!", sub: "+" + bonus, hold: 700 });
+      ScreenFx.play("bonus");
+      Confetti.burst(90);
+      Fx.shake(8, 0.3);
+      for (var k = 0; k < 5; k++) {
+        var col = PAL[k % PAL.length], fx = view.w * (k + 0.5) / 5, fy = GRID_TOP + ROWH * (1 + (k % 2) * 2);
+        Fx.burst(fx, fy, { color: [col.core, col.light, "#ffffff"], count: 16, speed: 560, size: 5, life: 0.8, grav: 520 });
+        Fx.ring(fx, fy, { from: R * 0.5, to: R * 6, color: col.glow, width: 5, life: 0.6 });
+      }
+      Sound.clip("cheer", 0.6, 1.08);
+      learn("clear");
+      refillT = CONFIG.clearRefill;
+    }
+    function refillWall() {
+      fillStartRows();
+      // it falls from above the ceiling and lands with a shove, row by row
+      var drop = 0;
+      for (var r = 0; r < ROWS; r++)
+        for (var c = 0; c < rowCols(r); c++)
+          if (grid[r][c] !== null) drop = r + 1;
+      fieldY = -ROWH * (drop + 2);
+      for (var wr = 0; wr < drop; wr++) {
+        var wn = rowCols(wr);
+        for (var wc = 0; wc < wn; wc++)
+          setWobble(wr, wc, 0.6 / (1 + wr * 0.13), Math.PI / 2, 0.12 + wr * 0.03);
+      }
+      Fx.shake(6, 0.25);
+      Sound.clip("press", 0.55, 0.8);
+      // the launcher loads colours the new wall has
+      if (!ball.sup) ball.color = pickShootColor();
+      if (!nextSuper) nextColor = pickShootColor();
+      coachCache = null;
     }
 
     // Push a fresh row in from the top — the pressure that ends the round.
@@ -1256,6 +1323,7 @@
       aimAngle = 0; aiming = false; aimLoad = 0;
       shotCount = 0; maxCombo = 0; streak = 0;
       ended = false; totalCleared = 0; banked = 0; endPending = null;
+      clears = 0; refillT = 0;
       // A board dealt clean waits out its grace before the rot turns up at all.
       blackTimer = (levelOpening() && levelOpening().seeds === 0) ? -CONFIG.rotGrace : 0;
       fallers = []; splashes = []; trail = [];
@@ -1327,7 +1395,7 @@
       var c = ball.color, sp = ball.sup;
       ball.color = nextColor; ball.sup = nextSuper;
       nextColor = c; nextSuper = sp;
-      swapT = 1;
+      swapT = 1; swaps++;
       ball.a = 0.8; ball.p = 0; ball.ang = Math.PI / 2;    // both films take the trade
       Fx.ring(SAT_X, SAT_Y, { from: NEXT_R * 0.6, to: SAT_OUT * 1.8,
         color: "rgba(214,170,255,0.7)", width: 2.5, life: 0.26 });
@@ -1336,7 +1404,7 @@
 
     function onDown(p) {
       pressMain = null;
-      if (closing() || ball.flying) return;
+      if (closing() || ball.flying || refillT > 0) return;
       if (inSwapZone(p)) { doSwap(); return; }
       if (near(p, LX, LY, MAIN_HIT)) { pressMain = { x: p.x, y: p.y }; return; }
       aiming = true; updateAimFromPoint(p);
@@ -1353,7 +1421,7 @@
     }
     function onUp(p) {
       if (pressMain) { pressMain = null; if (!closing() && !ball.flying) doSwap(); return; }
-      if (closing() || ball.flying || !aiming) { aiming = false; return; }
+      if (closing() || ball.flying || !aiming || refillT > 0) { aiming = false; return; }
       updateAimFromPoint(p); aiming = false; fire();
     }
 
@@ -1363,10 +1431,14 @@
       if (launchPunch > 0) launchPunch -= dt * 5;
       if (swapT > 0) swapT = Math.max(0, swapT - dt * 4.5);
       // The waiting bubble is loaded like a sling while the player aims.
-      aimLoad = clamp(aimLoad + (aiming && !ball.flying ? dt * 5 : -dt * 6), 0, 1);
+      // The coach's finger aims like the player's: the dotted shot follows it.
+      var ch = !aiming && Coach.active() ? Coach.hand() : null;
+      if (ch && ch.pressed && !ball.flying) updateAimFromPoint(ch);
+      aimLoad = clamp(aimLoad + ((aiming || (ch && ch.pressed)) && !ball.flying ? dt * 5 : -dt * 6), 0, 1);
       // The freshly pushed row slides down into place.
       if (fieldY < 0) fieldY = Math.min(0, fieldY + Math.abs(fieldY) * Math.min(1, dt * 16) + dt * 20);
       if (ended) { updateFallers(dt); return; }
+      if (refillT > 0) { refillT -= dt; if (refillT <= 0) refillWall(); }
 
       // Every spring on the board: run down its delay, then swing and damp.
       for (var wr = 0; wr < ROWS; wr++) {
@@ -2539,6 +2611,18 @@
                 });
               }, rows: [[Lang.t("A bubble that falls"), "+" + CONFIG.fallBonus],
                         [Lang.t("A rotten bubble that falls"), "+" + CONFIG.fallBonus * 2]], text: Lang.t("Pop what holds a group to the ceiling, and the whole group falls.") },
+            { id: "clear", title: Lang.t("Clear the wall"), pic: function () {
+                return paintPic(460, 220, function () {
+                  // the last of a wall on its way down, nothing left above it
+                  var fall = [[120, 60, 1, 0.95], [210, 92, 0, 0.9], [300, 70, 2, 0.9], [360, 130, 1, 0.8],
+                              [168, 150, 2, 0.8], [262, 176, 0, 0.7]];
+                  for (var f = 0; f < fall.length; f++)
+                    picBubble(fall[f][0], fall[f][1], fall[f][2], R, fall[f][3], -0.25, Math.PI / 2);
+                });
+              }, rows: [[Lang.t("First clear"), "+" + CONFIG.clearBonus],
+                        [Lang.t("Second clear"), "+" + CONFIG.clearBonus * 2],
+                        [Lang.t("Third clear"), "+" + CONFIG.clearBonus * 3]],
+              text: Lang.t("Pop or drop every bubble of the wall for a big bonus. Each clear in the same round pays more than the last.\n\nA new wall then falls in from the top.") },
             { id: "swap", title: Lang.t("Swap"), pic: function () {
                 return paintPic(380, 190, function () {
                   // the launcher, a size up: it is the subject of the page
@@ -2631,9 +2715,10 @@
         stars: stars,
         rows: [
           { label: "Bubbles cleared", value: totalCleared },
-          { label: "Max chain",       value: maxCombo, grade: "accent" },
-          { label: "Best score",      value: best,     grade: "gold" }
-        ],
+          { label: "Max chain",       value: maxCombo, grade: "accent" }
+        ].concat(isEndless() ? [{ label: "Rows survived", value: rowShift }]
+                 : clears ? [{ label: "Walls cleared", value: clears, grade: "accent" }] : [],
+                 [{ label: "Best score", value: best, grade: "gold" }]),
         track: { score: score, reason: title, maxCombo: maxCombo, cleared: totalCleared }
       });
     }
@@ -2645,7 +2730,169 @@
        levels — see docs/LEVELS.md. */
     function levelProgress() { return banked; }
 
+    /* THE FIRST SHOTS, coached on the very first launch (the web shell's
+       Coach), in the four things a player does with the launcher:
+       1. a shot: press on the board, slide to where it should land, let go —
+          the aim follows the finger from the launcher, the release fires;
+       2. the swap: a tap on the launcher trades its two bubbles, which are
+          made to differ (`coachSwap`) so the trade is seen;
+       3. a second shot, with the bubble just taken;
+       4. a rainbow thrown into the rot. Level 1 deals neither, so while the
+          second shot is being aimed a rainbow waits in the launcher, and once
+          it is loaded a pocket of the wall turns (`coachRot`): what the
+          rainbow does is then seen on bubbles that were clean a second ago.
+       Held in place, since the rot runs on a clock.
+
+       The hand points at a GOOD shot, not any shot: the loaded bubble is
+       flown straight up the screen at every angle the aim allows (no wall
+       bounce), where it lands is the cell `snapCell` would give it, and the
+       angle that would clear the biggest same-colour group wins — for a
+       rainbow, the one that touches the most rot. The closest to vertical
+       wins a tie. The slide itself is `coachLine`'s. */
+    var coachCache = null, swaps = 0;
+    // every cell a straight shot can land in: [{ a, deg, cell, x, y }]
+    function coachLandings() {
+      var out = [], deg, a, x, y, vx, vy, hit, guard, cell;
+      for (deg = -70; deg <= 70; deg += 3) {
+        a = deg * Math.PI / 180;
+        vx = Math.sin(a); vy = -Math.cos(a);
+        x = LX; y = LY; hit = false; guard = 0;
+        while (guard++ < 900) {
+          x += vx * R * 0.5; y += vy * R * 0.5;
+          if (x - R < 0 || x + R > view.w) break;          // a bounce: not offered
+          if (y - R <= GRID_TOP || collideAt(x, y)) { hit = true; break; }
+        }
+        cell = hit && snapCell(x, y);
+        if (cell) out.push({ a: a, deg: deg, cell: cell, x: x, y: y });
+      }
+      return out;
+    }
+    function rotBeside(cell) {
+      var nb = neighbors(cell.r, cell.c), n = 0, i;
+      for (i = 0; i < nb.length; i++)
+        if (validCell(nb[i][0], nb[i][1]) && grid[nb[i][0]][nb[i][1]] !== null && blk[nb[i][0]][nb[i][1]]) n++;
+      return n;
+    }
+    function coachShot() {
+      if (coachCache && coachCache.ball === ball && coachCache.color === ball.color && coachCache.rot === rotCount) return coachCache;
+      var best = null, bestN = 0, l = coachLandings(), i, n, c;
+      for (i = 0; i < l.length; i++) {
+        c = l[i].cell;
+        if (ball.sup) n = rotBeside(c);
+        else {
+          grid[c.r][c.c] = ball.color; sup[c.r][c.c] = false;
+          n = floodGroup(c.r, c.c).length;
+          grid[c.r][c.c] = null;
+        }
+        if (!best || n > bestN || (n === bestN && Math.abs(l[i].deg) < Math.abs(best.deg))) { bestN = n; best = l[i]; }
+      }
+      coachCache = { ball: ball, color: ball.color, rot: rotCount, a: best ? best.a : 0, n: bestN };
+      return coachCache;
+    }
+    /* The slide is HORIZONTAL, on a line above the launcher: it starts
+       off to the side and ends on the line from the launcher to the landing
+       point, so the dotted shot (which follows the hand, see update) sweeps
+       onto it. The steeper the shot, the lower the line, so its end stays
+       on screen. */
+    function coachLine() {
+      var c = coachShot(), t = Math.tan(c.a), pad = 50;
+      var h = Math.abs(t) < 0.05 ? 260 : clamp((view.w / 2 - 70) / Math.abs(t), 130, 260);
+      var y = LY - h, x1 = clamp(LX + t * h, pad, view.w - pad);
+      var x0 = c.a > 0.05 ? x1 - 260 : c.a < -0.05 ? x1 + 260 : LX - 220;
+      return { y: y, x0: clamp(x0, pad, view.w - pad), x1: x1 };
+    }
+    /* The wall the lesson is given on, dealt over the level's own before the
+       round's entrance: four rows in stripes two bubbles wide, no rainbow in
+       them. The two rows of level 1 were gone in two shots, half of the time
+       on ONE colour, and the round with them, before the lesson was over; a
+       stripe hangs from the ceiling on its own, so a shot clears its own and
+       drops nothing, and the third star is still to be won afterwards. */
+    function coachWall() {
+      var r, c;
+      for (r = 0; r < 4; r++)
+        for (c = 0; c < rowCols(r); c++) {
+          grid[r][c] = (c >> 1) % 2;
+          sup[r][c] = false;
+        }
+      ball.sup = nextSuper = false;
+      ball.color = 0; nextColor = 1;
+    }
+    // the bubble that waits differs from the loaded one: a colour of the wall
+    function coachSwap() {
+      if (ball.sup || nextSuper || nextColor !== ball.color) return;
+      var l = activeColors().filter(function (c) { return c !== ball.color; });
+      if (l.length) nextColor = Rand.pick(l);
+    }
+    /* A pocket of rot where the rainbow can reach it: the landing nearest the
+       vertical that touches three bubbles or more, those bubbles and the ring
+       behind them, five films at most. */
+    function coachRot() {
+      if (rotCount) return;
+      var l = coachLandings().sort(function (p, q) { return Math.abs(p.deg) - Math.abs(q.deg); });
+      var i, k, nb, q = null, seen = {}, turned = 0;
+      function films(cell) {
+        return neighbors(cell[0], cell[1]).filter(function (n) {
+          return validCell(n[0], n[1]) && grid[n[0]][n[1]] !== null && !sup[n[0]][n[1]] && !blk[n[0]][n[1]];
+        });
+      }
+      for (i = 0; i < l.length; i++) {
+        nb = films([l[i].cell.r, l[i].cell.c]);
+        if (nb.length && (!q || nb.length > q.length)) q = nb;
+        if (q && q.length >= 3) break;
+      }
+      if (!q) return;
+      q = q.slice();
+      while (q.length && turned < 5) {
+        k = q.shift();
+        if (seen[key(k[0], k[1])]) continue;
+        seen[key(k[0], k[1])] = true;
+        q = q.concat(films(k));
+        blk[k[0]][k[1]] = true; inf[k[0]][k[1]] = 1; turned++;
+        Fx.burst(cellX(k[0], k[1]), cellY(k[0]), { color: ["#8800ff", "#3d0070", "#c050ff"], count: 6, speed: 110, size: 4, life: 0.5 });
+      }
+      measureRot();
+      Fx.flash("rgba(150,40,255,0.35)", 0.2);
+      Sound.clip("spread", 1, 0.55);
+    }
+    function coach() {
+      var from = 0, busyAt = 0;
+      // the launcher at rest, and the flash of the last clear over: a world
+      // held under a flash stays washed out for as long as the hand waits
+      function idle() {
+        if (!ball || ball.flying || chain || aiming || refillT > 0 || closing()) { busyAt = bgT; return false; }
+        return bgT - busyAt > 0.7;
+      }
+      function shot(ready, begin) {
+        return {
+          gesture: "drag",
+          freeze: true,
+          begin: function () { from = shotCount; if (begin) begin(); },
+          when: function () { return idle() && (!ready || ready()); },
+          at: function () { var l = coachLine(); return { x: l.x0, y: l.y }; },
+          to: function () { var l = coachLine(); return { x: l.x1, y: l.y }; },
+          done: function () { return shotCount > from; }
+        };
+      }
+      return [shot(null, coachWall), {
+        freeze: true,
+        begin: function () { from = swaps; },
+        when: function () { if (!idle()) return false; coachSwap(); return true; },
+        at: function () { return { x: SAT_X, y: SAT_Y }; },
+        hit: function (p) { return inSwapZone(p) || near(p, LX, LY, MAIN_HIT); },
+        done: function () { return swaps > from; }
+      }, shot(null, function () { nextSuper = true; }),
+      shot((function () {
+        var since = -1;
+        return function () {
+          // the player swapped the rainbow away: it is the one asked for
+          if (!ball.sup) { if (nextSuper) doSwap(); else ball.sup = true; }
+          if (since < 0) { since = bgT; coachRot(); }
+          return bgT - since > 1.1;                 // the rot is seen before the cure is asked for
+        };
+      })())];
+    }
+
     return { reset: reset, onDown: onDown, onMove: onMove, onUp: onUp,
              update: update, render: render, onTimeUp: onTimeUp, onResize: onResize,
-             levelWon: endRun, levelProgress: levelProgress, guide: guide };
+             levelWon: endRun, levelProgress: levelProgress, guide: guide, coach: coach };
   })();

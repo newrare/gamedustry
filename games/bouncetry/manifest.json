@@ -1,7 +1,7 @@
 {
   "slug": "bouncetry",
   "title": "Bouncetry",
-  "version": "2.10.0",
+  "version": "2.12.2",
   "tagline": "One tap turns the switches on and traps the ball with the bricks",
   "order": 30,
   "draft": false,
@@ -470,8 +470,8 @@
   },
   "android": {
     "appId": "com.newrare.bouncetry",
-    "versionName": "2.10.0",
-    "versionCode": 3,
+    "versionName": "2.12.0",
+    "versionCode": 5,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -539,6 +539,9 @@
           "Time's up!": "Temps écoulé !",
           "Wall": "Mur",
           "Wall broken": "Mur cassé",
+          "Wall cleared": "Mur détruit",
+          "Walls cleared": "Murs détruits",
+          "Wall ": "Mur ",
           "Warp glass": "Verre téléporteur",
           "Break <b>{p}%</b> of the wall": "Casse <b>{p} %</b> du mur",
           "Clear the wall in <b>{b}</b> balls": "Vide le mur en <b>{b}</b> billes",
@@ -627,6 +630,10 @@
           7,
           4
         ]
+      },
+      "endless": {
+        "en": "All thirty walls in random order, your leftover balls carried over, ending when the <b>balls run out</b>.",
+        "fr": "Les trente murs en ordre aléatoire, tes billes restantes sont reportées, fini quand elles sont <b>épuisées</b>."
       }
     },
     "meta": {

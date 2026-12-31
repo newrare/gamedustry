@@ -1,7 +1,7 @@
 {
   "slug": "triverse",
   "title": "Triverse",
-  "version": "1.14.0",
+  "version": "1.16.2",
   "tagline": "Swipe to jump from path to path",
   "order": 60,
   "draft": false,
@@ -337,8 +337,8 @@
   },
   "android": {
     "appId": "com.newrare.triverse",
-    "versionName": "1.14.0",
-    "versionCode": 12,
+    "versionName": "1.16.2",
+    "versionCode": 16,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -445,6 +445,10 @@
     "font": "orbitron",
     "music": "triverse.mp3",
     "levels": {
+      "endless": {
+        "en": "Every biome's hazards at once, a new look every <b>300 m</b>, over at the <b>first hit</b>.",
+        "fr": "Tous les pièges de tous les biomes, un nouveau décor tous les <b>300 m</b>, fini au <b>premier choc</b>."
+      },
       "objective": {
         "from": 180,
         "to": 1200,

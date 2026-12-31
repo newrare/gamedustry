@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/blight — do not edit",
  "slug": "blight",
- "stamp": "848088f2b940a015",
+ "stamp": "b6d7d2caa72895c7",
  "en": {
   "title": "Blight",
   "howTo": "Aim, shoot and match 3 bubbles to push the black magic back",
@@ -86,6 +86,39 @@
       ],
       "pic": {
        "file": "cascade.webp",
+       "w": 460,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "clear",
+      "title": "Clear the wall",
+      "eyebrow": null,
+      "lv": null,
+      "text": [
+       "Pop or drop every bubble of the wall for a big bonus. Each clear in the same round pays more than the last.",
+       "A new wall then falls in from the top."
+      ],
+      "rows": [
+       [
+        "First clear",
+        "+500",
+        null
+       ],
+       [
+        "Second clear",
+        "+1000",
+        null
+       ],
+       [
+        "Third clear",
+        "+1500",
+        null
+       ]
+      ],
+      "pic": {
+       "file": "clear.webp",
        "w": 460,
        "h": 220,
        "kind": "scene"
@@ -198,7 +231,7 @@
       "rows": [
        [
         "Bubbles saved",
-        "2 → 14",
+        "8 → 30",
         null
        ]
       ],
@@ -389,6 +422,39 @@
       }
      },
      {
+      "id": "clear",
+      "title": "Nettoie le mur",
+      "eyebrow": null,
+      "lv": null,
+      "text": [
+       "Fais éclater ou tomber toutes les bulles du mur pour un gros bonus. Chaque nettoyage d'une même partie rapporte plus que le précédent.",
+       "Un nouveau mur tombe alors d'en haut."
+      ],
+      "rows": [
+       [
+        "1er nettoyage",
+        "+500",
+        null
+       ],
+       [
+        "2e nettoyage",
+        "+1000",
+        null
+       ],
+       [
+        "3e nettoyage",
+        "+1500",
+        null
+       ]
+      ],
+      "pic": {
+       "file": "clear.webp",
+       "w": 460,
+       "h": 220,
+       "kind": "scene"
+      }
+     },
+     {
       "id": "swap",
       "title": "Échange",
       "eyebrow": null,
@@ -495,7 +561,7 @@
       "rows": [
        [
         "Bulles sauvées",
-        "2 → 14",
+        "8 → 30",
         null
        ]
       ],

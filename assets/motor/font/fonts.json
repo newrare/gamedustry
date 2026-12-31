@@ -1,5 +1,5 @@
 {
-  "_": "The font pack the web target may embed. One entry per family: `family` is the CSS name, `file` the woff2 next to this file, `heavy` the weight to use where the design asks for a heavy face (a single-weight face has to stay at 400 or the browser fakes the bold), `stack` the system fallback, `licence` the file that must travel with the font. Add a family here and its two files, never a URL: tools/build/build.mjs embeds the bytes as base64, so a game never fetches a font.",
+  "_": "The font pack the web target may embed. One entry per family: `family` is the CSS name, `file` the woff2 next to this file, `heavy` the weight to use where the design asks for a heavy face (a single-weight face has to stay at 400 or the browser fakes the bold), `stack` the system fallback, `licence` the file that must travel with the font, `adjust` an optional size-adjust in percent for a face that reads small at the size it is asked for (Bebas Neue is 40% narrower than the five others: every text set in it is drawn 20% bigger, with no font-size changed). Add a family here and its two files, never a URL: tools/build/build.mjs embeds the bytes as base64, so a game never fetches a font.",
   "orbitron": {
     "family": "Orbitron",
     "file": "orbitron.woff2",
@@ -43,6 +43,7 @@
     "heavy": 400,
     "stack": "\"Arial Narrow\",\"Helvetica Neue\",sans-serif-condensed,sans-serif",
     "licence": "bebasneue.OFL.txt",
+    "adjust": 120,
     "note": "tall condensed caps, one weight — poster and casino"
   },
   "russoone": {

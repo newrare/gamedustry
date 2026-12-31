@@ -621,6 +621,14 @@
     for (var i = 0; i < watchers.length; i++) watchers[i](stack[stack.length - 1] || null);
   }
 
+  /* THE SCREEN ON TOP IS BEING LEFT, one way or the other: what the motor's
+     log holds as news of THAT screen — a refusal, a confirmation — is news no
+     more, and the dot on the "!" stops answering for it (packages/shell/
+     shell.js, Notify, IT KEEPS A LOG). Called before the stack moves, so a
+     line the next view says as it shows is not passed with the old one's. A
+     card is not a screen: it opens and closes over the same one. */
+  function leaving() { if (W.Notify && W.Notify.pass) W.Notify.pass("screen"); }
+
   function define(name, spec) { defs[name] = spec; }
 
   function nodeOf(name) {
@@ -674,6 +682,7 @@
     node.style.zIndex = String(Z_BASE + stack.length);
     if (node.__sheet) arrive(node.__sheet);
     node.classList.add("on");
+    leaving();
     stack.push(name);
     if (spec.bed !== false) bedDown();
     if (spec.show) spec.show(opts || {});
@@ -686,6 +695,7 @@
   function back() {
     var name = stack.pop();
     if (!name) return false;
+    leaving();
     var spec = defs[name];
     if (spec.hide) spec.hide();
     var node = spec.node();
@@ -1491,6 +1501,151 @@
     if (S.place) S.place(0);
   }
 
+  /* ── 6d. the carousel ─────────────────────────────────────────────────── */
+
+  /* ONE CARD AT A TIME, AT FULL SIZE, turned like a carousel: the barracks'
+     collection (army.js) and the codex (codex.js) both stand on it. The
+     cards stand in one row and the middle one is read, the others step
+     back, shrink and lean away. A finger turns it and a release snaps it;
+     the pointer is captured only once it has moved, so a tap on a card is
+     still a tap on that card.
+
+     IT IS BUILT FOR A PHONE, which is why it is not a row of every card.
+     A book is up to 120 cards, each a full card of DOM with its own picture,
+     gradients, masks and shadows, and the sheet it stands in is ONE layer
+     (view.css, THE SHEET, ON A PHONE): a card moved by script without a
+     layer of its own re-rasters the whole sheet, every frame of a drag, and
+     a book built whole decodes 120 portraits before the first is seen. So:
+       - only the cards within WINDOW steps of the middle are in the
+         document, built the first time they come near it (`build(i)`) and
+         kept for the next pass — out of 120, eleven at most;
+       - while it moves (a finger, then the snap) the cards are layers of
+         their own (`moving`, will-change), so a drag is compositing and no
+         raster; at rest they are not, so the card read is re-rastered sharp
+         at its own size, never the blurred copy of a smaller one;
+       - a finger is read once a frame, never once an event;
+       - a card that is not the middle one holds its animations still (a
+         legendary's foil), and every card does while it moves.
+     The stage opts out of the sheet's pull (`data-nopull`): a sideways
+     swipe that drifts down is the carousel's, not a sheet being put away.
+
+     opt: { count, at, step (design px of pitch), skip (selector a press on
+     which is not a swipe — the arrows), build(i) → the card's node,
+     pick(i) (a card to bring to the middle), open(i, node) (the middle card,
+     tapped) }. Returns { go(i), step(d) }. */
+  var CAR_WINDOW = 5.5;                 // steps from the middle kept in the document
+  var CAR_SETTLE = 450;                 // ms after the last move: back to rest (the transition is .38 s)
+
+  function carousel(stage, opt) {
+    var n = opt.count, STEP = opt.step || 230;
+    var nodes = [], cur = Math.max(0, Math.min(n - 1, opt.at || 0));
+    var x0 = null, base = 0, moved = false, k = 1, raf = 0, want = 0, rest = 0;
+    stage.classList.add("vw-car");
+    stage.setAttribute("data-nopull", "");
+
+    function clampF(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+    function node(i) {
+      if (!nodes[i]) {
+        var b = opt.build(i);
+        b.classList.add("vw-cc");
+        b.addEventListener("click", tapAt(i));
+        nodes[i] = b;
+      }
+      return nodes[i];
+    }
+    function tapAt(i) {
+      return function () {
+        if (moved) return;
+        if (i !== cur) opt.pick(i);
+        else if (opt.open) opt.open(i, nodes[i]);
+      };
+    }
+    function spread(a) { return a <= 1 ? STEP * a : a <= 2 ? STEP + 125 * (a - 1) : STEP + 125 + 80 * (a - 2); }
+    function place(pos) {
+      var fresh = [], mid = Math.round(pos);
+      for (var j = 0; j < n; j++) {
+        var b = nodes[j], d = j - pos, a = Math.abs(d);
+        if (a > CAR_WINDOW) {
+          if (b && b.parentNode) b.parentNode.removeChild(b);
+          continue;
+        }
+        if (!b || !b.parentNode) {
+          b = node(j);
+          b.classList.add("nt");            // lands where it stands, no slide from the middle
+          stage.appendChild(b);
+          fresh.push(b);
+        }
+        var s = d < 0 ? -1 : d > 0 ? 1 : 0;
+        var sc = a <= 1 ? 1 - 0.3 * a : Math.max(0.3, 0.7 - 0.18 * (a - 1));
+        var st = b.style;
+        st.transform = "translateX(" + (s * spread(a)).toFixed(1) + "px) translateY(" + (a * 26).toFixed(1) + "px) scale(" +
+          sc.toFixed(3) + ") rotate(" + (s * Math.min(a, 2) * 4).toFixed(2) + "deg)";
+        st.opacity = a > 3.2 ? 0 : a < 0.5 ? 1 : Math.max(0, 1 - 0.28 * a);
+        st.zIndex = 100 - Math.round(a * 10);
+        st.pointerEvents = a > 2.5 ? "none" : "";
+        st.visibility = a > 3.4 ? "hidden" : "";
+        b.classList.toggle("mid", j === mid);
+      }
+      if (fresh.length) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            for (var f = 0; f < fresh.length; f++) fresh[f].classList.remove("nt");
+          });
+        });
+      }
+    }
+    /* Layers while it moves, none at rest (see above). */
+    function motion() {
+      stage.classList.add("moving");
+      clearTimeout(rest);
+      rest = setTimeout(function () {
+        if (x0 == null) stage.classList.remove("moving");
+      }, CAR_SETTLE);
+    }
+
+    place(cur);
+
+    stage.addEventListener("pointerdown", function (e) {
+      if (opt.skip && e.target.closest && e.target.closest(opt.skip)) return;
+      x0 = e.clientX; base = cur; moved = false;
+      /* the frame is scaled to the screen: client px back into design px */
+      k = stage.offsetWidth ? stage.getBoundingClientRect().width / stage.offsetWidth : 1;
+    });
+    stage.addEventListener("pointermove", function (e) {
+      if (x0 == null) return;
+      var dx = (e.clientX - x0) / k;
+      if (!moved && Math.abs(dx) > 8) {
+        moved = true;
+        stage.classList.add("drag");
+        motion();
+        try { stage.setPointerCapture(e.pointerId); } catch (err) { /* a pointer already gone */ }
+      }
+      if (!moved) return;
+      want = clampF(base - dx / STEP, -0.4, n - 0.6);
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; place(want); });
+    });
+    function release(e) {
+      if (x0 == null) return;
+      var dx = (e.clientX - x0) / k;
+      x0 = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      stage.classList.remove("drag");
+      if (!moved) return;
+      motion();
+      var to = clampF(Math.round(base - dx / STEP), 0, n - 1);
+      if (to === cur) place(cur);
+      else opt.pick(to);
+      setTimeout(function () { moved = false; }, 0);
+    }
+    stage.addEventListener("pointerup", release);
+    stage.addEventListener("pointercancel", release);
+
+    return {
+      go: function (i) { cur = i; motion(); place(i); },
+      step: function (d) { opt.pick(clampF(cur + d, 0, n - 1)); }
+    };
+  }
+
   /* ── 7. the module ────────────────────────────────────────────────────── */
 
   watchers.push(syncCorner);
@@ -1519,6 +1674,7 @@
     homeButton: homeButton,
     sheet: sheet,
     sheeted: sheeted,
+    carousel: carousel,
     ground: ground,
 
     hudMount: hudMount,

@@ -705,6 +705,7 @@ board of thirty levels has thirty records. A best of 0 is no record yet.
 | `key`   | what two notices are compared on (default: word + sub)                                                                                                                                                                |
 | `hold`  | ms fully readable, for a long sentence (gearball's hints take 3200); the house value is 2200                                                                                                                          |
 | `guide` | the id of a page of the game's guide: the notice's line in the "!" log opens it                                                                                                                                       |
+| `keep`  | `true`: unread in the log until it is opened, wherever the player goes; `false`: unread only on the screen it was said on. Default: the rule under *It keeps a log*                                                   |
 
 **One look, and nothing about it is a game's.** It was chosen in
 [`lab/notify.html`](../lab/notify.html) — the `D · Chip` preset — and is written
@@ -737,13 +738,31 @@ the one the next screen must still show.
 
 **It keeps a log**: the last ten notices of the session, newest first, already
 translated and shouted — `Notify.history()` hands them over as copies
-(`{ word, sub, kind, icon, html, count, at }`) and `Notify.onLog(fn)` is told
+(`{ word, sub, kind, icon, html, count, at, passed }`) and `Notify.onLog(fn)` is told
 when the log moves. A repeat of the notice on top of the log bumps its `×N`
 there instead of adding a line. The web shell draws it as the band's **"!"
 chip**, last in the row and hidden until the first notice: a tap opens a card
 listing the ten in the notice's own dress, with how long ago each was said
 (`packages/webshell/meta.js`, section 11c). In memory only — it is what was said
 this session, and the save knows nothing of it.
+
+**An entry is unread for as long as it is news, and no longer.** The dot on the
+"!" (the count on the casual front's gear) used to stay lit on the home for an
+"Out of reach" said a round earlier. So every entry has a scope, decided as it
+is said:
+
+| scope    | what                                                                                                                | unread until                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `keep`   | a notice naming a guide page (every `Notify.learn`), and what the player was GIVEN outside a round (`gain`, `rare`) | the log is opened            |
+| `round`  | anything else said during a round: an event, a refusal, a record                                                    | the round is over or left    |
+| `screen` | anything else said outside a round: a refusal on a view, a confirmation                                             | the player leaves the screen |
+
+`keep: true | false` on a call overrides the rule. A passed entry stays in the
+log — it can still be read — with `passed: true`, and lights nothing. The motor
+passes both bound scopes on every change of state; the view system passes
+`screen` before the view on top changes (`Notify.pass("screen")`,
+`packages/webshell/view.js`, `leaving`). A card opening or closing is not a
+change of screen.
 
 **The one knob** is `CONFIG.notify = { round: "bottom" }`, for a game whose board
 fills the top of the frame (`bouncetry`'s bricks, `echomaze`'s maze): the

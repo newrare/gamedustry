@@ -223,6 +223,11 @@ function manifestRow(entry, manifest) {
   if (n === 4 && p[0] === 'web' && p[1] === 'levels' && p[2] === 'copy' && LANGS.includes(at(3)))
     return { lang: at(3), group: 'levels', context: 'Level objective', pair: 'level-objective', html: true };
 
+  /* The endless run's rule, one sentence a language (packages/webshell/levels.js,
+     `endlessRule`): the card of the star above level 30 writes it. */
+  if (n === 4 && p[0] === 'web' && p[1] === 'levels' && p[2] === 'endless' && LANGS.includes(at(3)))
+    return { lang: at(3), group: 'levels', context: 'Endless run rule', pair: 'level-endless', html: true };
+
   /* The dictionary: one entry per English string the game writes. The key is
      the English itself, so there is no key to invent and a missing entry falls
      back to the English rather than to an empty box. */
@@ -557,7 +562,7 @@ const DECLARED = {
   'parrynormal:SIZE_WORD': ['card', 'monster size'], 'parrynormal:OBJ_LABEL': ['hud', 'objective'], 'parrynormal:OBJ_TEXT': ['level', 'objective'],
   'parrynormal:showLeft': ['hud', 'objective'], 'parrynormal:loadoutApi': ['panel', 'loadout'],
   // pawko
-  'pawko:KINDS': ['card', 'card kind'],
+  'pawko:KINDS': ['card', 'card kind'], 'pawko:JINX': ['item', 'jinx'],
   // slipdeck
   'slipdeck:CAT_NAME': ['rank', 'poker hand'], 'slipdeck:MOD_NAME': ['card', 'card modifier'], 'slipdeck:scoreHand': ['callout', 'hand scored'],
   'slipdeck:showPick': ['panel', 'joker pick'], 'slipdeck:showReplace': ['panel', 'joker pick'], 'slipdeck:countPart': ['canvas', 'score count'],

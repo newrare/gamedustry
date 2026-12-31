@@ -218,7 +218,7 @@
      The first biome teaches one bank of switches, the second brings the second
      bank in, and the last three mix them. Every blueprint is mirrored at
      random. The playable draws one of the first biome's two mixes (stages 5
-     and 6); the endless run draws any of the thirty.
+     and 6); the endless run chains all thirty, shuffled, and carries the balls over.
 
      SIX STAGES A BIOME, one lesson each (STAGES), whatever the blueprint:
        1  one colour     the biome's own, and nothing else
@@ -836,6 +836,12 @@
     var pulled, cleared, lastWall, lastSwap;
     var beams, bubbles, zaps, flyers, stepping;   // flyers: panes a magnet pulled
     var shards, lifeDirty;          // split panes waiting to burst; the living glass moved
+    /* THE ENDLESS RUN is a chain of walls (the shell arms it with
+       CONFIG.endlessRun, packages/webshell/levels.js): the thirty blueprints in
+       a shuffled order, every one before any comes back, and the balls the
+       player has left are carried from one wall to the next. */
+    var chainOrder = [], chainAt = 0, wallsCleared = 0;
+    function isEndless() { return CONFIG.endlessRun === true; }
 
     /* --- small canvas helpers ---------------------------------------- */
     function rr(x, px, py, w, h, r) {
@@ -1200,11 +1206,23 @@
       if (c < 0 || c >= G.cols || r < 0 || r >= G.rows) return null;
       return cells[r * G.cols + c];
     }
+    // The thirty blueprints in a random order. `avoid` is the wall that just
+    // ended the previous order: it never opens the next one, so no wall is
+    // played twice in a row across a reshuffle.
+    function shuffleWalls(avoid) {
+      var a = [], n = BLUEPRINTS.length, i, j, t;
+      for (i = 0; i < n; i++) a.push(i);
+      for (i = n - 1; i > 0; i--) { j = Rand.int(0, i); t = a[i]; a[i] = a[j]; a[j] = t; }
+      if (avoid != null && a[0] === avoid) { t = a[0]; a[0] = a[1]; a[1] = t; }
+      return a;
+    }
     // Which blueprint: the level IS the blueprint on the web build; the
-    // playable draws one of the first biome's two mixes, the endless run any.
+    // playable draws one of the first biome's two mixes, the endless run
+    // walks its shuffled chain of all thirty.
     function pickPlan() {
       var n = BLUEPRINTS.length, lv = C.level | 0, i;
-      i = lv > 0 ? Math.min(n, lv) - 1 : C.web && C.web.levels ? Rand.int(0, n - 1) : Rand.int(4, 5);
+      if (isEndless()) i = chainOrder[chainAt];
+      else i = lv > 0 ? Math.min(n, lv) - 1 : C.web && C.web.levels ? Rand.int(0, n - 1) : Rand.int(4, 5);
       biome = Math.floor(i / 6);
       stage = i % 6; recipe = STAGES[stage];
       dressBanks();
@@ -2103,6 +2121,7 @@
     function clearBoard() {
       if (cleared) return;
       cleared = true; ballsPaid = true;
+      if (isEndless()) { clearWall(); return; }
       var bonus = C.clearBonus + Math.max(0, queue) * C.ballBonus;
       score += bonus; HUD.setScore(score);
       Sound.clip("clear", 0.2);
@@ -2110,6 +2129,52 @@
       Pop.show("ultra", { word: "Perfect clear", sub: "+" + bonus, hold: 900, at: popAt() });
       phase = "over"; endT = -0.7;                 // let the callout land first
       for (var i = 0; i < balls.length; i++) balls[i].alive = false;
+    }
+
+    /* A wall of the endless run is down. The clear bonus is paid, but the
+       balls left are NOT: they are the run's stock, carried to the next wall.
+       The ball that was FIRED comes back to the magazine if anything is still
+       flying, and only that one: a multiball's extras were never taken out of
+       the stock (multiball() spawns them, fire() is what spends), so handing
+       each of them back made balls out of nothing on every wall cleared
+       through a multi pane. The next wall builds in after a beat, in update(). */
+    function clearWall() {
+      var i, bonus = C.clearBonus, flying = false;
+      wallsCleared++;
+      for (i = 0; i < balls.length; i++) if (balls[i].alive) { flying = true; balls[i].alive = false; }
+      if (flying) queue++;
+      balls = [];                                  // none flying: the HUD counts the magazine alone
+      score += bonus; HUD.setScore(score);
+      refreshHUD();
+      Sound.clip("clear", 0.2);
+      Confetti.burst(40);
+      Pop.show("ultra", { word: "Wall cleared", sub: "+" + bonus, hold: 900, at: popAt() });
+      phase = "over"; endT = -0.7;                 // let the callout land first
+    }
+    /* The next wall of the chain. A wall cleared with the last ball still
+       counts (clearWall paid it) but leaves nothing to fire: the run is over.
+       Otherwise everything that belongs to ONE wall is rebuilt here, and what
+       belongs to the run (score, stock, combo record, shots fired) stays. */
+    function nextWall() {
+      var i, k;
+      if (queue <= 0) { finish(); return; }
+      chainAt++;
+      if (chainAt >= chainOrder.length) { chainAt = 0; chainOrder = shuffleWalls(chainOrder[chainOrder.length - 1]); }
+      loadWall();
+      for (i = 0; i < bricks.length; i++) {        // the wall builds in, top rows first
+        k = bricks[i];
+        if (!k.ghost) k.grow = -k.r * 0.2;
+      }
+      phase = "aim"; idleT = 0; flightT = 0; endT = 0; recoil = 0;
+      solidG = plan.start; releaseT = -1; releaseTick = -1;
+      pulled = false; cleared = false; ballsPaid = false; bestTally = 0; chain = 0;
+      lastSwap = -1; lastWall = -1;
+      beams = []; zaps = []; flyers = []; stepping = null;
+      aimA = -Math.PI / 2; aiming = false; traceShot();
+      zapAll(0.55);
+      refreshHUD();
+      Pop.show("ribbon", { word: Lang.t("Wall ") + (wallsCleared + 1), at: popAt() });
+      tellStage();
     }
 
     /* THE STARS are the wall's (CONFIG.starOne / starTwo), and they are the
@@ -2131,7 +2196,7 @@
     /* A shot past par is the one mistake the third star does not forgive:
        the level layer strikes it the moment it is fired (web.levels.faults
        is 0). */
-    function levelFaults() { return Math.max(0, fired - par); }
+    function levelFaults() { return isEndless() ? 0 : Math.max(0, fired - par); }
     /* The objectives card (a tap on the level pill), one row a star of the
        count above. */
     function levelRules() {
@@ -2149,7 +2214,27 @@
       par = Math.max(1, Math.round((o.from + (o.to - o.from) * d) / st) * st);
     }
 
+    /* The endless run ends once, when the balls are gone. It earns no star on
+       the map, so the count only picks the end screen's face: nothing cleared
+       is sad, three walls neutral, five happy. */
+    function finishRun() {
+      var stars = wallsCleared >= 5 ? 3 : wallsCleared >= 3 ? 2 : wallsCleared ? 1 : 0;
+      endRound({
+        title: C.copy.gameOver,
+        variant: stars === 3 ? "perfect" : stars ? "win" : "",
+        score: score,
+        stars: stars,
+        rows: [
+          { label: "Walls cleared", value: wallsCleared, grade: wallsCleared ? "accent" : "" },
+          { label: "Balls fired", value: fired },
+          { label: "Best combo", value: bestChain, grade: comboMult(bestChain) >= C.comboMax ? "accent" : "" },
+          { label: "Best score", value: Math.max(score, Store.get("bestScore", 0)), grade: "gold" }
+        ]
+      });
+    }
+
     function finish() {
+      if (isEndless()) { finishRun(); return; }
       var stars = tally(), ratio = wallShare();
       // A round won on par still has balls in the magazine, and they are paid.
       if (stars === 3 && !ballsPaid && queue > 0) {
@@ -2173,11 +2258,20 @@
     }
 
     /* --- the engine contract ------------------------------------------ */
-    function reset() {
+    /* Everything the WALL decides: its blueprint, the biome that dresses the
+       glass and the backdrop, the board. Every cache it touches is keyed on
+       its inputs (sprites, backdrop), so a wall of the same biome and design
+       costs nothing and a new one frees what it replaces. Shared by reset()
+       and by the endless run's next wall. */
+    function loadWall() {
       pickPlan();                      // first: the biome dresses the backdrop and the glass
       balls = []; shards = []; lifeDirty = false;   // before the board: the living glass reads them
       geometry(); buildSprites(); buildBoard(); makeBubbles();
       if (typeof Art !== "undefined" && Art.backdrop) Art.backdrop(BIOMES[biome].scene);
+    }
+    function reset() {
+      if (isEndless()) { chainOrder = shuffleWalls(null); chainAt = 0; wallsCleared = 0; }
+      loadWall();
       /* The biome names the stretch of the track the round rides, so replaying
          a level never restarts the music and crossing into the next biome
          does. A playable has no level and a short cut of the track to play it
@@ -2206,8 +2300,17 @@
       aiming = true; idleT = 0; aimAt(p);
     }
     function onMove(p) { if (phase === "aim" && aiming) aimAt(p); }
+    /* A wall of the chain builds in row by row, and a pane waiting its turn
+       (grow < 0) is not drawn yet but is already solid: a ball fired then
+       bounces off nothing. Aiming is free meanwhile; a release during those
+       few tenths of a second sets the sight and fires nothing. */
+    function building() {
+      for (var i = 0; i < bricks.length; i++) if (!bricks[i].ghost && bricks[i].grow < 0) return true;
+      return false;
+    }
     function onUp(p) {
       if (phase !== "aim" || !aiming) return;
+      if (isEndless() && building()) { aiming = false; aimAt(p); return; }   // aimed, not fired
       aiming = false; aimAt(p); fire();
     }
 
@@ -2274,8 +2377,13 @@
       for (i = beams.length - 1; i >= 0; i--) { beams[i].t += dt; if (beams[i].t > beams[i].life) beams.splice(i, 1); }
       if (phase !== "over") life(dt);
 
-      if (phase === "aim") { idleT += dt; return; }
-      if (phase === "over") { endT += dt; if (endT > 0.9) finish(); return; }
+      if (phase === "aim") { idleT += dt; coachAim(); return; }
+      if (phase === "over") {
+        endT += dt;
+        if (isEndless() && cleared) { if (endT > 0) nextWall(); }   // a wall down: the next one, not the end
+        else if (endT > 0.9) finish();
+        return;
+      }
 
       flightT += dt;
       fast = pockets(dt);
@@ -2465,7 +2573,7 @@
               : k.hp > 1 ? sprites.tough[k.tone]
               : k.tough ? sprites.cracked[k.tone] : sprites.plain[k.tone];
           if (k.kind || k.grow < 1) {              // living glass, or a pane growing in
-            g = k.grow < 1 ? growScale(k.grow) : 1;
+            g = k.grow < 1 ? growScale(Math.max(0, k.grow)) : 1;   // below 0: waiting its turn, not yet there
             ctx.save();
             ctx.translate(x + BW / 2, y + BH / 2);
             if (g !== 1) ctx.scale(g, g);
@@ -3119,9 +3227,107 @@
        motion, and the round ends through the game's own result so the end
        screen keeps these stat rows. Ignored by the playable, which has no
        levels — see docs/LEVELS.md. */
+    /* THE FIRST SHOT, coached on the very first launch (the web shell's
+       Coach): press on the board, slide and let go — the cannon aims at the
+       finger and the release fires, so the slide starts off to the side of
+       the good line and sweeps onto it (a press on the cannon itself would aim
+       at nothing). The aim phase waits
+       for the player, so nothing is frozen. The hand points at a GOOD shot,
+       not any shot: the sight is solved at every angle the aim allows, with
+       the same `traceShot` the dotted line uses (its own state put back
+       after), and the angle whose preview breaks the most panes wins — the
+       closest to vertical on a tie. Solved once a shot, not once a frame. */
+    var coachCache = null;
+    function coachAngle() {
+      var sig = fired + "|" + broken;
+      if (coachCache && coachCache.sig === sig) return coachCache.a;
+      var keep = { a: aimA, trace: trace, hits: traceHits, marks: traceMarks };
+      var lim = C.minAimDeg * Math.PI / 180, best = -Math.PI / 2, bestN = -1, a, n;
+      for (a = -Math.PI + lim; a <= -lim + 1e-6; a += Math.PI / 90) {
+        aimA = a; traceShot();
+        n = traceHits.length;
+        if (n > bestN || (n === bestN && Math.abs(a + Math.PI / 2) < Math.abs(best + Math.PI / 2))) {
+          bestN = n; best = a;
+        }
+      }
+      aimA = keep.a; trace = keep.trace; traceHits = keep.hits; traceMarks = keep.marks;
+      coachCache = { sig: sig, a: best };
+      return best;
+    }
+    /* The slide is HORIZONTAL, on a line above the cannon: it starts off to
+       the side and ends on the good line, and the sight follows the hand
+       the way it follows a finger (coachAim), so the dotted shot sweeps onto
+       the one that breaks the most. The more slanted the shot, the lower the
+       line, so its end stays on the board. */
+    function coachLine() {
+      var a = coachAngle(), t = Math.cos(a) / -Math.sin(a), pad = 50;
+      var room = Math.min(cannon.x - field.left, field.right - cannon.x) - 60;
+      var h = Math.abs(t) < 0.05 ? 260 : clamp(room / Math.abs(t), 120, 260);
+      var y = cannon.y - h, x1 = clamp(cannon.x + t * h, field.left + pad, field.right - pad);
+      var x0 = t > 0.05 ? x1 - 260 : t < -0.05 ? x1 + 260 : cannon.x - 220;
+      return { y: y, x0: clamp(x0, field.left + pad, field.right - pad), x1: x1 };
+    }
+    // the coach's finger aims like the player's while it slides
+    function coachAim() {
+      if (aiming || !Coach.active()) return;
+      var h = Coach.hand();
+      if (h && h.pressed) aimAt(h);
+    }
+    /* THE TAP THAT TRAPS: a ball in flight, free now, that the next tap
+       would shut in a pocket with glass left to break — the moment the hand
+       shows the tap, the world held until the player gives it. Not the
+       instant it crosses the switches: it is let go well into the pocket
+       first (`trapRoom`), so the gate shutting behind it reads as the tap's
+       doing and not as the ball's own passing. */
+    function trapRoom(b, z) {
+      var i, k, bx, by, dx, dy, d = 1e9, lo = G.rows, hi = -1, r;
+      for (i = 0; i < z.length; i++) { r = Math.floor(z[i] / G.cols); lo = Math.min(lo, r); hi = Math.max(hi, r); }
+      for (i = 0; i < bricks.length; i++) {
+        k = bricks[i];
+        if (!k.alive || !isSolid(k)) continue;
+        bx = brickX(k); by = brickY(k);
+        dx = b.x - clamp(b.x, bx, bx + BW); dy = b.y - clamp(b.y, by, by + BH);
+        d = Math.min(d, Math.sqrt(dx * dx + dy * dy));
+      }
+      return d - b.r >= Math.min(G.ch * 1.4, (hi - lo + 1) * G.ch * 0.45);
+    }
+    function trapBall() {
+      if (phase !== "flight" || !groups) return null;
+      var keep = solidG, hit = null, i, b, z;
+      for (i = 0; i < balls.length && !hit; i++) {
+        b = balls[i];
+        if (!b.alive || b.zone) continue;
+        solidG = nextSolid();
+        z = pocketOf(b);
+        if (z && pocketHasGlass(z) && !b.pass.length && trapRoom(b, z)) {
+          var r = Math.floor((b.y - G.y0) / G.ch), c = Math.floor((b.x - G.x0) / G.cw);
+          if (r >= 0 && cellOpen(c, r)) hit = b;
+        }
+        solidG = keep;
+      }
+      return hit;
+    }
+    function coach() {
+      return [{
+        gesture: "drag",
+        when: function () { return phase === "aim"; },
+        at: function () { var l = coachLine(); return { x: l.x0, y: l.y }; },
+        to: function () { var l = coachLine(); return { x: l.x1, y: l.y }; },
+        done: function () { return fired > 0; }
+      }, {
+        gesture: "tap",
+        when: function () { return !!trapBall(); },
+        at: function () {
+          var b = trapBall() || balls[0];
+          return b ? { x: b.x, y: b.y } : { x: cannon.x, y: cannon.y - 300 };
+        },
+        freeze: true
+      }];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp, onResize: onResize,
              levelWon: finish, levelTally: tally, levelRules: levelRules, levelFaults: levelFaults,
-             applyLevel: applyLevel, guide: guide };
+             applyLevel: applyLevel, guide: guide, coach: coach };
   })();
 

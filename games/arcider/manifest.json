@@ -1,7 +1,7 @@
 {
   "slug": "arcider",
   "title": "Arcider",
-  "version": "1.14.1",
+  "version": "1.16.2",
   "tagline": "Lean your ship left or right to overtake and never break your shield",
   "order": 70,
   "draft": false,
@@ -323,8 +323,8 @@
   },
   "android": {
     "appId": "com.newrare.arcider",
-    "versionName": "1.14.1",
-    "versionCode": 7,
+    "versionName": "1.16.2",
+    "versionCode": 11,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -461,6 +461,10 @@
       "copy": {
         "en": "Win the race or reach <b>{n} m</b>",
         "fr": "Gagne la course ou atteins <b>{n} m</b>"
+      },
+      "endless": {
+        "en": "The whole pack on a road that never ends and never slows. One <b>shield cell</b>: the first hit is the last.",
+        "fr": "Tout le peloton sur une route sans fin, toujours plus vite. Un seul <b>bouclier</b> : le premier choc est le dernier."
       },
       "bands": {
         "from": [

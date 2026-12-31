@@ -229,6 +229,19 @@
       TALLY_STEP   = P.tallyStep;
       POT_ON       = P.pot !== false;
       STAGE = stageFor(CONFIG.level || 0);
+      /* THE ENDLESS RUN reads its own numbers. The shell hands it the base
+         CONFIG (32 cards, 3 lives), which is the playable's, so the run
+         takes the far end of the manifest's lerp for the bins and the deal
+         bias and one life; the deck is a fresh 52 each time it empties
+         (ensureShoe). Held here and not written into CONFIG: the shell only
+         puts back the knobs the manifest lerps, so a CONFIG write would leak
+         into the next level. */
+      if (isEndless()) {
+        DECK_SIZE   = ENDLESS.deckSize;
+        CHUTE_DEPTH = ENDLESS.chuteDepth;
+        SHOE_BIAS   = ENDLESS.shoeBias;
+        LIVES       = 1;
+      }
     }
 
     var SWIPE_DIST  = 92;    // design px a flick must cross to commit
@@ -449,8 +462,19 @@
        friendly set from CONFIG.play.
        =================================================================== */
     var FAM_LEVEL = { Mult:4, Luck:5, Rule:7, Fate:8, Bin:10, Seat:11, Curse:13, Grow:19, Survive:22, Risk:22 };
+
+    /* The endless run (web, from the star above level 30): the shell sets
+       CONFIG.endlessRun and leaves CONFIG.level at 0. It deals what level 30
+       deals, with the numbers that level ends the manifest's lerp on, an
+       endless shoe and ONE life. */
+    function isEndless() { return CONFIG.endlessRun === true; }
+    var ENDLESS = { deckSize:52, chuteDepth:3, shoeBias:0.5 };
+    /* The two jokers that give a life back, or take a bust in its place: with
+       one life they would be a second one, so the run never offers them. */
+    var LIFE_JOKERS = { heart:1, second:1 };
     function stageFor(n) {
       var fams = {}, f;
+      if (!n && isEndless()) return stageFor(30);      // every family, every card, the floor of J
       if (!n) {
         if (CONFIG.web) {
           for (f in FAM_LEVEL) fams[f] = 1;
@@ -483,7 +507,7 @@
 
     /* --- state ---------------------------------------------------------- */
     var shoe, upcoming, hand, cur, flying, landing, rail, tally;
-    var chute, binsThisHand, score, lives, lastCat, catStreak;
+    var chute, binsThisHand, score, lives, lastCat, catStreak, deckNo;
     var kept, binned, hands, busts, overflows, bestTotal, bestName, jokersTaken;
     var firstFrame, done;
     /* the joker economy: the gauge, a pick waiting to open or open, the FATE
@@ -521,6 +545,34 @@
       shoe = full.slice(0, DECK_SIZE);
     }
     function cardsLeft() { return shoe.length + (upcoming ? 1 : 0); }
+
+    /* The endless shoe: when it runs dry a fresh deck is shuffled in, minus
+       the cards still on the table, so a card never exists twice. */
+    function freshDeck() {
+      var held = [], full = [], s, r, i, j, t;
+      for (i = 0; i < hand.length; i++) held.push(hand[i]);
+      if (cur) held.push(cur.card);
+      if (upcoming) held.push(upcoming);
+      if (pocket) held.push(pocket);
+      if (lastBin) held.push(lastBin);
+      for (s = 0; s < 4; s++) for (r = 0; r < 13; r++) {
+        for (i = 0; i < held.length; i++) if (held[i].r === r && held[i].s === s) break;
+        if (i === held.length) full.push({ r:r, s:s });
+      }
+      for (i = full.length - 1; i > 0; i--) {              // Fisher-Yates
+        j = Rand.int(0, i); t = full[i]; full[i] = full[j]; full[j] = t;
+      }
+      return full;
+    }
+    function ensureShoe() {
+      if (shoe.length || !isEndless()) return;
+      shoe = freshDeck();
+      deckNo++;
+      showDeck();
+      Notify.say("Fresh deck", { kind:"info", key:"deck" });
+    }
+    /* The last hand of a deck takes the whole pot — except in a shoe with no end. */
+    function lastHand() { return !isEndless() && cardsLeft() < HAND_SIZE; }
 
     /* Which line is this hand still on? A hand with no category yet is not
        "nothing": it is a flush draw, a straight draw, or a dead pile — and
@@ -566,6 +618,7 @@
        The bias may reach a few cards down for one that keeps the hand on its
        line — SHOE_BIAS of the time, lower as the climb goes. */
     function draw() {
+      ensureShoe();
       if (!shoe.length) return null;
       var idx = 0;
       if (Rand.chance(SHOE_BIAS)) {
@@ -661,7 +714,7 @@
     /* `preview` draws nothing random (glass holds, lucky misses), so reading
        the chip under the card never moves the deal. */
     function potShare(cat) {
-      if (cardsLeft() < HAND_SIZE) return 1;           // the last hand: all in
+      if (lastHand()) return 1;                        // the last hand: all in
       return Math.min(1, (POT_SHARE[cat] || 0) + (has("croupier") ? 0.25 : 0));
     }
     function usedBy(parts, i) {
@@ -1294,6 +1347,7 @@
       return "";
     }
     function suitLeft(s) {
+      if (!shoe.length && isEndless()) return true;      // a fresh deck is one draw away
       for (var i = 0; i < shoe.length; i++) if (shoe[i].s === s) return true;
       return !!(upcoming && upcoming.s === s);
     }
@@ -1309,6 +1363,7 @@
       if (fateWhyNot("compass")) return;
       if (!(upcoming && upcoming.s === s)) {
         var idx = -1, k;
+        ensureShoe();
         for (k = 0; k < shoe.length; k++) if (shoe[k].s === s) { idx = k; break; }
         if (idx < 0) { Notify.say(fill(Lang.t("No {s} left"), { s:SUIT_GLYPH[s] }), { kind:"warn" }); return; }
         var next = dress(shoe.splice(idx, 1)[0], true);
@@ -1675,6 +1730,7 @@
         J = JOKERS[i];
         if (!STAGE.fams[J.fam] || has(J.id) || J.r < minR) continue;
         if (J.id === "seer" && !STAGE.seer) continue;
+        if (isEndless() && LIFE_JOKERS[J.id]) continue;
         w = PICK_WEIGHT[J.r] * (charm && J.r > 1 ? 2 : 1);
         pool.push([J.id, w]); sum += w;
       }
@@ -2078,6 +2134,7 @@
 
     function reset() {
       readTunables();
+      dealtN = 0;
       /* THE TABLE AND ITS BED, moved together: replaying a level never
          restarts the music and crossing into the next band does. A playable
          has no level and a short cut of the track, so `null` — the whole of
@@ -2091,7 +2148,7 @@
       buildShoe();
       upcoming = null;
       cur = null; flying = []; landing = []; hand = []; rail = []; tally = null;
-      chute = 0; binsThisHand = 0; score = 0; lives = LIVES;
+      chute = 0; binsThisHand = 0; score = 0; lives = LIVES; deckNo = 1;
       lastCat = ""; catStreak = 0;
       kept = 0; binned = 0; hands = 0; busts = 0; overflows = 0;
       bestTotal = 0; bestName = []; jokersTaken = 0;
@@ -2113,9 +2170,10 @@
     function showLives() {
       var s = "", i, n = Math.max(LIVES, lives);
       for (i = 0; i < n; i++) s += (i < lives ? "♥" : "♡");
-      HUD.setRight(s, "Lives", lives <= 1 ? "warn" : "");   // the lives top-right
+      HUD.setRight(s, "Lives", lives <= 1 && !isEndless() ? "warn" : "");   // the lives top-right; one life is the rule of the endless run, not a warning
     }
     function showDeck() {
+      if (isEndless()) { HUD.setLeft(String(deckNo), "Deck", ""); return; }   // which deck of the shoe, never a count down
       var n = cardsLeft();
       HUD.setLeft(String(n), "Deck", n <= 8 ? "warn" : "");  // the deck top-left
     }
@@ -2124,6 +2182,7 @@
        top of the shoe with no bias and no modifier — the anchor has to be
        honest, or it is just the game picking the line for them. */
     function seedHand() {
+      ensureShoe();
       if (!shoe.length) return;
       var c = shoe.shift();
       c = { r:c.r, s:c.s };
@@ -2146,8 +2205,39 @@
       if (!upcoming) { finish(Lang.t("Deck cleared")); return; }
       cur = { card:upcoming, x:0, y:0, rot:0, "in":0 };
       upcoming = draw();
+      dealtN++;
+      if (dealtN === 2 && hand.length && Coach.active()) misfitNow();
       showDeck();
       Sound.cue("deal", 0.45, 1, 660, 0.05, "square");
+    }
+
+    /* THE CARD TO BIN, on the very first launch only: the coach shows the
+       second gesture of the game (bin, drag left) on the second card, so
+       that card is dealt as one that fits nothing in the hand (the card it
+       opens on and the one just kept) — no
+       shared rank, no shared suit, too far apart for a straight — and bare
+       (no curse, no veil, no enhancement). The card it replaces goes back
+       into the shoe. */
+    var dealtN = 0;
+    function misfitNow() {
+      var strict, i, c;
+      for (strict = 1; strict >= 0; strict--) {       // too far for a straight if the shoe allows it
+        for (i = 0; i < shoe.length; i++) {
+          c = shoe[i];
+          if (!misfits(c, strict)) continue;
+          shoe.splice(i, 1);                 // taken out first: toShoe shifts the shoe
+          toShoe(cur.card);
+          cur.card = { r:c.r, s:c.s };
+          return;
+        }
+      }
+    }
+    function misfits(c, strict) {
+      for (var i = 0; i < hand.length; i++) {
+        if (hand[i].r === c.r || hand[i].s === c.s) return false;
+        if (strict && lineOf([{ r:hand[i].r, s:hand[i].s }, { r:c.r, s:c.s }]) !== "") return false;
+      }
+      return true;
     }
 
     /* The card has landed in the middle: if it brings an idea the player
@@ -3461,7 +3551,7 @@
       // once the count has thrown the pot's share, the stack shows what is left
       var left = pot - (tally && tally.potOut ? tally.res.pot : 0), i;
       var hit = Math.max(potHit, lit.who === "pot" ? lit.t : 0);
-      potAt(L.potX, L.potY, left, hit, left > 0 && cardsLeft() < HAND_SIZE);
+      potAt(L.potX, L.potY, left, hit, left > 0 && lastHand());
       for (i = 0; i < potFly.length; i++) {          // a bin's coins, on their way
         var f = potFly[i], at = potCoinPos(f.x0, f.y0, L.potX, L.potY, f.t);
         coinAt(at.x, at.y);
@@ -3739,16 +3829,18 @@
          any pair, Mult and Rule jokers): ~1100 is a median run, ~2000 the
          top fifth. */
       var stars = score >= 2200 ? 3 : score >= 1100 ? 2 : score > 0 ? 1 : 0;
+      var rows = [
+        { label:"Hands paid", value:hands },
+        { label:"Best hand",  value:bestTotal ? handName(bestName) + " · " + bestTotal : "—", grade:"accent" },
+        { label:"Jokers taken", value:jokersTaken, grade:"gold" }
+      ];
+      if (isEndless()) rows.push({ label:"Decks", value:deckNo });
       endRound({
         title: stars === 3 ? Lang.t("Sharp eye!") : title,
         variant: stars === 3 ? "perfect" : "",
         score: score,
         stars: stars,
-        rows: [
-          { label:"Hands paid", value:hands },
-          { label:"Best hand",  value:bestTotal ? handName(bestName) + " · " + bestTotal : "—", grade:"accent" },
-          { label:"Jokers taken", value:jokersTaken, grade:"gold" }
-        ]
+        rows: rows
       });
     }
 
@@ -3762,8 +3854,40 @@
        has no levels — see docs/LEVELS.md. */
     function levelGoal(n) { return GOALS[n] ? { goal:GOALS[n] } : null; }
 
+    /* THE FIRST CARDS, coached on the very first launch (the web shell's
+       Coach): the two gestures of the game, both a drag of the live card
+       sideways. First KEEP, which is always fair on the first card of a hand
+       (drag right); then BIN, on the first card that fits nothing the hand
+       holds, neither a rank nor a suit (drag left) — the second card, which
+       the first launch deals that way (misfitNow). A turn-based table waits for the finger
+       by itself, so nothing is frozen. */
+    function coach() {
+      function ready() { return !!cur && cur["in"] >= 1 && !tally && !tipOpen && !pick && State === "playing"; }
+      function fitsNothing() {
+        if (!ready() || !hand.length || cur.card.curse) return false;
+        for (var i = 0; i < hand.length; i++) {
+          if (hand[i].r === cur.card.r || hand[i].s === cur.card.s) return false;
+        }
+        return true;
+      }
+      return [{
+        gesture: "drag",
+        when: ready,
+        at: function () { return { x: L.cardCX, y: L.cardCY }; },
+        to: function () { return { x: L.cardCX + 230, y: L.cardCY }; },
+        done: function () { return kept > 0; }
+      }, {
+        gesture: "drag",
+        when: fitsNothing,
+        at: function () { return { x: L.cardCX, y: L.cardCY }; },
+        to: function () { return { x: L.cardCX - 230, y: L.cardCY }; },
+        done: function () { return binned > 0; }
+      }];
+    }
+
     return { reset:reset, update:update, render:render,
              onDown:onDown, onMove:onMove, onUp:onUp,
              onResize:onResize, held:function () { return !!(tipOpen || pick); },
-             levelWon:finish, levelGoal:levelGoal, wipe:wipe, codex:codex, helpAura:helpAura, guide:guide };
+             levelWon:finish, levelGoal:levelGoal, wipe:wipe, codex:codex, helpAura:helpAura, guide:guide,
+             coach:coach };
   })();

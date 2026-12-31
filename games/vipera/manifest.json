@@ -1,7 +1,7 @@
 {
   "slug": "vipera",
   "title": "Vipera",
-  "version": "1.10.0",
+  "version": "1.12.0",
   "tagline": "Tap to swerve the viper and grow for maximum bonus",
   "order": 80,
   "draft": false,
@@ -461,8 +461,8 @@
   },
   "android": {
     "appId": "com.newrare.vipera",
-    "versionName": "1.10.0",
-    "versionCode": 3,
+    "versionName": "1.12.0",
+    "versionCode": 5,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -506,6 +506,7 @@
           "Install now": "Installer",
           "Last life": "Dernière vie",
           "Length": "Longueur",
+          "Life": "Vie",
           "Lives": "Vies",
           "Snake length": "Longueur du serpent",
           "Mamba": "Mamba",
@@ -572,6 +573,10 @@
       "copy": {
         "en": "Reach <b>{n} m</b> without being torn apart",
         "fr": "Atteins <b>{n} m</b> sans te faire déchiqueter"
+      },
+      "endless": {
+        "en": "The <b>Lair</b> with <b>one life</b>: the burrow keeps speeding up until the first bite.",
+        "fr": "Le <b>Repaire</b> avec <b>une seule vie</b> : le terrier accélère sans cesse jusqu'à la première morsure."
       },
       "bands": {
         "from": [

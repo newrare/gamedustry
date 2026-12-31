@@ -1,7 +1,7 @@
 {
   "slug": "blight",
   "title": "Blight",
-  "version": "1.13.0",
+  "version": "1.16.1",
   "tagline": "Aim, shoot and match 3 bubbles to push the black magic back",
   "order": 40,
   "draft": false,
@@ -317,8 +317,8 @@
   },
   "android": {
     "appId": "com.newrare.blight",
-    "versionName": "1.13.0",
-    "versionCode": 4,
+    "versionName": "1.16.1",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -351,8 +351,16 @@
           "Play the full game": "Jouer au jeu complet",
           "Popped": "Éclatées",
           "Purified!": "Purifié !",
+          "Board cleared!": "Mur nettoyé !",
+          "Walls cleared": "Murs nettoyés",
+          "Clear the wall": "Nettoie le mur",
+          "First clear": "1er nettoyage",
+          "Second clear": "2e nettoyage",
+          "Third clear": "3e nettoyage",
+          "Pop or drop every bubble of the wall for a big bonus. Each clear in the same round pays more than the last.\n\nA new wall then falls in from the top.": "Fais éclater ou tomber toutes les bulles du mur pour un gros bonus. Chaque nettoyage d'une même partie rapporte plus que le précédent.\n\nUn nouveau mur tombe alors d'en haut.",
           "Replay the demo": "Rejouer la démo",
           "Rot": "Infection",
+          "Rows survived": "Rangées tenues",
           "Score": "Score",
           "Tap to play": "Tap pour jouer",
           "The rot spreads": "L'infection se propage",
@@ -431,6 +439,10 @@
           "Château",
           "Trône"
         ]
+      },
+      "endless": {
+        "en": "Starts on <b>one row</b>, then a new row every <b>2 shots</b>. Over when the wall reaches the line.",
+        "fr": "Une seule rangée au départ, puis une nouvelle tous les <b>2 tirs</b>. Fini quand le mur touche la ligne."
       },
       "tune": {
         "blightInterval": [

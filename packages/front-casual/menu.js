@@ -183,26 +183,13 @@
     playBtn.set(DOORS.label("play"), under);
   }
 
-  /* THE ALBUM'S BADGE IS READ ONCE. It counts the tickets that pull the
-     machine, and a player who opened the album and chose not to spend them
-     has been told: the badge stays off until the count climbs past what it
-     read when they last walked in. Spending lowers that mark with the count,
-     so the next ticket earned lights it again. */
-  var SEEN_KEY = "czAlbumSeen:" + (CZ.CONFIG.slug || "game");
-  function seenGet() { var v = null; try { v = W.Store.get(SEEN_KEY, null); } catch (e) {} return typeof v === "number" ? v : null; }
-  function seenSet(v) { try { W.Store.set(SEEN_KEY, v); } catch (e) {} }
-  function albumCount(n) {
-    var seen = seenGet();
-    if (seen == null) return n;
-    if (n < seen) { seenSet(n); return 0; }
-    return n > seen ? n : 0;
-  }
-
+  /* What waits behind each door is the shell's answer (doors.js), and so is
+     the rule that the collection and the shop announce themselves ONCE: their
+     badge is gone for good the first time the room is opened. */
   function refresh() {
     if (!box) return;
     for (var i = 0; i < doors.length; i++) {
       var d = doors[i], n = DOORS.waiting(d.role);
-      if (d.role === "album") n = albumCount(n);
       if (d.badge) { d.badge.hidden = !n; CZ.count(d.badge, n > 99 ? "99+" : String(n)); }
     }
     tick();
@@ -273,8 +260,6 @@
       /* a room put away over the home: the home is what the player is
          looking at again, and what the xp owes is read there */
       if (VW.top() === "village") arrive();
-      /* the album opened: what its badge counted has been seen */
-      if (VW.top() === "sticker" && CZ.metaed()) { seenSet(DOORS.waiting("album")); refresh(); }
       if (box) relabel();
     });
   });

@@ -335,7 +335,7 @@ const WEB_HANDLE = `  /* ---- web target: the handle packages/webshell reads. In
     CONFIG: CONFIG, ASSETS: ASSETS,
     Store: Store, Sound: Sound, Music: Music, Pop: Pop, Notify: Notify, Lang: Lang, Desk: Desk, upper: upper,
     Fx: Fx, Overlay: Overlay, ScreenFx: ScreenFx, Beat: Beat, Game: Game, Round: Round, Loop: Loop, Enter: Enter,
-    Fit: Fit, HUD: HUD, Decor: Decor, Cross: Cross, Jelly: Jelly, Art: Art, view: view, Layout: Layout, Record: Record,
+    Fit: Fit, HUD: HUD, Decor: Decor, Cross: Cross, Jelly: Jelly, Art: Art, view: view, Layout: Layout, Record: Record, Coach: Coach,
     start: startGame, setState: setState, onState: onState, onResult: onResult,
     onOutro: onOutro, onReveal: onReveal, onEndBeat: onEndBeat, Confetti: Confetti,
     endRound: endRound, applyCopy: applyCopy,
@@ -368,6 +368,13 @@ function withWebHandle(bootstrap) {
                  single-weight family keeps 400: asking a 400-only face for 900
                  makes the browser synthesize the bold, which smears a face
                  that is already fat.
+
+  A face that reads small at the size it is asked for carries `adjust` in
+  fonts.json, written here as the face's `size-adjust`: Bebas Neue's caps are
+  0.39 em wide where the five others stand between 0.61 and 0.82, so a label at
+  the 18 px floor was a label nobody could read on a phone. The face is drawn
+  bigger and no font-size moves, so the floors, the measured titles and every
+  rule of a SKIN keep the numbers they have.
 */
 let FONT_PACK = null;
 
@@ -387,7 +394,8 @@ function fontFaceCss(f, src) {
     src:url(${src}) format("woff2");
     font-weight:${f.variable ? '400 900' : '400'};
     font-style:normal;
-    font-display:block;
+    font-display:block;${f.adjust ? `
+    size-adjust:${f.adjust}%;` : ''}
   }
   :root { --web-font:"${f.family}", ${f.stack}; --web-fw:${f.heavy}; }
   #frame { font-family:var(--web-font); }

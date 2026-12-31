@@ -1,7 +1,7 @@
 {
   "slug": "gelatile",
   "title": "Gelatile",
-  "version": "0.5.0",
+  "version": "0.6.2",
   "tagline": "Swipe to merge twin jellies, read the board's targets a move ahead and reach the big tile",
   "order": 190,
   "draft": false,
@@ -325,6 +325,10 @@
       "copy": {
         "en": "Get a <b>{n}</b> tile",
         "fr": "Obtiens une tuile <b>{n}</b>"
+      },
+      "endless": {
+        "en": "Every power of the game, the biomes walking by as your biggest tile climbs, over when the <b>board is full</b>.",
+        "fr": "Tous les pouvoirs du jeu, les biomes qui défilent avec ta plus grosse tuile, terminé quand le <b>plateau est plein</b>."
       },
       "bands": {
         "from": [
@@ -708,8 +712,8 @@
   },
   "android": {
     "appId": "com.newrare.gelatile",
-    "versionName": "0.5.0",
-    "versionCode": 3,
+    "versionName": "0.6.2",
+    "versionCode": 6,
     "ads": {
       "rewarded": false,
       "interstitial": false

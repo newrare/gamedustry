@@ -778,7 +778,9 @@
      opens over the frozen round: the game's sentence and the hand acting the
      gesture out, read over the very board it is about. The tap that closes it
      is the one that starts playing, and the score screen leads home like any
-     other round's.
+     other round's. A game that declares `Game.coach` gets no card: its first
+     gestures are acted ON the board, the world dimmed around them, until the
+     player does them (`coachFirst`, below).
 
      "First" is the climb's own answer where there is one — no level ever
      played and the lesson never opened (levels.js, `fresh`) — and a key of
@@ -822,8 +824,19 @@
       if (W.state() !== "intro" || VW.depth() || MD.any()) { uncloak(); return; }
       if (levelled()) LV.play(1); else W.start();
       unlockOnGesture();
+      if (coachFirst()) return;
       if (!W.Enter.later(helpOverRound)) helpOverRound();
     }, 0);
+  }
+
+  /* A game that declares its first gestures (`Game.coach`, shell.js Coach)
+     is coached on the board instead: no card, the hand acting the gesture
+     where it is played until the player does it. The Help card is still one
+     tap away, on the foot bar. The hand showing is what marks the launch,
+     as the card opening does. */
+  function coachFirst() {
+    var steps = W.Coach && W.Game.coach ? W.Game.coach() : null;
+    return !!(steps && W.Coach.start(steps, { shown: markFirst }));
   }
 
   /* The landing, then the HUD's own drop, then the card — over a round that

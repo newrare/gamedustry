@@ -790,7 +790,8 @@
     function levelSpawn(L) {
       var bq = bossOf(L);
       if (bq && !bossIn && time >= BOSS_IN) { bossIn = true; queueSpawn(bq); spawnTimer = L.every; return; }
-      if (onField() >= L.cap) { spawnTimer = 0.4; return; }
+      // two at a time while the first gestures are shown (coach)
+      if (onField() >= (Coach.active() ? Math.min(2, L.cap) : L.cap)) { spawnTimer = 0.4; return; }
       spawnTimer = L.every;
       queueSpawn(levelEntry(L));
     }
@@ -847,7 +848,8 @@
       dialAngle = angle = prevAngle = lockAngle = -Math.PI / 2; omega = 0; arcNow = P.baseArc;
       ballCd = 0; spring = { s: 0, v: 0, at: 0 }; launchT = 0; cheerT = 0;
       score = 0; combo = 0; bestMult = 1; bestCombo = 0; perfects = 0;
-      lives = P.lives; heartsLost = 0; hurt = 0; flash = 0; shakeT = 0;
+      // the endless run has ONE heart: the first hit ends it
+      lives = endless ? 1 : P.lives; heartsLost = 0; hurt = 0; flash = 0; shakeT = 0;
       pickupTimer = 4; spawnTimer = 2; kos = 0; goal = 0; nextBoss = 40; bossWarned = false;
       queue = [];
       shoves = 0; strikes = 0; supersUsed = 0; bossIn = false; bossDown = false; bossEnt = null;
@@ -1089,6 +1091,8 @@
        past the shield costs one heart, not five. */
     function hurtWitch(cause) {
       if (mode !== "play" || hurt > 0) return;
+      // the last heart is not lost during the first gestures (coach)
+      if (Coach.active() && lives <= 1) { hurt = 1; impact("hurt", CX, CY); shockWave(); return; }
       hurtLog.push(cause || "?");
       lives--; heartsLost++; dropCombo(); hurt = 1; shakeT = 0.3;
       impact("hurt", CX, CY);
@@ -1617,7 +1621,8 @@
     // --- pickups: the tower defense on the field (§2.4) ------------------------
     function pickupsOpen() {
       if (!isWeb()) return [PK.star, PK.pumpkin];
-      return PICKUPS.filter(function (p) { return !p.retired && (endless || p.lv <= lvl); });
+      // the endless run has one heart and nothing gives it back: the heart pickup is not dealt
+      return PICKUPS.filter(function (p) { return !p.retired && (endless ? p.key !== "heart" : p.lv <= lvl); });
     }
     function spawnPickup() {
       var open = pickupsOpen(), total = 0, i;
@@ -2280,6 +2285,7 @@
       if (fx.lock > 0) { spring.s = 0; spring.v = 0; }     // ice does not bounce
       var sweepOff = fx.sweep > 0 ? Math.PI * 4 * (1 - fx.sweep / P.sweepTime) : 0;
       angle = fx.lock > 0 ? lockAngle : wrap(dialAngle + sweepOff);
+      followCoach();
 
       var acc = -P.springK * spring.s - P.springD * spring.v;
       spring.v += acc * dt; spring.s += spring.v * dt;
@@ -2302,6 +2308,7 @@
       // the screen's ice (ScreenFx "ice"), held while the freeze lasts
       if (fx.freeze > 0.4) { if (!ScreenFx.active("ice")) ScreenFx.hold("ice"); }
       else if (ScreenFx.active("ice")) ScreenFx.release("ice");
+      if (coachSlow) { coachSlow = false; wdt *= 0.12; }
       var g = P.gravity + P.gravityStage * lvl;
 
       // the monsters come in turn
@@ -3564,8 +3571,153 @@
       };
     }
 
+    /* THE FIRST BALLS, coached on the very first launch (the web shell's
+       Coach): the shield turns round the witch, a ball leaves from it, a ball
+       knocks a monster out, the shield throws back what reaches it, a super
+       clears the field.
+       1. a drag round the dial (on a desk, round the witch) from the shield to
+          the first monster, by the long way when it is almost in front
+          already: the shield on screen follows the hand (`coachTurn`);
+       2. a tap on the hub (on a desk a click towards the monster), and the
+          ball is led onto it, so the lesson never misses;
+       3. a look at that ball, slowed down, until the monster is out;
+       4. the ball falls back on her: turn the shield under it. Dropped when
+          the shield is already there;
+       5. and 6. the same turn and the same launch at a second monster;
+       7. a tap on the first super;
+       8. a monster at the shield's edge: turn to face it, and
+       9. a look at it as the shield throws it back.
+       Whatever the round may not offer in time is `within`: the lesson goes
+       on without it. */
+    var coachTurn = null;                       // the angle the coach's hand shows
+    var coachSlow = false;                      // the world waits for a turn being made
+    function coach() {
+      var from = 0, turned = 0, was = 0, since = -9, mark = null, foe = null;
+      function live(e) { return !e.dead && !e.tp && !e.under; }
+      function away(o) { return dist(o.x, o.y, CX, CY); }
+      function angleTo(o) { return Math.atan2(o.y - CY, o.x - CX); }
+      function gapTo(o) { return Math.abs(wrap(angleTo(o) - dialAngle)); }
+      function inView(e) { return e.x > 30 && e.x < W - 30 && e.y > Layout.top + 30 && e.y < DIAL_Y - P.dialR - 20; }
+      // the closest monster on screen the shield has not met yet
+      function nearest() {
+        var best = null;
+        enemies.forEach(function (e) {
+          if (live(e) && inView(e) && away(e) > P.shieldR + 40 && (!best || away(e) < away(best))) best = e;
+        });
+        return best;
+      }
+      // the blue ball falling back on the witch, close enough to be met
+      function incoming() {
+        var best = null;
+        balls.forEach(function (b) {
+          var d = away(b);
+          if (b.kind !== "blue" || d > 400 || d < P.shieldR + 30 || b.vx * (b.x - CX) + b.vy * (b.y - CY) >= 0) return;
+          if (!best || d < away(best)) best = b;
+        });
+        return best;
+      }
+      // a monster about to reach the shield, or to pass beside it
+      function closing() {
+        var best = null;
+        enemies.forEach(function (e) {
+          var d = away(e);
+          if (live(e) && d < P.shieldR + e.r + 75 && d > P.shieldR && (!best || d < away(best))) best = e;
+        });
+        return best;
+      }
+      // a point on the ring the finger travels, at the angle `a`
+      function onRing(a) {
+        if (desk) {
+          var rr = P.shieldR + 90;
+          return { x: CX + Math.cos(a) * rr, y: CY + Math.sin(a) * rr };
+        }
+        var r = (P.hubR + P.dialR) / 2 + 8;
+        return { x: DIAL_X + Math.cos(a) * r, y: DIAL_Y + Math.sin(a) * r };
+      }
+      function launched() { return countBalls("blue") > from || ballCd > 0; }
+      /* The ball just launched, led onto the monster it was meant for: a bat
+         flutters, and the first ball a player sends has to land. */
+      function lead() {
+        var b = balls[balls.length - 1], e = nearest(), t;
+        if (!b || !e || gapTo(e) > 0.7) return;
+        t = dist(b.x, b.y, e.x, e.y) / P.launchSpeed;
+        var a = Math.atan2(e.y + (CY - e.y) / away(e) * e.def.speed * t - b.y, e.x + (CX - e.x) / away(e) * e.def.speed * t - b.x);
+        b.vx = Math.cos(a) * P.launchSpeed; b.vy = Math.sin(a) * P.launchSpeed;
+      }
+      /* A turn of the shield onto what `find` points at. `far`: at least a
+         quarter turn, the long way round if need be, so the turning itself is
+         what is seen. */
+      function turn(find, far, close, o) {
+        o.gesture = "drag"; o.freeze = true;
+        o.begin = function () { turned = 0; was = dialAngle; since = -9; mark = null; };
+        o.when = function () {
+          mark = mode === "play" ? find() : null;
+          if (!mark || !far && gapTo(mark) <= close) return false;
+          since = time;
+          return true;
+        };
+        o.path = function (u) {
+          if (!mark) return null;
+          var sweep = wrap(angleTo(mark) - dialAngle);
+          if (far && Math.abs(sweep) < 1.4) sweep -= (sweep < 0 ? -1 : 1) * Math.PI * 2;
+          return onRing(dialAngle + sweep * u);
+        };
+        o.done = function () {
+          turned += Math.abs(wrap(dialAngle - was)); was = dialAngle;
+          if (mark && mark.dead) mark = null;
+          if (!mark) mark = find();
+          if (!mark) return false;
+          if (gapTo(mark) <= close && (!far || turned > 0.9)) return true;
+          // the thumb is on its way: the world waits for it (slowed, 2.5 s at most)
+          if (turned > 0.02 && time - since < 2.5) coachSlow = true;
+          return false;
+        };
+        return o;
+      }
+      function launch(o) {
+        o.freeze = true;
+        o.begin = function () { from = countBalls("blue"); };
+        o.when = function () { return mode === "play" && ballCd <= 0 && countBalls("blue") < P.maxBlue && !!nearest(); };
+        o.at = function () { return desk ? onRing(dialAngle) : { x: DIAL_X, y: DIAL_Y }; };
+        o.hit = function (p) { return desk ? slotAt(p) < 0 : dist(p.x, p.y, DIAL_X, DIAL_Y) < P.hubR + 10; };
+        o.done = function () { if (!launched()) return false; lead(); return true; };
+        return o;
+      }
+      return [
+        turn(nearest, true, 0.3, {}),
+        launch({ wait: 0.35 }),
+        { gesture: "look", freeze: 0.4, time: 2.4,
+          begin: function () { from = kos; },
+          at: function () { var b = balls[balls.length - 1]; return b && { x: b.x, y: b.y }; },
+          done: function () { return kos > from; } },
+        turn(incoming, false, 0.35, { within: 2.5 }),
+        turn(nearest, false, 0.3, { wait: 0.8, within: 8 }),
+        launch({ wait: 0.2, within: 6 }),
+        { freeze: true, wait: 0.9, within: 12,
+          begin: function () { from = supersUsed; },
+          when: function () { return mode === "play" && loadout.length > 0 && !(cds[loadout[0]] > 0) && enemies.some(function (e) { return live(e) && inView(e); }); },
+          at: function () { return { x: SLOTS[0].x, y: SLOTS[0].y }; },
+          hit: function (p) { return slotAt(p) === 0; },
+          done: function () { return supersUsed > from; } },
+        turn(closing, false, 0.35, { wait: 0.6, within: 14 }),
+        { gesture: "look", freeze: 0.45, time: 2, within: 6,
+          begin: function () { from = shoves; foe = null; },
+          when: function () { foe = closing(); return !!foe; },
+          at: function () { return foe && !foe.dead ? { x: foe.x, y: foe.y } : null; },
+          done: function () { return shoves > from; } }
+      ];
+    }
+    // The shield follows the coach's hand while it shows a turn, and goes back
+    // to the player's own angle the moment it leaves.
+    function followCoach() {
+      var h = Coach.active() ? Coach.hand() : null;
+      if (!h) { if (coachTurn != null) { coachTurn = null; prevAngle = dialAngle; } return; }
+      if (h.pressed) coachTurn = desk ? Math.atan2(h.y - CY, h.x - CX) : Math.atan2(h.y - DIAL_Y, h.x - DIAL_X);
+      if (coachTurn != null && fx.lock <= 0) { angle = prevAngle = coachTurn; omega = 0; }
+    }
+
     return { reset: reset, update: update, render: render, onDown: onDown, onMove: onMove, onUp: onUp,
-             onTimeUp: onTimeUp, onResize: onResize, guide: guide, codex: codex, loadout: loadoutApi,
+             onTimeUp: onTimeUp, onResize: onResize, guide: guide, codex: codex, loadout: loadoutApi, coach: coach,
              levelProgress: levelProgress, levelTally: levelTally, levelGoal: levelGoal, levelWon: levelWon, levelRules: levelRules,
              wipe: wipe };
   })();

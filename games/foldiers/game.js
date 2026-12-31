@@ -1705,6 +1705,7 @@
           r.owner = res.owner; r.takenAt = bell; r.palisade = false;
           if (was === BLUE) {
             lostNow[r.id] = true; stat.lost++; lostList.push({ r: r, by: res.owner });
+            if (r.capital) stat.capLost = true;   // ANY capital the player held: the endless war ends on it (failReason)
             if (res.owner === RED) stat.lostToRed = true;
             if (res.owner === GREEN) stat.greenTook = true;
           }
@@ -1900,6 +1901,8 @@
       if (playerCap >= 0 && !owns(playerCap)) return "Your capital fell";
       if (rules.wonder && wonderG <= -WONDER_HOLD) return "Wonder lost";
       if (!alive(BLUE)) return "Your capital fell";
+      // Sudden death of the endless war: a capital taken from a rival counts as much as the home one.
+      if (row.mech === "endless" && stat.capLost) return "Capital lost";
       return "";
     }
 
@@ -2628,12 +2631,20 @@
     }
 
     // ======================================================================
-    //  THE CAMERA — Close 30°: the ground squashed by cos 30° and seen at a
-    //  zoom of 1.9, the pieces standing upright on it. Drag to pan, a
-    //  double tap toggles the whole map.
+    //  THE CAMERA — Close 30°: the ground squashed by cos 30°, the pieces
+    //  standing upright on it. Drag to pan, a double tap toggles the whole
+    //  map.
+    //
+    //  The zoom is the PLAYER'S (userZ): a round opens on the closest one,
+    //  ZMAX, and a pinch, the wheel, + / − or a double tap is what changes
+    //  it, kept from a round to the next. The game may pull the camera back
+    //  to show the targets of a pick (fitTargets); it gives the player's
+    //  zoom back once the order is given or the hand put away (camBack).
     // ======================================================================
-    var TILT = Math.cos(30 * Math.PI / 180), CLOSE = 1.9;
-    var cam = { x: 0, y: 0, z: CLOSE, tx: null, ty: null, tz: null };
+    var TILT = Math.cos(30 * Math.PI / 180), CLOSE = 1.9, ZMAX = 2.6;
+    var userZ = ZMAX;
+    // x / y and z fly on their own targets: a pan stops the first and leaves a zoom in flight to land.
+    var cam = { x: 0, y: 0, z: ZMAX, tx: null, ty: null, tz: null };
     function footTop() { return sendBox().y - 18; }
     // The guide's pictures lend the camera a frame of their own (PIC, see THE GUIDE): the screen's middle moves, nothing else.
     var PIC = null;
@@ -2649,15 +2660,27 @@
       cam.x = clamp(cam.x, M.minX - DX * 0.4, M.maxX + DX * 0.4);
       cam.y = clamp(cam.y, M.minY - DY * 0.6, M.maxY + DY * 0.6);
     }
-    function camTo(u, v, z) { cam.tx = u; cam.ty = v; cam.tz = z == null ? cam.z : z; }
+    // The player's zoom, inside what this map and this screen allow.
+    function homeZ() { return clamp(userZ, fitZoom(), ZMAX); }
+    function camTo(u, v, z) { cam.tx = u; cam.ty = v; if (z != null) cam.tz = z; }
     function camStep(dt) {
-      if (cam.tx == null) return;
+      if (cam.tx == null && cam.tz == null) return;
       var k = Math.min(1, dt * 7);
-      cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k; cam.z += (cam.tz - cam.z) * k;
-      if (Math.abs(cam.tx - cam.x) < 0.5 && Math.abs(cam.ty - cam.y) < 0.5 && Math.abs(cam.tz - cam.z) < 0.002) {
-        cam.x = cam.tx; cam.y = cam.ty; cam.z = cam.tz; cam.tx = cam.ty = cam.tz = null;
+      if (cam.tx != null) {
+        cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k;
+        if (Math.abs(cam.tx - cam.x) < 0.5 && Math.abs(cam.ty - cam.y) < 0.5) { cam.x = cam.tx; cam.y = cam.ty; cam.tx = cam.ty = null; }
+      }
+      if (cam.tz != null) {
+        cam.z += (cam.tz - cam.z) * k;
+        if (Math.abs(cam.tz - cam.z) < 0.002) { cam.z = cam.tz; cam.tz = null; }
       }
       clampCam();
+    }
+    // The game's own pull back is over: the zoom goes back to the player's.
+    function camBack() {
+      if (PIC || !M) return;
+      var z = homeZ();
+      if ((cam.tz != null ? cam.tz : cam.z) !== z) cam.tz = z;
     }
     // Into world space: every ground-plane drawing (the paper, the arrows) goes through it.
     function groundOn() {
@@ -4565,7 +4588,7 @@
       p.els.forEach(function (el) { h[el] = "wait"; });
       Sound.clip("order", 0.4);
       hpick = blankPick(s); step = null; Fdirty = true;
-      renderHand();
+      renderHand(); fitTargets(s);
     }
     // A convoy's arrow tapped: the order is taken back, its cards return to the hand.
     function takeBack(from, id) {
@@ -4595,6 +4618,7 @@
     function closeHand() {
       selected = -1; hpick = null; step = null; handFront = null; handDealt = -1;
       if (handEl) { handEl.className = ""; handEl.innerHTML = ""; }
+      camBack();
     }
     function tapCard(key, v, icon) {
       var s = selected, p = pickOf(), G = groupsOf(s), g = null;
@@ -4828,6 +4852,7 @@
       placing = false;
       if (id >= 0 && phase === "plan" && owns(id)) { renderHand(); fitTargets(id); return; }
       if (handEl) { handEl.className = ""; handEl.innerHTML = ""; }
+      camBack();
     }
 
     // ---- the camera on the region in hand and its targets ------------------------
@@ -4837,10 +4862,11 @@
     }
     function fitItems(from) {
       var r = regions[from];
-      var items = [{ to: from, u: r.tx, v: r.ty, x0: -60, x1: 60, y0: -TALL.infantry * cam.z - 20, y1: 44, rank: -1 }];
+      // yz: what stands on the region, which grows with the zoom the fit is trying
+      var items = [{ to: from, u: r.tx, v: r.ty, x0: -60, x1: 60, y0: -20, yz: -TALL.infantry, y1: 44, rank: -1 }];
       (step ? step.T : []).forEach(function (t, i) {
         var q = regions[t];
-        items.push({ to: t, u: q.tx, v: q.ty, x0: -70, x1: 70, y0: -TALL.infantry * cam.z * 0.5 - 130, y1: 40, rank: i });
+        items.push({ to: t, u: q.tx, v: q.ty, x0: -70, x1: 70, y0: -130, yz: -TALL.infantry * 0.5, y1: 40, rank: i });
       });
       return items;
     }
@@ -4850,23 +4876,28 @@
       items.forEach(function (it) {
         xr = Math.min(xr, it.u + (360 + it.x0 - V.l) / z);
         xl = Math.max(xl, it.u + (360 + it.x1 - V.r) / z);
-        yb = Math.min(yb, it.v + (cy + it.y0 - V.t) / (z * TILT));
+        yb = Math.min(yb, it.v + (cy + it.y0 + it.yz * z - V.t) / (z * TILT));
         yt = Math.max(yt, it.v + (cy + it.y1 - V.b) / (z * TILT));
       });
       if (xl > xr || yt > yb) return null;
       return { x: clamp(from.x, xl, xr), y: clamp(from.y, yt, yb), z: z };
     }
+    /* The pull back is measured from the PLAYER'S zoom, never from where the
+       last fit left the camera: two picks in a row do not add up, and a pick
+       whose targets fit again — or an order given, which leaves the region
+       alone to show — lands back on the player's zoom. */
     function fitTargets(from) {
       if (from < 0) return;
       var items = fitItems(from).sort(function (a, b) { return a.rank - b.rank; });
-      var z0 = cam.tx != null ? cam.tz : cam.z, base = { x: cam.tx != null ? cam.tx : cam.x, y: cam.tx != null ? cam.ty : cam.y };
+      var z0 = homeZ(), zNow = cam.tz != null ? cam.tz : cam.z;
+      var base = { x: cam.tx != null ? cam.tx : cam.x, y: cam.tx != null ? cam.ty : cam.y };
       var zf = Math.min(z0, Math.max(fitZoom(), z0 * FIT_FLOOR));
       while (items.length) {
         for (var k = 0; k <= 10; k++) {
           var z = z0 + (zf - z0) * k / 10, g = panFor(items, z, base);
-          if (g) { if (g.x !== base.x || g.y !== base.y || z !== z0) camTo(g.x, g.y, z); return; }
+          if (g) { if (g.x !== base.x || g.y !== base.y || z !== zNow) camTo(g.x, g.y, z); return; }
         }
-        if (items.length === 1) return;
+        if (items.length === 1) { camBack(); return; }
         items.pop();
       }
     }
@@ -5539,7 +5570,7 @@
       if (!g.moved && Math.hypot(p.x - g.x0, p.y - g.y0) > 12) { g.moved = true; g.pan = true; }
       if (g.pan) {
         cam.x = g.cx - (p.x - g.x0) / cam.z; cam.y = g.cy - (p.y - g.y0) / (cam.z * TILT);
-        cam.tx = null; clampCam();
+        cam.tx = cam.ty = null; clampCam();
       }
     }
     function onUp(p) {
@@ -5583,10 +5614,11 @@
       if (id >= 0 && id === selected) { if (!pickEmpty(pickOf())) handSelf(); else select(-1); return; }
       select(id >= 0 && owns(id) ? id : -1);
     }
+    // The player's own zoom, like the pinch and the wheel: it is what the camera comes back to.
     function toggleZoom(p) {
       var fit = fitZoom(), w = worldAt(p.x, p.y);
-      if (cam.z > fit * 1.15) camTo((M.minX + M.maxX) / 2, (M.minY + M.maxY) / 2, fit);
-      else camTo(w.u, w.v, CLOSE);
+      if (homeZ() > fit * 1.15) { userZ = fit; camTo((M.minX + M.maxX) / 2, (M.minY + M.maxY) / 2, fit); }
+      else { userZ = ZMAX; camTo(w.u, w.v, ZMAX); }
     }
     /* A desk: ENTER sends, the arrows (or WASD / ZQSD) move the map, the
        wheel and + / − zoom, and the cursor says what is under it. A phone:
@@ -5601,7 +5633,7 @@
     }
     function zoomAt(x, y, z, w) {
       w = w || worldAt(x, y);
-      cam.z = clamp(z, fitZoom(), 2.6); cam.tx = null;
+      cam.z = userZ = clamp(z, fitZoom(), ZMAX); cam.tx = cam.ty = cam.tz = null;
       cam.x = w.u - (x - 360) / cam.z; cam.y = w.v - (y - viewCy()) / (cam.z * TILT);
       clampCam();
     }
@@ -5609,7 +5641,7 @@
       var vx = 0, vy = 0;
       for (var k in keysDown) if (keysDown[k]) { vx += PAN_KEYS[k][0]; vy += PAN_KEYS[k][1]; }
       if (!vx && !vy) return;
-      cam.x += vx * 520 * dt / cam.z; cam.y += vy * 520 * dt / (cam.z * TILT); cam.tx = null;
+      cam.x += vx * 520 * dt / cam.z; cam.y += vy * 520 * dt / (cam.z * TILT); cam.tx = cam.ty = null;
       clampCam();
     }
     var mouseAt = null;
@@ -5735,10 +5767,10 @@
       if (typeof Path2D === "function") geo();   // the tiles are made now, not on the first frame
       overlayDirty = true; piecesDirty = true;
       var b = regions[playerCap];
-      cam.z = CLOSE; cam.tx = cam.ty = cam.tz = null;
-      var fit = fitZoom();
-      if (fit > CLOSE * 0.8) { cam.z = fit; cam.x = (M.minX + M.maxX) / 2; cam.y = (M.minY + M.maxY) / 2; }
-      else { cam.x = b.ax; cam.y = b.ay - (footTop() - Layout.top) * 0.22 / (cam.z * TILT); }
+      // the round opens on the player's zoom (the closest one until they change it), over their capital
+      cam.tx = cam.ty = cam.tz = null;
+      cam.z = homeZ();
+      cam.x = b.ax; cam.y = b.ay - (footTop() - Layout.top) * 0.22 / (cam.z * TILT);
       clampCam();
       // the band's decor is fetched now, so it is there when the ground lands
       M.decor.forEach(function (d) { art(d.sheet + nn(d.cell)); });
@@ -6434,7 +6466,66 @@
       }
     };
 
+    /* THE FIRST ORDER, coached on the very first launch (the web shell's
+       Coach). Orders are taps here, not drags: the region with the troops, the
+       card of the whole stack in the hand, then the lit label of the target;
+       then Send. The turn is not frozen (the player is never waiting on a
+       clock that costs them: a bell is two minutes away), and the first step
+       is ONE step whose finger follows where the player is in those three
+       taps, so a card put back or a region closed does not leave the coach
+       stranded. */
+    function coachSource() { return inHand() >= 0 ? selected : playerCap; }
+    // the DOM card of the biggest stack of infantry, in design px (the hand is DOM, dealt from the region)
+    function coachCard() {
+      if (!handEl || handEl.className !== "on") return null;
+      var cs = handEl.querySelectorAll('.fh-card[data-g="foot"]'), c = cs[cs.length - 1];
+      if (!c) return null;
+      var b = c.getBoundingClientRect(), fr = document.getElementById("frame").getBoundingClientRect(), k = fr.width / 720;
+      return { x: (b.left - fr.left) / k + b.width / k / 2, y: (b.top - fr.top) / k + b.height / k / 2 };
+    }
+    // the target of the first order: a region not ours, the least defended, then the nearest to the red capital
+    function coachTarget() {
+      if (!step) return -1;
+      var red = regions[M.roles.redCap], best = -1, bs = 1e9;
+      step.T.forEach(function (t) {
+        var r = regions[t], sc = (r.owner === BLUE ? 1e6 : 0) + r.troops * 1000 + Math.hypot(r.tx - red.tx, r.ty - red.ty);
+        if (sc < bs) { bs = sc; best = t; }
+      });
+      return best;
+    }
+    function coach() {
+      return [{
+        at: function () {
+          var s = coachSource(), r = regions[s], g;
+          if (inHand() < 0) { g = scr(r.tx, r.ty - 20); return { x: g.x, y: g.y }; }
+          if (!step) return coachCard() || { x: Layout.cx, y: footY() - 80 };
+          var t = coachTarget(), i;
+          for (i = 0; i < pinHits.length; i++) {
+            if (pinHits[i].id === t) return { x: pinHits[i].x + pinHits[i].w / 2, y: pinHits[i].y + pinHits[i].h / 2 - 8 };
+          }
+          g = scr(regions[t].tx, regions[t].ty);
+          return { x: g.x, y: g.y - TALL.infantry * cam.z * 0.5 - 60 };
+        },
+        when: function () { return phase === "plan" && !!M; },
+        done: function () { return orderCount() > 0 || phase !== "plan" || tick > 0; }
+      }, {
+        // Send sits at the foot only while no hand is dealt: with cards left in the hand, the cross puts it away first
+        at: function () {
+          var b = inHand() >= 0 && handEl && handEl.querySelector ? handEl.querySelector(".fh-close") : null;
+          if (b) {
+            var r = b.getBoundingClientRect(), fr = document.getElementById("frame").getBoundingClientRect(), k = fr.width / 720;
+            return { x: (r.left - fr.left) / k + r.width / k / 2, y: (r.top - fr.top) / k + r.height / k / 2 };
+          }
+          var sb = sendBox();
+          return { x: sb.x + sb.w / 2, y: sb.y + sb.h / 2 };
+        },
+        when: function () { return phase === "plan"; },
+        done: function () { return phase !== "plan" || tick > 0; }
+      }];
+    }
+
     return { reset: reset, update: update, render: render, onDown: onDown, onMove: onMove, onUp: onUp,
              onResize: onResize, held: held, guide: guide,
-             applyLevel: applyLevel, levelGoal: levelGoal, levelTally: levelTally, levelRules: levelRules, levelWon: levelWon };
+             applyLevel: applyLevel, levelGoal: levelGoal, levelTally: levelTally, levelRules: levelRules, levelWon: levelWon,
+             coach: coach };
   })();

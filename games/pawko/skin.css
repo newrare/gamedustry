@@ -175,6 +175,12 @@
   /* the Mult pill once a combination is running — x10 and up */
   .hud-pill.hot { color:#ffd166; text-shadow:0 0 14px rgba(255,140,26,.85); border-color:rgba(255,184,48,.7); }
 
+  /* the Mult pill under a jinx (a Tax, a Ceiling): it beats in a red ring
+     for as long as the jinx holds it. An outline, which no theme dresses. */
+  #frame #hud-right .hud-pill.jinx { color:#ff8fa8 !important; outline:4px solid #ff5c8a; outline-offset:-2px;
+                                     animation:pk-jinx .9s ease-in-out infinite alternate; }
+  @keyframes pk-jinx { from { outline-color:rgba(255,92,138,.35); } to { outline-color:rgba(255,92,138,1); } }
+
   /* ---- THE CARD, as DOM (game.js, cardNode) --------------------------------
      One layout at 300 x 420 design px, scaled as a whole (--sk) to the width
      asked for: the round's big card is 400 wide, the collection's 300. The

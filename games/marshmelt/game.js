@@ -207,6 +207,13 @@
     /* --- difficulty -------------------------------------------------------- */
     rampSeconds: 65,
     fallRamp: 0.75,                 // extra fall speed at the top of the ramp
+    /* The endless run's PACE: every jump the player makes speeds the whole
+       world up by `paceStep` (a share of normal speed), up to `paceMax`. A run
+       jumps about 40 times a minute, so +0.6 % is a fifth faster after a
+       minute and the ceiling (x1.8) lands around the third minute, where the
+       lava has long been at its top and only the rocks' tempo is left to
+       climb. */
+    paceStep: 0.006, paceMax: 1.8,
 
     /* --- scoring ----------------------------------------------------------- */
     baseScore: 10,
@@ -404,6 +411,7 @@
     var rocks, mallow, embers, bubbles;
     var score, combo, bestCombo, rocksHit, best, nextMile, toast, focus, focusT;
     var hitsTaken = 0;                  // hits taken, fireball, bite or lava (levelFaults)
+    var pace = 1, paceTier = 5;         // the endless run's speed-up, and the last fifth it was called out at
     var elapsed, spawnT, wave, wallT, bonkT, aim, dead, deadT, sink;
     var lavaY, lavaLo, lavaHi;
     var bg = null, fire = null, steam = null;
@@ -1518,8 +1526,23 @@
     function onMove(p) { if (aim) { aim.x = p.x; aim.y = p.y; } }
     function onUp() {
       var v = aimVec();
-      if (v) fling(v.x, v.y);
+      if (v) { fling(v.x, v.y); quicken(); }
       aim = null;
+    }
+
+    /* The endless run only (the web's free rounds and the levels keep pace 1):
+       each tap that flings, the player's own jump and not the fire's or a
+       crystal's kick, nudges the world faster. The callout is the one thing
+       said, once a fifth. */
+    function isEndless() { return CONFIG.endlessRun === true; }
+    function quicken() {
+      if (!isEndless() || pace >= C.paceMax) return;
+      pace = Math.min(C.paceMax, pace + C.paceStep);
+      var tier = Math.floor(pace * 5 + 1e-6);
+      if (tier > paceTier) {
+        paceTier = tier;
+        Pop.show("bonus", { word:"Faster!", at:"upper" });
+      }
     }
 
     /* ---- the run --------------------------------------------------------- */
@@ -1527,6 +1550,7 @@
     function reset() {
       score = 0; combo = 0; bestCombo = 0; rocksHit = 0; toast = 0; focus = 1; focusT = 0; hitsTaken = 0;
       elapsed = 0; wave = 0; wallT = 0; bonkT = 0; spawnT = 0.9;
+      pace = 1; paceTier = 5;
       nextMile = C.milestone;
       dead = false; deadT = 0; sink = 0; aim = null;
       best = Store.get("bestScore", 0);
@@ -1647,16 +1671,19 @@
 
     function finish() {
       var stars = score >= 1100 ? 3 : score >= 500 ? 2 : score > 0 ? 1 : 0;
+      var rows = [
+        { label:"Rocks", value: rocksHit },
+        { label:"Best chain", value: bestCombo, grade:"accent" },
+        { label:"Best score", value: Math.max(score, best), grade:"gold" }
+      ];
+      // the endless run's own figure, the fourth row at most
+      if (isEndless()) rows.splice(2, 0, { label:"Top pace", value:"x" + pace.toFixed(1) });
       endRound({
         title: stars === 3 ? Lang.t("Survivor!") : CONFIG.copy.gameOver,
         variant: stars === 3 ? "perfect" : "",
         score: score,
         stars: stars,
-        rows: [
-          { label:"Rocks", value: rocksHit },
-          { label:"Best chain", value: bestCombo, grade:"accent" },
-          { label:"Best score", value: Math.max(score, best), grade:"gold" }
-        ]
+        rows: rows
       });
     }
 
@@ -1689,7 +1716,12 @@
          world — rocks, lava, the clock the lava is — back to full speed while
          the finger is still down. */
       var aiming = !dead && !!aimVec();
-      var d = dt * (aiming ? C.aimSlow + (1 - C.aimSlow) * (1 - focus) : 1);
+      /* `w` is the world's own seconds: real time stretched by the endless
+         run's pace (1 everywhere else). The finger's meter, the sprite's pose
+         timers, the lava's grace and the double-points clock stay on the real
+         `dt`, so the controls and what the player is owed never speed up. */
+      var w = dt * pace;
+      var d = w * (aiming ? C.aimSlow + (1 - C.aimSlow) * (1 - focus) : 1);
       var i, j, rk, k;
 
       if (aiming) {
@@ -1701,7 +1733,7 @@
         focus = Math.min(1, focus + dt / C.focusRefill);
       }
 
-      elapsed += dt;
+      elapsed += w;                    // the lava's clock and the ramp are the world's
       wave += d * 1.5;
       if (wallT > 0) wallT -= dt;
       if (mallow.land > 0) mallow.land -= dt;
@@ -3567,9 +3599,55 @@
        motion, and the round ends through the game's own result so the end
        screen keeps these stat rows. Ignored by the playable, which has no
        levels — see docs/LEVELS.md. */
+    /* THE FIRST FLINGS, coached on the very first launch (the web shell's
+       Coach): one tap per fresh rock above the marshmallow, until two have
+       been claimed. A tap only gives a direction, and the flight is ballistic
+       (fixed speed, gravity), so the finger is shown where the shot HAS to go
+       to land on the rock: the flat arc that reaches the rock where it will
+       be by then, with the point set on that line at the rock's own distance,
+       a little above it. The world is held while the hand waits (the lava
+       climbs, the rocks fall). */
+    function coachPlan() {
+      if (dead || !mallow || !mallow.host) return null;
+      var v = jumpSpeed(mallow.host), g = C.gravity, best = null, bd = 1e9, i, j;
+      for (i = 0; i < rocks.length; i++) {
+        var rk = rocks[i];
+        if (rk.used || rk.hot || rk.sp || rk.dead || ghost(rk) || rk === mallow.host) continue;
+        if (rk.y < Layout.top + 60 || rk.y > mallow.y - 120) continue;
+        if (rk.x < Layout.left + rk.r * 0.5 || rk.x > Layout.right - rk.r * 0.5) continue;
+        var T = 0, dir = null, dist = 0;
+        for (j = 0; j < 3; j++) {                // the rock keeps moving during the flight
+          var dx = rk.x + rk.vx * T - mallow.x, up = mallow.y - (rk.y + rk.vy * T);
+          var k = g * dx * dx / (2 * v * v), disc = dx * dx - 4 * k * (up + k), u, sg = dx < 0 ? -1 : 1;
+          if (Math.abs(dx) < 1) {
+            dir = up < v * v / (2 * g) ? { x: 0, y: -1 } : null;
+            T = Math.sqrt(2 * up / g);
+          } else if (disc < 0) { dir = null; break; }
+          else {
+            var u1 = (dx + Math.sqrt(disc)) / (2 * k), u2 = (dx - Math.sqrt(disc)) / (2 * k);
+            u = Math.abs(u1) < Math.abs(u2) ? u1 : u2;
+            var n = Math.sqrt(1 + u * u);
+            dir = { x: sg / n, y: -sg * u / n };
+            T = Math.abs(dx) / (v * Math.abs(dir.x));
+          }
+          dist = Math.sqrt(dx * dx + up * up);
+        }
+        if (dir && dist < bd) { bd = dist; best = { x: mallow.x + dir.x * dist, y: mallow.y + dir.y * dist }; }
+      }
+      return best;
+    }
+    function coach() {
+      return [{
+        when: function () { return !!coachPlan(); },
+        at: function () { return coachPlan() || { x: Layout.cx, y: Layout.cy }; },
+        done: function () { return rocksHit >= 2; },
+        freeze: true
+      }];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp, onResize: onResize,
-             applyLevel: applyLevel, levelGoal: levelGoal, levelWon: finish, guide: guide,
+             applyLevel: applyLevel, levelGoal: levelGoal, levelWon: finish, guide: guide, coach: coach,
              /* The third star is a clean climb: every hit taken counts
                 against the allowance of `web.levels.faults`. */
              levelFaults: function () { return hitsTaken; } };

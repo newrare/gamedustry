@@ -506,6 +506,37 @@
     }
 
     /* ======================================================================
+       THE ENDLESS RUN — one dungeon with EVERY yokai of the game in it, one
+       per room, and a party that walks in with no candle. It is the top of
+       the climb (level 30's map, party and recruits, below) made to hold the
+       whole bestiary: the thirty stages bring the yokai in four at a time,
+       this one stands them all in a single map. CONFIG.endlessRun is the
+       shell's flag, and ONLY the endless run reads it here.
+       ====================================================================== */
+    function isEndless() { return CONFIG.endlessRun === true; }
+    /* What level 30 gives the party, as web.levels.tune lerps it (play.partyLevel
+       1 to 20, play.foePower 1 to 1.1). Held here instead of written into
+       CONFIG.play, which the shell restores from the manifest and would not
+       know to put back. */
+    var ENDLESS = { partyLevel: 20, foePower: 1.1 };
+    /* Every yokai of the bestiary, in the order of the climb: the first band's
+       four, weakest first, then the second's, up to the last band's. */
+    function endlessFoes() {
+      var out = [], b;
+      for (b = 0; b < CONFIG.bands.length; b++) out = out.concat(CONFIG.bands[b].foes);
+      return out;
+    }
+    /* The map and the rooms of the endless run: the biggest the game builds
+       (stage 30's grid, 7 x 12, and its rooms and heroes waiting), with a
+       fight for each kind of yokai. */
+    function endlessStage() {
+      var S = stageOf(CONFIG.bands.length * 6), out = {}, k;
+      for (k in S) if (S.hasOwnProperty(k)) out[k] = S[k];
+      out.fights = endlessFoes().length;
+      return out;
+    }
+
+    /* ======================================================================
        THE MAP — old-pawko's LevelGrid, ported: a randomized DFS spanning tree
        from the start room, then a few extra corridors capped at four per room.
        ====================================================================== */
@@ -572,6 +603,9 @@
 
       /* The rooms: a fixed count of each kind, the rest quiet corridors. */
       fightsTotal = S ? S.fights - (S.boss ? 1 : 0) : P.fights;
+      /* the endless run: a fight for every kind, or one for every room when
+         the map is smaller than the bestiary (never the case on 7 x 12) */
+      if (isEndless()) fightsTotal = Math.min(fightsTotal, n - 1);
       var pool = [];
       function add(type, count) { for (var c = 0; c < count; c++) pool.push(type); }
       add("fight", fightsTotal); add("shop", P.shops); add("upgrade", P.upgrades);
@@ -591,7 +625,8 @@
          the level's pool, weakest first — and the stronger (P.depth). The
          yokai the level brings in is met early: the nearest fight is its. */
       var foes = S ? S.pool : band().foes, near = -1;
-      for (i = 0; i < n; i++) {
+      if (isEndless()) endlessFoesInto(dist, far);
+      else for (i = 0; i < n; i++) {
         var cl = cells[i];
         if (cl.type !== "fight" || cl.boss) continue;
         var d = far ? dist[i] / far : 0;
@@ -609,6 +644,28 @@
       cells[start].state = HERE;
       cur = start;
       reveal(start);
+    }
+
+    /* The endless run's yokai: every kind once, one to a room, the weak near
+       the start and the strong far from it (the same rule the stages follow,
+       with a little noise so two runs never line up alike). A map with fewer
+       fights than kinds draws that many kinds at random instead, still
+       distinct. */
+    function endlessFoesInto(dist, far) {
+      var all = endlessFoes(), kinds = all.slice(), spots = [], i;
+      for (i = 0; i < cells.length; i++) {
+        if (cells[i].type !== "fight") continue;
+        spots.push({ c: cells[i], key: (far ? dist[i] / far : 0) + Rand.range(-0.1, 0.1) });
+      }
+      if (spots.length < kinds.length) {
+        kinds = shuffle(kinds).slice(0, spots.length);
+        kinds.sort(function (a, b) { return all.indexOf(a) - all.indexOf(b); });
+      }
+      spots.sort(function (a, b) { return a.key - b.key; });
+      for (i = 0; i < spots.length; i++) {
+        spots[i].c.foe = kinds[i];
+        spots[i].c.depth = far ? clamp(dist[spots[i].c.i] / far, 0, 1) : 0;
+      }
     }
 
     /* The heroes who wait in the dungeon (THE PARTY): the ones the band's
@@ -1042,7 +1099,9 @@
             closeCard();
             if (fight) {                                     // the yokai of the scene was real
               held = true;                                   // no step away before it strikes
-              cell.foe = Rand.pick(stage ? stage.pool : band().foes); cell.depth = 0.5;
+              if (isEndless()) { cell.foe = Rand.pick(endlessFoes()); fightsTotal++; }   // one more to beat, so the HUD's total holds
+              else cell.foe = Rand.pick(stage ? stage.pool : band().foes);
+              cell.depth = 0.5;
               later(0.35, function () { fightAt(groups[gi], cell, {}); });
             } else afterRoom(cell);
           }
@@ -1577,21 +1636,30 @@
        who joins is still worth the candle they burn. Benched against the
        party of four with every scroll it replaced (v0.11.1). */
     var BY_PARTY = { hp: [0, 0.3, 0.5, 0.75, 1], atk: [0, 0.45, 0.6, 0.8, 1] };
+    var FIRST_FOE = { hp: 0.75, atk: 0.6 };
     function makeFoe(cell) {
-      var b = FOES[cell.foe], k = P.foePower * (1 + P.depth * (cell.depth || 0)), R = RULES[cell.foe];
+      var b = FOES[cell.foe], k = (isEndless() ? ENDLESS.foePower : P.foePower) * (1 + P.depth * (cell.depth || 0)), R = RULES[cell.foe];
       /* Fewer heroes face a thinner, weaker yokai (BY_PARTY). The master of a
          level (`cell.boss`) is the same yokai, grown. */
       var n = clamp(alive().length, 1, 4), hk = k * BY_PARTY.hp[n] * 1.3 * P.foeHp, ak = BY_PARTY.atk[n] * P.foeAtk;
       if (cell.boss) { hk *= 1.8; ak *= 1.15; }
       if (dark) { hk *= DARK; ak *= DARK; }
+      /* THE FIRST YOKAI EVER is the lesson of the fight, not its test: until
+         Hanako-san has been exorcised once, her door is already open (every
+         blow lands, +50%) and she is weaker. From the second one on she hides
+         behind it, and the knocks are there to be found. */
+      var first = cell.foe === "hanako" && !cell.boss && !!CONFIG.level && !isEndless() && !beaten("hanako");
+      if (first) { hk *= FIRST_FOE.hp; ak *= FIRST_FOE.atk; }
       var hp = Math.round(b.hp * hk), spd = b.spd * (R && R.spd || 1);
       /* a yokai the party fled from comes back as it was left: its health,
          and met again (`met`), which some rules answer */
       var left = cell.hpLeft ? Math.max(1, Math.round(hp * cell.hpLeft)) : hp;
+      var st = R && R.st ? R.st({ met: !!cell.met }) : {};
+      if (first) st.open = true;
       return anim({ id: cell.foe, b: b, hero: false, boss: !!cell.boss, mhp: hp, hp: left,
                atk: b.atk * (1 + 0.6 * (k - 1)) * ak, def: b.def * (1 + 0.3 * (k - 1)), spd: spd, spd0: spd,
                acts: 0, plan: [], doing: null, hitSince: false, lastHitter: null, answered: false,
-               st: R && R.st ? R.st({ met: !!cell.met }) : {}, met: !!cell.met,
+               st: st, met: !!cell.met,
                fall: 0, fallTo: 0, turn: 0, turnTo: 0, sA: 0, zA: 0, pA: 0,
                dead: false, fade: 1, known: loreOf(cell.foe) }, 0.25);
     }
@@ -2781,7 +2849,7 @@
       if (f.boss) bossDown = true;
       HUD.setScore(score); HUD.punch("#e2364b");
       HUD.setLeft(gold, CONFIG.copy.goldLabel);
-      HUD.setRight(foesDown, CONFIG.copy.foesLabel);
+      hudFoes();
       Fx.burst(fp.x, fp.y, { color: ["#ffffff", "#b69cff", "#e2364b"], count: 30, speed: 420, life: 0.8, grav: -60 });
       Fx.ring(fp.x, fp.y, { from: 40, to: 260, color: "#fff2a8", width: 8, life: 0.6 });
       Fx.flash("#ffffff", 0.12);
@@ -2896,6 +2964,7 @@
        stands over its top edge */
     var TRACK = { hOpen: 206, frieze: 50, think: 36, inset: 24, art: 170, pop: 44, long: 0.4 };
     var track = null, tip = null, tc = null, tFight = null, fm = {};
+    var acted = 0;             // scrolls played by hand since the page loaded (the coach reads it)
     var bloomAt = -9;                      // when the panel last opened: the ring off its bubble (drawFrieze)
     /* The dock, from the foot up: the timeline's frieze on Layout.foot, the
        card that blooms out of it, the stage's ground over the card. */
@@ -3310,7 +3379,11 @@
        9 s cycle (skin.css, THE FIGHT'S HOW-TO-PLAY). Once per player:
        `fightHelp:<slug>`, erased with the rest by OPTIONS (wipe). */
     function fightHelpKey() { return "fightHelp:" + (CONFIG.slug || "grudgeon"); }
-    function fightHelpDue() { return !!window.__MODAL__ && !Store.get(fightHelpKey(), false); }
+    function fightHelpDue() {
+      // the coach acts the first fight's first move itself (coach, below): no card over it
+      if (typeof Coach !== "undefined" && Coach.active()) return false;
+      return !!window.__MODAL__ && !Store.get(fightHelpKey(), false);
+    }
     function openFightHelp(h) {
       var MD = window.__MODAL__;
       if (!MD) return;
@@ -3371,8 +3444,8 @@
     function tapIcon(id, side) {
       var C = combat, a = C.actor;
       if (!canCast()) return;
-      if (id === "rule") { if (ruleAction()) { turnPlayed(); ruleAct(); } return; }
-      if (id === "flee") { turnPlayed(); flee(); return; }
+      if (id === "rule") { if (ruleAction()) { acted++; turnPlayed(); ruleAct(); } return; }
+      if (id === "flee") { acted++; turnPlayed(); flee(); return; }
       if (SKILLS[id].sp > a.sp) { Notify.say("Not enough SP", { sub: a.b.name, kind: "warn", key: "sp" }); Sound.clip("refuse"); return; }
       var tg = { foe: true };
       if (side === "blue") {
@@ -3380,6 +3453,7 @@
         tg = b ? (b.all ? { hero: a } : { hero: b.hero }) : null;
       }
       if (!tg) { Notify.say("No ally to reach", { kind: "info", icon: "info", key: "aim" }); Sound.clip("refuse"); return; }
+      acted++;
       turnPlayed();
       heroAct(id, tg);
     }
@@ -4867,7 +4941,9 @@
       });
       return row;
     }
+    var asked = { foe: 0, hero: 0 };          // info cards opened by hand since the page loaded (the coach reads it)
     function foeCard(focus) {
+      asked.foe++;
       var C = combat, f = C.foe, R = RULES[f.id];
       Sound.clip("select", 0.8, 1.1);
       openCard({
@@ -4910,6 +4986,7 @@
       });
     }
     function heroCard(h) {
+      asked.hero++;
       var C = combat, at = -1, i;
       for (i = 0; i < C.TL.length; i++) if (C.TL[i].u === h) { at = i; break; }
       Sound.clip("select", 0.8, 0.8);
@@ -5324,6 +5401,11 @@
     /* ======================================================================
        THE MOTOR'S CONTRACT
        ====================================================================== */
+    /* The yokai pill: the count, and in the endless run the count out of the
+       whole bestiary it is there to beat. */
+    function hudFoes() {
+      HUD.setRight(isEndless() ? foesDown + " / " + fightsTotal : foesDown, CONFIG.copy.foesLabel);
+    }
     var devFightHelp = false;
     function reset() {
       closeCard(true); hideBar(true); bareScene(false);
@@ -5336,13 +5418,20 @@
       }
       if (!CONFIG.level) applyLevel(null);  // a playable, the endless run, a free round: the game as it ships
       fell = false; goldEarned = 0; escaped = false; bossDown = false;
-      score = 0; gold = 0; foesDown = 0; rooms = 0; plv = Math.max(1, Math.round(P.partyLevel)); xp = 0;
+      score = 0; gold = 0; foesDown = 0; rooms = 0; plv = Math.max(1, Math.round(isEndless() ? ENDLESS.partyLevel : P.partyLevel)); xp = 0;
       combat = null; walk = null; jobs = []; started = false; ended = false; t = 0;
       party = null; roster = []; groups = []; gi = 0; aim = null; held = false; lampHit = null; peekG = null; peekT = 0;
-      feats = featsOf(stage); dark = false; keys = 0;
+      /* the endless run keeps only the split party of the stage features: a
+         wandering yokai would walk into another's room and a fire door would
+         lose branches of a bestiary the run is there to meet whole */
+      feats = isEndless() ? { split: true } : featsOf(stage); dark = false; keys = 0;
       /* the lantern grows with the heroes waiting in the rooms: a lead
          alone gets half of what a party of four walking in whole once had */
       candles = candles0 = Math.round(P.candles * P.cols * P.rows * (2 + Math.max(0, P.recruits)) / 4);
+      /* the endless run walks in without a candle: candles0 stays the size of
+         the lantern (what a stub or a ware gives back is a share of it), and
+         the first one found lights it */
+      if (isEndless()) { candles = 0; dark = true; }
       best = Store.get("bestScore", 0);
       fxs = []; evSeen = []; boons = []; blow = 0; blowTo = 0; slotX = {}; G = null;
       /* The band's own scene behind the round and the end screen, and its
@@ -5354,7 +5443,7 @@
       computeGeo();
       HUD.setScoreNow(0);
       HUD.setLeft(0, CONFIG.copy.goldLabel);
-      HUD.setRight(0, CONFIG.copy.foesLabel);
+      hudFoes();
       Fx.reset();
     }
 
@@ -5466,7 +5555,7 @@
         stars: how === "wiped" ? Math.min(st, 1) : st,
         levelScore: levelProgress(),
         rows: [
-          { label: "Yokai exorcised", value: foesDown, grade: "accent" },
+          { label: "Yokai exorcised", value: isEndless() ? foesDown + " / " + fightsTotal : foesDown, grade: "accent" },
           { label: "Rooms explored", value: rooms },
           { label: "Gold", value: gold, grade: "gold" },
           { label: "Hero level", value: plv }
@@ -5485,7 +5574,7 @@
     function applyLevel(d) {
       levelD = d == null ? null : d;
       stage = d != null && CONFIG.level ? stageOf(CONFIG.level) : null;
-      var src = stage || P0;
+      var src = stage || (isEndless() ? endlessStage() : P0);
       P.cols = src.cols; P.rows = src.rows; P.fights = src.fights;
       P.shops = src.shops; P.upgrades = src.upgrades; P.events = src.events; P.bonus = src.bonus; P.recruits = src.recruits;
     }
@@ -5542,7 +5631,137 @@
       ctx.restore();
     }
 
+    /* THE COACHED MOMENTS, on the very first launch (the web shell's Coach),
+       in the order the first level plays them.
+       THE DUNGEON: three taps on the room next door, one after the other: two
+       quiet ones while there are any (walking is what is shown first), then
+       the nearest fight when it is a step into the unknown away, and never
+       back on one's steps while there is a way ahead. A fight met on the way
+       ends them.
+       THE FIGHT comes later, wherever the player finds it, once a hero's
+       card has bloomed and stopped moving: the red attack scroll; on a next
+       turn the BLUE side of a scroll, the help it brings to an ally; then a
+       tap on the yokai and one on the hero in turn, whose cards say all there
+       is to know about them. What a fight had no time for waits for the next
+       one. The fight's own how-to-play card stays shut while the coach is up
+       (fightHelpDue) and counts as seen once the first move is made.
+       Turn-based: nothing to freeze. */
+    function coachQuiet() {
+      var g = groups[gi], l = g ? linked(g.at) : [], i, c, p, best = -1;
+      for (i = 0; i < l.length; i++) {
+        c = cells[l[i]];
+        if (c.state !== LIT || c.type === "fight" || c.type === "exit") continue;
+        p = pathFor(g, l[i]);
+        if (!p || p.path.length !== 1 || p.seals) continue;
+        // a room that opens a card (an event, a shop) is a thing to read: last
+        if (c.type !== "event" && c.type !== "shop") return l[i];
+        best = l[i];
+      }
+      return best;
+    }
+    function coachRoom() {
+      var g = groups[gi], i, c, p, near = -1, best = -1, len = 1e9;
+      for (i = 0; g && i < cells.length; i++) {
+        c = cells[i];
+        if (c.state === HIDDEN) continue;
+        p = pathFor(g, i);
+        if (!p || !p.path.length) continue;
+        if (c.type === "fight" && p.path.length < len) { len = p.path.length; best = p.path[0]; }
+        if (near < 0 && c.state === LIT && p.path.length === 1) near = i;
+      }
+      return best >= 0 ? best : near;
+    }
+    function coachFrameRect() {
+      var fr = frameEl().getBoundingClientRect();
+      return { r: fr, k: fr.width / view.w };
+    }
+    /* The scroll the hand taps: the attack's red side, or the blue side of the
+       first scroll that reaches an ally and that the hero can pay. */
+    function coachIcon(side) {
+      var i, o, ic = null;
+      if (!tc || !combat || !combat.actor) return null;
+      for (i = 0; i < tc.icons.length; i++) {
+        o = tc.icons[i];
+        if (o.side !== side || side === "blue" && (!SKILLS[o.id] || SKILLS[o.id].sp > combat.actor.sp || !blueFor(o.id))) continue;
+        if (!ic || o.id === (side === "red" ? "attack" : "guard")) ic = o;
+      }
+      return ic;
+    }
+    function coach() {
+      var from = 0, lastAt = "", still = 0, roomAt = -1;
+      function room(quiet) {
+        return {
+          wait: 0.35,
+          begin: function () { from = groups[gi] ? groups[gi].at : -1; },
+          when: function () {
+            if (!started || !groups.length || combat || walk || held || card || ended) return false;
+            if (from < 0) from = groups[gi].at;       // begun before the party stood anywhere
+            roomAt = quiet ? coachQuiet() : coachRoom();
+            if (!quiet && roomAt >= 0 && cells[roomAt].state !== LIT && coachQuiet() >= 0) roomAt = coachQuiet();
+            if (roomAt < 0) roomAt = coachRoom();
+            return roomAt >= 0;
+          },
+          at: function () { var c = cells[roomAt]; return c ? { x: cellX(c), y: cellY(c) } : null; },
+          done: function () { return from >= 0 && !!groups[gi] && groups[gi].at !== from || !!combat || ended; }
+        };
+      }
+      /* ...and only once the scroll has stopped moving: the card blooms
+         out of the timeline, and a hand chasing it lands a tap beside it. */
+      function settled(el) {
+        var b = el.getBoundingClientRect(), k = Math.round(b.left) + "," + Math.round(b.top);
+        if (k !== lastAt) { lastAt = k; still = 0; return false; }
+        return ++still > 12;
+      }
+      function scroll(side) {
+        return {
+          begin: function () { from = acted; still = 0; },
+          when: function () {
+            var ic = canCast() && tc.el.classList.contains("open") && coachIcon(side);
+            if (!ic) { still = 0; return false; }
+            return settled(ic.el);
+          },
+          at: function () {
+            var ic = coachIcon(side), b, F;
+            if (!ic) return null;
+            b = ic.el.getBoundingClientRect(); F = coachFrameRect();
+            return { x: (b.left - F.r.left) / F.k + b.width / F.k / 2, y: (b.top - F.r.top) / F.k + b.height / F.k / 2 };
+          },
+          done: function () {
+            if (acted <= from) return false;
+            Store.set(fightHelpKey(), true);     // the move was made: the fight's how-to-play card has nothing left to say
+            return true;
+          }
+        };
+      }
+      function who(key) {
+        function actor() { return combat ? key === "foe" ? combat.foe : combat.actor : null; }
+        return {
+          begin: function () { from = asked[key]; still = 0; },
+          when: function () {
+            if (!canCast() || !tc.el.classList.contains("open") || actor().sx == null) { still = 0; return false; }
+            return ++still > 20;
+          },
+          at: function () { var a = actor(); return a && a.sx != null ? toScreen(a.sx, a.sy + a.dy - a.s * 0.45) : null; },
+          done: function () { return asked[key] > from; }
+        };
+      }
+      /* From there to the first fight the player walks alone; five seconds
+         without a step and the hand points at the way to it again. */
+      function lost() {
+        var s = room(false), when = s.when, seen = -1, since = 0;
+        s.when = function () {
+          var here = groups[gi] ? groups[gi].at : -1, ok = when();
+          if (!ok || here !== seen) { seen = here; since = performance.now(); return false; }
+          roomAt = coachRoom();
+          return roomAt >= 0 && performance.now() - since > 5000;
+        };
+        s.done = function () { return !!combat || ended; };
+        return s;
+      }
+      return [room(true), room(true), room(false), lost(), scroll("red"), scroll("blue"), who("foe"), who("hero")];
+    }
+
     return { reset: reset, update: update, render: render, onDown: onDown, onMove: onMove, onResize: onResize,
              applyLevel: applyLevel, levelGoal: levelGoal, levelProgress: levelProgress, levelTally: levelTally,
-             levelRules: levelRules, levelWon: levelWon, guide: guide, wipe: wipe };
+             levelRules: levelRules, levelWon: levelWon, guide: guide, wipe: wipe, coach: coach };
   })();

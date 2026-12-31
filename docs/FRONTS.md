@@ -199,10 +199,12 @@ it:
 - **The daily gift counts down**: once today's is taken, its door wears the
   time to the next one (the shell's clock, so the DEV view moves it), and at
   zero the badge comes back.
-- **The album's badge is read once.** It counts the tickets that pull the
-  machine; opening the album puts it out until the count climbs past what it
-  read then (`czAlbumSeen:<slug>` in Store). Spending lowers that mark, so the
-  next ticket earned lights it again.
+- **The album's and the shop's badges are said once.** They are there so a
+  player learns the room exists: the album's counts the tickets that pull the
+  machine, the shop's the tickets the wallet can pay for, and each is gone for
+  good the first time its room is opened. The rule is the shell's
+  (`packages/webshell/doors.js`, `MT.visited`), so the painted village follows
+  it too; the front keeps no memory of its own.
 - **A level's card says how hot it is**: the five flames of the shell's own
   map card (`CZ.flames`, from `LV.info(n).diff`), on the board and the cards.
 

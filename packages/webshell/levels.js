@@ -782,10 +782,28 @@
      it when it resets. A game that never looks at it still gets its tuned
      knobs. */
   var endless = false;
+  /* THE ENDLESS RUN IS A ROUND OF ITS OWN, and the game is told so with one
+     more field: `CONFIG.endlessRun`, true from the star above level 30 and
+     false for everything else — a level, a mode's free round, a bench. It is
+     written BEFORE `tune`, so `Game.applyLevel(null)` can already tell the
+     endless run from a free round, and a game reads it again when it resets.
+     What that run is — everything unlocked, no clock, over at the first
+     mistake — is the game's own (docs/LEVELS.md, "Ninety of ninety"), and
+     the sentence that says it is `web.levels.endless.<lang>`, below. */
   function arm(n) {
     endless = n === BONUS;
+    CONFIG.endlessRun = endless;
     CONFIG.level = n === BONUS ? 0 : n;
     tune(n === BONUS ? null : dOf(n));
+  }
+
+  /* The rule of a game's endless run, one sentence in the player's language,
+     out of the manifest like the objective's (`web.levels.copy`). Null for a
+     game that names none: its run is the game with the levels taken off, and
+     the shell's own words say that. */
+  function endlessRule() {
+    var e = SPEC && SPEC.endless;
+    return e ? (e[LANG] || e.en || null) : null;
   }
 
   /* ── 5. the result filter ─────────────────────────────────────────────── */
@@ -1915,7 +1933,7 @@
     cName.textContent = up(T.endless);
     cBand.textContent = "";
     cGoal.innerHTML = T.endlessSub + " &mdash; " + T.endlessGoal;
-    cNote.innerHTML = T.endlessNote;
+    cNote.innerHTML = endlessRule() || T.endlessNote;
     cChips.innerHTML = "";
     cDiff.style.display = "none";
     cPlay.disabled = false;
@@ -2151,7 +2169,7 @@
   function info(n) {
     if (n === BONUS) {
       return { n: n, bonus: true, open: perfect(), stars: 0, played: !!save.ep,
-               best: save.e || 0, tries: save.ep || 0, goal: T.endlessGoal, name: T.endless };
+               best: save.e || 0, tries: save.ep || 0, goal: endlessRule() || T.endlessGoal, name: T.endless };
     }
     if (!NODE[n]) return null;
     var rec = save.l[n], rd = roadOf(n);
@@ -2222,7 +2240,7 @@
        FREE round rather than a level — the map belongs to the default mode.
        Clearing is what stops the level armed by the last round from following
        a mode launch: CONFIG.level is a field, not a screen. */
-    clear: function () { if (ON) { endless = false; CONFIG.level = 0; tune(null); } },
+    clear: function () { if (ON) { endless = false; CONFIG.endlessRun = false; CONFIG.level = 0; tune(null); } },
 
     open: function () { if (ON) VW.go("map"); },
     close: function () { if (VW.isOpen("map")) VW.back(); },

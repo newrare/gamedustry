@@ -290,8 +290,31 @@
            A shot that goes through the gap costs nothing and changes nothing:
            the pulse is in the maze and the cycle turns on. */
     surgePeriod: 1,                  // seconds the gap stands on a door
-    surgeFlash: 0.2                  // seconds of white on the fence at each
+    surgeFlash: 0.2,                 // seconds of white on the fence at each
                                      // jump: the beat, made audible to the eye
+
+    /* --- the endless run (web build, above level 30) ---------------------
+           A RUN of mazes, not one board: the gate does not end the round, it
+           brings the next maze, and the run is over on the first one the
+           player does not get out of. Each maze is dealt the MINIMUM stock of
+           pulses that can still finish it, and nothing refills it:
+
+             stock       1 pulse for a plain maze
+             crystalStock 2 pulses when the crystal stands in it — a key in a
+                         dead end is a whole shot, and a pulse cannot come
+                         back out of a dead end through the one-way flaps
+
+           Each maze draws ONE of the four rule bands (Pressure to Meltdown)
+           at random, the crystal among them, so about one maze in two has a
+           key. The size climbs from the middle of the map's curve (`d` 0.5)
+           toward level 30's (`d` 1) over `ramp` mazes and then stays there. */
+    endless: {
+      stock: 1,
+      crystalStock: 2,
+      from: 0.5,                     // `d` of the first maze: a mid level
+      ramp: 8,                       // mazes it takes to reach level 30's size
+      stars: [1, 4, 8]               // mazes solved for the end screen's face
+    }
   };
 
   /* ===================================================================
@@ -422,6 +445,13 @@
     var score, clock, revealT, darkT, endT, recoil, lastShot, lastWall, lastText;
     var jitterT, gateFlare;
     var aimA, aiming, zaps;
+    var mazes, runFired, endlessBand;  // the endless run: mazes solved, pulses
+                                       // fired over all of them, and the band
+                                       // rule the maze in play was dealt
+
+    /* The endless run above level 30 (web build only: the shell writes the flag
+       before it tunes the game, and nothing else ever does). */
+    function isEndless() { return CONFIG.endlessRun === true; }
 
     /* --- what the band brings ------------------------------------------
        The three rules are declared on the band (CONFIG.bands) and read through
@@ -496,10 +526,24 @@
       field.bottom = Layout.foot - 10;              // the arena floor: above the
                                                     // web round's foot bar
       M.cols = C.cols; M.rows = C.rows;
+      /* SQUARE CELLS. A corridor is as thick across as it is down, whatever
+         the screen: the cell is the smaller of what the width and the height
+         leave it. Sized on each axis apart, a tall phone (the frame grows to
+         9:21) stretched every row to twice a column, and a horizontal
+         corridor read as two of a vertical one. The slack goes where it
+         changes nothing a player aims at: a surplus of width narrows the
+         arena about its middle, a surplus of height is split between the
+         space above the gate and the depth of the launch bay. */
+      var aw = field.right - field.left;
+      var ah = field.bottom - C.chamberH - field.top;
+      var s = Math.min(aw / M.cols, ah / M.rows);
+      var dx = (aw - s * M.cols) / 2;
+      var dy = (ah - s * M.rows) / 2;
+      field.left += dx; field.right -= dx;
+      field.top += dy;
       M.x0 = field.left;
-      M.cw = (field.right - field.left) / M.cols;
+      M.cw = M.ch = s;
       M.y0 = field.top;
-      M.ch = (field.bottom - C.chamberH - M.y0) / M.rows;
       M.y1 = M.y0 + M.ch * M.rows;                  // the mouth row
       cannon.x = (field.left + field.right) / 2;
       cannon.y = field.bottom - C.cannonH;
@@ -1530,7 +1574,8 @@
       HUD.setScore(score); HUD.punch(EXIT_COL);
       gateFlare = 1;
       Sound.clip("escape", 1);
-      Confetti.burst(46);
+      if (!isEndless()) Confetti.burst(46);        // a run solves a maze every few
+                                                   // seconds: the flash is enough
       Fx.flash("#ffffff", 0.5); Fx.shake(16, 0.42); Fx.freeze(0.05);
       Fx.ring(b.x, M.y0, { from: 20, to: 320, color: EXIT_COL, width: 10, life: 0.6 });
       Overlay.vignette(rgba(EXIT_COL, 0.9), 1, 1000);
@@ -1540,7 +1585,7 @@
       // What the rack was worth is priced on the END SCREEN, on its own row
       // (Bonus N pulses): a second callout under the hero one only competed
       // with it, and the escape is the moment, not the arithmetic.
-      phase = "over"; endT = -1.1;                 // let the callout land first
+      phase = "over"; endT = isEndless() ? -0.6 : -1.1;   // let the callout land first
       for (var i = 0; i < balls.length; i++) balls[i].alive = false;
     }
 
@@ -1549,7 +1594,7 @@
       if (queue <= 0 || clock - lastShot < C.shotCooldown) return;
       mx = cannon.x + Math.cos(aimA) * C.muzzle;
       my = cannon.y + Math.sin(aimA) * C.muzzle;
-      queue--; fired++; lastShot = clock; recoil = 1;
+      queue--; fired++; runFired++; lastShot = clock; recoil = 1;
       // `free` is the honest part of the sight: until the first contact a pulse
       // travels the exact straight line the aim line drew. Only then does the
       // lift and the cone take over.
@@ -1810,8 +1855,28 @@
       return [Lang.t("Find the way out"), pulses(shotPar + 1), pulses(shotPar)];
     }
 
+    /* The endless run's end screen: the mazes got out of and the pulses they
+       cost. The title is the one a lost board has always had; the stars only
+       pick the face, and the endless run pays none on the map. */
+    function finishRun() {
+      var st = C.endless.stars, stars = mazes >= st[2] ? 3 : mazes >= st[1] ? 2 : mazes >= st[0] ? 1 : 0;
+      endRound({
+        title: mazes > 0 && deepest > 1 ? Lang.t("Great run!")
+             : deepest <= 1 ? Lang.t("So close!") : C.copy.gameOver,
+        variant: stars >= 2 ? "perfect" : stars ? "win" : "",
+        score: score,
+        stars: stars,
+        rows: [
+          { label: "Mazes", value: mazes, grade: stars >= 3 ? "gold" : mazes ? "accent" : "" },
+          { label: "Pulses", value: runFired, grade: "" }
+        ]
+      });
+    }
+
     function finish() {
-      var stars = starsEarned();
+      var stars;
+      if (isEndless()) { finishRun(); return; }
+      stars = starsEarned();
       endRound({
         title: perfectRun() ? Lang.t("Perfect read!")
              : escaped ? Lang.t("Maze solved!")
@@ -1837,7 +1902,27 @@
 
     /* --- the engine contract ------------------------------------------ */
     function reset() {
+      mazes = 0; runFired = 0; endlessBand = null;
+      score = 0;
+      buildMaze();
+      HUD.setScoreNow(0);
+      Fx.reset();
+      /* THE BED. The band of the climb the level sits in names the stretch of
+         the track the round rides, so replaying a level never restarts the
+         music and crossing into the next band does. A playable has no level
+         and a short cut of the track to play it on, so `null` — the whole of
+         what this build ships — is the right section there. The endless run has
+         no level either, and its mazes each wear another band's hall: it rides
+         the whole track, which no band owns. */
+      Music.play(CONFIG.level ? BAND.music : null);
+    }
+
+    /* ONE MAZE, from the board to the reveal. A round is one of these; the
+       endless run deals one after another and keeps the score, the count and
+       the music across them, which is why none of those are reset here. */
+    function buildMaze() {
       var i;
+      if (isEndless()) dealEndless();
       /* The band comes first: geometry() composites the backdrop out of it,
          and the scene the END SCREEN wears is the one just played. */
       BAND = bandFor();
@@ -1866,23 +1951,60 @@
       surgeCrackle = 0;
       applySeal();
       phase = "reveal";
+      /* The endless run's stock is the least that can finish THIS board, and
+         the magazine on the cannon is drawn from `startBalls`, so it follows. */
+      if (isEndless()) C.startBalls = crystal ? C.endless.crystalStock : C.endless.stock;
       balls = []; queue = C.startBalls; fired = 0; bounces = 0; mapped = 0;
       deepest = M.rows; escaped = false; spare = 0;
       recapT = 0; recapStep = 0; recapRow = 0;
-      score = 0; clock = 0; revealT = 0; darkT = 0; endT = 0; recoil = 0;
+      clock = 0; revealT = 0; darkT = 0; endT = 0; recoil = 0;
       lastShot = -1; lastWall = -1; lastText = -1;
       jitterT = 0; gateFlare = 0;
       aimA = -Math.PI / 2; aiming = false; zaps = [];
       Sound.clip("power", 0.75);
-      HUD.setScoreNow(0);
       refreshHUD();
-      Fx.reset();
-      /* THE BED. The band of the climb the level sits in names the stretch of
-         the track the round rides, so replaying a level never restarts the
-         music and crossing into the next band does. A playable has no level
-         and a short cut of the track to play it on, so `null` — the whole of
-         what this build ships — is the right section there. */
-      Music.play(CONFIG.level ? BAND.music : null);
+    }
+
+    /* The next maze of the endless run. There is no entrance to play (`Enter`
+       is the round's, once): the reveal IS the arrival, the board lit for its
+       few seconds and then the lights going out, as at the start of the run. */
+    /* Its number is a NOTICE and not a callout: a callout lands on the left
+       half of the board for a second, which is half of the one look the
+       player gets at this maze. The notice sits under the board
+       (CONFIG.notify.round). */
+    function nextMaze() {
+      mazes++;
+      buildMaze();
+      Notify.say(Lang.t("Maze") + " " + (mazes + 1), { kind: "info" });
+    }
+
+    /* What the maze about to be built is made of, in the endless run: the
+       knobs the map lerps over its thirty levels, read off that same table and
+       walked from the middle of it toward level 30 over the first mazes, then
+       held. Only the stock and the pulse's charge are left out — the stock is
+       the run's rule, and one pulse has to live long enough to be read, so it
+       keeps the game's own `ballLife` rather than the level 30 eight seconds. A
+       lerped knob is written back by the shell on every start of a level
+       (tune), so nothing here leaks out of the run. */
+    function dealEndless() {
+      var E = C.endless, tab = (C.web && C.web.levels && C.web.levels.tune) || {};
+      var d = Math.min(1, E.from + (1 - E.from) * mazes / E.ramp), k, r, v, b, n;
+      for (k in tab) {
+        if (!tab.hasOwnProperty(k) || k === "startBalls" || k === "ballLife") continue;
+        r = tab[k]; v = r[0] + (r[1] - r[0]) * d;
+        if (r[0] % 1 === 0 && r[1] % 1 === 0) v = Math.round(v);
+        C[k] = v;
+      }
+      C.cols = Math.max(C.mouthW, Math.round(C.cols / C.mouthW) * C.mouthW);
+      // one of the four rule bands, a copy so the table is never written to
+      b = C.bands[Rand.int(1, C.bands.length - 1)];
+      endlessBand = {};
+      for (n in b) if (b.hasOwnProperty(n)) endlessBand[n] = b[n];
+      // the run is at level 30's scale: the full count of false gates, and a
+      // key always in a dead end — that is what makes it a two-pulse maze, the
+      // bay's crystal being a ricochet that one pulse can still carry through
+      if (b.decoys instanceof Array) endlessBand.decoys = b.decoys[b.decoys.length - 1];
+      if (b.crystal) endlessBand.crystal = "maze";
     }
 
     /* Five bands, and they are the map's OWN five: the level layer hands the
@@ -1905,6 +2027,7 @@
     }
     function bandFor() {
       var b = C.bands;
+      if (isEndless() && endlessBand) return endlessBand;
       if (LEVEL_D == null || !CONFIG.level) return b[0];
       return b[clamp(Math.floor(LEVEL_D * 5), 0, b.length - 1)];
     }
@@ -1923,6 +2046,9 @@
     function update(dt) {
       var i, s, sub, h, live, w;
       clock += dt;
+      // the coach's finger turns the barrel like the player's
+      var ch = phase === "play" && !aiming && Coach.active() ? Coach.hand() : null;
+      if (ch && ch.pressed) aimAt(ch);
       updateZaps(dt);
       if (recoil > 0) recoil = Math.max(0, recoil - dt * 5);
       if (gateFlare > 0) gateFlare = Math.max(0, gateFlare - dt * 1.4);
@@ -1949,7 +2075,11 @@
         return;
       }
       if (phase === "recap") { updateRecap(dt); return; }
-      if (phase === "over") { endT += dt; if (endT > 1.1) finish(); return; }
+      if (phase === "over") {
+        endT += dt;
+        if (endT > 1.1) { if (isEndless()) nextMaze(); else finish(); }
+        return;
+      }
 
       darkT += dt;
       stepSurge(dt);
@@ -2302,7 +2432,7 @@
        the run's own note, kept for the same reason the valves are. */
     function drawGates() {
       var i;
-      var y = (Layout.top + 8 + M.y0) / 2;
+      var y = M.y0 - (C.gateH - 8) / 2;      // the gate band hangs off the maze, which may sit lower than Layout.top + gateH
       for (i = 0; i < decoys.length; i++) {
         if (!Enter.begin(M.x0 + (decoys[i].c + 0.5) * M.cw, y)) continue;
         drawGateAt(decoys[i].c, false, decoys[i]);
@@ -2316,7 +2446,7 @@
 
     function drawGateAt(col, real, d) {
       var gx0 = M.x0 + col * M.cw, gx1 = gx0 + M.cw;
-      var top = Layout.top + 8, mid = (gx0 + gx1) / 2, i, g;
+      var top = M.y0 - C.gateH + 8, mid = (gx0 + gx1) / 2, i, g;
       var k = 0.62 + 0.38 * Math.sin(clock * 3), f = real ? clamp(gateFlare, 0, 1) : 0;
       /* THE TELL, and it is only ever on while the board is powered up: ONE
          beacon over the true gate, and nothing else anywhere. The three
@@ -3168,9 +3298,43 @@
        motion, and the round ends through the game's own result so the end
        screen keeps these stat rows. Ignored by the playable, which has no
        levels — see docs/LEVELS.md. */
+    /* THE FIRST SHOTS, coached on the very first launch (the web shell's
+       Coach), in the two gestures of the cannon. Once the lights are out:
+       1. a slide around the cannon, which turns its barrel with the hand
+          (update reads `Coach.hand()`) and ends on the way in — the opening
+          above the true door's cell, so the straight line a pulse flies before
+          its first contact goes through the door and up the right corridor;
+          the release fires;
+       2. a tap on that same opening, for the player who would rather point
+          and shoot, once the first pulse is spent and if one is left. */
+    function coach() {
+      var from = 0;
+      function mark() { from = fired; }
+      function shot() { return fired > from; }
+      function door() { return { x: M.x0 + (entryCol + 0.5) * M.cw, y: M.y1 - M.ch }; }
+      return [{
+        gesture: "drag",
+        begin: mark,
+        when: function () { return phase === "play" && queue > 0; },
+        path: function (u) {
+          var d = door(), dx = d.x - cannon.x, dy = d.y - cannon.y, r = Math.sqrt(dx * dx + dy * dy);
+          var a1 = Math.atan2(dy, dx), side = dx > 0 ? -1 : 1;       // it comes from the emptier side
+          r = Math.min(r, 300);
+          var a = a1 + side * (1 - u) * 1.15;
+          return { x: cannon.x + Math.cos(a) * r, y: cannon.y + Math.sin(a) * r };
+        },
+        done: shot
+      }, {
+        begin: mark,
+        when: function () { return phase === "play" && queue > 0 && !balls.length; },
+        at: door,
+        done: shot
+      }];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp, onResize: onResize,
              applyLevel: applyLevel, levelWon: finish, levelTally: levelTally,
-             levelRules: levelRules, guide: guide };
+             levelRules: levelRules, guide: guide, coach: coach };
   })();
 

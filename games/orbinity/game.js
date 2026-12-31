@@ -352,11 +352,11 @@
                                          // its cut; painted hole: the core's
       seconds: 60,                       // the endless run's clock on the web
       worlds: [
-        { key: "inner",  sky: "spaceInner",  art: "innerPlanet",  tint: null,
+        { key: "inner",  name: "Inner system", sky: "spaceInner",  art: "innerPlanet",  tint: null,
           edge: "#7cf5ff", skins: null, soft: true,
           music: { from: 32,  length: 32.003 },
           goals: [4500, 4700, 4900, 3500, 3700, 3900] },
-        { key: "lunar",  sky: "spaceLunar",  art: "lunarPlanet",  tint: "#4f6bff",
+        { key: "lunar",  name: "Moons", sky: "spaceLunar",  art: "lunarPlanet",  tint: "#4f6bff",
           edge: "#c8d6ff", soft: true,
           music: { from: 64,  length: 27.997 },
           goals: [3000, 3200, 3400, 3200, 3200, 2600],
@@ -366,7 +366,7 @@
             { a: "#e6d9ff", b: "#6a52b8", ring: "#d4c4ff" },
             { a: "#f4f1e6", b: "#7a7f99", ring: "#e0e4ff" }
           ] },
-        { key: "pulsar", sky: "spacePulsar", art: "pulsarPlanet", tint: "#13b4ff",
+        { key: "pulsar", name: "Pulsars", sky: "spacePulsar", art: "pulsarPlanet", tint: "#13b4ff",
           edge: "#7fe9ff", patient: true,
           music: { from: 96,  length: 32.008 },
           skins: [
@@ -374,7 +374,7 @@
             { a: "#ffe6ff", b: "#b31cff", ring: "#f39bff" },
             { a: "#eaffea", b: "#20b46a", ring: "#a6ffcf" }
           ] },
-        { key: "abyss",  sky: "spaceAbyss",  art: "abyssPlanet",  tint: "#ff5a1f",
+        { key: "abyss",  name: "Black hole", sky: "spaceAbyss",  art: "abyssPlanet",  tint: "#ff5a1f",
           edge: "#ffb347", patient: true,
           music: { from: 128, length: 27.997 },
           skins: [
@@ -382,7 +382,7 @@
             { a: "#ffb3a1", b: "#b0183c", ring: "#ff8f87" },
             { a: "#fff1c4", b: "#c9821a", ring: "#ffe08a" }
           ] },
-        { key: "rift",   sky: "spaceRift",   art: "riftPlanet",   tint: "#8a2cff",
+        { key: "rift",   name: "Rift", sky: "spaceRift",   art: "riftPlanet",   tint: "#8a2cff",
           edge: "#7dffd0", patient: true,
           music: { from: 96,  length: 60.005 },
           skins: [
@@ -426,6 +426,28 @@
       // hidden rule. Moving planets, the wind's arrows, a binary pair and a
       // belt of rocks read at a glance, so they have a page and no notice.
       intro: ["moon", "pulsar", "nebula", "repel", "worm", "stream", "patient", "hole", "rift"]
+    },
+
+    /* --- The endless run (web target, the star above level 30) ----------------
+       Every world of the ladder in turn, from a world drawn at random at
+       launch, no clock, and over at the first mistake: a wall (the soft
+       worlds' forgiveness is off), a moon, an asteroid, and — outside the
+       patient worlds (pulsars, the black hole, the rift), where waiting on a
+       planet is the game — a stall on one planet and a chain left to go
+       cold. What the climb's worlds bring is read off
+       `ladder`; this block is only how the run walks through them.
+       Read only when CONFIG.endlessRun is set (see Game.isEndless). */
+    endless: {
+      worldOrbits: 15,    // orbits captured before the run moves on to the next
+                          // world: ~1.7 s a hop for a decent player, so a world
+                          // lasts about 25 to 35 s (a pulsar's wait, a hole's
+                          // swing and a stall-proof wall make it a bit longer)
+      row: 2,             // the first row of a world it deals: its third level,
+                          // the body and a second rule; every lap through the
+                          // five worlds deals the next row, up to the sixth
+      from: 0.45,         // where the run opens on the climb's lerp (~ level 14)...
+      rampOrbits: 75      // ...and the orbits it takes to reach level 30's: one
+                          // lap of the five worlds, so the run always ends
     }
   };
 
@@ -487,7 +509,7 @@
     var MO = CONFIG.moon, PU = CONFIG.pulsar, HO = CONFIG.hole, LAD = CONFIG.ladder;
     var OB = CONFIG.orbit, RK = CONFIG.rocks;
     var NB = CONFIG.nebula, WD = CONFIG.wind, RP = CONFIG.repel, BN = CONFIG.binary, WH = CONFIG.worm;
-    var NV = CONFIG.nova;
+    var NV = CONFIG.nova, EN = CONFIG.endless;
 
 
     // Planet palettes: [body highlight, body shadow, ring / gravity well].
@@ -560,6 +582,10 @@
     var NO_ROW = { moon: 0, pulsar: 0, hole: 0, orbit: 0, stream: false, rift: false, belt: null,
                    nebula: 0, wind: 0, repel: 0, binary: 0, worm: 0 };
     var BIO = null, ROW = NO_ROW, intro = [];
+    // The endless run walks the five worlds one after another (CONFIG.endless):
+    // which one it is in, where it started, the laps made, the orbits taken in
+    // this one, whether its turn to move on has come, and the worlds seen.
+    var worldW = 0, worldStart = 0, worldLap = 0, worldOrbits = 0, worldDue = false, worldsSeen = 1, runDone = false;
     var PULSAR_SKIN = { a: "#ffffff", b: "#3fb8ff", ring: "#9ff3ff" };
     var VOLT = "#22d3ff", VOLT2 = "#a66bff";   // the shield's arc, and its inner cage
     var MOON_SKIN = { a: "#f3efe2", b: "#7d7f96", ring: "#e6e8ff" };
@@ -707,6 +733,9 @@
     function slingR() { return HO.horizon * HO.sling; }
     // From the third world on, only a mistake breaks the chain (`patient`).
     function patient() { return !!(BIO && BIO.patient) && !overtime; }
+    // The star above level 30: the web shell sets it before the round and
+    // nowhere else, so a level, a free round and the playable never see it.
+    function isEndless() { return CONFIG.endlessRun === true; }
 
     // Where an orbit system holds its planet at time t: an ellipse round the
     // mini black hole, tilted by the system's own angle.
@@ -890,6 +919,8 @@
 
     // Gentle late-round speed-up keeps the last seconds tense.
     function flightSpeed() {
+      // no clock in the endless run: the late-round speed-up follows the orbits
+      if (isEndless()) return S.speed * (1 + Math.min(1, hops / EN.rampOrbits) * S.ramp);
       return S.speed * (1 + Round.elapsed() / Math.max(1, CONFIG.gameSeconds) * S.ramp);
     }
 
@@ -1823,6 +1854,12 @@
     /* --- round lifecycle -------------------------------------------------- */
 
     function reset() {
+      /* A world switch owed by the last endless run must not outlive it: the
+         run can end between the capture that raises `worldDue` and the frame
+         that would have turned the world over, and a LEVEL started after it
+         then switched world on its first frame. */
+      worldDue = false; runDone = false;
+      if (isEndless()) startEndless();       // the world and the tuning, before the field is built
       score = 0; combo = 0; bestCombo = 0; hops = 0; bounces = 0;
       comboT = 0; comboSpan = C.window;
       orbitTurns = 0; flightT = 0; clock = 0; comboBroken = false;
@@ -1838,9 +1875,9 @@
       tierCols = null;                                   // refreshTier rebuilds it
       wallGlow.left = wallGlow.right = wallGlow.top = wallGlow.bottom = 0;
 
-      // The world's bed, with its sky (ladder.worlds). The playable and the
-      // endless run have no world: they play all of the one window they ship.
-      Music.play(CONFIG.level && BIO ? BIO.music : null);
+      // The world's bed, with its sky (ladder.worlds). The playable has no
+      // world: it plays all of the one window it ships.
+      Music.play((CONFIG.level || isEndless()) && BIO ? BIO.music : null);
 
       rebuildBounds();
       buildBackground(true);                             // a fresh nebula per round
@@ -1888,6 +1925,7 @@
 
       HUD.setScoreNow(0);
       showCombo();
+      if (isEndless()) HUD.setRight("0", "Orbits");   // the clock's slot counts the orbits
       Fx.reset();
       // The first level a rule turns up on names it, once per player, and the
       // notice opens that rule's page of the guide; the motor holds it back
@@ -2013,7 +2051,15 @@
         holeHold += dt;
         if (holeHold >= HO.hold) fling();
       }
+      // the endless run's chain clock: out of time is a mistake like any other
+      if (isEndless() && combo > 0 && comboT <= 0 && endIn < 0 && !run && !patient()) breakCombo("Chain cold");
+      // between two orbits, the field is clean: that is when the world turns over
+      if (isEndless() && worldDue && endIn < 0 && !run && !comet.flying && !comet.host.auto) switchWorld();
       if ((overtime || endIn >= 0) && !run) updateOvertime(dt);
+      /* The endless run has no outro, so the end screen opens inside the call
+         above: the rest of this frame must not fly the comet into a second
+         crash, with its callout and its sound, over that screen. */
+      if (runDone && isEndless()) return;
       if (run) updateReaction(dt);
       else if (comet.flying) updateFlight(dt); else updateOrbit(dt);
       tailMax += (tailTarget() - tailMax) * Math.min(1, dt * 4);
@@ -2086,7 +2132,8 @@
       comet.angle = na;
 
       // Stalling two whole turns on the same planet kills the chain.
-      if (orbitTurns >= C.maxOrbits && !comboBroken && !patient()) breakCombo("Too slow");
+      // (the endless run gives the opening planet all the time it needs)
+      if (orbitTurns >= C.maxOrbits && !comboBroken && !patient() && !(isEndless() && !hops)) breakCombo("Too slow");
     }
 
     function updateFlight(dt) {
@@ -2272,6 +2319,7 @@
       auraPop = 1;                                       // the aura flares out
       if (combo > bestCombo) bestCombo = combo;
       hops++;
+      if (isEndless()) endlessHop();
 
       // The multiplier is capped: with gravity funnelling long chains, an
       // uncapped one turns the score into noise.
@@ -2330,7 +2378,8 @@
       wallGlow[nearestEdge(comet.x, comet.y)] = 1;
       // The forgiving worlds — and the safe start of any flight — let a wall
       // go: a flare and a knock, and the chain and its clock carry on.
-      if ((BIO && BIO.soft) || forgiven()) {
+      // (not in the endless run, where the first wall is the end)
+      if ((BIO && BIO.soft && !isEndless()) || forgiven()) {
         Fx.burst(comet.x, comet.y, { color: [TIERS[tier].halo, "#ffffff"], count: 8, speed: 200, size: 4, life: 0.3 });
         Fx.shake(4, 0.14);
         Sound.clip("wall", 0.45, 1.2);
@@ -2471,6 +2520,7 @@
     }
 
     function breakCombo(reason) {
+      if (isEndless() && endIn >= 0) return;     // the run is already over
       comboBroken = true;
       flightBonus = 0;                    // a bonus rides only on a clean flight
       var had = combo;
@@ -2478,9 +2528,9 @@
       showCombo();
       // In overtime the chain was the only thing keeping the round open, so
       // even a x1 gets the loud send-off — it is the game over.
-      if (had >= 2 || overtime) {
+      if (had >= 2 || overtime || isEndless()) {
         // A big chain deserves a loud eulogy; a small one just a quick callout.
-        if (had >= 5 || overtime) {
+        if (had >= 5 || overtime || isEndless()) {
           Pop.show("alert", { word: reason, hold: 420 });
         } else {
           Pop.show("alert", { word: reason });
@@ -2492,6 +2542,16 @@
         Sound.clip("lost", 0.55, 0.7);
       }
       if (overtime) queueEnd();
+      else if (isEndless()) endRun();
+    }
+
+    // The endless run's first mistake is its end: same beat as the chain dying
+    // in overtime, so the hit that did it stays readable before the screen.
+    function endRun() {
+      endIn = OT ? OT.linger : 0.55;
+      HUD.setRight(String(hops), "Orbits", "warn");
+      Overlay.vignette("#ff4d6d", 1, 600);
+      Fx.shake(11, 0.3);
     }
 
     // The pill stays filled even at x1: an empty left slot would let the timer
@@ -2715,6 +2775,7 @@
       var c = run.chain[k - 1];
       if (k < run.chain.length) revealLink(k);
       combo++; hops++;
+      if (isEndless()) HUD.setRight(String(hops), "Orbits");   // a link is an orbit chained, not a step to the next world
       if (combo > bestCombo) bestCombo = combo;
       comboSpan = comboWindow(); comboT = comboSpan; auraPop = 1;
       var gained = NV.link * Math.min(combo, CONFIG.score.maxMult);
@@ -2853,7 +2914,7 @@
         if (ROW.rift) { drawPortal(e[1], e[2], e[3], e[4]); continue; }
         // the hit flare is a wide red wash under a bright core line — in the
         // tier's own colour where a wall costs nothing
-        var soft = BIO && BIO.soft;
+        var soft = BIO && BIO.soft && !isEndless();
         if (g > 0) {
           ctx.strokeStyle = rgba(soft ? TIERS[tier].halo : "#ff4d6d", 0.3 * g);
           ctx.lineWidth = 16;
@@ -3703,7 +3764,7 @@
     function updateOvertime(dt) {
       if (endIn >= 0) {
         endIn -= dt;
-        if (endIn <= 0) { endIn = -1; finishRound(); }
+        if (endIn <= 0) { endIn = -1; runDone = true; finishRound(); }
         return;
       }
       otT += dt;
@@ -3737,6 +3798,23 @@
 
     function finishRound() {
       var stars = score >= 2200 ? 3 : score >= 1100 ? 2 : score > 0 ? 1 : 0;
+      if (isEndless()) {
+        // The chain only ends with the run, so the best combo and the planets
+        // hopped are the orbits chained: one row says it, and the worlds
+        // crossed say how far the run walked.
+        endRound({
+          title: stars === 3 ? Lang.t("Cosmic!") : CONFIG.copy.gameOver,
+          variant: stars === 3 ? "perfect" : stars === 2 ? "win" : "",
+          score: score,
+          stars: stars,
+          rows: [
+            { label: "Orbits chained", value: hops, grade: "accent" },
+            { label: "Worlds visited", value: worldsSeen },
+            { label: "Best score", value: Math.max(score, best), grade: "gold" }
+          ]
+        });
+        return;
+      }
       var rows = [
         { label: "Planets hopped", value: hops },
         { label: "Best combo", value: bestCombo, grade: "accent" },
@@ -3756,6 +3834,124 @@
       });
     }
 
+    /* --- THE ENDLESS RUN (web target, CONFIG.endless) ----------------------
+       The five worlds in turn, from a random one. A world is a row of
+       ladder.levels plus its dress (BIO), and both are set by applyLevel for
+       a level, once; here they change DURING the round, so the run only moves
+       on between two orbits (switchWorld), where nothing is in flight. */
+
+    // The world `w` on its lap `lap`: the world's row off its own six, the
+    // next one each lap through the five (the field gets busier with it).
+    function setWorld(w, lap) {
+      var row = LAD.levels[LAD.from[w] - 1 + Math.min(5, EN.row + lap)] || {};
+      BIO = LAD.worlds[w];
+      ROW = rowOf(row);
+    }
+
+    // The climb's own lerp of the manifest's knobs, read at `d` (0 = level 1,
+    // 1 = level 30) and written in place like the shell does. They are all
+    // lerped paths, so the shell restores them before the next start. The
+    // clock is not one of them here: there is none.
+    function tighten(d) {
+      var tab = CONFIG.web && CONFIG.web.levels && CONFIG.web.levels.tune, k, r, v, parts, o;
+      if (!tab) return;
+      for (k in tab) {
+        if (!tab.hasOwnProperty(k) || k === "gameSeconds") continue;
+        r = tab[k]; v = r[0] + (r[1] - r[0]) * d;
+        if (r[0] % 1 === 0 && r[1] % 1 === 0) v = Math.round(v);
+        parts = k.split(".");
+        o = CONFIG[parts[0]];
+        if (o) o[parts[1]] = v;
+      }
+    }
+
+    // A round of the endless run opens: a world drawn at random, its row, and
+    // the field as tight as the run's first orbit asks.
+    function startEndless() {
+      worldW = worldStart = Rand.int(0, LAD.worlds.length - 1);
+      worldLap = 0; worldOrbits = 0; worldDue = false; worldsSeen = 1;
+      setWorld(worldW, worldLap);
+      tighten(EN.from);
+    }
+
+    // One more orbit chained: the clock's slot says so, the field tightens
+    // toward level 30's, and after worldOrbits of them the run moves on.
+    function endlessHop() {
+      HUD.setRight(String(hops), "Orbits");
+      tighten(EN.from + (1 - EN.from) * Math.min(1, hops / EN.rampOrbits));
+      if (++worldOrbits >= EN.worldOrbits) worldDue = true;
+    }
+
+    /* The next world takes the field over: its rules, sky and bed, its bodies
+       placed as reset() places them, and the comet carried onto a fresh
+       planet of the same size in the new dress. Nothing is in flight (the
+       caller waits for the comet to be on a planet) and no chain reaction is
+       running, so what is rebuilt is everything the old world stood on: every
+       planet, hole, ellipse, mouth, repulsor, cloud, wind, belt and stream.
+       The orbiting planet could be on a wormhole's line or a belt, so it is
+       replaced AFTER the fixtures, in a clear spot near the middle. The chain
+       is kept and its clock starts over: the first look at a new world is free. */
+    function switchWorld() {
+      var old = comet.host, i, r;
+      worldDue = false; worldOrbits = 0; worldsSeen++;
+      worldW = (worldW + 1) % LAD.worlds.length;
+      if (worldW === worldStart) worldLap++;
+      setWorld(worldW, worldLap);
+      if (novaP) fizzleNova(true);
+
+      for (i = 0; i < planets.length; i++) freePlanet(planets[i]);
+      planets.length = 0;
+      streams.length = 0;
+      nextStream = clock + Rand.range(RK.first[0], RK.first[1]);
+      belt = ROW.belt ? makeBelt(ROW.belt) : null;
+      placeHoles();
+      repellers.length = 0;
+      placeSystems();
+      placeFixtures();
+      if (holes.length || systems.length) buildHoleSprite();
+      if (repellers.length) buildRepelSprite();
+      if (belt || ROW.stream) buildRocks();
+      buildBackground(true);
+      Music.play(BIO.music);
+
+      // the comet's planet, plain, in a clear spot near the middle
+      r = Math.min(old.r, P.rMax);
+      var spot = fixedSpot(wellRadius(r), r + 30, function (x, y) {
+        return 260 - dist(x, y, Layout.cx, Layout.cy);
+      }) || { x: Layout.cx, y: Layout.cy };
+      var host = makePlanet(spot.x, spot.y, r, "");
+      planets.push(host);
+
+      // seated as reset() seats it: already circling, the tail coiled
+      comet.host = host;
+      comet.orbitR = Math.max(host.r + 16, host.r * P.orbitFactor);
+      comet.x = host.x + Math.cos(comet.angle) * comet.orbitR;
+      comet.y = host.y + Math.sin(comet.angle) * comet.orbitR;
+      var w0 = orbitSpeed(comet.orbitR) * comet.orbitR;
+      comet.vx = -Math.sin(comet.angle) * comet.dir * w0;
+      comet.vy = Math.cos(comet.angle) * comet.dir * w0;
+      trail.length = 0;
+      var w = orbitSpeed(comet.orbitR);
+      for (i = 0; i < 70; i++) {
+        var a = comet.angle - comet.dir * w * i * 0.016;
+        trail.push({ x: host.x + Math.cos(a) * comet.orbitR, y: host.y + Math.sin(a) * comet.orbitR });
+      }
+      orbitTurns = 0; comboBroken = false; flightT = 0; holeHold = 0; wormT = 0; holeT = 0;
+      trapP = null; trapT = 0; inNeb = 1; latch.length = 0;
+      if (combo > 0) { comboSpan = comboWindow(); comboT = comboSpan; }
+
+      // the rest of the field, with the comet already where the new planets must keep clear of
+      for (i = 0; i < systems.length; i++) spawnOrbiter(systems[i]);
+      while (planets.length < Math.max(P.start, systems.length + 1)) spawnPlanet(null, true);
+
+      Fx.flash(BIO.edge, 0.25, 3);
+      Fx.ring(comet.x, comet.y, { from: 18, to: 220, color: BIO.edge, width: 8, life: 0.6 });
+      Overlay.vignette(BIO.edge, 0.8, 700);
+      Sound.clip("milestone", 0.5, 1.3);
+      Notify.say(BIO.name, { kind: "info", icon: "sparkles" });
+      Ad.track("world", { world: BIO.key, orbits: hops, score: score });
+    }
+
     /* --- THE LEVEL LAYER (web target) ------------------------------------
        The three-star finish: the web shell has already played the slow
        motion, and the round ends through the game's own result so the end
@@ -3771,9 +3967,11 @@
       var n = CONFIG.level | 0, i, k;
       intro = [];
       // A round on the web lasts a minute or more: the manifest lerps it over
-      // the climb, and the endless run gets the minute too. The playable never
+      // the climb, and a free round gets the minute too. The endless run has no
+      // clock at all (the Round never ticks on 0); the shell puts the lerped
+      // gameSeconds back to its base before every start. The playable never
       // comes through here and keeps its own clock.
-      if (d == null && CONFIG.slug) CONFIG.gameSeconds = LAD.seconds;
+      if (d == null && CONFIG.slug) CONFIG.gameSeconds = isEndless() ? 0 : LAD.seconds;
       if (!n || d == null) { BIO = null; ROW = NO_ROW; return; }
       BIO = LAD.worlds[0];
       for (i = 0; i < LAD.from.length; i++) if (n >= LAD.from[i]) BIO = LAD.worlds[i];
@@ -4296,8 +4494,45 @@
       }
     };
 
+    /* THE FIRST THREE RELEASES, coached on the very first launch (the web
+       shell's Coach): one tap, anywhere, flings the comet off the planet it
+       circles, so the finger goes on the comet itself. Each one waits for the
+       comet to have gone once round its planet — the player sees it turn on
+       its own, and that nothing is urgent — then for the moment it heads
+       STRAIGHT at another planet in clear view (`aimAhead`, within a few
+       degrees). The world is held there until the player taps, and the
+       release flies true. A step is done once its flight has begun. */
+    var coachDir = { x: 0, y: 0, dx: 0, dy: 0 }, coachTo = { dx: 0, dy: 0 };
+    function coach() {
+      var host = null, last = 0, swept = 0;
+      function orbiting() { return !!comet && !!comet.host && !comet.flying && !run && !comet.host.auto; }
+      // the angle travelled round the planet it is on, since it was caught
+      function turned() {
+        if (comet.host !== host) { host = comet.host; swept = 0; last = Math.atan2(comet.y - host.y, comet.x - host.x); }
+        var a = Math.atan2(comet.y - host.y, comet.x - host.x), d = a - last;
+        swept += Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+        last = a;
+        return swept;
+      }
+      function release() {
+        var from = 0;
+        return {
+          freeze: true,
+          begin: function () { from = flightId; host = null; },
+          when: function () {
+            if (!orbiting() || turned() < Math.PI * 2) return false;
+            return aimAhead(comet.x, comet.y, launchDir(coachDir), coachTo) > 0.996;
+          },
+          at: function () { return comet ? { x: comet.x, y: comet.y } : null; },
+          done: function () { return flightId > from; }
+        };
+      }
+      return [release(), release(), release()];
+    }
+
     return { reset: reset, onDown: onDown, update: update, render: render,
              onTimeUp: onTimeUp, onResize: onResize,
-             applyLevel: applyLevel, levelGoal: levelGoal, levelWon: finishRound, guide: guide };
+             applyLevel: applyLevel, levelGoal: levelGoal, levelWon: finishRound, guide: guide,
+             coach: coach };
   })();
 

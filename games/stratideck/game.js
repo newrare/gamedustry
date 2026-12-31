@@ -4152,9 +4152,50 @@
     if (document.querySelector("#intro-demo")) buildDemo();
     else document.addEventListener("DOMContentLoaded", buildDemo);
 
+    /* THE FIRST CARD, coached on the very first launch (the web shell's
+       Coach): one drag, a card of the hand onto a red enemy tile in reach.
+       The game knows the camp, so the hand shows a card that WINS the
+       fight (the tightest win, one that leaves the winner unhurt first) at
+       the enemy it beats, never a flag, a trap or an object. A turn-based
+       table waits for the finger by itself, so nothing is frozen. Done once
+       a card has left the hand. */
+    function coach() {
+      var left0 = cardsLeft();
+      function best() {
+        var i, r, c, foe, v, k, pick = null, top = 9;
+        if (turn || march || ended || sheet || !targets) return null;
+        for (i = 0; i < handSize; i++) {
+          if (!hand[i] || !pickable(i)) continue;
+          for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+            foe = grid[r][c];
+            if (!foe || !isTarget(r, c) || foe.rank === TRAP || foe.rank === FLAG || isObject(foe.rank)) continue;
+            v = judge(hand[i], foe);
+            k = v.kind === "win" ? (v.hurt ? 1 : 0) : v.kind === "scout" ? 2 : v.kind === "tie" ? 3 : 4;
+            if (k < top || (k === top && v.kind === "win" && v.margin < pick.m)) {
+              top = k; pick = { i: i, r: r, c: c, m: v.margin || 0 };
+            }
+          }
+        }
+        return pick;
+      }
+      return [{
+        gesture: "drag",
+        when: function () { return !!best(); },
+        at: function () {
+          var b = best();
+          return b ? { x: handX(b.i) + HAND_W / 2, y: G.handY + HAND_H / 2 } : { x: Layout.cx, y: G.handY };
+        },
+        to: function () {
+          var b = best();
+          return b ? { x: cellX(b.c) + G.cw / 2, y: cellY(b.r) + G.ch / 2 } : { x: Layout.cx, y: Layout.cy };
+        },
+        done: function () { return !!turn || cardsLeft() < left0; }
+      }];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp, onResize: onResize,
              applyLevel: applyLevel, levelWon: levelWon, levelStars: levelStars, levelTally: levelTally, levelRules: levelRules,
              cardNode: cardNode, cardChip: cardChip, cardBack: cardBack, objectInfo: objectInfo, gradeInfo: gradeInfo,
-             defense: defenseSim, guide: guide };
+             defense: defenseSim, guide: guide, coach: coach };
   })();

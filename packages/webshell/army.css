@@ -383,7 +383,6 @@ button.ar-act.add::after { transform:translate(-50%, -50%) rotate(90deg); }
   position:absolute; left:50%; top:26px; margin-left:-150px;
   transition:transform .38s cubic-bezier(.2,.8,.2,1), opacity .38s;
 }
-.ar-cx-stage.drag .ar-cx-card, .ar-cx-card.nt { transition:none; }
 .ar-cx-card .ar-card:not(.painted) { width:300px; height:420px; }
 .ar-cx-arrow {
   appearance:none; -webkit-appearance:none; cursor:pointer;

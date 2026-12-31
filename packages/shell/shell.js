@@ -263,6 +263,9 @@
        guide the id of a page of the game's guide: a tap on the notice opens
              that page — in a round too, which the card pauses — and so does
              its line in the log (packages/webshell/meta.js, the "!" card)
+       keep  true: unread until the log is opened, wherever the player goes;
+             false: unread only on the screen it was said on. Default: the
+             rule under IT KEEPS A LOG, below
 
          Notify.learn("pot")
 
@@ -310,6 +313,26 @@
      chip (packages/webshell/meta.js). A repeat of the notice on top of the log
      bumps its ×N there too, rather than filling the log with one line. It lives over everything but the flying wallet pieces (z 48), so
      the same call reads over a round, a view and a card.
+
+     AND AN ENTRY OF THE LOG IS UNREAD FOR AS LONG AS IT IS NEWS, which is
+     what the dot on the "!" says. "Out of reach" still lighting the dot on
+     the home, a round later, announces something that is over. So every
+     entry has a SCOPE, decided as it is said:
+
+       keep    GENERAL: unread until the log is opened. A notice that names a
+               guide page (every `learn`: a new entry of the guide stays
+               until it is opened), and, outside a round, what the player was
+               GIVEN (kind `gain` or `rare`).
+       round   said during a round: an event of that round, a refusal, a
+               record. Passed the moment the round is over or left.
+       screen  anything else said outside a round (a refusal on a view, a
+               confirmation): passed when the player leaves that screen.
+
+     `keep: true | false` on a call overrides the rule. A PASSED entry stays
+     in the log, where it can still be read, and lights nothing (`passed` in
+     `history()`). The motor passes both scopes on every change of state;
+     the web shell passes `screen` when the view on top changes
+     (`Notify.pass`, packages/webshell/view.js).
      -------------------------------------------------------------------- */
   var Notify = (function () {
     var HOLD = 2200, IN = 260, OUT = 380, MAX = 4;
@@ -348,15 +371,35 @@
     /* Into the log, newest first. Keyed like a live notice, but only against
        the entry on top: the same line again after something else was said is
        a new event, and the log is read as the order things happened in. */
-    function record(key, w, sub, kind, icon, guide) {
+    function record(key, w, sub, kind, icon, guide, scope) {
       var top = log[0];
-      if (top && top.key === key) { top.count++; top.at = Date.now(); }
+      /* said again: news again, on the screen it is said on now */
+      if (top && top.key === key) { top.count++; top.at = Date.now(); top.scope = scope; top.passed = false; }
       else {
         log.unshift({ key: key, word: w, sub: sub, kind: kind, icon: icon, guide: guide || null,
-                      html: iconHtml(icon, guide), count: 1, at: Date.now() });
+                      html: iconHtml(icon, guide), count: 1, at: Date.now(),
+                      scope: scope, passed: false });
         if (log.length > LOG_MAX) log.length = LOG_MAX;
       }
       if (logFn) logFn(log.length);
+    }
+    /* What a notice is news FOR (IT KEEPS A LOG, above). */
+    function scopeOf(opt, kind, page) {
+      if (page || opt.keep === true) return "keep";
+      if (State === "playing") return "round";
+      if (opt.keep === false) return "screen";
+      return kind === "gain" || kind === "rare" ? "keep" : "screen";
+    }
+    /* The screen a scope names has been left: its entries are news no more.
+       No argument: every bound entry (a change of state). */
+    function pass(scope) {
+      var moved = false, i, e;
+      for (i = 0; i < log.length; i++) {
+        e = log[i];
+        if (e.passed || e.scope === "keep" || (scope && e.scope !== scope)) continue;
+        e.passed = true; moved = true;
+      }
+      if (moved && logFn) logFn(log.length);
     }
 
     function host() {
@@ -460,7 +503,8 @@
       var key = opt.key || (w + "|" + sub);
       var hold = opt.hold || HOLD, i, it;
       var GD = window.__GUIDE__, page = opt.guide && GD && GD.has(opt.guide) ? opt.guide : null;
-      record(key, w, sub, kind, opt.icon === undefined ? KIND_ICON[kind] : opt.icon, page);
+      record(key, w, sub, kind, opt.icon === undefined ? KIND_ICON[kind] : opt.icon, page,
+             scopeOf(opt, kind, page));
 
       for (i = 0; i < live.length; i++) {
         it = live[i];
@@ -522,12 +566,13 @@
       box.classList.toggle("dock-bottom", !!(CONFIG.notify && CONFIG.notify.round === "bottom"));
     }
 
-    /* The log, as copies: { word, sub, kind, icon, guide, html, count, at },
-       the newest first. `html` is the notice's own icon, ready to draw. */
+    /* The log, as copies: { word, sub, kind, icon, guide, html, count, at,
+       passed }, the newest first. `html` is the notice's own icon, ready to
+       draw; `passed` says the screen it was news on has been left. */
     function history() {
       return log.map(function (e) {
         return { word: e.word, sub: e.sub, kind: e.kind, icon: e.icon, guide: e.guide,
-                 html: e.html, count: e.count, at: e.at };
+                 html: e.html, count: e.count, at: e.at, passed: e.passed };
       });
     }
     function onLog(fn) { logFn = fn; }
@@ -638,6 +683,10 @@
       tell(queue.shift());
     }
     function roundState(s) {
+      /* A change of state is a screen left: what was news on it is passed —
+         BEFORE the round's last discoveries are said, which are the guide's
+         and stay (`flush`). */
+      pass();
       if (s === "playing") { inRound = true; roundT = 0; lastT = -1e9; shown = 0; return; }
       if (inRound) { inRound = false; flush(); }
     }
@@ -648,7 +697,7 @@
     }
 
     return { say: say, clear: clear, target: target, state: state,
-             history: history, onLog: onLog, learn: learn, learnt: learnt, unlearn: unlearn,
+             history: history, onLog: onLog, pass: pass, learn: learn, learnt: learnt, unlearn: unlearn,
              tick: roundTick, round: roundState, fresh: fresh, read: read, readAll: readAll, onFresh: onFresh };
   })();
 
@@ -671,6 +720,392 @@
       Notify.say("New record", { sub: Lang.t("Previous: {n}").replace("{n}", n), kind: "gain", icon: "trophy", key: "record" });
     }
     return { arm: arm, check: check };
+  })();
+
+  /* --- Coach: the first gestures, shown on the board itself --------------
+
+     A player who has never played is dropped straight into level 1 (the web
+     shell's first launch, menu.js 4c). A card explaining the gesture over a
+     frozen round was one more thing to read and close before playing, and
+     players left on it. So a game that declares its first gestures gets them
+     COACHED instead: the board dims a little, a ring pulses where the finger
+     should go and the hand (a mouse cursor on a desk) acts the gesture, again
+     and again, until the player does it. No word at all: the hand says it.
+
+     The game says WHAT and WHERE, as a list of steps (`Game.coach()`):
+
+         { gesture: "tap" (default) | "hold" | "drag" | "swipe" | "look",
+           at:     function () → { x, y }, design px, read every frame: where
+                   the finger lands,
+           to:     function () → { x, y }, where a drag or a swipe ends,
+           path:   function (u) → { x, y }, u from 0 to 1: a drag that is not a
+                   straight line (a turn round a dial); it stands for at and to,
+           also:   function () → { x, y } of a second thing the gesture is
+                   about (the marble an arrival is moved for): the clearing in
+                   the dim holds both (optional),
+           begin:  function () called once, as the step becomes the current
+                   one: where a game notes what it counts from (optional),
+           wait:   seconds the round is left running before the step may show,
+                   so the player sees what moves on its own (optional),
+           when:   function () → true once the step can be played (optional),
+           hit:    function (p) → true if this press is the one asked for
+                   (optional: any press counts),
+           done:   function () → true once the game saw the action (optional:
+                   without it, a press and its release end the step),
+           freeze: true to hold the world (Loop.rate 0) while it waits, or a
+                   number, the rate it is slowed down to,
+           time:   how long a "look" stays, seconds (1.6),
+           within: seconds after which a step that never found its moment is
+                   dropped, for one the round may not offer (optional) }
+
+     `tap` presses and lifts; `hold` presses and stays down while the ring
+     charges; `drag` carries the finger from `at` to `to` slowly along a
+     dotted line; `swipe` flicks it there. `look` asks for nothing: the ring
+     alone goes round what just happened (a ball on its way to a monster, an
+     orb met by the shield) for `time` seconds or until `done`, follows it as
+     `at` moves, and lets every press through. An `at` that has nothing to
+     point at answers null, and the step hides. A step may come long after the
+     one before it (a fight met halfway through a dungeon): `when` keeps it
+     waiting, hidden, for as long as the round lasts.
+
+     The shell says WHEN: after the round's entrance, while the loop turns
+     (a card over the round hides it), one step at a time. The hand goes the
+     moment the finger lands and comes back if the action was not the one
+     asked for. `start(steps, { shown, end })`: `shown` fires once, the first
+     time the hand is on screen; `end` once, when the last step is done or
+     the round has left. A playable never starts it. */
+  var Coach = (function () {
+    var layer = null, at = null, line = null, steps = [], i = 0, raf = 0, opts = {};
+    var pressed = false, frozen = false, seen = false, key = "", bound = false;
+    var inRound = false, keys = null, byKey = false, cur = [];
+    var hand = null, t0 = 0, tip = null, ax = 0, ay = 0, adx = 0, ady = 0;
+    var curve = null, route = null, ran = 0, looked = 0, last = 0, met = false;
+
+    function build() {
+      if (layer) return;
+      /* Over the frame and not in #overlay: a game's own DOM (a hero's
+         card, a hand of cards) stands above the overlay, and the hand must
+         be seen on it (z-index in motor.css, COACH). */
+      var host = document.getElementById("frame");
+      if (!host) return;
+      layer = document.createElement("div");
+      layer.id = "coach";
+      layer.className = "desk-mouse";          // the demo's cursor rules (motor.css)
+      line = document.createElement("div");
+      line.className = "coach-line";
+      curve = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      curve.setAttribute("class", "coach-curve");
+      curve.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "polyline"));
+      at = document.createElement("div");
+      at.className = "coach-at";
+      var ring = document.createElement("div");
+      ring.className = "coach-ring";
+      ring.innerHTML = "<span></span><span class=\"d2\"></span>";
+      var end = document.createElement("div");
+      end.className = "coach-end";
+      hand = document.createElement("div");
+      hand.className = "demo-hand";
+      var art = CONFIG.shellArt && CONFIG.shellArt.hand;
+      if (art) hand.style.backgroundImage = 'url("' + art + '")';
+      var cursor = document.createElement("div");
+      cursor.className = "demo-cursor";
+      hand.appendChild(cursor);
+      keys = document.createElement("div");
+      keys.className = "coach-keys";
+      at.appendChild(ring);
+      at.appendChild(end);
+      at.appendChild(hand);
+      at.appendChild(keys);
+      layer.appendChild(line);
+      layer.appendChild(curve);
+      layer.appendChild(at);
+      host.appendChild(layer);
+    }
+
+    /* `freeze: true` holds the world (Loop.rate 0); `freeze: "music"` holds
+       the bed and its clock with it, for a game graded on the beat
+       (chainring) — the music stops dead and starts again where it was.
+       A function is asked every frame, so a step can show its hand first and
+       hold the world only at the instant the move is due. */
+    var audio = false;
+    function freeze(on) {
+      on = !!on && on;
+      if (on === frozen) return;
+      frozen = on;
+      Loop.rate(!on ? 1 : typeof on === "number" ? on : 0);
+      var m = on === "music";
+      /* Not given back under a card: the card paused the bed itself, and
+         its own resume is the one that brings it back. */
+      if (m !== audio) { audio = m; if (m || Loop.live()) Music.hold(m); }
+    }
+
+    /* THE KEYS, on a desk: what the same step is played with on a
+       keyboard, pressed beside the cursor in time with its click. A step
+       names them (`keys: ["right"]`, arcider's tilt) or they come from the
+       game's own desk legend (Demo.rows): SPACE for a tap or a hold, the
+       arrow of a swipe's direction — only a key that legend lists, since a
+       key it does not is a key the round does not read. */
+    function keysOf(s, g, dx, dy) {
+      if (s.keys) return s.keys;
+      var rows = Demo.rows(), have = {}, r, j, dir;
+      for (r = 0; r < rows.length; r++) {
+        for (j = 0; j < (rows[r].keys || []).length; j++) have[rows[r].keys[j]] = true;
+      }
+      if (g === "tap" || g === "hold") return have.space ? ["space"] : [];
+      if (g === "swipe") {
+        dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+        return have[dir] ? [dir] : [];
+      }
+      return [];
+    }
+    function dressKeys(list, x, y) {
+      keys.innerHTML = "";
+      keys.style.display = list.length ? "" : "none";
+      if (!list.length) return;
+      var or = document.createElement("span");
+      or.className = "coach-or";
+      or.textContent = upper(Lang.t("or"));
+      keys.appendChild(or);
+      for (var j = 0; j < list.length; j++) {
+        var c = document.createElement("span");
+        c.className = "demo-key coach-key" + (list[j] === "space" ? " key-wide" : "");
+        c.textContent = Demo.label(list[j]);
+        keys.appendChild(c);
+      }
+      // under the cursor, or over the ring where the board ends too soon,
+      // and slid sideways to stay inside the frame's margin
+      keys.classList.toggle("up", y + 240 > view.h);
+      var w = keys.offsetWidth, pad = (CONFIG.layout && CONFIG.layout.safePad) || 26;
+      keys.style.marginLeft = Math.round(clamp(x, pad + w / 2, view.w - pad - w / 2) - x) + "px";
+    }
+    /* A key the bootstrap already turns into a gesture (SPACE for a tap
+       game, the arrows of a swipe game) reaches the coach as that gesture;
+       any other key of the step is the coach's to hear. */
+    function routed(name) {
+      if (CONFIG.keyboard === false) return false;
+      var demo = CONFIG.intro.demo || "tap";
+      if (name === "space") return demo === "tap" || demo === "hold";
+      if (demo !== "swipe") return false;
+      return name === "left" || name === "right" ||
+        (name === "up" && !!CONFIG.swipeUp) || (name === "down" && !!CONFIG.swipeDown);
+    }
+    function keyName(e) {
+      var k = e.key, c = e.keyCode;
+      if (e.code === "Space" || k === " " || c === 32) return "space";
+      if (k === "ArrowLeft" || k === "a" || k === "A" || c === 37) return "left";
+      if (k === "ArrowRight" || k === "d" || k === "D" || c === 39) return "right";
+      if (k === "ArrowUp" || k === "w" || k === "W" || c === 38) return "up";
+      if (k === "ArrowDown" || k === "s" || k === "S" || c === 40) return "down";
+      return "";
+    }
+
+    /* The points a curved drag goes through, sampled once a change. */
+    var ROUTE_N = 28;
+    function sample(s) {
+      var out = [];
+      for (var j = 0; j <= ROUTE_N; j++) out.push(s.path(j / ROUTE_N));
+      return out;
+    }
+    function along(m) {
+      var f = clamp(m, 0, 1) * ROUTE_N, j = Math.min(ROUTE_N - 1, Math.floor(f)), k = f - j;
+      return { x: route[j].x + (route[j + 1].x - route[j].x) * k,
+               y: route[j].y + (route[j + 1].y - route[j].y) * k };
+    }
+
+    /* → true once the step is on screen. */
+    function show(s) {
+      build();
+      var g = s.gesture || "tap", way = g === "drag" && s.path;
+      var pt = way ? s.path(0) : s.at && s.at();
+      if (!layer || !pt) return false;
+      var x = Math.round(pt.x), y = Math.round(pt.y), dx = 0, dy = 0;
+      var q = way ? s.path(1) : (g === "drag" || g === "swipe") && s.to ? s.to() : null;
+      if (q) { dx = Math.round(q.x) - x; dy = Math.round(q.y) - y; }
+      var k = g + "|" + x + "|" + y + "|" + dx + "|" + dy;
+      if (way) { q = s.path(0.5); k += "|" + Math.round(q.x) + "|" + Math.round(q.y); }
+      var too = s.also && s.also();
+      if (too) k += "|" + Math.round(too.x) + "|" + Math.round(too.y);
+      if (k !== key) {
+        key = k;
+        t0 = 0; ax = x; ay = y; adx = dx; ady = dy;
+        hand.style.animation = g === "drag" ? "none" : "";
+        if (g !== "drag") { hand.style.transform = ""; hand.style.opacity = ""; }
+        cur = keysOf(s, g, dx, dy);
+        dressKeys(cur, x, y);
+        layer.setAttribute("data-g", g);
+        at.style.transform = "translate(" + x + "px," + y + "px)";
+        at.style.setProperty("--dx", dx + "px");
+        at.style.setProperty("--dy", dy + "px");
+        route = way ? sample(s) : null;
+        layer.classList.toggle("curved", !!route);
+        var j, len = Math.sqrt(dx * dx + dy * dy), x0 = Math.min(x, x + dx), x1 = Math.max(x, x + dx),
+            y0 = Math.min(y, y + dy), y1 = Math.max(y, y + dy);
+        if (route) {
+          for (j = 0; j < route.length; j++) {
+            x0 = Math.min(x0, route[j].x); x1 = Math.max(x1, route[j].x);
+            y0 = Math.min(y0, route[j].y); y1 = Math.max(y1, route[j].y);
+          }
+          curve.firstChild.setAttribute("points", route.map(function (n) {
+            return n.x.toFixed(1) + "," + n.y.toFixed(1);
+          }).join(" "));
+        }
+        if (too) {
+          x0 = Math.min(x0, too.x); x1 = Math.max(x1, too.x);
+          y0 = Math.min(y0, too.y); y1 = Math.max(y1, too.y);
+        }
+        line.style.width = len + "px";
+        line.style.transform = "translate(" + x + "px," + y + "px) rotate(" + Math.atan2(dy, dx) + "rad)";
+        /* The spotlight follows the gesture: a clearing over the press, or
+           an ellipse over the whole path of a drag. */
+        var dark = "rgba(4,6,16,0) 0, rgba(4,6,16,0) 55%, rgba(4,6,16,.55) 100%";
+        layer.style.background = "radial-gradient(" + Math.round((x1 - x0) / 2 + 190) + "px " +
+          Math.round((y1 - y0) / 2 + 190) + "px at " +
+          Math.round((x0 + x1) / 2) + "px " + Math.round((y0 + y1) / 2) + "px, " + dark + ")";
+      }
+      layer.classList.add("on");
+      if (!seen) { seen = true; if (opts.shown) opts.shown(); }
+      return true;
+    }
+    function hide() { tip = null; if (layer) layer.classList.remove("on"); }
+
+    /* A DRAG is played by script and not by keyframes, so the game can read
+       where the finger is at every frame (`Coach.hand()`) and answer it the
+       way it answers a real finger — blight's aim follows the hand along its
+       slide. The beat is the old keyframes' (2.2 s): the finger comes in,
+       presses, slides from `at` to `to`, lifts and goes. */
+    var DRAG_T = 2.2;
+    function ease(u) { return u * u * (3 - 2 * u); }
+    function drag(now) {
+      if (!t0) t0 = now;
+      var u = ((now - t0) / 1000 % DRAG_T) / DRAG_T, ox = 0, oy = 0, sc = 1, op = 1, down = false, m;
+      if (u < 0.12) { m = ease(u / 0.12); ox = 18 * (1 - m); oy = 34 * (1 - m); op = m; }
+      else if (u < 0.2) { sc = 1 - 0.06 * ease((u - 0.12) / 0.08); down = u >= 0.16; }
+      else if (u < 0.7) {
+        m = ease((u - 0.2) / 0.5); ox = adx * m; oy = ady * m; sc = 0.94; down = true;
+        if (route) { m = along(m); ox = m.x - ax; oy = m.y - ay; }
+      }
+      else if (u < 0.8) { m = ease((u - 0.7) / 0.1); ox = adx + 18 * m; oy = ady + 34 * m; sc = 0.94 + 0.06 * m; }
+      else { ox = adx + 18; oy = ady + 34; op = u < 0.92 ? 1 - ease((u - 0.8) / 0.12) : 0; }
+      hand.style.transform = "translate(" + ox.toFixed(1) + "px," + oy.toFixed(1) + "px) scale(" + sc.toFixed(3) + ")";
+      hand.style.opacity = op.toFixed(3);
+      tip = { x: ax + ox, y: ay + oy, pressed: down };
+    }
+
+    function finish() {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      freeze(false);
+      var end = opts.end;
+      steps = []; opts = {}; pressed = false; byKey = false; cur = [];
+      if (layer) {
+        var l = layer;
+        l.classList.remove("on");
+        setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, 300);
+        layer = null; at = null; line = null; curve = null; route = null; keys = null; hand = null; tip = null; key = "";
+      }
+      if (end) end();
+    }
+
+    function next() {
+      i++; pressed = false; byKey = false; cur = [];
+      freeze(false);
+      hide();
+      key = "";
+      if (i >= steps.length) finish(); else begin();
+    }
+    function begin() { ran = 0; looked = 0; met = false; if (steps[i].begin) steps[i].begin(); }
+
+    function frame() {
+      raf = 0;
+      if (!steps.length) return;
+      /* The round has left (or never came): the lesson is over. */
+      if (State === "playing") inRound = true;
+      else if (inRound || State === "end") { finish(); return; }
+      var s = steps[i];
+      /* A step on screen with the world held keeps its `when`: under a
+         time scale of 0 a game's own "ready" flags (a dial at rest, a ball
+         in flight) may read differently, and the hand would blink. */
+      var live = !Enter.active() && !ending, now = performance.now(), look = s.gesture === "look";
+      var turning = live && Loop.live() && !document.hidden;
+      if (turning && !frozen) ran += Math.min((now - last) / 1000, 0.05);
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      /* `done` is read whatever `when` says, and before it: the action often
+         changes the very state `when` reads (a fight starting, a card leaving
+         a hand), and a `when` that picks its target must not pick another
+         one between the gesture and its answer. */
+      var over = live && s.done && s.done();
+      var ok = !over && turning && ran >= (s.wait || 0) && (frozen || pressed || !s.when || s.when());
+      if (over) next();
+      else if (ok && !pressed && show(s)) {
+        met = true;
+        freeze(typeof s.freeze === "function" ? s.freeze() : s.freeze);
+        if (s.gesture === "drag") drag(now); else tip = null;
+        if (look && (looked += dt) >= (s.time || 1.6)) next();
+      }
+      else {
+        hide(); freeze(false);
+        /* what was looked at is gone, or an optional step never came */
+        if (live && !pressed && ((look && looked && ok) || (s.within && !met && ran > s.within))) next();
+      }
+      if (steps.length) raf = requestAnimationFrame(frame);
+    }
+
+    function bind() {
+      if (bound) return;
+      bound = true;
+      Input.on("down", function (p) {
+        if (!steps.length || pressed || !layer || !layer.classList.contains("on")) return;
+        var s = steps[i];
+        if (s.gesture === "look" || (s.hit && !s.hit(p))) return;
+        pressed = true;
+        freeze(false);
+        hide();
+      });
+      Input.on("up", function () {
+        if (!steps.length || !pressed) return;
+        pressed = false;                         // the hand comes back unless...
+        if (!steps[i].done) next();              // ...the press was the whole step
+      });
+      window.addEventListener("keydown", function (e) {
+        if (!steps.length || pressed || e.repeat || !layer || !layer.classList.contains("on")) return;
+        var n = keyName(e);
+        if (!n || routed(n) || cur.indexOf(n) < 0) return;
+        pressed = true; byKey = true;
+        freeze(false);
+        hide();
+      });
+      window.addEventListener("keyup", function (e) {
+        if (!steps.length || !byKey || cur.indexOf(keyName(e)) < 0) return;
+        byKey = false; pressed = false;
+        if (!steps[i].done) next();
+      });
+    }
+
+    /* Bound now, while the shell loads and before the bootstrap binds the
+       game's own hooks (section 7): a press on a held world must give the
+       world back BEFORE the game reads it — a game that refuses input under
+       a slowed loop (blight's `closing`) would otherwise refuse the very
+       press the hand asked for. Inert while no step runs. */
+    bind();
+
+    function start(list, o) {
+      if (!list || !list.length) return false;
+      steps = list; i = 0; opts = o || {}; pressed = false; seen = false; inRound = false; key = "";
+      last = performance.now();
+      begin();
+      if (!raf) raf = requestAnimationFrame(frame);
+      return true;
+    }
+
+    return {
+      start: start,
+      stop: function () { if (steps.length) finish(); },
+      active: function () { return steps.length > 0; },
+      step: function () { return steps.length ? i : -1; },
+      /* where the finger of a drag on screen is, design px, and whether it
+         is pressed — null while no drag is shown */
+      hand: function () { return tip; }
+    };
   })();
 
   /* --- Pop: comic / manga callouts --------------------------------------
@@ -1968,7 +2403,9 @@
       for (i = 0; i < words.length; i++) words[i].textContent = upper(Lang.t(words[i].getAttribute("data-word")));
     }
 
-    return { build: build, relabel: relabel, rows: rows };
+    function label(name) { return upper(NAMED[name] ? Lang.t(NAMED[name]) : name); }
+
+    return { build: build, relabel: relabel, rows: rows, label: label };
   })();
 
   // --- Intro: logo, copy and the animated how-to-play demo ----------------

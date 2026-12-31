@@ -2085,6 +2085,7 @@
     wantTab = null;
     paintPage();
     MT.markSeen();
+    MT.visit("album");                // the room has been walked into: its badge has said its piece
   }
 
   function hideAlbum() {
@@ -2121,7 +2122,7 @@
       VW.define("shop", {
         build: buildShop,
         node: function () { return shop; },
-        show: paintShop, hud: true, decor: decor
+        show: function () { paintShop(); MT.visit("shop"); }, hud: true, decor: decor
       });
       /* The machine's two reveals, for the DEV view (packages/webshell/dev.js):
          a sticker given for real, one the album lacks or one it already has. */

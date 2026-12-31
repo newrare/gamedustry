@@ -1,7 +1,7 @@
 {
   "slug": "marshmelt",
   "title": "Marshmelt",
-  "version": "1.7.0",
+  "version": "1.9.0",
   "tagline": "Tap where you aim to fling the marshmallow from rock to rock over the lava",
   "order": 130,
   "draft": false,
@@ -431,6 +431,7 @@
           "At full life": "Vies au maximum",
           "Best chain": "Meilleure chaîne",
           "Best score": "Meilleur score",
+          "Faster!": "Ça accélère !",
           "Biscuits and chocolates fall. Catch one of each to make a s'more.": "Des biscuits et des carrés de chocolat tombent. Attrape-les tous les deux pour confectionner un s'more.",
           "Bitten!": "Mordu !",
           "Blows after": "Délai avant explosion",
@@ -485,6 +486,7 @@
           "Play the full game": "Jouer au jeu complet",
           "Replay the demo": "Rejouer la démo",
           "Rocks": "Rochers",
+          "Top pace": "Allure max",
           "Rocks that split, crumble and blow": "Rochers fissurés, friables et explosifs",
           "S'mores": "S'mores",
           "Scorched!": "Roussi !",
@@ -520,6 +522,10 @@
     "font": "baloo2",
     "music": "marshmelt.mp3",
     "levels": {
+      "endless": {
+        "en": "Every hazard at once, and the cave <b>speeds up</b> a little more with every jump.",
+        "fr": "Tous les dangers à la fois, et la grotte <b>accélère</b> un peu plus à chaque saut."
+      },
       "objective": {
         "from": 1700,
         "to": 2000,
@@ -1058,8 +1064,8 @@
   },
   "android": {
     "appId": "com.newrare.marshmelt",
-    "versionName": "1.7.0",
-    "versionCode": 3,
+    "versionName": "1.9.0",
+    "versionCode": 5,
     "ads": {
       "rewarded": false,
       "interstitial": false

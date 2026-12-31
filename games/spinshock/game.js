@@ -149,6 +149,17 @@
 
     /* --- the rivals --- */
     spawnEvery: 1.90, spawnEveryEnd: 0.90,
+    /* THE FIRST LEVELS NEVER WAIT. They are easy because one green top at a
+       time is easy to answer, not because the dish is empty: level 1 used to
+       hold nothing within reach for 84 % of its length. So up to level `full`,
+       and fading out by level `gone`:
+         - a top still far from the player's crosses the dish at `rush` px/s
+           whatever its build, and is back on its own cruise before the strike
+           zone (`near` to `far`, gap in px): what is timed is what it always
+           was;
+         - the wait between two spawns is `every` of the level's own, and an
+           empty dish is refilled within `empty` seconds. */
+    early: { full: 6, gone: 13, rush: 540, near: 170, far: 380, brake: 9, every: 0.6, empty: 0.3 },
     maxFoes: 3,            // rivals in the dish at once — a level's row wins
     knockback: 1600,       // px/s a repelled top is thrown out at
 
@@ -353,8 +364,8 @@
        stars inside a round at all. They hold three, which is still the "one to
        three" the early bands are built on. */
     levels: [
-      { pool:"gs:1",                             max:1 },  //  1  BLUE — one small green. That is the whole level.
-      { pool:"gs:1",                             max:2 },  //  2      two of them: the dish is never empty
+      { pool:"gs:1",                             max:2 },  //  1  BLUE — small greens, one on the heels of the other. That is the whole level.
+      { pool:"gs:1",                             max:3 },  //  2      three of them: the first shocks that catch two
       { pool:"gl:1",                             max:2 },  //  3      the large: four shockwaves, not one
       { pool:"gs:3 gl:1",                        max:3 },  //  4      the two builds together
       { pool:"gs:1 gl:2",                        max:3 },  //  5
@@ -1027,6 +1038,7 @@
       /* Every top enters with a real velocity, because from here on the arena
          is a physics box: walls, other tops and shockwaves all push back. */
       var sp = cruiseOf(t) * Rand.range(0.92, 1.08);
+      if (t.move !== "line") sp = lerp(sp, Math.max(sp, CONFIG.early.rush), early());
       var jitter = Rand.range(-0.18, 0.18);
       f.cruise = sp;
       f.vx = Math.cos(a + Math.PI + jitter) * sp;
@@ -1080,6 +1092,17 @@
     // same table entry as the colour (CONFIG.foeColours, speedK).
     function cruiseOf(t) {
       return t.speed * (t.speedK == null ? 1 : t.speedK) * (1 + 0.45 * ramp());
+    }
+
+    // How much of CONFIG.early this level gets: 1 on the first ones, 0 past them.
+    function early() {
+      var E = CONFIG.early, n = ROW ? CONFIG.level | 0 : 0;
+      return n ? clamp((E.gone - n) / (E.gone - E.full), 0, 1) : 0;
+    }
+    // ...and how much of it applies to a top this far away: 1 across the dish,
+    // 0 at the edge of the strike zone.
+    function farK(f) {
+      return early() * clamp((gapOf(f) - CONFIG.early.near) / (CONFIG.early.far - CONFIG.early.near), 0, 1);
     }
 
     /* The boss stands in the middle of the dish from the first second of the
@@ -1152,6 +1175,8 @@
       var m = f.type.move, v, k;
       f.starve += dt;
       f.cruise = cruiseOf(f.type);               // the ramp moves under it
+      var rush = m === "pulse" || m === "circle" || m === "line" ? 0 : farK(f);
+      f.cruise = lerp(f.cruise, Math.max(f.cruise, CONFIG.early.rush), rush);
       if (m === "line") return;                  // the red: the line it was given
       if (m === "pulse") { pulse(f, dt); return; }
       if (m === "zigzag" || m === "circle") {
@@ -1165,6 +1190,12 @@
       f.vx += h.x * f.cruise * CONFIG.foeAccel * dt;
       f.vy += h.y * f.cruise * CONFIG.foeAccel * dt;
       drag(f, dt);
+      // the rush is given back on the way in, not carried into the strike zone
+      var sp = Math.hypot(f.vx, f.vy);
+      if (early() && sp > f.cruise && f.vx * (player.x - f.x) + f.vy * (player.y - f.y) > 0) {
+        k = Math.max(f.cruise / sp, 1 - CONFIG.early.brake * dt);
+        f.vx *= k; f.vy *= k;
+      }
     }
 
     /* Not a hard clamp: speed borrowed in a collision bleeds off over a beat,
@@ -1190,7 +1221,7 @@
           var k = Math.max(0, 1 - CONFIG.pulseBrake * dt);
           f.vx *= k; f.vy *= k;
         }
-        f.pulseT -= dt;
+        f.pulseT -= dt * (1 + farK(f));        // a far one charges faster (CONFIG.early)
         if (f.pulseT <= 0 && f.inside) dash(f);
         return;
       }
@@ -2145,11 +2176,13 @@
          where a livery is met alone — spends half its length showing nothing at
          all, because the interval is tuned for a dish that holds five. */
       spawnT -= dt;
+      if (early() && spawnT > CONFIG.early.empty && !liveFoes()) spawnT = CONFIG.early.empty;
       if (spawnT <= 0) {
         var want = maxFoes(), have = liveFoes();
         if (have < want) spawn();
         spawnT = lerp(CONFIG.spawnEvery, CONFIG.spawnEveryEnd, ramp()) *
-                 (0.25 + 0.75 * clamp(have / want, 0, 1)) * Rand.range(0.85, 1.15);
+                 (0.25 + 0.75 * clamp(have / want, 0, 1)) * Rand.range(0.85, 1.15) *
+                 (1 - (1 - CONFIG.early.every) * early());
       }
 
       moveFoes(dt);
@@ -3138,8 +3171,36 @@
        motion, and the round ends through the game's own result so the end
        screen keeps these stat rows. Ignored by the playable, which has no
        levels — see docs/LEVELS.md. */
+    /* THE FIRST THREE SHOCKS, coached on the very first launch (the web
+       shell's Coach): a tap anywhere fires the wave from the top, and what the
+       game teaches is the TIMING, so the hand stays hidden until a rival has
+       come within a great gap of the top, then the world is held there and
+       the hand taps the top. Done once a shockwave has gone off, and shown
+       three times: one blow says what the tap does, three say when. */
+    function coach() {
+      function near() {
+        if (phase !== "spin" || !player) return false;
+        for (var i = 0; i < foes.length; i++) {
+          if (!foes[i].dead && gapOf(foes[i]) <= CONFIG.gapGreat) return true;
+        }
+        return false;
+      }
+      var from = 0;
+      function shock() {
+        return {
+          begin: function () { from = shocks; },
+          when: near,
+          // on the top, short of the foot bar where the recoil may have sent it
+          at: function () { return { x: player.x, y: Math.min(player.y, Layout.foot - 60) }; },
+          done: function () { return shocks > from; },
+          freeze: true
+        };
+      }
+      return [shock(), shock(), shock()];
+    }
+
     return { reset: reset, onDown: onDown, update: update, render: render,
              onResize: onResize, applyLevel: applyLevel,
-             levelWon: finish, guide: guide };
+             levelWon: finish, guide: guide, coach: coach };
   })();
 

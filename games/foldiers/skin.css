@@ -25,7 +25,11 @@
   }
   #cta-bar { border-top:1px solid rgba(246,236,210,.22); }
   #hud-score { text-shadow:0 0 16px rgba(242,180,0,.45); }
-  #hud-right .hud-pill.warn { color:#fff; background:rgba(217,65,47,.75); }
+  /* the clock's last seconds: a red plate, so the figure and its label are
+     white on it. Written from #frame so a theme's own warn ink (Paper's is the
+     danger red, lost on this plate) never wins the tie. */
+  #frame #hud-right .hud-pill.warn { color:#fff; background:rgba(217,65,47,.75); }
+  #frame #hud-right .hud-pill.warn .lbl { color:#ffe9e2; opacity:1; }
 
   /* ---- intro: one sentence, and a stage that plays the whole mechanic -----
      The motor's "tap" variant lends its finger. The stage is a scrap of the

@@ -252,7 +252,25 @@
     fateLead: 1,             // beats before the ball a phantom ring shows its face
     fragileLead: 2,          // beats before the ball a fragile ring breaks or holds: early enough to hold the tap back
     phantomDark: 0.5,        // share of phantom rings that turn out dark
-    fragileBreak: 0.5        // share of fragile rings that break
+    fragileBreak: 0.5,       // share of fragile rings that break
+
+    /* --- the endless run (web target, `CONFIG.endlessRun`) ---
+       Every kind of ring the game has, on the track and in the look of ONE
+       biome drawn at random at launch, no clock, over at the first miss (see
+       THE ENDLESS RUN in section 6). The run opens at the difficulty of the
+       middle of the climb (`from`, the level curve's own 0..1, about level
+       15) and tightens toward the END of level 30 — the manifest's last
+       `travelBeatsEnd` and `gapChanceEnd` — over `ramp` seconds, then keeps
+       creeping a little further each minute so that a run always ends: the
+       flight shortens by `travelCreep` beats down to `travelFloor`, the share
+       of long flights grows by `gapCreep` up to `gapCap`, and the share of
+       special rings by `rateCreep` up to `rateCap`. `seconds` is the clock the
+       motor is given instead of none: a day, so it never runs out and
+       Round.elapsed() still counts the run's own time.                    */
+    endless: { from: 0.5, ramp: 120, seconds: 86400,
+               travelCreep: 0.25, travelFloor: 2,
+               gapCreep: 0.1, gapCap: 1,
+               rateCreep: 0.04, rateCap: 0.8 }
   };
 
   /* ===================================================================
@@ -294,6 +312,12 @@
        reset() arms, FULL says it is the whole track. A playable ships none of
        the beds (BEDS false) and keeps its own track and its own grid. */
     var BEDS = !!ASSETS.sounds.musicNeon, SEC = null, FULL = false;
+    /* THE ENDLESS RUN's curve, or null on a level, a free round and the
+       playable. Written by applyLevel(null) when the shell says
+       `CONFIG.endlessRun`; every other branch of the file asks `END`, never the
+       flag again, so a round is one thing from its draw to its end. */
+    var END = null;
+    function isEndless() { return CONFIG.endlessRun === true; }
     // The rings a tap must leave alone: the dark ring (a phantom that turned
     // out dark is one), a fragile ring that broke, and a gap ring that meets
     // the ball on one of its dark parts — not on a seam, which takes both.
@@ -450,6 +474,7 @@
     var gapAfter, gapBorn;      // the last gap ring's beat and birth: no ring landing later is born earlier
     var phrase, calm, lastSeries; // the series being dealt, the simple rings owed after it, its kind (seriesLen)
     var fragN, fragBroke;         // fragile rings dealt this round, and how many of them break
+    var passed;                   // the endless run's HUD figure: rings played right so far
 
     function ballColor() { return BIO.balls[Math.min(combo, BIO.balls.length - 1)]; }
     function period() { return Beat.period() || 0.5; }
@@ -464,6 +489,7 @@
       // The round opens held: the ball floats at the centre until the bed is
       // audible (see CONFIG --- lead-in ---), then release() launches the chain.
       held = true; heldT = 0; startAt = null; readyPop = false;
+      coachHits = 0;
       ball = { x: C.x, y: C.y - 90, vx: 0, vy: 0 };
       segs = []; rings = []; trail = []; colorIdx = 0; leaving = false; over = false; finale = null; finalHits = []; steady = false;
       lastA = null; prevA = null; lastBeats = 0; lastStyle = null; sinceLow = 0;
@@ -475,6 +501,13 @@
       stats = { perfect: 0, good: 0, ok: 0, close: 0, miss: 0 };
       HUD.setScoreNow(0);
       HUD.setLeft("x0", "Max combo");
+      /* The endless run has no clock to read, so the slot where it sits counts
+         the rings played right instead. The motor writes the clock through
+         HUD.setTime on every tick, and `hud.timer` is what silences it: written
+         on every start, so the next level or playable finds it back on. */
+      CONFIG.hud.timer = !END;
+      passed = 0;
+      if (END) HUD.setRight("0", "Rings");
       counterReset();
       // The level's bed, started by the motor when the entrance lands.
       if (SEC) Music.arm(SEC);
@@ -510,6 +543,7 @@
        which shortens from travelBeats to travelBeatsEnd, so the same rhythm
        arrives with less and less run-up to read.                              */
     function travelBeats() {
+      if (END) return END.tb;              // the endless run's own curve (endCurve)
       var k = clamp(Round.elapsed() / Math.max(1, CONFIG.gameSeconds), 0, 1);
       return CONFIG.travelBeats + (CONFIG.travelBeatsEnd - CONFIG.travelBeats) * k;
     }
@@ -606,6 +640,7 @@
       // opening is an unbroken pulse whatever else happens: the player needs a
       // metronome before they can be asked to read a gap in it.
       var wLong = steady ? 0 : Round.elapsed() < CONFIG.steadyFor ? 0.02
+                : END ? END.gap
                 : CONFIG.gapChance + (CONFIG.gapChanceEnd - CONFIG.gapChance) * prog;
       // What shape this bounce wants to be, and how hard it wants to be hit.
       // Once the ball is overdue for a fall the shape is not a preference any
@@ -1281,6 +1316,7 @@
         // The bounce off a gap ring's bright part is read, not timed: a tap on it is a perfect.
         if (best.kind === "gap") tier = TIERS[0];
         counterStep();
+        coachHits++;
         stats[tier.name.toLowerCase()]++;
         chance();
         var gained = Math.round(10 * combo * tier.mult);
@@ -1431,6 +1467,7 @@
     function update(dt) {
       tAnim += dt;
       var now = Beat.beats();
+      if (END) endCurve(Round.elapsed());   // before anything plans a flight
 
       // Music first: the ball stays put until the bed is audible. The rings are
       // already on their way in by then — hold() arms the chain, not release().
@@ -1459,6 +1496,17 @@
         if (rings[i].fate != null && rings[i].shown == null && !rings[i].struck
             && now >= rings[i].hit - fateLead(rings[i])) reveal(rings[i], now);
         passRing(rings[i], i, now);
+      }
+
+      /* THE ENDLESS RUN ends at the FIRST fault: whatever counts a miss (a bad
+         tap, a ring tapped that wanted leaving, a ring let by) has bumped
+         `stats.miss`, and the frame after a tap or a missed ring says so. The
+         figure in the clock's slot counts the rings played right, written when
+         it changes and never from the tap's own handler. */
+      if (END) {
+        if (stats.miss > 0) return end();
+        var ps = stats.perfect + stats.good + stats.ok + stats.close;
+        if (ps !== passed) { passed = ps; HUD.setRight(String(ps), "Rings"); }
       }
 
       counterUpdate(dt);
@@ -2666,7 +2714,7 @@
       over = true;
       // Stars by absolute score: 0 | 1–2999 | 3000–5999 | 6000+.
       var stars = score <= 0 ? 0 : score < 3000 ? 1 : score < 6000 ? 2 : 3;
-      var perfect = maxScore > 0 && score >= maxScore;   // matched flawless play
+      var perfect = !END && maxScore > 0 && score >= maxScore;   // matched flawless play
       endRound({
         title: perfect ? Lang.t("Perfect") : CONFIG.copy.gameOver,
         variant: perfect ? "perfect" : "",
@@ -2675,7 +2723,9 @@
         rows: [
           { label: "Perfect",   value: stats.perfect, grade: "gold" },
           { label: "Good",      value: stats.good,    grade: "good" },
-          { label: "Miss",      value: stats.miss,    grade: "bad" },
+          // the endless run ends on its one miss, so the row counts what it got past instead
+          END ? { label: "Rings", value: stats.perfect + stats.good + stats.ok + stats.close, grade: "accent" }
+              : { label: "Miss", value: stats.miss, grade: "bad" },
           { label: "Max combo", value: bestCombo,     grade: "accent" }
         ],
         track: { score: score, bestCombo: bestCombo, stars: stars, perfect: perfect, stats: stats }
@@ -2691,13 +2741,15 @@
        (ECLIPSE's phantom, GLACIER's fragile ring, from the fourth level). NOVA
        deals the six again, two at a time on its first two levels, four on the
        next two and all six on the last two — in the order the climb taught
-       them. `null` is the playable, a free round and the endless run: NEON,
-       no rule, the game as it always was. */
+       them. `null` is the playable and a free round: NEON, no rule, the game
+       as it always was — and the endless run, which is its own thing
+       (startEndless). */
     function applyLevel(d) {
       var n = CONFIG.level | 0, i, from = CONFIG.biomeFrom;
       BIO = CONFIG.biomes[0]; RULES = []; RATE = 0;
-      SEC = null; FULL = false;
-      // The endless run: NEON's whole track, no rule.
+      SEC = null; FULL = false; END = null;
+      if (isEndless()) return startEndless();
+      // A free round: NEON's whole track, no rule.
       if (!n || d == null) { if (BEDS) bedFor(0, 5); return; }
       for (i = 0; i < from.length; i++) if (n >= from[i]) BIO = CONFIG.biomes[i];
       var step = clamp(n - from[CONFIG.biomes.indexOf(BIO)], 0, 5), k = step / 5;
@@ -2705,6 +2757,47 @@
       for (i = 0; i < BIO.rules.length; i++) if (step >= (BIO.teach ? BIO.teach[i] : 0)) RULES.push(BIO.rules[i]);
       RATE = CONFIG.ruleRate[0] + (CONFIG.ruleRate[1] - CONFIG.ruleRate[0]) * k;
       if (BEDS) bedFor(CONFIG.biomes.indexOf(BIO), step);
+    }
+
+    /* THE ENDLESS RUN (CONFIG.endlessRun). One biome is drawn at random per
+       launch and the run wears all of it: its ground, its ring design, its
+       palette and — through `bedFor` — its whole track with its own tempo and
+       grid, exactly as the biome's sixth level does. Every kind of ring of
+       every biome is dealt, by the same phrase generator as Nova's last
+       levels. The track wraps on its bar by itself (`beats` in the section),
+       so the run is as long as the player holds on; the motor is given a day
+       as its clock (`CONFIG.endless.seconds`, a lerped knob the next level's
+       tune puts back) so that Round.elapsed() keeps counting and nothing ever
+       times out. */
+    function startEndless() {
+      var E = CONFIG.endless, b = Rand.int(0, CONFIG.biomes.length - 1), i, j, r;
+      BIO = CONFIG.biomes[b];
+      for (i = 0; i < CONFIG.biomes.length; i++) {
+        for (j = 0; j < CONFIG.biomes[i].rules.length; j++) {
+          r = CONFIG.biomes[i].rules[j];
+          if (RULES.indexOf(r) < 0) RULES.push(r);
+        }
+      }
+      END = { ramp: E.ramp, tb: 0, gap: 0,
+              tb0: tuneAt("travelBeats", E.from), tb1: tuneAt("travelBeatsEnd", 1),
+              g0: tuneAt("gapChance", E.from), g1: tuneAt("gapChanceEnd", 1) };
+      endCurve(0);
+      if (BEDS) bedFor(b, CONFIG.beds[b].stages.length);
+      CONFIG.gameSeconds = E.seconds;
+    }
+    // A level knob of the manifest's `web.levels.tune` at `d` of the climb, or the game's own base value.
+    function tuneAt(path, d) {
+      var t = CONFIG.web && CONFIG.web.levels && CONFIG.web.levels.tune, r = t && t[path];
+      return r ? r[0] + (r[1] - r[0]) * d : CONFIG[path];
+    }
+    /* The endless run's difficulty `e` seconds in: from the middle of the
+       climb to the end of level 30 over `ramp`, then `over` minutes of creep
+       beyond it. Scalars only, written once a frame. */
+    function endCurve(e) {
+      var E = CONFIG.endless, u = clamp(e / END.ramp, 0, 1), over = Math.max(0, e - END.ramp) / 60;
+      END.tb = Math.max(E.travelFloor, END.tb0 + (END.tb1 - END.tb0) * u - E.travelCreep * over);
+      END.gap = Math.min(E.gapCap, END.g0 + (END.g1 - END.g0) * u + E.gapCreep * over);
+      RATE = Math.min(E.rateCap, CONFIG.ruleRate[1] + E.rateCreep * over);
     }
 
     /* The level's stretch of its biome's track, or the whole track on the
@@ -2960,9 +3053,51 @@
       };
     }
 
+    /* THE FIRST TAPS, coached on the very first launch (the web shell's
+       Coach): three taps, each on the beat, at the point where the ball will
+       meet the next ring that wants a tap. The hand shows while that ring is
+       under two beats from landing, and the instant it lands the world AND
+       the music stop dead (`freeze: "music"`: the bed's clock stops with it,
+       so nothing drifts) until the player taps — a tap that is then right on
+       the beat. Each ring is its own lesson; a step is done once that many
+       rings have been hit. */
+    var coachHits = 0;
+    function nextTap() {
+      var now = Beat.beats(), best = null;
+      for (var i = 0; i < rings.length; i++) {
+        var r = rings[i];
+        if (r.struck || r.done || noTap(r) || r.hit < now - 0.15) continue;
+        if (!best || r.hit < best.hit) best = r;
+      }
+      return best;
+    }
+    function coachTap(k) {
+      return {
+        when: function () {
+          var r = nextTap();
+          return !held && !over && !!r && r.hit - Beat.beats() <= 2;
+        },
+        at: function () {
+          var r = nextTap();
+          if (r) {
+            for (var i = 0; i < segs.length; i++) {
+              if (Math.abs(segs[i].b1 - r.hit) < 1e-6) return { x: segs[i].x1, y: segs[i].y1 };
+            }
+          }
+          return { x: ball.x, y: ball.y };
+        },
+        freeze: function () {
+          var r = nextTap();
+          return !!r && Beat.beats() >= r.hit - 0.02 ? "music" : false;
+        },
+        done: function () { return coachHits >= k; }
+      };
+    }
+    function coach() { return [coachTap(1), coachTap(2), coachTap(3)]; }
+
     return { reset: reset, onDown: onDown, update: update, render: render,
              onTimeUp: onTimeUp, onResize: onResize, applyLevel: applyLevel,
-             levelWon: end, levelGoal: levelGoal, guide: guide,
+             levelWon: end, levelGoal: levelGoal, guide: guide, coach: coach,
              /* The third star is a clean chart: every miss counts against the
                 allowance of `web.levels.faults` — a bad tap, a ring tapped
                 that wanted to be left alone, a ring let by. */

@@ -1412,9 +1412,25 @@
 
   /* What the album has that the player has not looked at yet. Written by
      album.js when it opens, read by every wallet. */
-  function unseen() { return (save.n || 0) > 0; }
+  function unseen() { return (save.n || 0) > 0 && !visited("album"); }
   function markSeen() { if (save.n) { save.n = 0; persist(); } }
   function bumpUnseen() { save.n = (save.n || 0) + 1; persist(); }
+
+  /* A ROOM ANNOUNCES ITSELF ONCE. The shop's and the collection's badges are
+     there to say the room EXISTS: lit every time a ticket or a sticker came
+     in, they were the loudest thing on the home, about rooms the player knows
+     by heart. So the save remembers the rooms walked into (`save.o`, erased
+     with the rest), and from the first visit on neither the door's badge
+     (packages/webshell/doors.js) nor the dot on the collection's chip
+     (`unseen`, above) is lit again. What has a clock keeps its badge: the
+     daily gift, the barracks' rooms. */
+  function visited(role) { return !!(save.o && save.o[role]); }
+  function visit(role) {
+    if (visited(role)) return;
+    if (!save.o) save.o = {};
+    save.o[role] = 1;
+    persist();
+  }
 
   /* ── 7b. where a notice lands ────────────────────────────────────────
 
@@ -3429,6 +3445,12 @@
      itself is the motor's (`Notify.history`), in memory: it is what was said
      THIS session, and the save has nothing to do with it.
 
+     AND THE DOT IS ONLY EVER ABOUT NEWS. An entry the motor has PASSED — a
+     refusal or an event of a round that is over, a line said on a view the
+     player has left — is still in the list and lights nothing; a new page of
+     the guide and what the player was given stay unread until the card is
+     opened (packages/shell/shell.js, Notify, IT KEEPS A LOG).
+
      A ROUND HAS ITS OWN "!", because the band is down over a round and a
      notice said mid-run is the one most likely to have gone unread. It rides
      ON the level's star pill, just to its right (packages/webshell/levels.js,
@@ -3482,7 +3504,7 @@
     var list = logList();
     /* A notice said while the card is open is read there, as it lands. */
     if (logCard && list.length) logSeen = list[0].at;
-    var fresh = !!list.length && list[0].at > logSeen;
+    var fresh = logUnseen() > 0;
     for (var i = 0; i < logBoxes.length; i++) {
       logBoxes[i].hidden = !list.length;
       logBoxes[i].firstChild.setAttribute("aria-label", T.notices);
@@ -3498,7 +3520,7 @@
      (packages/front-casual/topbar.js, the gear). */
   function logUnseen() {
     var list = logList(), n = 0;
-    while (n < list.length && list[n].at > logSeen) n++;
+    for (var i = 0; i < list.length && list[i].at > logSeen; i++) if (!list[i].passed) n++;
     return n;
   }
 
@@ -3732,6 +3754,7 @@
        round to be paused. */
     busy: function () { return !!giftBox; },
     markSeen: markSeen, bumpUnseen: bumpUnseen, unseen: unseen,
+    visited: visited, visit: visit,
     onChange: function (fn) { hooks.push(fn); },
     /* THE NOTICE LOG, for a front that opens it from its own button: how many
        notices there are, how many are unread, the card, a hook called

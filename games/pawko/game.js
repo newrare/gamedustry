@@ -150,6 +150,14 @@
     var MULT_CAP = 999;             // the HUD writes the score in 78 px digits
     var MAX_BALLS = 80;             // ball-on-ball is n^2 a physics step
     var MAX_DEPTH = 4;              // an arc or a domino chain stops this many links deep
+    /* A BALL NEVER STAYS STUCK. A ball that has not left a small circle for
+       JAM_S seconds is jammed — wedged between a wall and a peg, or resting
+       in a pocket — and the peg it leans on is BUSTED: gone for the game, in
+       an explosion that pays JAM_PAY classic pegs. A ball can never grow
+       past MAX_BALL_R, the widest that still fits between two pegs of a row.
+       And a wave that drags past WAVE_MAX_S burns its last balls out, so no
+       pocket the board can build ever holds a round hostage. */
+    var JAM_R = 9, JAM_S = 1.1, JAM_PAY = 50, MAX_BALL_R = 19, WAVE_MAX_S = 45;
     var CHAIN_BUDGET = 300;         // chained triggers a wave may queue
     var MILESTONES = [5, 10, 25, 50, 100, 250, 500, 999];
 
@@ -172,7 +180,17 @@
       mirror:    { mul: 1,  color: "#d8dce8" },
       golden:    { mul: 1,  color: "#ffd700" },
       portal:    { mul: 2,  color: "#6a5cff", r: 14 },
-      spike:     { mul: 50, color: "#ff3355" }
+      spike:     { mul: 50, color: "#ff3355" },
+      /* THE JINX PEGS. No card makes one: a jinx puts them on the board
+         between two waves (JINX, below). They pay nothing, no charm counts
+         them and no mirror copies them. */
+      rust:      { mul: 0,  color: "#b06a3c", bad: true },
+      trap:      { mul: 0,  color: "#e0406a", bad: true },
+      leech:     { mul: 0,  color: "#9b4dff", bad: true },
+      vortex:    { mul: 0,  color: "#3fd0c0", bad: true, r: 14 },
+      tar:       { mul: 0,  color: "#8a8496", bad: true },
+      mine:      { mul: 0,  color: "#ff3b30", bad: true },
+      drain:     { mul: 0,  color: "#7f8cff", bad: true }
     };
     /* the three heats a ball can carry: how long, and what they add to a hit
        (in classic pegs — a burning ball pays half a peg more, a frozen one a
@@ -181,6 +199,60 @@
     var MAGNET_REACH = 110, MAGNET_PULL = 320;   // a magnet peg pulls balls this far, this hard
     var BLAST_REACH = 130, BLAST_SPEED = 900;    // a bomb throws every ball inside its reach
     var ALWAYS = 1e9;                            // a heat that lasts the whole wave
+    var VORTEX_REACH = 120, VORTEX_PULL = 520;   // a vortex pulls harder than a magnet
+    var BAR_R = 5;                               // half the thickness of a barrier's bar
+    var WIND_ACC = 240;                          // design px / s^2, sideways
+
+    /* --- the jinxes -------------------------------------------------------
+       WHAT MAKES A LEVEL HARDER THAN ITS OBJECTIVE. From level 2 on, a jinx
+       strikes the board between two waves: before the card of the next wave
+       is chosen, so the card can answer it. EVERY LEVEL BRINGS ITS OWN — the
+       jinx whose "lv" it is always strikes first on that level — and the
+       others are drawn from the ones the climb has already shown (buildPlan,
+       seeded by the level like the pile).
+       "span" is how long it lasts: "game" (it stays on the board), "wave"
+       (the wave that follows), "turn" (the card being chosen) or "now" (it
+       has happened). The name and the one sentence are what the player
+       reads: on the notice as it strikes, and on its guide page. */
+    var JINX = {
+      rust:       { lv: 2,  span: "game", color: "#b06a3c", name: "Rust",         text: "Rusty pegs pay nothing." },
+      short:      { lv: 3,  span: "wave", color: "#ff8a5c", name: "Short wave",   text: "This wave has 3 fewer balls." },
+      barrier:    { lv: 4,  span: "game", color: "#d8c6a8", name: "Barrier",      text: "A barrier stands on the board and balls roll along it." },
+      trap:       { lv: 5,  span: "game", color: "#e0406a", name: "Trap",         text: "A trap peg swallows one ball a wave." },
+      lid:        { lv: 6,  span: "wave", color: "#9aa0b4", name: "Lid",          text: "The jackpot pays nothing this wave." },
+      wind:       { lv: 7,  span: "wave", color: "#8fd8ff", name: "Wind",         text: "The wind pushes the balls to one side this wave." },
+      leech:      { lv: 8,  span: "game", color: "#9b4dff", name: "Leech",        text: "A leech peg takes points away on every hit." },
+      vortex:     { lv: 9,  span: "game", color: "#3fd0c0", name: "Vortex",       text: "A vortex pulls balls in and drops them straight into the exit below." },
+      tax:        { lv: 10, span: "wave", color: "#ffb830", name: "Tax",          text: "The global multiplier is halved this wave." },
+      tar:        { lv: 11, span: "game", color: "#8a8496", name: "Tar",          text: "A tar peg stops the ball and puts out its fire, ice and charge." },
+      penalty:    { lv: 12, span: "wave", color: "#c46bff", name: "Bad exit",     text: "One more exit takes points away this wave." },
+      fuse:       { lv: 13, span: "wave", color: "#ff7a1a", name: "Short fuse",   text: "Balls burn out after 14 hits this wave." },
+      mine:       { lv: 14, span: "game", color: "#ff3b30", name: "Mine",         text: "A mine blows up once a wave and destroys every ball near it." },
+      blackout:   { lv: 15, span: "wave", color: "#7a80a0", name: "Blackout",     text: "Some special pegs go out this wave and act as classic pegs." },
+      blind:      { lv: 16, span: "turn", color: "#6a6480", name: "Blindfold",    text: "Your cards are face down for this turn." },
+      curse:      { lv: 17, span: "wave", color: "#a06bd8", name: "Cursed balls", text: "3 balls of this wave are cursed and their hits take points away." },
+      lock:       { lv: 18, span: "turn", color: "#aab0c4", name: "Padlock",      text: "One card of your hand is locked for this turn." },
+      sinkhole:   { lv: 19, span: "game", color: "#8a6a55", name: "Sinkhole",     text: "A patch of pegs falls away for the rest of the game." },
+      drain:      { lv: 20, span: "game", color: "#7f8cff", name: "Drain",        text: "A drain peg takes 0.2 off the global multiplier on every hit, until the end of the wave." },
+      tarnish:    { lv: 21, span: "now",  color: "#c9a25a", name: "Tarnish",      text: "Some of your special pegs turn back into classic pegs." },
+      roof:       { lv: 22, span: "game", color: "#d8c6a8", name: "Roof",         text: "A roof stands over the jackpot." },
+      pickpocket: { lv: 23, span: "now",  color: "#ff5c8a", name: "Pickpocket",   text: "A thief takes 8% of your score." },
+      razor:      { lv: 24, span: "wave", color: "#ff3355", name: "Razor walls",  text: "A ball that touches a side wall is destroyed this wave." },
+      phantom:    { lv: 25, span: "wave", color: "#b9c0d8", name: "Phantom pegs", text: "Some classic pegs fade out this wave and balls pass through them." },
+      ceiling:    { lv: 26, span: "wave", color: "#ffd166", name: "Ceiling",      text: "The global multiplier can't go above x5 this wave." },
+      hush:       { lv: 27, span: "wave", color: "#a890d8", name: "Hush",         text: "Your charms sleep through this wave." },
+      burn:       { lv: 28, span: "now",  color: "#ff5a1a", name: "Burnt card",   text: "One card of your hand goes up in smoke." },
+      plague:     { lv: 29, span: "now",  color: "#7bd04a", name: "Plague",       text: "Every jinxed peg spreads to a neighbour." },
+      house:      { lv: 30, span: "wave", color: "#e04040", name: "House edge",   text: "Exits pay half this wave and penalty exits take double." }
+    };
+    var JINX_KEYS = [];
+    for (var jk in JINX) if (JINX.hasOwnProperty(jk)) JINX_KEYS.push(jk);
+    /* how many pegs a peg jinx turns: a share of the board, or a count */
+    var JINX_PEGS = { rust: { pct: 12 }, trap: { n: 4 }, leech: { pct: 5 }, vortex: { n: 2 },
+                      tar: { pct: 6 }, mine: { n: 3 }, drain: { pct: 5 } };
+    /* the waves a level's jinxes strike BEFORE, by how many it has */
+    var JINX_WAVES = [[], [3], [2, 4], [2, 3, 4], [2, 3, 4, 5]];
+    var LEECH_PAY = 5, FUSE_HITS = 14, CEILING = 5, THEFT = 0.08, CURSED = 3, SHORT_BALLS = 3;
 
     /* --- the cards ------------------------------------------------------
        `icon` is a painted cut of the object sheet (CONFIG.art.iconNN, adopted
@@ -220,7 +292,8 @@
       heavy:     { kind: "wave", lv: 4,  w: 3, icon: "icon23", color: "#a9a9b8", name: "Heavy",   desc: "Big balls: +0.5 classic peg a hit" },
       cryo:      { kind: "wave", lv: 5,  w: 3, icon: "icon24", color: "#7ac8ff", name: "Cryo",    desc: "Every ball is frozen" },
       thermal:   { kind: "wave", lv: 5,  w: 2, icon: "icon25", color: "#ff6ad5", name: "Thermal shock", desc: "Fire meeting ice explodes for 10 classic pegs" },
-      lastCall:  { kind: "wave", lv: 6,  w: 1, icon: "icon26", color: "#ffcf5a", name: "Last call", desc: "x3 global multiplier, on the last wave only", mult: true },
+      lastCall:  { kind: "wave", lv: 6,  w: 1, icon: "icon26", color: "#ffcf5a", name: "Last call", desc: "x3 global multiplier, on the last wave only", mult: true,
+                   endlessDesc: "x3 global multiplier for this wave" },
       bouncy:    { kind: "wave", lv: 8,  w: 3, icon: "icon27", color: "#ff6b6b", name: "Bouncy",  desc: "Livelier balls that last twice as long" },
       ghost:     { kind: "wave", lv: 9,  w: 3, icon: "icon28", color: "#b48cff", name: "Ghost",   desc: "Balls pass through classic pegs" },
       rain:      { kind: "wave", lv: 9,  w: 3, icon: "icon29", color: "#5ab0ff", name: "Rain",    desc: "Balls fall across the whole board" },
@@ -250,6 +323,15 @@
     };
     var CARD_KEYS = [];
     for (var ck in CARDS) if (CARDS.hasOwnProperty(ck)) CARD_KEYS.push(ck);
+    /* A card's sentence. Last call is the one that reads differently in the
+       endless run, which has no last wave: every wave may be the last one
+       there, since the first one to miss its quota ends the run, so the card
+       is played on any wave and says so. */
+    function descOf(key) {
+      // the round's own flag, not CONFIG's: the shell only clears that one at the
+      // next start, and the codex read after a run would keep the endless wording
+      return endlessOn && !ended && CARDS[key].endlessDesc ? CARDS[key].endlessDesc : CARDS[key].desc;
+    }
 
     /* WHAT A CARD IS, READ FROM ITS CORNER. The kind owns the tag in the
        top-left corner — one colour and one shape each, the same on the hand,
@@ -287,6 +369,16 @@
     var boost, charm, charmOrder, lastPlayed, played, typeCount, chainLeft, encoreLeft;
     var waveAdd, waveX, roundAdd, roundX, fireBonus, milestone, boomT, goldLeft;
     var deckShake, ballId, burnt;
+    var jinx, plan, struck, bars, booms, charmKeep, waveT, busted, bustT, glows;
+    var endlessOn, jinxSet, jinxQ, jinxHold, missedWave;   // the endless run (isEndless, quotaFor)
+    var hudDirty = false;          // the endless wave pill is owed a rewrite (addScore → update)
+    /* THE OMEN: how a jinx arrives. Its emblem slams onto the middle of the
+       board (OMEN_IN), which darkens under it, holds there while its orbs
+       leave for what they change (OMEN_HOLD), then flies down to the strip
+       and becomes its token (OMEN_FLY). */
+    var omen, OMEN_IN = 0.2, OMEN_HOLD = 0.75, OMEN_FLY = 0.36, OMEN_R = 84;
+    var OMEN_AGAIN = 2.5;           // a jinx struck again on an endless wave: its whole omen this much faster
+    var JCHIP = 38;                 // a jinx's token on the strip: bigger than a charm's chip   // the jinxes, the blasts
     var sprites, bgCanvas, bgHasScene, acc, sfxT, sfxAt, tAnim;
     var spriteSig, bgSig;   // what the two caches were last baked for (buildSprites, buildBackground)
     var drag, ghost;   // the card under the finger, and the one melting into the chute
@@ -302,8 +394,55 @@
        corner can never disagree. A playable never gets the call and plays to
        its own goal. */
     function applyLevel(d) { levelD = (d == null) ? null : d; }
+    /* THE OBJECTIVE OF EACH LEVEL, written out. A level is its pile and its
+       jinxes, both seeded by its number, and two levels side by side are two
+       different puzzles: one deals Midas and Fever in its opening hand, the
+       next a Tax and a Vortex. A straight line from level 1 to level 30
+       left the first worth three times its objective, the second eight and
+       the ninth barely one. So each objective is MEASURED, on a headless
+       bench of this file (60 games a level, two pilots: one that picks its
+       card by value, one that picks at random): the score four games in
+       five reach with the weaker pilot, and never more than the better
+       pilot's median over 1.5 — the first star is easy, the second (1.5x)
+       is a good game and the third (2.2x) a rare one. The last band asks for
+       more, since nothing is gated behind it: the mean of the two medians
+       over 1.5. It is not monotonic and should not be. The map reads the same table through levelGoal,
+       and "web.levels.objective" in the manifest keeps its two ends for the
+       economy. Re-measure it when a card, a jinx or the tune changes. */
+    var GOALS = [0,
+       35500,  62000,  46500,  41500,  35500,  43000,  37500,  56000,  27000,  45000,
+       29500,  35000,  34500,  31500,  46000,  66500,  90000,  62000,  75000,  56000,
+       62500,  90500,  82000,  84500,  89000, 138000, 111500, 111000, 120500, 137000];
+    function levelGoal(n) { return GOALS[n] ? { goal: GOALS[n] } : null; }
+    /* THE ENDLESS RUN (the star above level 30; CONFIG.endlessRun) has no
+       fifth wave: waves follow one another until one of them banks less than
+       its QUOTA. Every wave of it is also one jinx heavier than the last
+       (endlessStrikes) and deals from the whole collection.
+       The quota is the points to bank DURING that wave alone, and one small
+       formula: QUOTA_BASE x QUOTA_STEP^(wave - 1), rounded to QUOTA_ROUND.
+       Where the numbers come from. The endless board is the climb's own
+       foot (tune(null) puts the knobs back to level 1: pegValue 10, balls
+       10, gates 50/150/500) and GOALS is what four games in five reach in
+       FIVE waves, so a fifth of a goal is an average wave, once divided by
+       what the climb adds to the board (pegs x(1+d), gates x(1+2d), roughly
+       x(1+1.5d) with d = (level - 1) / 29). For levels 5 to 11 that gives
+       3 800 to 8 200 a wave, around 5 800. WAVE 1 IS THE LIGHTEST WAVE OF A
+       ROUND — nothing is built yet, every later wave rides on the pegs and
+       charms of the ones before — so the base takes the low end of that
+       range: 4 000. The step is the first guess, +12% a wave: wave 10 asks
+       11 100, wave 20 34 500, wave 30 107 000. NOT MEASURED on a bench:
+       retune the two numbers. */
+    var QUOTA_BASE = 4000, QUOTA_STEP = 1.12, QUOTA_ROUND = 100;
+    function quotaFor(n) {
+      return Math.round(QUOTA_BASE * Math.pow(QUOTA_STEP, Math.max(0, n - 1)) / QUOTA_ROUND) * QUOTA_ROUND;
+    }
+    /* The end screen's face for the endless run (it earns no star): waves
+       survived for the neutral and the happy one. */
+    var ENDLESS_FACE = [5, 10];
+    function isEndless() { return CONFIG.endlessRun === true; }
     function goalOf() {
       var L = CONFIG.web && CONFIG.web.levels && CONFIG.web.levels.objective;
+      if (levelD != null && GOALS[CONFIG.level | 0]) return GOALS[CONFIG.level | 0];
       if (levelD == null || !L) return P.goal;
       var step = L.step || 1, v = L.from + (L.to - L.from) * levelD;
       return Math.round(v / step) * step;
@@ -396,7 +535,8 @@
         var row = [];
         for (var c = 0; c < n; c++) {
           var peg = { x: x0 + c * PITCH_X, y: ROW0_Y + r * PITCH_Y, type: "classic", r: PEG_R,
-                      flash: 0, wait: 0, hide: false, spent: false, dead: false, cracks: 0, row: r, id: pegs.length };
+                      flash: 0, wait: 0, hide: false, spent: false, dead: false, cracks: 0, row: r, id: pegs.length,
+                      off: false, ghost: false, k0x: 0, k0y: 0, kt: 0 };
           pegs.push(peg); row.push(peg);
         }
         rows.push(row);
@@ -446,7 +586,7 @@
     }
     function kindsOnBoard() {
       var n = 0;
-      for (var t in typeCount) if (t !== "classic" && typeCount[t] > 0) n++;
+      for (var t in typeCount) if (t !== "classic" && !TYPES[t].bad && typeCount[t] > 0) n++;
       return n;
     }
     function neighbours(p, reach) {
@@ -484,15 +624,18 @@
       var out = [];
       for (var i = 0; i < 5; i++) {
         var cw = w * frac[i];
-        out.push({ x: x, w: cw, cx: x + cw / 2, val: vals[i], flash: 0, jackpot: i === 2, edge: i === 0 || i === 4 });
+        out.push({ x: x, w: cw, cx: x + cw / 2, val: vals[i], flash: 0, jackpot: i === 2, edge: i === 0 || i === 4, i: i });
         x += cw;
       }
       return out;
     }
     function gateValue(g) {
       var v = g.val;
+      if (jinx.penalty === g.i + 1 && v > 0) v = P.gate.malus;       // Bad exit
       if (boost.allIn && g.edge && v > 0) v = P.gate.malus;
       if (boost.gold) { if (v < 0) v = P.gate.edge; v *= Math.pow(2, boost.gold); }
+      if (jinx.lid && g.jackpot) v = 0;                               // Lid
+      if (jinx.house) v = v > 0 ? Math.round(v / 2) : v * 2;          // House edge
       return v;
     }
 
@@ -544,10 +687,29 @@
         for (i = 0; i < pool.length; i++) if (ok(pool[i])) { out[j] = pool[i]; pool.splice(i, 1); have++; break; }
       }
     }
+    /* The endless run never runs out of cards: when the pile is down to its
+       last few, another round of the WHOLE collection is dealt behind it, by
+       the same weights, leaving out the cards already in the hand or in the
+       pile so that a refill is never the card just played. */
+    function topUpPile() {
+      var have = {}, pool = [], i, k, tot, r;
+      for (i = 0; i < hand.length; i++) if (hand[i].key) have[hand[i].key] = true;
+      for (i = 0; i < pile.length; i++) have[pile[i]] = true;
+      for (i = 0; i < CARD_KEYS.length; i++) if (!have[CARD_KEYS[i]]) pool.push(CARD_KEYS[i]);
+      while (pool.length) {
+        tot = 0;
+        for (i = 0; i < pool.length; i++) tot += CARDS[pool[i]].w;
+        r = draw() * tot;
+        for (i = 0; i < pool.length; i++) { r -= CARDS[pool[i]].w; if (r <= 0) break; }
+        i = Math.min(i, pool.length - 1);
+        pile.push(pool[i]); pool.splice(i, 1);
+      }
+    }
     function slot(key) { return { key: key, used: !key, pop: key ? 1 : 0, dx: 0, dy: 0, recall: null }; }
     /* Before a wave: every slot played is dealt again — the card Recall asked
        back, or the next one off the pile, or nothing once the pile is out. */
     function refill() {
+      if (endlessOn && pile.length < 5) topUpPile();
       for (var i = 0; i < 5; i++) {
         var s = hand[i];
         if (!s.used) continue;
@@ -574,7 +736,7 @@
        Hoarder, Rainbow) stays. */
     function mult() {
       var add = roundAdd + waveAdd + (charm.collector || 0) * 0.5 * played + (charm.rainbow || 0) * kindsOnBoard();
-      return Math.min(MULT_CAP, Math.max(1, (1 + add) * waveX * roundX));
+      return Math.min(jinx.ceiling ? CEILING : MULT_CAP, Math.max(1, (1 + add) * waveX * roundX));
     }
 
     /* --- lifecycle -------------------------------------------------------- */
@@ -582,7 +744,7 @@
       BAND = bandFor();
       Art.backdrop(BAND.scene);
       seed = ((CONFIG.level | 0) * 7919 + 12345) >>> 0;
-      boost = freshBoost();
+      boost = freshBoost(); jinx = freshJinx();
       geometry();
       buildSprites();
       buildBackground();
@@ -591,6 +753,9 @@
       var deal = buildPile();
       hand = []; for (var i = 0; i < 5; i++) hand.push(slot(deal.opening[i]));
       pile = deal.rest;
+      struck = []; bars = []; booms = []; charmKeep = null; waveT = 0; busted = 0; bustT = -9; omen = null;
+      endlessOn = isEndless(); jinxSet = []; jinxQ = []; jinxHold = 0.9; missedWave = null; hudDirty = false;
+      buildPlan();
       balls = []; spawnQ = []; pend = []; arcs = []; ballId = 0; burnt = 0;
       score = 0; hits = 0; gateScore = 0; waveScore = 0; bestWave = 0; bestMult = 1;
       wave = 0; charm = {}; charmOrder = []; lastPlayed = null; played = 0;
@@ -602,7 +767,7 @@
       target = goalOf();
       setState("choose");
       HUD.setScoreNow(0);
-      HUD.setLeft("1/" + P.waves, CONFIG.copy.waveLabel);
+      hudWave(1);
       HUD.setRight(fmtMult(1), CONFIG.copy.multLabel);
       announceWave(1);
       if (deal.fresh.length) {
@@ -633,8 +798,16 @@
       buildSprites();
       buildBackground();
     }
+    /* The jinxes of ONE wave (and of the turn before it): flags like the
+       wave cards' own (freshBoost), spent with the wave. "penalty" is the
+       exit turned, plus one, "lock" the slot chained, plus one, "wind" the
+       side it blows to, "curse" the balls still to curse. */
+    function freshJinx() {
+      return { short: 0, lid: 0, wind: 0, penalty: 0, fuse: 0, blind: 0, curse: 0, lock: 0,
+               razor: 0, ceiling: 0, hush: 0, house: 0, tax: 0 };
+    }
     function setState(s) { state = s; stateT = 0; }
-    function ballsInWave() { return (P.balls | 0) + boost.extra; }
+    function ballsInWave() { return Math.max(3, (P.balls | 0) + boost.extra - SHORT_BALLS * jinx.short); }
     function classicPts() { return P.pegValue * Math.pow(2, boost.double); }
 
     /* --- input --------------------------------------------------------------
@@ -653,7 +826,10 @@
     function onDown(p) {
       if (zoom) { closeZoom(); return; }
       if (ended) return;
-      var i = cardAt(p), c = charmAt(p);
+      var i = cardAt(p), c = charmAt(p), jx = jinxAt(p);
+      /* a jinx's token opens its page of the guide (the web build's): what a
+         jinx does is written once, there */
+      if (jx) { if (window.__GUIDE__ && window.__GUIDE__.open) window.__GUIDE__.open("jinx-" + jx); return; }
       if (c) { openZoom(c, { x: chipX(charmOrder.indexOf(c)), y: CHARM_Y, w: CHIP }); return; }
       if (i >= 0 && hand[i].key && !hand[i].used) {
         if (state === "choose") {
@@ -675,7 +851,10 @@
       if (!drag) return;
       var d = drag, s = hand[d.i];
       drag = null;
-      if (!d.moved) { openZoom(s.key, handRect(d.i)); return; }
+      if (!d.moved) {
+        if (s.back) refuse(); else openZoom(s.key, handRect(d.i));   // a card face down is not read
+        return;
+      }
       if (state === "choose" && overBoard(p) && playCard(d.i, clampX(p.x), d)) return;
       // back to the slot, from where the finger let it go
       s.dx = d.x - (cardX(d.i) + CARD_W / 2);
@@ -687,8 +866,12 @@
        call before the last wave, Copy and Recall with nothing to copy. */
     function playCard(i, x, d) {
       var s = hand[i], key = s.key, def = CARDS[key];
-      if (key === "lastCall" && wave + 1 !== P.waves) { refuse("Keep it for the last wave"); return false; }
+      if (s.lock) { refuse(); Notify.say("Card locked", { kind: "warn", icon: "lock", key: "locked", guide: "jinx-lock" }); return false; }
+      if (key === "lastCall" && !endlessOn && wave + 1 !== P.waves) { refuse("Keep it for the last wave"); return false; }
       if (def.kind === "meta" && !lastPlayed) { refuse("No card played yet"); return false; }
+      // the jinxes of the turn (Blindfold, Padlock) end with the card played
+      for (var hs = 0; hs < 5; hs++) { hand[hs].back = false; hand[hs].lock = false; }
+      jinx.blind = 0; jinx.lock = 0;
       var m0 = mult(), g0 = [];
       for (var q = 0; q < 5; q++) g0.push(gateValue(gates[q]));
       s.used = true; s.pop = 1; played++;
@@ -706,7 +889,7 @@
          gates and the charm strip are where the effect is SEEN, and a poster
          over them would hide it. */
       castWord = { word: key === "blueprint" || key === "recycler" ? Lang.t(def.name) + ": " + Lang.t(CARDS[lastPlayed].name) : def.name,
-                   sub: def.desc, kind: def.kind };
+                   sub: descOf(key), kind: def.kind };
       Sound.clip("card", 0.6, 1);
       /* a charm met for the first time: its guide page says that it stays,
          which the card's own callout does not (a trick's callout names what
@@ -721,8 +904,9 @@
       var def = CARDS[key], touched = [];
       if (def.kind === "peg") touched = convert(def.pct, key);
       else if (def.kind === "charm") {
-        if (!charm[key]) { charmOrder.push(key); chipWait[key] = true; }
-        charm[key] = (charm[key] || 0) + 1;
+        var C = charmKeep || charm;     // a charm played under Hush joins the sleepers
+        if (!C[key]) { charmOrder.push(key); chipWait[key] = true; }
+        C[key] = (C[key] || 0) + 1;
       } else switch (key) {
         case "double": boost.double++; break;
         case "gold":   boost.gold++; break;
@@ -886,6 +1070,14 @@
     }
 
     /* --- the waves --------------------------------------------------------- */
+    /* The left pill of the HUD. A round counts its five waves; the endless
+       run counts the points banked in the wave against its quota, written
+       like the game's other figures, under the wave's number. */
+    function hudWave(n) {
+      if (!endlessOn) { HUD.setLeft(n + "/" + P.waves, CONFIG.copy.waveLabel); return; }
+      var banked = n === wave ? Math.max(0, waveScore) : 0;
+      HUD.setLeft(fmtNum(banked) + "/" + fmtNum(quotaFor(n)), Lang.t(CONFIG.copy.waveLabel) + " " + n);
+    }
     function dropWave() {
       wave++;
       waveScore = 0;
@@ -893,7 +1085,7 @@
       queueWave();
       // a spent bomb (or a mirror that was one) comes back armed with every wave
       for (var j = 0; j < pegs.length; j++) pegs[j].spent = false;
-      HUD.setLeft(wave + "/" + P.waves, CONFIG.copy.waveLabel);
+      hudWave(wave);
       /* over the hand, which waits through the wave: a small plate in the
          colour of the card's kind (.pk-cast in the SKIN) rather than a poster
          — the card is a reminder of what was just played, not an event — and
@@ -906,6 +1098,8 @@
     }
     function queueWave() {
       var n = ballsInWave();
+      waveT = 0;
+      jinx.curse = jinx.curse ? CURSED : 0;       // Encore drops its cursed balls again
       goldLeft = boost.goldBall * (1 + (charm.clover || 0));
       for (var i = 0; i < n; i++) {
         var x = boost.rain ? BL + 40 + (BW - 80) * ((i + 0.5) / n) + Rand.range(-20, 20) : tapX;
@@ -921,9 +1115,12 @@
           vx: Rand.range(-60, 60), vy: 80,
           burn: boost.molten ? ALWAYS : 0, frozen: boost.cryo ? FROZEN_S * 1.5 : 0,
           charged: boost.overcharge ? ALWAYS : 0, gold: false,
-          hits: 0, still: 0, touch: {}, trail: 0, split: false, warps: 0, last: null, dead: false
+          hits: 0, still: 0, touch: {}, trail: 0, split: false, warps: 0, last: null, dead: false,
+          ax: 0, ay: 0, cursed: false, tar: 0, sunk: false
         };
-        if (goldLeft > 0) { b.gold = true; goldLeft--; }
+        b.ax = b.x; b.ay = b.y;
+        if (jinx.curse > 0) { b.cursed = true; jinx.curse--; }
+        else if (goldLeft > 0) { b.gold = true; goldLeft--; }
         balls.push(b);
       }
     }
@@ -935,6 +1132,9 @@
         return;
       }
       if (waveScore > bestWave) bestWave = waveScore;
+      /* THE QUOTA: the first wave of the endless run that banks less than its
+         own ends it, on the spot — no jinx to undo, no card to deal. */
+      if (endlessOn && waveScore < quotaFor(wave)) { missedWave = wave; setState("finish"); return; }
       // Wildfire: every fire peg lights a classic neighbour
       for (var w = 0; w < (charm.wildfire || 0); w++) {
         var fires = [];
@@ -950,16 +1150,34 @@
         }
         recount();
       }
-      // the one-wave cards are spent
+      // the one-wave cards are spent, and the wave's jinxes with them
       var wide = boost.jackpotRush;
+      endJinx();
       boost = freshBoost(); waveAdd = 0; waveX = 1;
       if (wide) buildGates();
-      if (wave >= P.waves) { setState("finish"); return; }
+      if (!endlessOn && wave >= P.waves) { setState("finish"); return; }
       setState("between");
     }
     function nextWave() {
-      HUD.setLeft((wave + 1) + "/" + P.waves, CONFIG.copy.waveLabel);
+      if (endlessOn) goalHit = false;       // the quota's own flourish comes once a wave
+      hudWave(wave + 1);
       refill();
+      /* THE JINX, if this wave has one: it strikes now, hand dealt and card
+         not chosen yet, and the choice opens once it has landed (update,
+         "jinx"). One the board cannot take (Tarnish with nothing to tarnish)
+         gives its turn to a spare. */
+      if (endlessOn) {
+        /* no plan up front: this wave's jinxes are drawn as it comes, one
+           after the other, each waiting for the last one's orbs */
+        jinxQ = endlessStrikes();
+        if (strikeNext()) return;
+        announceWave(wave + 1);
+        setState("choose");
+        return;
+      }
+      var key = plan[wave + 1];
+      if (key && !jinxOk(key)) key = spareJinx();
+      if (key) { strikeJinx(key); setState("jinx"); return; }
       announceWave(wave + 1);
       setState("choose");
     }
@@ -970,7 +1188,7 @@
        read before a card is dropped. Silent: the frame does not shake for a
        counter the HUD already holds. */
     function announceWave(n) {
-      Pop.show("ribbon", { word: Lang.t("Wave") + " " + n + "/" + P.waves, at: { x: view.w / 2, y: BOARD_TOP + 34 },
+      Pop.show("ribbon", { word: Lang.t("Wave") + " " + n + (endlessOn ? "" : "/" + P.waves), at: { x: view.w / 2, y: BOARD_TOP + 34 },
                            hold: 520, cls: "pk-wave", silent: true });
     }
     /* Where a callout goes while a wave is falling: over the hand, at the
@@ -981,14 +1199,20 @@
     function update(dt) {
       tAnim += dt;
       stateT += dt;
+      if (hudDirty) { hudDirty = false; hudWave(wave); }
       if (deckShake > 0) deckShake -= dt;
       var i;
       for (i = 0; i < pegs.length; i++) {
         var pg = pegs[i];
         if (pg.wait > 0) { pg.wait -= dt; if (pg.wait <= 0) { pg.wait = 0; pg.flash = 0.8; } }
         if (pg.flash > 0) pg.flash = Math.max(0, pg.flash - dt * 4);
+        if (pg.k0x || pg.k0y) { pg.kt += dt; if (pg.kt > 0.9) { pg.k0x = 0; pg.k0y = 0; pg.kt = 0; } }
       }
       updateOrbs(dt);
+      updateOmen(dt);
+      updateBooms(dt);
+      for (i = 0; i < struck.length; i++) if (struck[i].pop > 0) struck[i].pop = Math.max(0, struck[i].pop - dt * 3);
+      for (i = 0; i < bars.length; i++) if (bars[i].flash > 0) bars[i].flash = Math.max(0, bars[i].flash - dt * 4);
       if (chute && (chute.t -= dt * 0.6) <= 0 && state !== "cast") chute = null;
       for (var ck in chipPop) if (chipPop[ck] > 0) chipPop[ck] = Math.max(0, chipPop[ck] - dt * 3);
       var ease = Math.exp(-dt * 14);
@@ -1016,9 +1240,17 @@
         var n = 0;
         while (acc >= PH.step && n < 12) { substep(PH.step); acc -= PH.step; n++; }
         if (n === 12) acc = 0;
+        // the last guard against a wave that would never end: its balls burn out
+        waveT += dt;
+        if (waveT > WAVE_MAX_S && balls.length && !spawnQ.length) { burnOut(balls.pop()); waveT -= 0.12; }
         if (!spawnQ.length && !balls.length && !pend.length) endWave();
       } else if (state === "between") {
         if (stateT > 0.7) nextWave();
+      } else if (state === "jinx") {
+        if (stateT > jinxHold && !orbs.length && !omen) {
+          if (jinxQ.length && strikeNext()) return;
+          announceWave(wave + 1); setState("choose");
+        }
       } else if (state === "finish") {
         if (stateT > 0.9) endRun(CONFIG.copy.gameOver);
       }
@@ -1027,7 +1259,9 @@
        starts to break the game deserves to be called. */
     function watchMult() {
       var m = multHold != null ? multHold : mult();
-      HUD.setRight(fmtMult(m), CONFIG.copy.multLabel, m >= 10 ? "hot" : "");
+      // a Mult under a Tax or a Ceiling wears the jinx's own pill (.hud-pill.jinx in the SKIN)
+      HUD.setRight(fmtMult(m), CONFIG.copy.multLabel,
+                   multHold == null && (jinx.tax || jinx.ceiling) ? "jinx" : m >= 10 ? "hot" : "");
       if (m > bestMult) bestMult = m;
       while (milestone < MILESTONES.length && m >= MILESTONES[milestone]) {
         Pop.show("streak", { word: Lang.t("Mult x") + MILESTONES[milestone], at: deckSpot(view.w / 2), hold: 600 });
@@ -1057,9 +1291,13 @@
 
     function substep(h) {
       var i, j, b;
-      var e0 = boost.bouncy ? 0.75 : PH.peg, maxHits = P.ballHits * (boost.bouncy ? 2 : 1);
+      var e0 = boost.bouncy ? 0.75 : PH.peg;
+      var maxHits = (jinx.fuse ? FUSE_HITS : P.ballHits) * (boost.bouncy ? 2 : 1);
       for (i = balls.length - 1; i >= 0; i--) {
         b = balls[i];
+        if (b.dead) { balls.splice(i, 1); lost(b); continue; }       // caught by a mine's blast
+        if (b.tar > 0) b.tar -= h;
+        if (jinx.wind) b.vx += jinx.wind * WIND_ACC * h;
         // the heats wear off
         if (b.burn > 0) b.burn -= h;
         if (b.frozen > 0) b.frozen -= h;
@@ -1084,18 +1322,22 @@
         var sm = b.frozen > 0 ? 0.55 : 1;
         b.x += b.vx * h * sm; b.y += b.vy * h * sm;
         // walls
-        if (b.x - b.r < BL) { b.x = BL + b.r; b.vx = Math.abs(b.vx) * PH.wall; }
-        if (b.x + b.r > BR) { b.x = BR - b.r; b.vx = -Math.abs(b.vx) * PH.wall; }
+        if (b.x - b.r < BL) { b.x = BL + b.r; b.vx = Math.abs(b.vx) * PH.wall; if (jinx.razor) b.dead = true; }
+        if (b.x + b.r > BR) { b.x = BR - b.r; b.vx = -Math.abs(b.vx) * PH.wall; if (jinx.razor) b.dead = true; }
         if (b.y - b.r < BOARD_TOP - 40) { b.y = BOARD_TOP - 40 + b.r; b.vy = Math.abs(b.vy) * PH.wall; }
-        // pegs
-        collidePegs(b, e0);
+        // pegs, then the bars of a barrier
+        if (!b.dead) collidePegs(b, e0);
         if (b.dead) { balls.splice(i, 1); lost(b); continue; }
+        if (bars.length) collideBars(b);
         // the gate band
         if (b.y > GATE_TOP + b.r) { collect(b); balls.splice(i, 1); continue; }
-        // a ball that stopped moving, or that will never stop bouncing
-        var v2 = b.vx * b.vx + b.vy * b.vy;
-        b.still = v2 < 400 ? b.still + h : 0;
-        if (b.still > 1.2) { b.vx = Rand.range(-160, 160); b.vy = -220; b.still = 0; }
+        /* A JAMMED BALL. It is judged on where it IS, not on how fast it
+           goes: a ball wedged between a wall and a peg trembles at speed
+           without ever leaving, and a speed test never saw it. */
+        var jx = b.x - b.ax, jy = b.y - b.ay;
+        if (jx * jx + jy * jy > JAM_R * JAM_R) { b.ax = b.x; b.ay = b.y; b.still = 0; }
+        else if ((b.still += h) > JAM_S) { b.still = 0; unjam(b); b.ax = b.x; b.ay = b.y; }
+        // a ball that will never stop bouncing
         if (b.hits >= maxHits) { burnOut(b); balls.splice(i, 1); continue; }
       }
       // ball on ball: equal masses, elastic — and Spread passes the charge on
@@ -1124,11 +1366,12 @@
       for (var r = Math.max(0, r0 - 2); r <= Math.min(rows.length - 1, r0 + 2); r++) {
         var row = rows[r];
         for (var c = 0; c < row.length; c++) {
-          var p = row[c];
-          if (p.type !== "magnet" || p.dead) continue;
+          var p = row[c], vx = p.type === "vortex";
+          if ((p.type !== "magnet" && !vx) || p.dead || p.off || p.hide) continue;
+          var reach = vx ? VORTEX_REACH : MAGNET_REACH;
           var dx = p.x - b.x, dy = p.y - b.y, d = Math.sqrt(dx * dx + dy * dy);
-          if (d < MAGNET_REACH && d > 0) {
-            var s = (1 - d / MAGNET_REACH) * MAGNET_PULL * h;
+          if (d < reach && d > 0) {
+            var s = (1 - d / reach) * (vx ? VORTEX_PULL : MAGNET_PULL) * h;
             b.vx += dx / d * s; b.vy += dy / d * s;
           }
         }
@@ -1147,15 +1390,16 @@
         var row = rows[r];
         for (var c = 0; c < row.length; c++) {
           var p = row[c];
-          if (p.dead || (boost.ghost && p.type === "classic")) continue;
+          if (p.dead || p.ghost || (boost.ghost && p.type === "classic")) continue;
           var dx = b.x - p.x, dy = b.y - p.y, rr = b.r + p.r, d2 = dx * dx + dy * dy;
           if (d2 >= rr * rr) { if (b.touch[p.id]) delete b.touch[p.id]; continue; }
           var d = Math.sqrt(d2) || 1e-6, nx = dx / d, ny = dy / d, depth = rr - d;
           b.x += nx * depth; b.y += ny * depth;
           var dot = b.vx * nx + b.vy * ny;
-          var e = p.type === "bumper" ? PH.bumper : e0;
+          var bump = p.type === "bumper" && !p.off;
+          var e = bump ? PH.bumper : p.type === "rust" ? 0.2 : e0;
           if (dot < 0) { b.vx -= (1 + e) * dot * nx; b.vy -= (1 + e) * dot * ny; }
-          if (p.type === "bumper") {
+          if (bump) {
             var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
             if (sp < PH.bumperKick) { var k = PH.bumperKick / Math.max(sp, 1); b.vx *= k; b.vy *= k; }
           }
@@ -1163,7 +1407,7 @@
             b.touch[p.id] = true;
             var warps = b.warps;
             strike(p, b, 0);
-            if (b.dead || b.warps !== warps) return;
+            if (b.dead || b.sunk || b.warps !== warps) return;
           }
         }
       }
@@ -1178,7 +1422,14 @@
        runs the whole effect again. */
     function strike(p, b, depth) {
       var type = p.type;
-      if (type === "mirror") type = mirrorOf(p);
+      if (TYPES[type].bad && !p.hide) {       // a jinx peg: it pays nothing and does its harm
+        if (b) { b.hits++; hits++; tick(b); }
+        jinxHit(p, b, type);
+        p.flash = 1;
+        return;
+      }
+      if (p.off || p.hide) type = "classic";  // put out by a Blackout, or not turned yet
+      else if (type === "mirror") type = mirrorOf(p);
       else if (type === "echo") type = (b && b.last) || "classic";
       if (b) { b.hits++; hits++; tick(b); }
       var reps = type !== "classic" ? 1 + (charm.reverb || 0) : 1;
@@ -1209,7 +1460,7 @@
       var nb = neighbours(p, PITCH_X * 1.5);
       for (var i = 0; i < nb.length; i++) {
         var t = nb[i].p.type;
-        if (t !== "classic" && t !== "mirror" && t !== "echo") return t;
+        if (t !== "classic" && t !== "mirror" && t !== "echo" && !TYPES[t].bad) return t;
       }
       return "classic";
     }
@@ -1237,7 +1488,7 @@
           if (b && rep === 0) {
             if (b.burn > 0) { if (boost.thermal) shock(p, depth); if (!boost.molten) b.burn = 0; }
             else b.frozen = Math.max(b.frozen, FROZEN_S);
-            if (charm.snowball && b.frozen > 0) b.r = Math.min(BALL_R * 2.2, b.r + 1.5 * charm.snowball);
+            if (charm.snowball && b.frozen > 0) b.r = Math.min(MAX_BALL_R, b.r + 1.5 * charm.snowball);
           }
           snd = "ice"; rate = Rand.range(1.0, 1.2);
           break;
@@ -1286,8 +1537,9 @@
       }
       var pts = Math.round((base + add) * m * mult());
       if (tier === 0 && (m > 1 || add > 0 || type !== "classic")) tier = 1;
+      if (b && b.cursed) { pts = -pts; color = JINX.curse.color; }      // a cursed ball takes what it would give
       addScore(pts);
-      Pop.text(p.x, p.y - p.r - 6, "+" + fmtNum(pts), { color: color, size: tier === 3 ? 30 : 22, life: 0.6, tier: tier });
+      Pop.text(p.x, p.y - p.r - 6, (pts < 0 ? "" : "+") + fmtNum(pts), { color: color, size: tier === 3 ? 30 : 22, life: 0.6, tier: tier });
       if (type !== "classic" || m > 1) {
         Fx.burst(p.x, p.y, { color: [color, "#ffffff"], count: tier === 3 ? 24 : 6, speed: tier === 3 ? 520 : 200, life: .45, grav: 300, size: 3 });
       }
@@ -1298,7 +1550,15 @@
       score = Math.max(0, score + pts);
       waveScore += pts;
       HUD.setScore(score);
-      if (!goalHit && score >= target) {
+      if (endlessOn) {
+        hudDirty = true;            // the pill is rewritten once a frame (update), not once a hit
+        if (!goalHit && waveScore >= quotaFor(wave)) {
+          goalHit = true;
+          Pop.show("perfect", { word: "Quota reached", at: deckSpot(view.w / 2), hold: 900 });
+          Overlay.vignette("#ffb830", 0.7, 700);
+          Sound.clip("goal", 0.4, 1);
+        }
+      } else if (!goalHit && score >= target) {
         goalHit = true;
         Pop.show("perfect", { word: "Objective reached", at: deckSpot(view.w / 2), hold: 900 });
         Overlay.vignette("#ffb830", 0.7, 700);
@@ -1322,17 +1582,772 @@
     }
     /* Every explosion — a bomb, a domino, a thermal shock — goes through
        here, which is where Chain reaction multiplies. */
-    function explode(p, color) {
+    function explode(p, color, bust) {
       throwBalls(p);
       if (boost.chain) waveX *= Math.pow(1.5, boost.chain);
-      Fx.ring(p.x, p.y, { from: 20, to: BLAST_REACH * 1.6, color: color, width: 10, life: .5 });
-      Fx.ring(p.x, p.y, { from: 10, to: BLAST_REACH, color: "#ffffff", width: 4, life: .3 });
-      Fx.shake(9, 0.3);
-      Overlay.vignette(color, 0.55, 350);
+      boom(p.x, p.y, color, bust ? 0.85 : 1);
+      Fx.burst(p.x, p.y, { color: [color, "#ffffff", "#ffe08a"], count: 20, speed: 640, life: .6, grav: 800, size: 4 });
+      Fx.shake(bust ? 11 : 16, 0.42);
+      Overlay.vignette(color, 0.6, 420);
+      /* the frame is hit ONCE for a burst of blasts: a chain of dominoes
+         flashing white on every link would be a strobe */
       if (tAnim - boomT > 0.6) {
         boomT = tAnim;
-        Fx.freeze(0.05);
-        Pop.show("alert", { word: "Boom!", at: deckSpot(p.x), hold: 400 });
+        Fx.flash("#ffffff", 0.22, 3.4);
+        Fx.freeze(0.07);
+        if (bust) Pop.show("bonus", { word: "Peg busted!", at: deckSpot(p.x), hold: 500 });
+        else Pop.show("alert", { word: "Boom!", at: deckSpot(p.x), hold: 400 });
+      }
+    }
+
+    /* --- the blast, drawn ------------------------------------------------------
+       An explosion is the loudest thing on the board, and it is built to
+       read as one at a glance, in layers that each say one thing: a white
+       flash and its rays (it WENT OFF), a fireball that swells and fades in
+       the colour of what blew (WHAT it was), a shockwave racing out past the
+       blast's reach (how FAR it throws), sparks streaking away under gravity,
+       smoke rolling up after them, a scorch left on the velvet — and every
+       peg near it is thrown back and springs home (the board FELT it).
+       The fire is two pre-rendered glows added to the board's light: no
+       shadowBlur, no gradient built in the frame. */
+    var BOOM_S = 1.1;
+    function glowSprite(color) {
+      var id = color + "|" + view.dpr;
+      if (glows[id]) return glows[id];
+      var S = 128, c = makeCanvas(S, S), g = c.getContext("2d");
+      var grd = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      grd.addColorStop(0, "rgba(255,255,255,0.95)");
+      grd.addColorStop(0.22, rgba(color, 0.85));
+      grd.addColorStop(0.6, rgba(color, 0.28));
+      grd.addColorStop(1, rgba(color, 0));
+      g.fillStyle = grd; g.fillRect(0, 0, S, S);
+      glows[id] = c;
+      return c;
+    }
+    function boom(x, y, color, k) {
+      if (booms.length >= 10) booms.shift();
+      var o = { x: x, y: y, c: color, k: k || 1, t: 0, sparks: [], smoke: [], rot: Rand.range(0, Math.PI) };
+      var i, a, s, reach = BLAST_REACH * 1.5 * o.k;
+      for (i = 0; i < 16; i++) {
+        a = Rand.range(0, Math.PI * 2); s = Rand.range(420, 980) * o.k;
+        o.sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 140, life: Rand.range(0.35, 0.8),
+                        c: i % 3 ? color : "#ffffff" });
+      }
+      for (i = 0; i < 7; i++) {
+        a = Rand.range(0, Math.PI * 2); s = Rand.range(20, 90);
+        o.smoke.push({ x: x + Math.cos(a) * 18, y: y + Math.sin(a) * 18, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 70,
+                       r: Rand.range(16, 30), life: Rand.range(0.6, 1.1) });
+      }
+      booms.push(o);
+      for (i = 0; i < pegs.length; i++) {
+        var p = pegs[i], dx = p.x - x, dy = p.y - y, d = Math.sqrt(dx * dx + dy * dy);
+        if (p.dead || d < 1 || d > reach) continue;
+        var f = (1 - d / reach) * 18 * o.k, now = pegKick(p);
+        p.k0x = now.x + dx / d * f; p.k0y = now.y + dy / d * f; p.kt = 0;
+      }
+    }
+    /* Where a peg thrown by a blast is DRAWN, off its place: a spring that
+       rings down in under a second. The peg a ball collides with never moves. */
+    var KICK = { x: 0, y: 0 };
+    function pegKick(p) {
+      if (!p.k0x && !p.k0y) { KICK.x = 0; KICK.y = 0; return KICK; }
+      var w = Math.exp(-6 * p.kt) * Math.cos(20 * p.kt);
+      KICK.x = p.k0x * w; KICK.y = p.k0y * w;
+      return KICK;
+    }
+    function updateBooms(dt) {
+      for (var i = booms.length - 1; i >= 0; i--) {
+        var o = booms[i], j, s;
+        o.t += dt;
+        if (o.t > BOOM_S) { booms.splice(i, 1); continue; }
+        for (j = 0; j < o.sparks.length; j++) {
+          s = o.sparks[j]; if (s.life <= 0) continue;
+          s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 1500 * dt; s.vx *= 0.985;
+        }
+        for (j = 0; j < o.smoke.length; j++) {
+          s = o.smoke[j]; if (s.life <= 0) continue;
+          s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.r += 34 * dt; s.vx *= 0.96; s.vy *= 0.97;
+        }
+      }
+    }
+    function drawBooms() {
+      for (var i = 0; i < booms.length; i++) drawBoom(booms[i]);
+    }
+    function drawBoom(o) {
+      var t = o.t, Rr = BLAST_REACH * o.k, j, s, e, a, f;
+      // the scorch it leaves
+      f = clamp(1 - t / BOOM_S, 0, 1);
+      ctx.fillStyle = "rgba(8,2,6," + (0.4 * f).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(o.x, o.y, Rr * 0.5, 0, Math.PI * 2); ctx.fill();
+      // smoke, under the fire
+      for (j = 0; j < o.smoke.length; j++) {
+        s = o.smoke[j]; if (s.life <= 0 || t < 0.08) continue;
+        ctx.fillStyle = "rgba(92,70,80," + (0.42 * Math.min(1, s.life / 0.5)).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      // the fireball, in the colour of what blew
+      if (t < 0.7) {
+        e = 1 - Math.pow(1 - t / 0.7, 3);
+        s = Rr * (0.5 + 1.5 * e) * 2;
+        ctx.globalAlpha = 1 - t / 0.7;
+        ctx.drawImage(glowSprite(o.c), o.x - s / 2, o.y - s / 2, s, s);
+      }
+      // its white heart, and the rays of the flash
+      if (t < 0.24) {
+        e = t / 0.24; s = Rr * (0.7 + 0.9 * e) * 2;
+        ctx.globalAlpha = 1 - e;
+        ctx.drawImage(glowSprite("#ffffff"), o.x - s / 2, o.y - s / 2, s, s);
+        ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round"; ctx.lineWidth = 6 * (1 - e) + 1;
+        ctx.beginPath();
+        for (j = 0; j < 8; j++) {
+          a = o.rot + j * Math.PI / 4;
+          var r1 = Rr * (0.25 + 0.5 * e), r2 = Rr * (0.9 + 1.1 * e) * (j % 2 ? 0.7 : 1);
+          ctx.moveTo(o.x + Math.cos(a) * r1, o.y + Math.sin(a) * r1);
+          ctx.lineTo(o.x + Math.cos(a) * r2, o.y + Math.sin(a) * r2);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      // the shockwave: a thick ring that thins as it runs out, and a white one inside it
+      if (t < 0.5) {
+        f = t / 0.5; e = 1 - (1 - f) * (1 - f);
+        ctx.strokeStyle = rgba(o.c, 0.9 * (1 - f)); ctx.lineWidth = 18 * (1 - f) + 1;
+        ctx.beginPath(); ctx.arc(o.x, o.y, Rr * (0.3 + 1.7 * e), 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = rgba("#ffffff", 0.8 * (1 - f)); ctx.lineWidth = 5 * (1 - f) + 1;
+        ctx.beginPath(); ctx.arc(o.x, o.y, Rr * (0.2 + 1.25 * e), 0, Math.PI * 2); ctx.stroke();
+      }
+      // and the echo of it: a thin ring that leaves late and runs further
+      if (t > 0.12 && t < 0.85) {
+        f = (t - 0.12) / 0.73; e = 1 - (1 - f) * (1 - f);
+        ctx.strokeStyle = rgba(o.c, 0.5 * (1 - f)); ctx.lineWidth = 4 * (1 - f) + 1;
+        ctx.beginPath(); ctx.arc(o.x, o.y, Rr * (0.4 + 2.3 * e), 0, Math.PI * 2); ctx.stroke();
+      }
+      // sparks, as streaks along their own speed
+      ctx.lineCap = "round"; ctx.lineWidth = 3;
+      for (j = 0; j < o.sparks.length; j++) {
+        s = o.sparks[j]; if (s.life <= 0) continue;
+        ctx.strokeStyle = rgba(s.c, Math.min(1, s.life / 0.25));
+        ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.035, s.y - s.vy * 0.035); ctx.stroke();
+      }
+      ctx.lineCap = "butt";
+    }
+
+    /* --- a jammed ball ---------------------------------------------------------
+       It busts what it leans on: every peg it touches, or the bar it rests
+       on, each one gone for the game in a blast that pays JAM_PAY classic
+       pegs and throws the ball clear. A ball lying on other balls has
+       nothing to bust: it is kicked, and the ball under it busts its peg. */
+    function unjam(b) {
+      var got = false, r0 = Math.floor((b.y - ROW0_Y) / PITCH_Y), r, c, p, dx, dy, rr, i;
+      for (r = Math.max(0, r0 - 1); r <= Math.min(rows.length - 1, r0 + 2); r++) {
+        for (c = 0; c < rows[r].length; c++) {
+          p = rows[r][c];
+          if (p.dead || p.ghost || (boost.ghost && p.type === "classic")) continue;
+          dx = b.x - p.x; dy = b.y - p.y; rr = b.r + p.r + 5;
+          if (dx * dx + dy * dy < rr * rr) { bust(p); got = true; }
+        }
+      }
+      for (i = bars.length - 1; i >= 0; i--) {
+        if (barDist(bars[i], b.x, b.y) < b.r + BAR_R + 5) { bustBar(i); got = true; }
+      }
+      b.touch = {};
+      if (!got) { b.vx = Rand.range(-220, 220); b.vy = -280; }
+    }
+    function bustPay(x, y) {
+      var pts = Math.round(JAM_PAY * P.pegValue * mult());
+      busted++;
+      addScore(pts);
+      Pop.text(x, y - 18, "+" + fmtNum(pts), { color: "#ffd166", size: 30, life: 0.8, tier: 3 });
+      Sound.clip("boom", 0.6, 1.25);
+      Notify.learn("jam");
+    }
+    function bust(p) {
+      p.dead = true;
+      dropBars(p);
+      recount();
+      bustPay(p.x, p.y);
+      explode(p, "#ffd166", true);
+    }
+    function bustBar(i) {
+      var s = bars.splice(i, 1)[0], at = { x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2 };
+      bustPay(at.x, at.y);
+      explode(at, "#ffd166", true);
+    }
+
+    /* --- the bars of a barrier ---------------------------------------------------
+       A bar joins two pegs. A ball bounces off it like off a peg, dully, and
+       it pays nothing; it falls with either of its pegs. */
+    function barDist(s, x, y) {
+      var ex = s.x2 - s.x1, ey = s.y2 - s.y1;
+      var t = clamp(((x - s.x1) * ex + (y - s.y1) * ey) / (ex * ex + ey * ey), 0, 1);
+      var dx = x - (s.x1 + ex * t), dy = y - (s.y1 + ey * t);
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    function collideBars(b) {
+      for (var i = 0; i < bars.length; i++) {
+        var s = bars[i];
+        if (s.hide) continue;
+        var ex = s.x2 - s.x1, ey = s.y2 - s.y1;
+        var t = clamp(((b.x - s.x1) * ex + (b.y - s.y1) * ey) / (ex * ex + ey * ey), 0, 1);
+        var dx = b.x - (s.x1 + ex * t), dy = b.y - (s.y1 + ey * t), rr = b.r + BAR_R, d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr) continue;
+        var d = Math.sqrt(d2) || 1e-6, nx = dx / d, ny = dy / d, dot = b.vx * nx + b.vy * ny;
+        b.x += nx * (rr - d); b.y += ny * (rr - d);
+        if (dot < 0) { b.vx -= 1.3 * dot * nx; b.vy -= 1.3 * dot * ny; if (dot < -120) s.flash = 1; }
+      }
+    }
+    function dropBars(p) {
+      for (var i = bars.length - 1; i >= 0; i--) if (bars[i].a === p || bars[i].b === p) bars.splice(i, 1);
+    }
+    function barOn(p) {
+      for (var i = 0; i < bars.length; i++) if (bars[i].a === p || bars[i].b === p) return true;
+      return false;
+    }
+    /* The peg under p, half a pitch to one side: its neighbour down the diagonal. */
+    function pegBelow(p, dir) {
+      var row = rows[p.row + 1];
+      if (!row) return null;
+      for (var c = 0; c < row.length; c++) if (Math.abs(row[c].x - (p.x + dir * PITCH_X / 2)) < 2) return row[c];
+      return null;
+    }
+    /* n bars in a line from p, down and to dir. Refused (nothing built)
+       where it would lean on a missing peg, cross another barrier, or end
+       against a wall — a bar that funnels balls into a corner is a jam. */
+    function barChain(p, dir, n) {
+      var list = [p], q = p, i;
+      for (i = 0; i < n; i++) { q = pegBelow(q, dir); if (!q) return []; list.push(q); }
+      if (q.x < BL + 90 || q.x > BR - 90) return [];
+      for (i = 0; i < list.length; i++) if (list[i].dead || (i > 0 && barOn(list[i]))) return [];
+      var out = [];
+      for (i = 0; i < n; i++) {
+        var s = { a: list[i], b: list[i + 1], x1: list[i].x, y1: list[i].y, x2: list[i + 1].x, y2: list[i + 1].y,
+                  hide: true, flash: 0 };
+        bars.push(s); out.push(s);
+      }
+      return out;
+    }
+    function buildBarrier() {
+      var dir = draw() < 0.5 ? -1 : 1, tries = 24, out = [];
+      while (tries-- > 0 && !out.length) {
+        var r = 2 + Math.floor(draw() * Math.max(1, rows.length - 7));
+        var p = rows[r][Math.floor(draw() * rows[r].length)];
+        if (!barOn(p)) out = barChain(p, dir, 3);
+      }
+      return out;
+    }
+    /* The roof: two bars each side of the peg over the jackpot, in the lowest
+       row that leaves two rows under it. */
+    function buildRoof() {
+      var mid = BL + BW / 2, apex = null, r, c;
+      for (r = rows.length - 3; r >= 2 && !apex; r--) {
+        for (c = 0; c < rows[r].length; c++) {
+          if (Math.abs(rows[r][c].x - mid) < 2 && !rows[r][c].dead && !barOn(rows[r][c])) apex = rows[r][c];
+        }
+      }
+      return apex ? barChain(apex, -1, 2).concat(barChain(apex, 1, 2)) : [];
+    }
+
+    /* --- the jinxes, striking --------------------------------------------------- */
+    /* THE PLAN OF A LEVEL: which jinx strikes before which wave. Level 1 and
+       the playable have none. A level has more of them as the climb goes
+       (one at level 2, four from level 8), its OWN first — last when it
+       needs a board to work on — and the rest drawn from the levels behind
+       it. The endless run has no plan: it adds one from all of them to every
+       wave (endlessStrikes). Seeded like the pile:
+       a level is the same puzzle every time it is opened. */
+    var LATE = { tarnish: true, blackout: true, hush: true, plague: true };
+    function buildPlan() {
+      plan = {};
+      if (endlessOn) return;       // the endless run draws its jinxes wave by wave (endlessStrikes)
+      var n = CONFIG.level | 0, climb = !!(CONFIG.web && CONFIG.web.levels), pool = [], fresh = null, i, k;
+      if (n ? n < 2 : !climb) return;
+      for (i = 0; i < JINX_KEYS.length; i++) {
+        k = JINX_KEYS[i];
+        if (n && JINX[k].lv === n) fresh = k;
+        else if (!n || JINX[k].lv < n) pool.push(k);
+      }
+      shuffle(pool);
+      var count = n ? clamp(1 + Math.floor((n - 2) / 2), 1, 4) : 4;
+      var list = pool.slice(0, fresh ? count - 1 : count);
+      plan.spare = pool.slice(list.length);
+      if (fresh) { if (LATE[fresh]) list.push(fresh); else list.unshift(fresh); }
+      // a plague needs a jinx peg on the board before it
+      var pl = list.indexOf("plague"), ok = false;
+      for (i = 0; i < pl; i++) if (JINX_PEGS[list[i]]) ok = true;
+      if (pl > 0 && !ok) {
+        var pegKeys = [];
+        for (k in JINX_PEGS) if (list.indexOf(k) < 0) pegKeys.push(k);
+        // never in the place of the level's own jinx
+        for (i = 0; i < pl; i++) if (list[i] !== fresh) { list[i] = pegKeys[Math.floor(draw() * pegKeys.length)]; break; }
+      }
+      var at = JINX_WAVES[list.length];
+      for (i = 0; i < list.length; i++) plan[at[i]] = list[i];
+    }
+    function specialPegs() {
+      var out = [];
+      for (var i = 0; i < pegs.length; i++) {
+        var p = pegs[i];
+        if (!p.dead && p.type !== "classic" && !TYPES[p.type].bad) out.push(p);
+      }
+      return out;
+    }
+    function badPegs() {
+      var out = [];
+      for (var i = 0; i < pegs.length; i++) if (!pegs[i].dead && TYPES[pegs[i].type].bad) out.push(pegs[i]);
+      return out;
+    }
+    /* The slots of the hand a card could be played from right now. */
+    function liveSlots() {
+      var out = [];
+      for (var i = 0; i < 5; i++) {
+        var s = hand[i];
+        if (!s.key || s.used) continue;
+        if (s.key === "lastCall" && !endlessOn && wave + 1 !== P.waves) continue;
+        if (CARDS[s.key].kind === "meta" && !lastPlayed) continue;
+        out.push(i);
+      }
+      return out;
+    }
+    function jinxOk(key) {
+      switch (key) {
+        case "tarnish":    return specialPegs().length >= 4;
+        case "blackout":   return specialPegs().length >= 3;
+        case "plague":     return badPegs().length > 0;
+        case "hush":       return charmOrder.length > 0;
+        case "lock":
+        case "burn":
+        case "blind":      return liveSlots().length >= 2;
+        case "pickpocket": return score > 0;
+        case "roof":       return !struckOnce("roof");
+      }
+      return true;
+    }
+    function struckOnce(key) {
+      for (var i = 0; i < struck.length; i++) if (struck[i].key === key) return true;
+      return false;
+    }
+    function spareJinx() {
+      var sp = plan.spare || [];
+      for (var i = 0; i < sp.length; i++) if (jinxOk(sp[i])) return sp.splice(i, 1)[0];
+      return null;
+    }
+    /* THE JINXES OF THE ENDLESS RUN grow by one a wave: none before wave 1,
+       then one more drawn from all twenty-nine at every wave, never one that
+       is already in the set while others remain, and nothing more once the
+       set is whole. What is in the set is in force on every wave after it:
+       a jinx that stays (peg, bar, patch) struck the wave it joined and is on
+       the board for good, and the others (a wave, a turn, a moment) strike
+       AGAIN each wave, the new one first. A jinx the board cannot take right
+       now (jinxOk: Tarnish with nothing to tarnish) is not drawn that wave,
+       and a repeat is asked jinxOk again when its own turn comes, not when
+       it was queued, since the strikes before it change the board (Burn and
+       Padlock both need a card to take). */
+    function endlessStrikes() {
+      var out = [], cand = [], i, k;
+      for (i = 0; i < JINX_KEYS.length; i++) if (jinxSet.indexOf(JINX_KEYS[i]) < 0) cand.push(JINX_KEYS[i]);
+      if (cand.length) {
+        for (i = cand.length - 1; i >= 0; i--) if (!jinxOk(cand[i])) cand.splice(i, 1);
+        if (cand.length) {
+          k = cand[Math.floor(draw() * cand.length)];
+          jinxSet.push(k);
+          out.push({ key: k, again: false });
+        }
+      }
+      for (i = 0; i < jinxSet.length; i++) {
+        if (out.length && jinxSet[i] === out[0].key) continue;
+        if (JINX[jinxSet[i]].span !== "game") out.push({ key: jinxSet[i], again: true });
+      }
+      return out;
+    }
+    /* Strike the next one of the queue that the board can take; false when
+       there is none left. */
+    function strikeNext() {
+      while (jinxQ.length) {
+        var c = jinxQ.shift();
+        if (c.again && !jinxOk(c.key)) continue;
+        strikeJinx(c.key, c.again);
+        setState("jinx");
+        return true;
+      }
+      return false;
+    }
+    /* The pegs a peg jinx turns: classic ones first, a special only when the
+       board has no brass left to give. They keep their old face until the
+       orb lands (pegLands). A vortex is kept off the walls and the last
+       rows, where it would have nothing to steal. */
+    function jinxPegs(key) {
+      var spec = JINX_PEGS[key], n = spec.n || Math.max(1, Math.round(BOARD_N * spec.pct / 100));
+      var pool = shuffle(classicPegs(true)), out = [], i, p;
+      if (pool.length < n) pool = pool.concat(shuffle(specialPegs()));
+      for (i = 0; i < pool.length && out.length < n; i++) {
+        p = pool[i];
+        if (barOn(p)) continue;
+        if (key === "vortex" && (p.row > rows.length - 4 || p.x < BL + 100 || p.x > BR - 100)) continue;
+        setType(p, key); p.hide = true; p.flash = 0;
+        out.push(p);
+      }
+      recount();
+      return out;
+    }
+    /* The tokens share the strip with the charms: a level shows four of them
+       at most, at full size, and the endless run's set can hold up to
+       twenty-nine, so past what a share of the board's width (JINX_STRIP)
+       takes they draw smaller and closer, down to 40% — and past that (some
+       sixteen tokens) they keep that size and OVERLAP, so the strip never
+       grows over its share and pushes the charms off the board. */
+    var JINX_STRIP = 0.45;
+    function jinxK() {
+      var n = struck ? struck.length : 0;
+      return n ? clamp(BW * JINX_STRIP / (n * (JCHIP + CHIP_GAP)), 0.4, 1) : 1;
+    }
+    function jinxChipX(i) {
+      var k = jinxK(), n = struck ? struck.length : 0, step = (JCHIP + CHIP_GAP) * k;
+      if (n > 1) step = Math.min(step, (BW * JINX_STRIP - JCHIP * k) / (n - 1));
+      return BL + 10 + JCHIP * k / 2 + i * step;
+    }
+    function jinxAt(p) {
+      if (!struck || Math.abs(p.y - CHARM_Y) > JCHIP / 2 + 8) return null;
+      for (var i = 0; i < struck.length; i++) {
+        if (!struck[i].wait && Math.abs(p.x - jinxChipX(i)) <= JCHIP * jinxK() / 2 + 4) return struck[i].key;
+      }
+      return null;
+    }
+    /* Is this jinx doing something RIGHT NOW? One that stays (a peg, a bar)
+       or lasts the wave is in force until the wave ends it, one that lasts a
+       turn until the card is played, and one that has simply happened (a
+       theft, a burnt card) for the moment it takes to be seen. */
+    function inForce(st) {
+      var span = JINX[st.key].span;
+      if (!st.live || st.wait) return false;
+      if (span === "now") return st.t < OMEN_IN + OMEN_HOLD + OMEN_FLY + 2;
+      if (span === "turn") return state === "jinx" || state === "choose";
+      return true;
+    }
+    /* The jinx an exit is under, for the badge it wears (drawGate). */
+    function gateJinx(g, i) {
+      return jinx.lid && g.jackpot ? "lid" : jinx.penalty === i + 1 ? "penalty" : jinx.house ? "house" : null;
+    }
+    /* A JINX STRIKES, and it is SEEN doing it. Its emblem slams onto the
+       middle of the darkened board (the omen), its orbs leave the emblem for
+       what they change — pegs, exits, the chute, the hand, the Mult — and
+       the emblem then flies down to the strip under the board, where it
+       stays as a token to be read (a tap opens its page). The notice names
+       it; the choice of the card waits for the last orb.
+       And it STAYS seen for as long as it holds: a jinx peg breathes in a
+       halo of its colour, a bar wears hazard stripes, an exit its badge, the
+       Mult pill a red ring, a ball its fuse, the token glows on the strip,
+       and the board's frame beats in the colour of a jinx that lasts the
+       wave (drawAura). */
+    function strikeJinx(key, again) {
+      var J = JINX[key], c = J.color, m0 = mult(), g0 = [], i, k, list, p, s, live;
+      for (i = 0; i < 5; i++) g0.push(gateValue(gates[i]));
+      /* it arrives as an OMEN (drawOmen): the emblem lands in the middle of
+         the board, and everything the jinx changes leaves FROM it, once it
+         has landed — so the eye is on the board when the board changes */
+      castFrom = { x: BL + BW / 2, y: BOARD_TOP + (GATE_TOP - BOARD_TOP) * 0.4 };
+      var st, at;
+      if (again) {
+        /* the endless run strikes a jinx of the set again: its token is on
+           the strip already, the omen is quick (OMEN_AGAIN times faster) and
+           it is not announced a second time */
+        for (at = 0; at < struck.length; at++) if (struck[at].key === key) break;
+        st = struck[at]; st.live = true; st.t = 0;
+      } else {
+        st = { key: key, pop: 0, wait: true, live: true, t: 0 };
+        if (omen) omen.st.wait = false;
+        struck.push(st);
+        at = struck.length - 1;
+      }
+      jinxHold = again ? 0.25 : 0.9;
+      omen = { key: key, st: st, t: 0, x: castFrom.x, y: castFrom.y, tx: jinxChipX(at), ty: CHARM_Y, sp: again ? OMEN_AGAIN : 1 };
+      var n0 = orbs.length;
+      if (again) Sound.clip("bad", 0.3, 0.8);
+      else {
+        // the page's own sentence, without its full stop: a notice ends on none
+        Notify.say(J.name, { sub: Lang.t(J.text).replace(/\.$/, ""), kind: "warn", guide: "jinx-" + key, hold: 4200 });
+        Sound.clip("bad", 0.5, 0.7);
+        ScreenFx.play("danger");
+      }
+      var mid = { x: BL + BW / 2, y: (ROW0_Y + rows[rows.length - 1][0].y) / 2 };
+      if (JINX_PEGS[key]) {
+        list = jinxPegs(key);
+        for (k = 0; k < list.length; k++) orb(list[k].x, list[k].y, c, 0.1 + k * 0.05, jinxLands(list[k], c, k), 1.3);
+      } else switch (key) {
+        case "short": case "fuse": case "curse":
+          if (key === "curse") jinx.curse = CURSED; else jinx[key] = 1;
+          for (k = 0; k < 3; k++) orb(tapX, BOARD_TOP + 8, c, 0.1 + k * 0.07, chuteLands(tapX, c, null), 0.9);
+          break;
+        case "barrier": case "roof":
+          list = key === "roof" ? buildRoof() : buildBarrier();
+          for (k = 0; k < list.length; k++) orb((list[k].x1 + list[k].x2) / 2, (list[k].y1 + list[k].y2) / 2, c, 0.1 + k * 0.08, barLands(list[k], c, k));
+          break;
+        case "lid": case "penalty": case "house":
+          if (key === "penalty") {
+            list = [];
+            for (k = 1; k < 4; k += 2) if (g0[k] > 0) list.push(k);
+            if (!list.length) list = [1];
+            jinx.penalty = list[Math.floor(draw() * list.length)] + 1;
+          } else jinx[key] = 1;
+          for (k = 0; k < 5; k++) {
+            if (gateValue(gates[k]) === g0[k]) continue;
+            gates[k].held = g0[k];
+            orb(gates[k].cx, GATE_TOP + GATE_H / 2, c, 0.1 + k * 0.05, gateLands(gates[k], c, k));
+          }
+          break;
+        case "wind": case "razor":
+          if (key === "wind") jinx.wind = draw() < 0.5 ? -1 : 1; else jinx.razor = 1;
+          orb(mid.x, mid.y, c, 0.1, function () {
+            ripple(mid.x, mid.y, function () { return true; });
+            Fx.ring(mid.x, mid.y, { from: 30, to: BW * 0.75, color: c, width: 10, life: .6 });
+            Sound.clip("zap", 0.45, 0.7);
+          }, 1.6);
+          break;
+        case "tax": case "ceiling":
+          if (key === "tax") { waveX *= 0.5; jinx.tax = 1; } else jinx.ceiling = 1;
+          break;
+        case "blackout": case "phantom": case "tarnish": case "sinkhole":
+          if (key === "sinkhole") {
+            // one patch: a peg well inside the board and the ring of pegs round it
+            var cr = 2 + Math.floor(draw() * Math.max(1, rows.length - 5)), crow = rows[cr];
+            p = crow[2 + Math.floor(draw() * (crow.length - 4))];
+            list = [p];
+            var nb = neighbours(p, PITCH_X * 1.2);
+            for (k = 0; k < nb.length; k++) if (nb[k].p.row > 0) list.push(nb[k].p);
+          } else {
+            var from = key === "phantom" ? classicPegs(false) : specialPegs();
+            var share = key === "blackout" ? 0.4 : key === "phantom" ? 0.3 : 0.25;
+            list = shuffle(from).slice(0, Math.max(key === "blackout" ? 3 : 2, Math.round(from.length * share)));
+          }
+          for (k = 0; k < list.length; k++) orb(list[k].x, list[k].y, c, 0.1 + k * 0.03, fateLands(list[k], key, c, k), 0.8);
+          break;
+        case "blind":
+          jinx.blind = 1;
+          orb(view.w / 2, DECK_Y + CARD_H / 2, c, 0.1, function () {
+            for (var h = 0; h < 5; h++) { hand[h].back = true; hand[h].pop = 1; }
+            Fx.ring(view.w / 2, DECK_Y + CARD_H / 2, { from: 30, to: 330, color: c, width: 8, life: .5 });
+            Sound.clip("card", 0.5, 0.7);
+          }, 1.5);
+          break;
+        case "lock": case "burn":
+          live = liveSlots();
+          i = live[Math.floor(draw() * live.length)];
+          s = hand[i];
+          if (key === "lock") jinx.lock = i + 1;
+          orb(cardX(i) + CARD_W / 2, DECK_Y + CARD_H / 2, c, 0.1, slotLands(s, i, key, c), 1.3);
+          break;
+        case "pickpocket":
+          var take = Math.round(score * THEFT);
+          orb(view.w / 2, Layout.top - 60, c, 0.1, function () {
+            score = Math.max(0, score - take);
+            HUD.setScore(score); HUD.punch(c);
+            Pop.text(view.w / 2, BOARD_TOP + 70, "-" + fmtNum(take), { color: c, size: 30, life: 0.9, tier: 3 });
+            Sound.clip("bad", 0.5, 1);
+          }, 1.4);
+          break;
+        case "hush":
+          jinx.hush = 1;
+          charmKeep = charm; charm = {};
+          for (k = 0; k < charmOrder.length; k++) orb(chipX(k), CHARM_Y, c, 0.1 + k * 0.05, null, 0.8);
+          break;
+        case "plague":
+          list = badPegs();
+          for (k = 0; k < list.length; k++) {
+            var around = neighbours(list[k], PITCH_X * 1.3);
+            for (i = 0; i < around.length; i++) {
+              p = around[i].p;
+              if (p.type !== "classic" || p.row === 0 || barOn(p)) continue;
+              setType(p, list[k].type); p.hide = true; p.flash = 0;
+              orb(p.x, p.y, c, 0.1 + k * 0.04, jinxLands(p, TYPES[p.type].color, k), 0.8);
+              break;
+            }
+          }
+          recount();
+          break;
+      }
+      // the Mult moved (Tax, Ceiling, Hush): its orb carries the news up to the pill
+      if (Math.abs(mult() - m0) > 1e-6) multOrb(c, m0);
+      // nothing leaves before the emblem has landed
+      for (i = n0; i < orbs.length; i++) {
+        orbs[i].t -= OMEN_IN + 0.3;
+        if (again) { orbs[i].t /= OMEN_AGAIN; orbs[i].dur /= OMEN_AGAIN; }
+      }
+    }
+    /* A jinx peg lands: louder than a card's peg, a double ring in its colour. */
+    function jinxLands(p, c, n) {
+      var land = pegLands(p, c, n);
+      return function () {
+        land();
+        Fx.ring(p.x, p.y, { from: 10, to: 84, color: c, width: 6, life: .5 });
+        Fx.burst(p.x, p.y, { color: [c, "#1a0610"], count: 8, speed: 260, life: .5, grav: 300, size: 5 });
+      };
+    }
+    function updateOmen(dt) {
+      for (var i = 0; i < struck.length; i++) struck[i].t += dt;
+      if (!omen) return;
+      var t0 = omen.t, c = JINX[omen.key].color;
+      omen.t += dt * omen.sp;
+      if (t0 < OMEN_IN && omen.t >= OMEN_IN) {          // it lands
+        Fx.shake(12, 0.32);
+        Fx.ring(omen.x, omen.y, { from: OMEN_R, to: 380, color: c, width: 14, life: .55 });
+        Fx.ring(omen.x, omen.y, { from: OMEN_R * 0.6, to: 240, color: "#ffffff", width: 5, life: .4 });
+        Fx.burst(omen.x, omen.y, { color: [c, "#ffffff", "#2a0612"], count: 26, speed: 520, life: .6, grav: 300, size: 5 });
+        Sound.clip("boom", 0.4, 0.6);
+      }
+      if (omen.t >= OMEN_IN + OMEN_HOLD + OMEN_FLY) {    // and its token is on the strip
+        omen.st.wait = false; omen.st.pop = 1;
+        Fx.ring(omen.tx, omen.ty, { from: 10, to: 70, color: c, width: 5, life: .4 });
+        Fx.burst(omen.tx, omen.ty, { color: [c, "#ffffff"], count: 10, speed: 200, life: .45, grav: 0, size: 4 });
+        Sound.clip("zap", 0.3, 0.8);
+        omen = null;
+      }
+    }
+    /* The emblem: a dark disc in a thick rim of the jinx's colour, its
+       pictogram at full size, on a glow and a wheel of rays that turns. */
+    function drawOmen() {
+      if (!omen) return;
+      var J = JINX[omen.key], c = J.color, t = omen.t, T1 = OMEN_IN, T2 = T1 + OMEN_HOLD;
+      var f, e, x = omen.x, y = omen.y, k = 1, veil = 1, a = 1, i, ang;
+      if (t < T1) { f = t / T1; k = 2.8 - 1.8 * f * f; a = f; veil = f; }
+      else if (t < T2) { f = t - T1; k = 1 + 0.16 * Math.exp(-8 * f) * Math.cos(24 * f) + 0.025 * Math.sin(f * 7); }
+      else {
+        f = Math.min(1, (t - T2) / OMEN_FLY); e = f * f * (3 - 2 * f);
+        x += (omen.tx - x) * e; y += (omen.ty - y) * e;
+        k = 1 + (JCHIP * jinxK() / 2 / OMEN_R - 1) * e; veil = 1 - f;
+      }
+      var Rr = OMEN_R * k;
+      // the board darkens under it
+      ctx.fillStyle = "rgba(10,2,8," + (0.55 * veil).toFixed(3) + ")";
+      roundRect(ctx, BL - 6, BOARD_TOP - 8, BW + 12, GATE_BOTTOM - BOARD_TOP + 16, 22); ctx.fill();
+      ctx.save();
+      ctx.globalAlpha = a;
+      // the glow, then the rays
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = a * 0.75 * (0.4 + 0.6 * veil);
+      ctx.drawImage(glowSprite(c), x - Rr * 2.5, y - Rr * 2.5, Rr * 5, Rr * 5);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = a * veil;
+      ctx.fillStyle = rgba(c, 0.3);
+      ctx.beginPath();
+      for (i = 0; i < 10; i++) {
+        ang = t * 1.4 + i * Math.PI / 5;
+        ctx.moveTo(x + Math.cos(ang - 0.1) * Rr * 1.02, y + Math.sin(ang - 0.1) * Rr * 1.02);
+        ctx.lineTo(x + Math.cos(ang) * Rr * (i % 2 ? 1.75 : 2.15), y + Math.sin(ang) * Rr * (i % 2 ? 1.75 : 2.15));
+        ctx.lineTo(x + Math.cos(ang + 0.1) * Rr * 1.02, y + Math.sin(ang + 0.1) * Rr * 1.02);
+      }
+      ctx.fill();
+      // the disc
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "#1a0610";
+      ctx.beginPath(); ctx.arc(x, y, Rr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = c; ctx.lineWidth = Math.max(2.5, 10 * k);
+      ctx.beginPath(); ctx.arc(x, y, Rr - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = Math.max(1, 2.5 * k);
+      ctx.beginPath(); ctx.arc(x, y, Rr * 0.8, 0, Math.PI * 2); ctx.stroke();
+      jinxGlyph(omen.key, x, y, Rr * 1.15, c);
+      ctx.restore();
+    }
+    /* A jinx that lasts a wave or a turn may put nothing of its own on the
+       board (a Tax, a Short fuse): while one is in force the board's own
+       frame beats in its colour, so the wave reads as a jinxed one. */
+    function drawAura() {
+      var c = null, t = tAnim || 0;
+      for (var i = struck.length - 1; i >= 0; i--) {
+        if (JINX[struck[i].key].span !== "game" && JINX[struck[i].key].span !== "now" && inForce(struck[i])) { c = JINX[struck[i].key].color; break; }
+      }
+      if (!c) return;
+      var a = 0.5 + 0.35 * Math.sin(t * 5);
+      roundRect(ctx, BL - 6, BOARD_TOP - 8, BW + 12, GATE_BOTTOM - BOARD_TOP + 16, 22);
+      ctx.strokeStyle = rgba(c, a * 0.3); ctx.lineWidth = 14; ctx.stroke();
+      ctx.strokeStyle = rgba(c, a); ctx.lineWidth = 4; ctx.stroke();
+    }
+    function barLands(s, c, n) {
+      return function () {
+        s.hide = false; s.flash = 1;
+        Fx.burst((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2, { color: [c, "#ffffff"], count: 10, speed: 200, life: .45, grav: 300, size: 3 });
+        Sound.clip("split", 0.25, 0.7 + n * 0.05);
+      };
+    }
+    /* What becomes of a peg under Blackout, Phantom pegs, Tarnish or a Sinkhole. */
+    function fateLands(p, key, c, n) {
+      return function () {
+        if (p.dead) return;
+        if (key === "blackout") p.off = true;
+        else if (key === "phantom") p.ghost = true;
+        else if (key === "tarnish") { setType(p, "classic"); recount(); }
+        else { p.dead = true; dropBars(p); recount(); }
+        p.flash = 1;
+        Fx.burst(p.x, p.y, { color: [c, "#ffffff"], count: key === "sinkhole" ? 12 : 6, speed: 200, life: .45, grav: key === "sinkhole" ? 700 : 200, size: 3 });
+        if (n % 3 === 0) Sound.clip(key === "sinkhole" ? "shatter" : "split", 0.22, 0.75 + n * 0.02);
+      };
+    }
+    function slotLands(s, i, key, c) {
+      return function () {
+        var x = cardX(i) + CARD_W / 2, y = DECK_Y + CARD_H / 2;
+        if (key === "lock") { s.lock = true; s.pop = 1; Sound.clip("card", 0.5, 0.6); }
+        else {
+          s.used = true;
+          Fx.burst(x, y, { color: [c, "#ffd166", "#2a0612"], count: 26, speed: 300, life: .7, grav: -260, size: 5 });
+          Sound.clip("fire", 0.5, 0.9);
+        }
+        Fx.ring(x, y, { from: 20, to: 120, color: c, width: 6, life: .45 });
+      };
+    }
+    /* The wave is over: what a jinx did to it is undone. */
+    function endJinx() {
+      for (var i = 0; i < pegs.length; i++) { pegs[i].off = false; pegs[i].ghost = false; }
+      if (charmKeep) { charm = charmKeep; charmKeep = null; }
+      for (i = 0; i < struck.length; i++) if (JINX[struck[i].key].span !== "game") struck[i].live = false;
+      jinx = freshJinx();
+    }
+    /* A JINX PEG IS HIT. None of them pays. */
+    var MINE_REACH = 100;
+    function jinxHit(p, b, type) {
+      var V = P.pegValue, c = TYPES[type].color, pts;
+      switch (type) {
+        case "trap":
+          if (!b || p.spent) break;
+          p.spent = true; b.dead = true;
+          Fx.ring(p.x, p.y, { from: 34, to: 6, color: c, width: 5, life: .25 });
+          accent("bad", 0.35, 1.3);
+          break;
+        case "leech":
+          pts = -Math.round(LEECH_PAY * V * mult());
+          addScore(pts);
+          Pop.text(p.x, p.y - p.r - 6, fmtNum(pts), { color: c, size: 22, life: 0.6, tier: 1 });
+          accent("bad", 0.2, 1.7);
+          break;
+        case "vortex":
+          if (!b) break;
+          // straight down to the exit under it, past every peg on the way
+          Fx.ring(b.x, b.y, { from: 40, to: 6, color: c, width: 5, life: .3 });
+          b.x = clamp(p.x, BL + b.r, BR - b.r); b.y = GATE_TOP - b.r - 2;
+          b.vx = 0; b.vy = 260; b.touch = {}; b.sunk = true;
+          Fx.ring(b.x, b.y, { from: 6, to: 40, color: c, width: 4, life: .3 });
+          accent("out", 0.4, 0.8);
+          break;
+        case "tar":
+          if (!b) break;
+          b.burn = 0; b.frozen = 0; b.charged = 0; b.tar = 0.9;
+          b.vx *= 0.12; b.vy *= 0.12;
+          break;
+        case "mine":
+          if (p.spent) break;
+          p.spent = true;
+          for (var i = 0; i < balls.length; i++) {
+            var o = balls[i], dx = o.x - p.x, dy = o.y - p.y;
+            if (dx * dx + dy * dy < MINE_REACH * MINE_REACH) o.dead = true;
+          }
+          if (b) b.dead = true;
+          explode(p, c);
+          accent("boom", 0.75, 0.8, true);
+          break;
+        case "drain":
+          waveAdd -= 0.2;
+          Pop.text(p.x, p.y - p.r - 6, "-0.2", { color: c, size: 22, life: 0.6, tier: 1 });
+          accent("bad", 0.2, 1.9);
+          break;
       }
     }
     /* A bomb: one blast per wave. Domino sets off the bombs inside its reach,
@@ -1449,14 +2464,20 @@
       if (sprites && sig === spriteSig) return;
       spriteSig = sig;
       if (sprites) for (var o in sprites) freeCanvas(sprites[o]);
+      if (glows) for (var gk in glows) freeCanvas(glows[gk]);
+      glows = {};                     // the blasts' fire (glowSprite), baked on demand
       sprites = {};
       for (var k in TYPES) sprites[k] = pegSprite(k);
       sprites.spent = pegSprite("bomb", true);
+      sprites.off = pegSprite("classic", true);       // a special put out by a Blackout
+      sprites.trapShut = pegSprite("trap", true);     // a trap that has had its ball
+      sprites.mineOut = pegSprite("mine", true);      // a mine that has blown
       sprites.ball = ballSprite();
     }
-    function pegSprite(type, spent) {
+    function pegSprite(type, spent, zoom) {
       var T = TYPES[type], r = T.r || PEG_R, pad = 10, S = (r + pad) * 2;
-      var c = makeCanvas(S, S), g = c.getContext("2d"), cx = S / 2, cy = S / 2, i, a;
+      var c = makeCanvas(S * (zoom || 1), S * (zoom || 1)), g = c.getContext("2d"), cx = S / 2, cy = S / 2, i, a;
+      if (zoom) g.scale(zoom, zoom);
       var color = spent ? "#6a6a78" : T.color;
       // glow halo for a special peg (pre-rendered: shadowBlur is fine here)
       if (type !== "classic" && !spent) {
@@ -1475,11 +2496,53 @@
           g.closePath(); g.fill();
         }
       }
+      /* A JINX PEG is a dark body in a rim of its colour — the opposite of a
+         special, which is a body of its colour — so the two are told apart
+         before the glyph is read. Rust alone keeps a (brown) body: it is a
+         classic peg gone bad. */
+      if (T.bad && type !== "rust") {
+        var dk = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+        dk.addColorStop(0, type === "tar" ? "#8a8496" : "#6a5670");
+        dk.addColorStop(0.35, type === "tar" ? "#1c1a22" : "#2c1a32");
+        dk.addColorStop(1, "#0e0612");
+        g.fillStyle = dk;
+        g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+        g.lineWidth = 3; g.strokeStyle = color;
+        g.beginPath(); g.arc(cx, cy, r - 1.5, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = spent ? "#8a8a98" : "#ffffff"; g.fillStyle = g.strokeStyle; g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round";
+        g.beginPath();
+        if (type === "trap") {                       // jaws: open teeth, or a shut line
+          if (spent) { g.moveTo(cx - 6, cy); g.lineTo(cx + 6, cy); }
+          else { g.moveTo(cx - 7, cy - 2); g.lineTo(cx - 3.5, cy + 3); g.lineTo(cx, cy - 2); g.lineTo(cx + 3.5, cy + 3); g.lineTo(cx + 7, cy - 2); }
+          g.stroke();
+        } else if (type === "leech") {               // a minus
+          g.moveTo(cx - 5, cy); g.lineTo(cx + 5, cy); g.stroke();
+        } else if (type === "vortex") {              // a spiral, turned by drawPeg
+          g.strokeStyle = color; g.lineWidth = 2;
+          g.arc(cx, cy, r * 0.62, 0.2, Math.PI * 1.3); g.stroke();
+          g.beginPath(); g.strokeStyle = "#ffffff";
+          g.arc(cx, cy, r * 0.3, Math.PI, Math.PI * 2.2); g.stroke();
+        } else if (type === "tar") {                 // a drop
+          g.fillStyle = "#c9c4d6";
+          g.moveTo(cx, cy - 6); g.quadraticCurveTo(cx + 5, cy + 1, cx, cy + 5); g.quadraticCurveTo(cx - 5, cy + 1, cx, cy - 6); g.fill();
+        } else if (type === "mine") {                // studs, and a lit core
+          for (i = 0; i < 6; i++) {
+            a = i / 6 * Math.PI * 2 + 0.5;
+            g.moveTo(cx + Math.cos(a) * (r - 1), cy + Math.sin(a) * (r - 1)); g.lineTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4));
+          }
+          g.strokeStyle = color; g.lineWidth = 3; g.stroke();
+          g.fillStyle = spent ? "#5a5462" : "#ffd0c8";
+          g.beginPath(); g.arc(cx, cy, 3.4, 0, Math.PI * 2); g.fill();
+        } else if (type === "drain") {               // a chevron down
+          g.moveTo(cx - 5, cy - 3); g.lineTo(cx, cy + 3); g.lineTo(cx + 5, cy - 3); g.stroke();
+        }
+        return c;
+      }
       // the body
       var grd = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
-      grd.addColorStop(0, "#ffffff");
+      grd.addColorStop(0, type === "rust" ? "#e8b890" : "#ffffff");
       grd.addColorStop(0.25, color);
-      grd.addColorStop(1, shade(color, type === "glass" ? 0.25 : 0.45));
+      grd.addColorStop(1, shade(color, type === "glass" ? 0.25 : type === "rust" ? 0.62 : 0.45));
       g.fillStyle = grd;
       if (type === "glass") g.globalAlpha = 0.75;
       if (type === "portal") {
@@ -1538,6 +2601,11 @@
         g.closePath(); g.fill();
       } else if (type === "glass") {
         g.beginPath(); g.moveTo(cx - 5, cy - 2); g.lineTo(cx - 1, cy - 6); g.stroke();
+      } else if (type === "rust") {                  // flakes
+        g.fillStyle = "#4a2a18";
+        g.beginPath(); g.arc(cx - 3, cy + 2, 2.4, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + 4, cy - 1, 1.8, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + 1, cy + 5, 1.5, 0, Math.PI * 2); g.fill();
       }
       return c;
     }
@@ -1619,13 +2687,20 @@
       ctx.drawImage(bgCanvas, 0, 0, view.w, view.h);
       drawGauge();
       drawGates();
+      drawAura();
       drawPegs();
+      drawBars();
       drawArcs();
+      if (jinx.wind) drawWind(BL, BR, BOARD_TOP + 34, GATE_TOP - 14, jinx.wind);
+      if (jinx.razor) drawRazor(BL, BR, BOARD_TOP + 6, GATE_TOP);
       drawBalls();
+      drawBooms();
       drawDeck();
       drawCharms();
+      drawJinxChips();
       if (state === "cast") drawAim(tapX, BOARD_TOP + 8, chute && state === "cast" ? chute.c : null);
       if (ghost) drawGhost();
+      drawOmen();
       drawOrbs();
       if (drag) {
         if (overBoard(drag)) drawAim(clampX(drag.x), BOARD_TOP + 8, null);
@@ -1645,12 +2720,15 @@
       /* The gauge, the gates, each row of pegs and each card are the
          elements of the round's entrance (Enter): the board is the ground. */
       if (!Enter.begin(BL + BW / 2, (top + base) / 2)) return;
-      gaugeBody(BL, BR, BOARD_TOP - 8, top, base, score, target, goalHit);
+      if (endlessOn) {
+        var live = state === "drop" || state === "finish";       // else the next wave's, still empty
+        gaugeBody(BL, BR, BOARD_TOP - 8, top, base, live ? Math.max(0, waveScore) : 0, quotaFor(live ? wave : wave + 1), goalHit, true);
+      } else gaugeBody(BL, BR, BOARD_TOP - 8, top, base, score, target, goalHit);
       Enter.end();
     }
     /* The gauge itself, between the board's edges `l` / `r`: `ceil` is the
        panel's top, `top` the third star's line, `base` the foot of the fill. */
-    function gaugeBody(l, r, ceil, top, base, sc, goal, hit) {
+    function gaugeBody(l, r, ceil, top, base, sc, goal, hit, one) {
       var w = r - l, h = base - top, full = goal * 2.2, room = base - ceil;
       var f = clamp(sc / full, 0, 1), fh = clamp(h * sc / full, 0, room);
       ctx.save();
@@ -1664,9 +2742,10 @@
         ctx.fillStyle = hit ? "rgba(255,230,150,0.7)" : "rgba(255,170,120,0.5)";
         ctx.fillRect(l - 6, base - fh - 2, w + 12, 3);
       }
-      var marks = [1 / 2.2, 1.5 / 2.2, 1], labels = [goal, Math.round(goal * 1.5), Math.round(full)];
+      // the endless run's gauge has ONE line, the wave's quota, and the fill starts again with every wave
+      var marks = one ? [1 / 2.2] : [1 / 2.2, 1.5 / 2.2, 1], labels = [goal, Math.round(goal * 1.5), Math.round(full)];
       ctx.font = font(18, 800); ctx.textAlign = "right"; ctx.textBaseline = "bottom";
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < marks.length; i++) {
         var y = base - h * marks[i], on = f >= marks[i] - 0.0001;
         ctx.strokeStyle = on ? "rgba(255,220,120,0.7)" : "rgba(255,255,255,0.16)"; ctx.lineWidth = 1.5;
         ctx.setLineDash([6, 8]);
@@ -1683,18 +2762,18 @@
       for (var i = 0; i < 5; i++) {
         var g = gates[i];
         if (!Enter.begin(g.cx, GATE_TOP + GATE_H / 2)) continue;
-        drawGate(g, i, g.held != null ? g.held : gateValue(g), boost.gold, GATE_TOP);
+        drawGate(g, i, g.held != null ? g.held : gateValue(g), boost.gold, GATE_TOP, g.held != null ? null : gateJinx(g, i));
         Enter.end();
       }
       ctx.restore();
     }
     /* One gate cell at `y`, wearing the value `v` (`gold`: Gold is in force). */
-    function drawGate(g, i, v, gold, y) {
-      var x = g.x, w = g.w;
-      var color = v < 0 ? "#c46bff" : g.jackpot ? "#ff4d6d" : gold ? "#ffe08a" : "#ffcf5a";
+    function drawGate(g, i, v, gold, y, mark) {
+      var x = g.x, w = g.w, shut = g.jackpot && v === 0;       // under a Lid
+      var color = shut ? "#9aa0b4" : v < 0 ? "#c46bff" : g.jackpot ? "#ff4d6d" : gold ? "#ffe08a" : "#ffcf5a";
       // the cell
       roundRect(ctx, x + 3, y, w - 6, GATE_H, 10);
-      ctx.fillStyle = v < 0 ? "rgba(90,30,140,0.45)" : g.jackpot ? "rgba(255,77,109,0.22)" : "rgba(255,184,48,0.12)";
+      ctx.fillStyle = shut ? "rgba(52,54,70,0.7)" : v < 0 ? "rgba(90,30,140,0.45)" : g.jackpot ? "rgba(255,77,109,0.22)" : "rgba(255,184,48,0.12)";
       ctx.fill();
       if (g.flash > 0) { ctx.fillStyle = rgba(color, 0.55 * g.flash); ctx.fill(); }
       ctx.lineWidth = 2; ctx.strokeStyle = rgba(color, 0.7); ctx.stroke();
@@ -1702,6 +2781,26 @@
       ctx.font = font(g.jackpot ? 30 : 24, 900); ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillStyle = color;
       ctx.fillText((v < 0 ? "" : "+") + fmtNum(v), g.cx, y + GATE_H / 2 + (g.flash > 0 ? -3 * g.flash : 0));
+      if (shut) {                       // the lid itself, and its knob
+        roundRect(ctx, x + 1, y - 7, w - 2, 11, 5);
+        ctx.fillStyle = "#9aa0b4"; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.stroke();
+        ctx.fillStyle = "#d8dce8";
+        ctx.beginPath(); ctx.arc(g.cx, y - 9, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      /* under a jinx: the cell beats in the jinx's colour and wears its
+         badge on its top edge (the lid is its own mark) */
+      if (mark) {
+        var jc = JINX[mark].color, jt = tAnim || 0;
+        roundRect(ctx, x + 3, y, w - 6, GATE_H, 10);
+        ctx.lineWidth = 3.5; ctx.strokeStyle = rgba(jc, 0.55 + 0.4 * Math.sin(jt * 5 + i)); ctx.stroke();
+        if (mark !== "lid") {
+          ctx.fillStyle = "#1a0610";
+          ctx.beginPath(); ctx.arc(g.cx, y - 12, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = jc; ctx.stroke();
+          jinxGlyph(mark, g.cx, y - 12, 17, jc);
+        }
+      }
       // a gold pin at the seam
       if (i > 0) {
         ctx.fillStyle = "#ffcf5a";
@@ -1726,23 +2825,85 @@
     function drawPeg(p) {
       if (p.dead) return;
       var t = tAnim || 0, type = p.hide ? "classic" : p.type;
-      var sp = type === "bomb" && p.spent ? sprites.spent : sprites[type];
+      var sp = p.off ? sprites.off : !p.spent ? sprites[type] :
+               type === "bomb" ? sprites.spent : type === "trap" ? sprites.trapShut :
+               type === "mine" ? sprites.mineOut : sprites[type];
       var S = sp.width / view.dpr, k = 1 + p.flash * 0.35;
+      // thrown back by a blast, and springing home (pegKick): drawn off its place
+      var x = p.x, y = p.y;
+      if (p.k0x || p.k0y) { var kk = pegKick(p); x += kk.x; y += kk.y; }
+      if (TYPES[type].bad && !p.spent && !p.off) {              // a jinx peg breathes in its colour
+        var hb = 0.5 + 0.5 * Math.sin(t * 4 + p.id), hs = (p.r + 15 + 5 * hb) * 2;
+        ctx.globalAlpha = 0.5 + 0.3 * hb;
+        ctx.drawImage(glowSprite(TYPES[type].color), x - hs / 2, y - hs / 2, hs, hs);
+        ctx.globalAlpha = 1;
+      }
+      if (p.ghost) { ctx.save(); ctx.globalAlpha = 0.2; }       // a phantom peg
       if (type === "fire" || type === "magnet" || type === "golden") k *= 1 + 0.05 * Math.sin(t * 8 + p.id);
-      if (type === "portal") {
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(t * 3);
+      if (type === "portal" || type === "vortex") {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(type === "vortex" ? -t * 5 : t * 3);
         ctx.drawImage(sp, -S / 2 * k, -S / 2 * k, S * k, S * k); ctx.restore();
-      } else ctx.drawImage(sp, p.x - S / 2 * k, p.y - S / 2 * k, S * k, S * k);
+      } else ctx.drawImage(sp, x - S / 2 * k, y - S / 2 * k, S * k, S * k);
+      if (type === "mine" && !p.spent && !p.off) {   // armed: its core blinks
+        ctx.fillStyle = rgba("#ff3b30", 0.35 + 0.35 * Math.sin(t * 9 + p.id));
+        ctx.beginPath(); ctx.arc(x, y, p.r + 5, 0, Math.PI * 2); ctx.fill();
+      }
       if (p.type === "glass" && p.cracks) {      // the cracks, one per hit taken
         ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(p.x - 7, p.y - 3); ctx.lineTo(p.x + 1, p.y + 1); ctx.lineTo(p.x + 6, p.y - 6);
-        if (p.cracks > 1) { ctx.moveTo(p.x + 1, p.y + 1); ctx.lineTo(p.x - 2, p.y + 8); }
+        ctx.beginPath(); ctx.moveTo(x - 7, y - 3); ctx.lineTo(x + 1, y + 1); ctx.lineTo(x + 6, y - 6);
+        if (p.cracks > 1) { ctx.moveTo(x + 1, y + 1); ctx.lineTo(x - 2, y + 8); }
         ctx.stroke();
       }
       if (p.flash > 0.02) {
         ctx.strokeStyle = rgba("#ffffff", p.flash * 0.9); ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 4 + (1 - p.flash) * 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, p.r + 4 + (1 - p.flash) * 14, 0, Math.PI * 2); ctx.stroke();
       }
+      if (p.ghost) ctx.restore();
+    }
+
+    /* The bars of a barrier: a pale beam, peg to peg, on a dark edge. */
+    function drawBars() {
+      for (var i = 0; i < bars.length; i++) if (!bars[i].hide) drawBar(bars[i].x1, bars[i].y1, bars[i].x2, bars[i].y2, bars[i].flash);
+    }
+    function drawBar(x1, y1, x2, y2, flash) {
+      ctx.lineCap = "round";
+      ctx.strokeStyle = rgba("#ff5c8a", 0.2 + 0.12 * Math.sin((tAnim || 0) * 4)); ctx.lineWidth = BAR_R * 2 + 18;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.strokeStyle = "rgba(20,6,10,0.85)"; ctx.lineWidth = BAR_R * 2 + 4;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.strokeStyle = flash > 0.02 ? "#fff6e0" : "#d8c6a8"; ctx.lineWidth = BAR_R * 2;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x1 - 1.5, y1 - 2); ctx.lineTo(x2 - 1.5, y2 - 2); ctx.stroke();
+      ctx.lineCap = "butt";
+      // hazard stripes: a bar is no part of the board
+      ctx.setLineDash([7, 9]);
+      ctx.strokeStyle = "rgba(190,40,80,0.8)"; ctx.lineWidth = BAR_R * 2 - 2;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    /* The wind: streaks crossing the board the way it blows. */
+    function drawWind(l, r, top, bottom, dir) {
+      var t = tAnim || 0, w = r - l, n = 13;
+      ctx.lineCap = "round"; ctx.lineWidth = 4;
+      for (var i = 0; i < n; i++) {
+        var f = ((t * 0.55 + i * 0.37) % 1 + 1) % 1, x = dir > 0 ? l + f * w : r - f * w;
+        var y = top + (bottom - top) * ((i * 0.618) % 1), len = 46 + (i % 3) * 22;
+        ctx.strokeStyle = rgba(JINX.wind.color, 0.85 * Math.sin(f * Math.PI));
+        ctx.beginPath(); ctx.moveTo(clamp(x - dir * len, l, r), y); ctx.lineTo(clamp(x, l, r), y); ctx.stroke();
+      }
+      ctx.lineCap = "butt";
+    }
+    /* The razor walls: saw teeth down both edges of the board. */
+    function drawRazor(l, r, top, bottom) {
+      var t = tAnim || 0, a = 0.75 + 0.25 * Math.sin(t * 7), y;
+      ctx.fillStyle = rgba(JINX.razor.color, a);
+      ctx.beginPath();
+      for (y = top; y < bottom - 9; y += 18) {
+        ctx.moveTo(l - 4, y); ctx.lineTo(l + 9, y + 9); ctx.lineTo(l - 4, y + 18);
+        ctx.moveTo(r + 4, y); ctx.lineTo(r - 9, y + 9); ctx.lineTo(r + 4, y + 18);
+      }
+      ctx.fill();
     }
 
     /* A Spark's arcs: a jagged white-blue line that flickers out. */
@@ -1778,12 +2939,30 @@
           if (b.trail % 3 === 0) Fx.burst(b.x, b.y, { color: ["#ff7a1a", "#ffd166"], count: 1, speed: 40, life: .35, grav: -120, size: 3 });
         }
       }
+      if (jinx && jinx.fuse && b.hits >= 0 && state === "drop") {      // a short fuse: what is left of it, round the ball
+        var left = clamp(1 - b.hits / (FUSE_HITS * (boost.bouncy ? 2 : 1)), 0, 1);
+        ctx.strokeStyle = rgba(JINX.fuse.color, 0.95); ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
+      }
+      if (b.cursed) {                   // a cursed ball: a violet ring round a ball gone dark
+        ctx.strokeStyle = rgba(JINX.curse.color, 0.95); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2); ctx.stroke();
+      }
       if (img && img.width) {
         var s = (b.r + 3) * 2;
         ctx.drawImage(img, b.x - s / 2, b.y - s / 2, s, s);
       } else {
         var S = sprites.ball.width / view.dpr * b.r / BALL_R;
         ctx.drawImage(sprites.ball, b.x - S / 2, b.y - S / 2, S, S);
+      }
+      if (b.cursed || b.tar > 0) {
+        ctx.fillStyle = b.cursed ? "rgba(26,6,40,0.78)" : "rgba(12,10,16," + (0.7 * Math.min(1, b.tar / 0.4)).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 1, 0, Math.PI * 2); ctx.fill();
+        if (b.cursed) {
+          ctx.fillStyle = "#e7c8ff";
+          ctx.beginPath(); ctx.arc(b.x - b.r * 0.35, b.y - 1, b.r * 0.17, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(b.x + b.r * 0.35, b.y - 1, b.r * 0.17, 0, Math.PI * 2); ctx.fill();
+        }
       }
     }
 
@@ -1821,6 +3000,19 @@
       var def = CARDS[s.key], K = KINDS[def.kind], R = RARITY[def.w];
       ctx.save();
       ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(k, k); ctx.translate(-CARD_W / 2, -CARD_H / 2);
+      if (s.back) {                     // face down, under a Blindfold: the back, and nothing of the card
+        roundRect(ctx, 0, 0, CARD_W, CARD_H, 14);
+        ctx.fillStyle = "#1c0a22"; ctx.fill();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = JINX.blind.color; ctx.stroke();
+        roundRect(ctx, 9, 9, CARD_W - 18, CARD_H - 18, 9);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(JINX.blind.color, 0.6); ctx.stroke();
+        ctx.font = font(62, 900); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = rgba("#ffffff", 0.75);
+        ctx.fillText("?", CARD_W / 2, CARD_H / 2 + 3);
+        if (dim) { roundRect(ctx, -2, -2, CARD_W + 4, CARD_H + 4, 15); ctx.fillStyle = "rgba(38,34,40,0.5)"; ctx.fill(); }
+        ctx.restore();
+        return;
+      }
       // the body, tinted by the kind from the top
       roundRect(ctx, 0, 0, CARD_W, CARD_H, 14);
       ctx.fillStyle = "#22060f"; ctx.fill();
@@ -1864,6 +3056,18 @@
       ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fill();
       ctx.fillStyle = "#ffe6a8";
       nameLines(lines, CARD_W / 2, CARD_H - 5 - ph / 2, CARD_W - 14);
+      if (s.lock) {                     // chained by a Padlock: a veil, two chains and the lock
+        roundRect(ctx, -2, -2, CARD_W + 4, CARD_H + 4, 15);
+        ctx.fillStyle = "rgba(20,16,28,0.6)"; ctx.fill();
+        ctx.save();
+        roundRect(ctx, 0, 0, CARD_W, CARD_H, 14); ctx.clip();
+        ctx.strokeStyle = "#aab0c4"; ctx.lineWidth = 7; ctx.setLineDash([10, 5]);
+        ctx.beginPath(); ctx.moveTo(-4, 14); ctx.lineTo(CARD_W + 4, CARD_H - 14);
+        ctx.moveTo(CARD_W + 4, 14); ctx.lineTo(-4, CARD_H - 14); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+        jinxGlyph("lock", CARD_W / 2, CARD_H / 2, 62, "#e8ecf8", true);
+      }
       if (dim) {
         roundRect(ctx, -2, -2, CARD_W + 4, CARD_H + 4, 15);
         ctx.fillStyle = "rgba(38,34,40,0.68)"; ctx.fill();
@@ -1924,8 +3128,10 @@
        one appears when its orb lands on its place (castFx). */
     var CHIP = 30, CHIP_GAP = 8;
     function chipX(i) {
-      var n = charmOrder.length, w = n * CHIP + (n - 1) * CHIP_GAP;
-      return view.w / 2 - w / 2 + i * (CHIP + CHIP_GAP) + CHIP / 2;
+      var n = charmOrder.length, w = n * CHIP + (n - 1) * CHIP_GAP, x0 = view.w / 2 - w / 2;
+      // the jinxes' tokens stand at the left end of the strip: the charms keep clear of them
+      if (struck && struck.length) x0 = Math.max(x0, jinxChipX(struck.length - 1) + JCHIP * jinxK() / 2 + 18);
+      return x0 + i * (CHIP + CHIP_GAP) + CHIP / 2;
     }
     function charmAt(p) {
       var y = CHARM_Y;
@@ -1938,20 +3144,156 @@
       if (!n) return;
       var y = CHARM_Y;
       for (var i = 0; i < n; i++) {
-        var key = charmOrder[i], def = CARDS[key], cx = chipX(i);
+        var key = charmOrder[i], def = CARDS[key], cx = chipX(i), C = charmKeep || charm;
         if (chipWait[key]) continue;
         var sz = CHIP * (1 + 0.5 * (chipPop[key] || 0));
+        ctx.globalAlpha = charmKeep ? 0.35 : 1;       // asleep, under a Hush
         ctx.fillStyle = "rgba(26,10,36,0.85)";
         ctx.beginPath(); ctx.arc(cx, y, sz / 2 + 2, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = "rgba(255,215,0,0.7)"; ctx.lineWidth = 2; ctx.stroke();
         var img = ArtImages[def.icon];
         if (img && img.width) ctx.drawImage(img, cx - sz / 2 + 3, y - sz / 2 + 3, sz - 6, sz - 6);
-        if (charm[key] > 1) {
+        if (C[key] > 1) {
           ctx.font = font(18, 900); ctx.textAlign = "left"; ctx.textBaseline = "middle";
           ctx.fillStyle = "#ffe08a";
-          ctx.fillText("x" + charm[key], cx + sz / 2 + 1, y + 8);
+          ctx.fillText("x" + C[key], cx + sz / 2 + 1, y + 8);
         }
       }
+      ctx.globalAlpha = 1;
+    }
+    /* THE JINXES THAT STRUCK, as tokens at the left end of the same strip:
+       a dark disc in a rim of the jinx's colour, lit while the jinx is in
+       force and dimmed once it is spent. A tap opens its page (onDown). */
+    function drawJinxChips() {
+      for (var i = 0; i < struck.length; i++) {
+        var st = struck[i], J = JINX[st.key], cx = jinxChipX(i), y = CHARM_Y;
+        if (st.wait) continue;
+        var jk = jinxK(), sz = JCHIP * jk * (1 + 0.5 * st.pop), on = inForce(st), b = 0.5 + 0.5 * Math.sin((tAnim || 0) * 5 + i);
+        if (on) {                       // in force: it glows and beats
+          ctx.globalAlpha = 0.45 + 0.3 * b;
+          ctx.drawImage(glowSprite(J.color), cx - sz * 1.05, y - sz * 1.05, sz * 2.1, sz * 2.1);
+        }
+        ctx.globalAlpha = on ? 1 : 0.38;
+        ctx.fillStyle = "#1a0610";
+        ctx.beginPath(); ctx.arc(cx, y, sz / 2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = J.color; ctx.lineWidth = 3; ctx.stroke();
+        if (on) {
+          ctx.strokeStyle = rgba(J.color, 0.2 + 0.6 * b); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx, y, sz / 2 + 3 + 2 * b, 0, Math.PI * 2); ctx.stroke();
+        }
+        jinxGlyph(st.key, cx, y, sz - 12 * jk, J.color);
+        ctx.globalAlpha = 1;
+      }
+    }
+    /* A jinx's pictogram, in a box "s" wide round (cx, cy): the peg itself
+       for a peg jinx, a few strokes for the others. "ink" paints it without
+       the dark details a token's disc gives it. */
+    function jinxGlyph(key, cx, cy, s, color, ink) {
+      var i, a;
+      if (JINX_PEGS[key]) {
+        // past a token's size the peg is baked again, four times as big (sprites, freed with them)
+        var big = s > 40, sp = big ? sprites["big-" + key] || (sprites["big-" + key] = pegSprite(key, false, 4)) : sprites[key];
+        var S = sp.width / view.dpr / (big ? 4 : 1) * (s / 26);
+        ctx.drawImage(sp, cx - S / 2, cy - S / 2, S, S);
+        return;
+      }
+      var dark = "#1a0610";
+      ctx.save();
+      ctx.translate(cx, cy); ctx.scale(s / 24, s / 24);
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      switch (key) {
+        case "short":                 // three balls, the last one gone
+          ctx.arc(-7.5, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.lineWidth = 1.8; ctx.setLineDash([2, 2.6]); ctx.arc(7.5, 0, 3.2, 0, Math.PI * 2); ctx.stroke();
+          break;
+        case "barrier":               // a bar between two pegs
+          ctx.lineWidth = 4; ctx.moveTo(-7, -7); ctx.lineTo(7, 7); ctx.stroke();
+          ctx.beginPath(); ctx.arc(-7, -7, 3, 0, Math.PI * 2); ctx.arc(7, 7, 3, 0, Math.PI * 2); ctx.fill();
+          break;
+        case "roof":
+          ctx.lineWidth = 4; ctx.moveTo(-9, 6); ctx.lineTo(0, -6); ctx.lineTo(9, 6); ctx.stroke();
+          break;
+        case "lid":                   // an exit, crossed out
+          ctx.rect(-8, -6, 16, 12); ctx.moveTo(-4, -2.5); ctx.lineTo(4, 2.5); ctx.moveTo(4, -2.5); ctx.lineTo(-4, 2.5); ctx.stroke();
+          break;
+        case "penalty":               // an arrow down into an exit
+          ctx.moveTo(0, -9); ctx.lineTo(0, 2); ctx.moveTo(-4.5, -2); ctx.lineTo(0, 3); ctx.lineTo(4.5, -2);
+          ctx.moveTo(-8, 8); ctx.lineTo(8, 8); ctx.stroke();
+          break;
+        case "house":
+          ctx.moveTo(-7, 8); ctx.lineTo(-7, -1); ctx.lineTo(0, -8); ctx.lineTo(7, -1); ctx.lineTo(7, 8); ctx.closePath(); ctx.stroke();
+          break;
+        case "wind":
+          ctx.moveTo(-9, -5); ctx.lineTo(4, -5); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(5, -3.5); ctx.lineTo(9, 0); ctx.lineTo(5, 3.5);
+          ctx.moveTo(-9, 5); ctx.lineTo(2, 5); ctx.stroke();
+          break;
+        case "tax":                   // a percent sign
+          ctx.moveTo(-6, 8); ctx.lineTo(6, -8); ctx.stroke();
+          ctx.beginPath(); ctx.arc(-5.5, -5, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(5.5, 5, 2.8, 0, Math.PI * 2); ctx.fill();
+          break;
+        case "ceiling":               // an arrow stopped by a bar
+          ctx.moveTo(-8, -8); ctx.lineTo(8, -8); ctx.moveTo(0, 9); ctx.lineTo(0, -3); ctx.moveTo(-4.5, 1.5); ctx.lineTo(0, -3); ctx.lineTo(4.5, 1.5); ctx.stroke();
+          break;
+        case "fuse":                  // a ball on a lit fuse
+          ctx.arc(-2, 3, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(2, -1.5); ctx.lineTo(6, -6); ctx.stroke();
+          ctx.beginPath(); ctx.arc(8, -8, 2, 0, Math.PI * 2); ctx.fill();
+          break;
+        case "blackout": case "hush":   // a peg, or a charm, struck through
+          if (key === "hush") { ctx.moveTo(0, -8); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0); ctx.closePath(); }
+          else ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+          ctx.moveTo(-9, 9); ctx.lineTo(9, -9); ctx.stroke();
+          break;
+        case "blind":                 // an eye, struck through
+          ctx.moveTo(-9, 0); ctx.quadraticCurveTo(0, -8, 9, 0); ctx.quadraticCurveTo(0, 8, -9, 0);
+          ctx.moveTo(-8, 8); ctx.lineTo(8, -8); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 2.4, 0, Math.PI * 2); ctx.fill();
+          break;
+        case "curse":                 // a ball with two eyes
+          ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+          if (!ink) { ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(-3, -1, 1.9, 0, Math.PI * 2); ctx.arc(3, -1, 1.9, 0, Math.PI * 2); ctx.fill(); }
+          break;
+        case "lock":                  // a padlock
+          ctx.rect(-6.5, -1, 13, 10); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, -1, 4.4, Math.PI, 0); ctx.stroke();
+          break;
+        case "sinkhole":              // a hole, and what falls in
+          ctx.ellipse(0, 3, 9, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, -5, 2.4, 0, Math.PI * 2); ctx.fill();
+          break;
+        case "tarnish":               // a special turning plain
+          ctx.arc(-7, 0, 3.6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-1.5, 0); ctx.lineTo(2.5, 0); ctx.stroke();
+          ctx.beginPath(); ctx.lineWidth = 1.8; ctx.arc(7.5, 0, 3.2, 0, Math.PI * 2); ctx.stroke();
+          break;
+        case "pickpocket":            // a coin, minus
+          ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.moveTo(-3.5, 0); ctx.lineTo(3.5, 0); ctx.stroke();
+          break;
+        case "razor":                 // saw teeth
+          ctx.moveTo(-3, -10); ctx.lineTo(4, -6); ctx.lineTo(-3, -2); ctx.lineTo(4, 2); ctx.lineTo(-3, 6); ctx.lineTo(4, 10); ctx.stroke();
+          break;
+        case "phantom":
+          ctx.setLineDash([3, 3.6]); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.stroke();
+          break;
+        case "burn":                  // a flame
+          ctx.moveTo(0, -9); ctx.quadraticCurveTo(8, 0, 4, 6); ctx.quadraticCurveTo(0, 10, -4, 6); ctx.quadraticCurveTo(-8, 0, 0, -9); ctx.fill();
+          break;
+        case "plague":                // one spreading to three
+          for (i = 0; i < 3; i++) {
+            a = -Math.PI / 2 + i * Math.PI * 2 / 3;
+            ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 7, Math.sin(a) * 7);
+          }
+          ctx.stroke();
+          for (i = 0; i < 3; i++) {
+            a = -Math.PI / 2 + i * Math.PI * 2 / 3;
+            ctx.beginPath(); ctx.arc(Math.cos(a) * 7, Math.sin(a) * 7, 2.8, 0, Math.PI * 2); ctx.fill();
+          }
+          break;
+      }
+      ctx.restore();
     }
     /* The card just let go: it shrinks into the chute where the wave leaves. */
     function drawGhost() {
@@ -2021,7 +3363,7 @@
       n.querySelector(".pk-name").textContent = ghost ? "???" : upper(Lang.t(def.name));
       n.querySelector(".pk-kind").textContent = upper(Lang.t(K.name));
       n.querySelector(".pk-rar em").textContent = ghost ? "???" : upper(Lang.t(R.name));
-      n.querySelector(".pk-desc").textContent = ghost ? "" : Lang.t(def.desc);
+      n.querySelector(".pk-desc").textContent = ghost ? "" : Lang.t(descOf(key));
       box.appendChild(n);
       return box;
     }
@@ -2138,7 +3480,7 @@
     }
     function firstGoal() {
       var L = CONFIG.web && CONFIG.web.levels && CONFIG.web.levels.objective;
-      return L ? L.from : P.goal;
+      return GOALS[1] || (L ? L.from : P.goal);
     }
     function pegAt(type, x, y, more) {
       var p = { x: x, y: y, type: type, r: TYPES[type].r || PEG_R, flash: 0, wait: 0, hide: false,
@@ -2173,14 +3515,14 @@
       });
     }
     /* A row of the hand's own cards (drawCard); a null key is a slot played. */
-    function cardsPic(keys, k) {
+    function cardsPic(keys, k, mark) {
       k = k || 1.3;
       var cw = CARD_W * k, ch = CARD_H * k, gap = 12, pad = 12;
       var W = pad * 2 + keys.length * cw + (keys.length - 1) * gap, H = ch + pad * 2 + 8;
       return paintPic(Math.round(W), Math.round(H), function () {
         for (var i = 0; i < keys.length; i++) {
           var cx = pad + cw / 2 + i * (cw + gap), cy = H / 2;
-          if (keys[i]) drawCard({ key: keys[i], used: false }, cx, cy, k, (i - (keys.length - 1) / 2) * 0.04, false, i);
+          if (keys[i]) drawCard({ key: keys[i], used: false, back: mark === "back", lock: mark === i }, cx, cy, k, (i - (keys.length - 1) / 2) * 0.04, false, i);
           else {
             roundRect(ctx, cx - cw / 2 + 4, cy - ch / 2 + 4, cw - 8, ch - 8, 12);
             ctx.setLineDash([8, 8]); ctx.lineWidth = 2.5;
@@ -2205,9 +3547,16 @@
     function pegRows(y0, n, types) {
       for (var r = 0; r < n; r++) {
         var odd = r % 2, m = odd ? 9 : 10, x0 = PITCH_X / 2 + (odd ? PITCH_X / 2 : 0);
-        for (var c = 0; c < m; c++) drawPeg(pegAt((types && types[r + "," + c]) || "classic", x0 + c * PITCH_X, y0 + r * PITCH_Y));
+        for (var c = 0; c < m; c++) {
+          var t = types && types[r + "," + c], more = null;
+          if (t && typeof t === "object") { more = t; t = t.type; }
+          if (more && more.dead) continue;
+          drawPeg(pegAt(t || "classic", x0 + c * PITCH_X, y0 + r * PITCH_Y, more));
+        }
       }
     }
+    /* Where pegRows put the peg (r, c), for what a picture lays over the rows. */
+    function rowX(r, c) { return PITCH_X / 2 + (r % 2 ? PITCH_X / 2 : 0) + c * PITCH_X; }
     function gateRow(vals, y, flash) {
       var cells = cellsOf(vals, [0.24, 0.20, 0.12, 0.20, 0.24], 0, BOARD_W);
       for (var i = 0; i < 5; i++) {
@@ -2329,6 +3678,113 @@
       });
     }
     function mulRow(label, type, color) { return [Lang.t(label), "x" + TYPES[type].mul, color]; }
+    /* A ball jammed between the wall and a peg, and the blast that busts the
+       peg (drawBoom, a moment after it went off). */
+    function jamPic() {
+      return scenePic(250, function () {
+        pegRows(60, 3, { "1,0": { type: "classic", dead: true } });
+        var x = rowX(1, 0) - PITCH_X / 2, y = 60 + PITCH_Y;
+        drawBoom({ x: x, y: y, c: "#ffd166", k: 0.85, t: 0.13, sparks: [], smoke: [], rot: 0.4 });
+        drawBall(ballAt(x + 44, y - 58), ballImg());
+      });
+    }
+    function glyphPic(key) {
+      var J = JINX[key];
+      return paintPic(220, 220, function () {
+        ctx.fillStyle = "#1a0610";
+        ctx.beginPath(); ctx.arc(110, 110, 96, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = J.color; ctx.lineWidth = 6; ctx.stroke();
+        jinxGlyph(key, 110, 110, 128, J.color);
+      });
+    }
+    /* Four tokens in a row, as the strip under the board shows them. */
+    function tokensPic() {
+      var keys = ["rust", "wind", "lid", "trap"];
+      return paintPic(PIC_W, 150, function () {
+        boardPanel(ctx, 4, 4, PIC_W - 8, 142);
+        for (var i = 0; i < keys.length; i++) {
+          var cx = PIC_W / 2 + (i - 1.5) * 110, J = JINX[keys[i]];
+          ctx.fillStyle = "#1a0610";
+          ctx.beginPath(); ctx.arc(cx, 75, 42, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = J.color; ctx.lineWidth = 4; ctx.stroke();
+          jinxGlyph(keys[i], cx, 75, 58, J.color);
+        }
+      });
+    }
+    /* A JINX'S PICTURE: what it does to the board, painted by the round's
+       own renderers wherever the board shows it, its pictogram otherwise. */
+    function jinxPic(key) {
+      var img = ballImg(), g;
+      if (JINX_PEGS[key]) {
+        return pegsPic(key === "rust" || key === "leech" || key === "drain" || key === "mine" ?
+                       [{ type: key }, { type: "classic" }, { type: key }] : [{ type: key, ball: {} }, { type: key }]);
+      }
+      switch (key) {
+        case "barrier":
+          return scenePic(300, function () {
+            pegRows(50, 4, null);
+            drawBar(rowX(0, 3), 50, rowX(1, 3), 110, 0); drawBar(rowX(1, 3), 110, rowX(2, 4), 170, 0); drawBar(rowX(2, 4), 170, rowX(3, 4), 230, 0);
+            drawBall(ballAt(rowX(1, 3) + 12, 62), img);
+          });
+        case "roof":
+          return scenePic(340, function () {
+            pegRows(40, 4, null);
+            drawBar(rowX(1, 4), 100, rowX(2, 4), 160, 0); drawBar(rowX(2, 4), 160, rowX(3, 3), 220, 0);
+            drawBar(rowX(1, 4), 100, rowX(2, 5), 160, 0); drawBar(rowX(2, 5), 160, rowX(3, 4), 220, 0);
+            gateRow(firstGates(0), 268, null);
+          });
+        case "lid": case "penalty": case "house":
+          g = firstGates(0);
+          if (key === "lid") g[2] = 0;
+          else if (key === "penalty") g[1] = tuneOf("play.gate.malus", P.gate.malus)[0];
+          else g = [g[0] / 2, g[1] / 2, g[2] / 2, g[3] / 2, g[4] / 2];
+          return scenePic(200, function () { pegRows(36, 2, null); gateRow(g, 124, null); });
+        case "wind":
+          return scenePic(260, function () {
+            pegRows(50, 3, null);
+            tAnim = 0.4; drawWind(8, BOARD_W - 8, 30, 220, 1);
+            drawBall(ballAt(300, 80), img); drawBall(ballAt(372, 142), img);
+          });
+        case "razor":
+          return scenePic(260, function () {
+            pegRows(50, 3, null);
+            drawRazor(6, BOARD_W - 6, 12, 246);
+            drawBall(ballAt(30, 96), img);
+          });
+        case "phantom":
+          return scenePic(200, function () {
+            pegRows(46, 2, { "0,2": { type: "classic", ghost: true }, "0,5": { type: "classic", ghost: true }, "0,6": { type: "classic", ghost: true },
+                             "1,1": { type: "classic", ghost: true }, "1,4": { type: "classic", ghost: true }, "1,7": { type: "classic", ghost: true } });
+            drawBall(ballAt(rowX(0, 5), 52), img);
+          });
+        case "blackout":
+          return scenePic(200, function () {
+            pegRows(46, 2, { "0,2": "fire", "0,4": { type: "fire", off: true }, "0,7": { type: "ice", off: true },
+                             "1,1": { type: "bumper", off: true }, "1,5": "bumper", "1,6": "ice" });
+          });
+        case "sinkhole":
+          return scenePic(260, function () {
+            pegRows(46, 3, { "0,4": { dead: true }, "0,5": { dead: true }, "1,3": { dead: true }, "1,4": { dead: true },
+                             "1,5": { dead: true }, "2,4": { dead: true }, "2,5": { dead: true } });
+          });
+        case "curse":
+          return pegsPic([{ type: "classic", ball: { cursed: true } }, { type: "fire", ball: { cursed: true } }]);
+        case "blind": return cardsPic(["fire", "gold", "magnet"], 1.3, "back");
+        case "lock":  return cardsPic(["fire", "gold", "magnet"], 1.3, 1);
+        case "burn":  return cardsPic(["fire", null, "magnet"], 1.3);
+      }
+      return glyphPic(key);
+    }
+    function jinxPages() {
+      var out = [];
+      for (var i = 0; i < JINX_KEYS.length; i++) {
+        (function (k) {
+          out.push({ id: "jinx-" + k, title: Lang.t(JINX[k].name), lv: JINX[k].lv,
+                     pic: function () { return jinxPic(k); }, text: Lang.t(JINX[k].text) });
+        })(JINX_KEYS[i]);
+      }
+      return out;
+    }
     var guide = {
       chapters: function () {
         return [
@@ -2341,7 +3797,10 @@
             { id: "hand", title: Lang.t("Your hand"), pic: function () { return cardsPic(["bomb", "gold", "magnet", null], 1); },
               text: Lang.t("Tap a card to read it.\n\nA level always deals the same pile.") },
             { id: "objective", title: Lang.t("Objective and stars"), pic: gaugePic,
-              text: Lang.t("Three stars don't end the game. Play on to the last ball to push your score.") }
+              text: Lang.t("Three stars don't end the game. Play on to the last ball to push your score.") },
+            { id: "jam", title: Lang.t("Jammed ball"), pic: jamPic,
+              rows: [[Lang.t("Busted peg"), "x" + JAM_PAY, "#ffd166"]],
+              text: Lang.t("A ball that gets stuck blows up the peg it rests on. That peg is gone for the game, but its blast pays fifty classic pegs.") }
           ] },
           { key: "gates", label: Lang.t("The exits"), pages: [
             { id: "gates", title: Lang.t("The exits"), pic: function () { return gatesPic(0, 2); },
@@ -2399,6 +3858,10 @@
               rows: [mulRow("Portal", "portal"), mulRow("Spike", "spike", "#ff3355")],
               text: Lang.t("A portal sends the ball back up to the top, three times at most.\n\nA spike destroys the ball but pays fifty classic pegs for it.") }
           ] },
+          { key: "jinx", label: Lang.t("Jinxes"), pages: [
+            { id: "jinx", title: Lang.t("Jinxes"), lv: 2, pic: tokensPic,
+              text: Lang.t("From level 2, a jinx can strike the board between two waves. Tap its token under the board to read what it does.") }
+          ].concat(jinxPages()) },
           bandChapter(0, Lang.t("After level 1, every level adds new cards.")),
           bandChapter(1, Lang.t("At level 12, Recall and All in complete the set.")),
           bandChapter(2, fillIn(Lang.t("No new cards here. The pile now deals from all {n}."), { n: CARD_KEYS.length })),
@@ -2416,6 +3879,25 @@
       closeZoom();
       balls = []; spawnQ = []; pend = [];
       var best = Math.max(score, Store.get("bestScore", 0));
+      if (endlessOn) {
+        /* the run ended on a wave under its quota: the waves survived are the
+           ones before it, and the missed quota is one row, banked / asked */
+        var left = Math.max(0, (missedWave || wave) - 1), q = quotaFor(missedWave || wave);
+        endRound({
+          title: "Quota missed",
+          variant: "",
+          score: score,
+          stars: left >= ENDLESS_FACE[1] ? 3 : left >= ENDLESS_FACE[0] ? 2 : left >= 1 ? 1 : 0,
+          rows: [
+            { label: "Waves", value: left, grade: "accent" },
+            { label: "Quota", value: fmtNum(Math.max(0, waveScore)) + "/" + fmtNum(q), grade: "gold" },
+            { label: "Best global multiplier", value: fmtMult(bestMult) },
+            { label: "Best score", value: best, grade: "gold" }
+          ],
+          track: { score: score, hits: hits, gates: gateScore, waves: left, mult: bestMult }
+        });
+        return;
+      }
       var stars = score >= target * 2.2 ? 3 : score >= target * 1.5 ? 2 : score >= target ? 1 : 0;
       endRound({
         title: stars === 3 ? CONFIG.copy.jackpot : title,
@@ -2446,8 +3928,31 @@
        the round (the objective on the wall comes from it), `levelMaxed` keeps
        the round going past the third star, and `levelWon` is how the round
        would end through the game's own result. Ignored by the playable. */
+    /* THE FIRST CARD, coached on the very first launch (the web shell's
+       Coach): one drag, from a card of the hand to the middle of the board,
+       which is how every wave is thrown. The card is the first one the board
+       will accept (a trick copies the last card and Last call waits for the
+       last wave, so neither is a first move). No freeze: the game waits for
+       the card on its own. Done once a card has been played. */
+    function coach() {
+      function pick() {
+        for (var i = 0; i < hand.length; i++) {
+          var k = hand[i].key;
+          if (k && !hand[i].used && CARDS[k].kind !== "meta" && k !== "lastCall") return i;
+        }
+        return 0;
+      }
+      return [{
+        gesture: "drag",
+        when: function () { return state === "choose" && !ended && !!hand[pick()].key; },
+        at: function () { var r = handRect(pick()); return { x: r.x, y: r.y }; },
+        to: function () { return { x: clampX(view.w / 2), y: BOARD_TOP + 140 }; },
+        done: function () { return played > 0; }
+      }];
+    }
+
     return { reset: reset, onDown: onDown, onMove: onMove, onUp: onUp, update: update, render: render,
              onTimeUp: onTimeUp, onResize: onResize, applyLevel: applyLevel,
-             levelMaxed: levelMaxed, levelWon: endRun, codex: codex, guide: guide };
+             levelMaxed: levelMaxed, levelWon: endRun, levelGoal: levelGoal, codex: codex, guide: guide, coach: coach };
   })();
 

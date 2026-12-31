@@ -1,7 +1,7 @@
 {
   "slug": "radiam",
   "title": "Radiam",
-  "version": "1.8.0",
+  "version": "1.10.1",
   "tagline": "Turn one or more rings to line up three beads on one ray",
   "order": 110,
   "draft": false,
@@ -285,7 +285,7 @@
             "key": "chain",
             "title": "Chain the pops",
             "text": [
-              "Pop several rays in one move and everything it pays is multiplied. Pop the next ray within a second and your <b>combo</b> climbs, up to x8.",
+              "Pop several rays in one move and everything it pays is multiplied. Pop the next ray before the combo ring runs out and your <b>combo</b> climbs, up to x8.",
               "Rays that would pay light up while you turn, so you never move blind."
             ]
           },
@@ -357,7 +357,7 @@
             "key": "chain",
             "title": "Enchaîne les éclats",
             "text": [
-              "Éclate plusieurs rayons d'un coup pour multiplier tous les gains. Valide le rayon suivant en moins d'une seconde pour faire grimper ton <b>Combo</b> jusqu'à x8.",
+              "Éclate plusieurs rayons d'un coup pour multiplier tous les gains. Valide le rayon suivant avant que l'anneau du Combo se vide pour faire grimper ton <b>Combo</b> jusqu'à x8.",
               "Les rayons qui vont payer s'illuminent pendant que tu tournes. Tu ne joues jamais à l'aveugle."
             ]
           },
@@ -421,8 +421,8 @@
   },
   "android": {
     "appId": "com.newrare.radiam",
-    "versionName": "1.8.0",
-    "versionCode": 23,
+    "versionName": "1.10.1",
+    "versionCode": 27,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -446,8 +446,8 @@
         "tagline": "<b class=\"w-turn\">Tourne</b> un ou plusieurs anneaux pour aligner <b class=\"w-three\">trois</b> billes sur un <b class=\"w-ray\">rayon</b>",
         "strings": {
           "Drag a ring to turn it. Line up three beads of one colour on a ray and they pop.\n\nA ray pays once the dial stops. Let go of the ring, or hold it still.": "Fais glisser un anneau pour le faire pivoter. Aligne trois billes identiques sur un même rayon pour les faire éclater.\n\nUn rayon valide ses points dès que le cadran s'immobilise. Relâche l'anneau ou garde-le fixe.",
-          "Each ray raises the combo, up to x8.\n\nPop the next ray within a second, or the combo falls back to zero.": "Chaque rayon validé fait monter ton Combo, jusqu'à un maximum de x8.\n\nValide le rayon suivant en moins d'une seconde pour éviter la réinitialisation complète du Combo.",
-          "Two rays at once or a x4 chain earn a special. Three rays or a x8 chain earn a big one.\n\nA special goes off when its ray pops, or when another special's wave reaches it.": "Deux rayons simultanés ou une chaîne x4 génèrent une bille spéciale. Trois rayons ou une chaîne x8 en génèrent une majeure.\n\nLa bille spéciale s'active dès que son rayon éclate ou lorsqu'elle est touchée par l'onde d'une autre spéciale.",
+          "Each ray raises the combo, up to x8. The ring around it drains fast while you wait, and slowly while you turn a ring.\n\nPop the next ray before it runs out, or the combo falls back to zero.": "Chaque rayon validé fait monter ton Combo, jusqu'à un maximum de x8. L'anneau autour du chiffre se vide vite quand tu attends, et lentement quand tu tournes un anneau.\n\nValide le rayon suivant avant qu'il soit vide pour éviter la réinitialisation complète du Combo.",
+          "Each ray lights a notch of the gold ring in the centre. When it is full, one of the next beads becomes a special.\n\nTwo rays at once or a x4 chain also earn one, and three rays or a x8 chain a big one. A special goes off when its ray pops, or when another special's wave reaches it.\n\nThe ring goes dark while the dial holds three specials. Set one off to light it again.": "Chaque rayon validé allume un cran de l'anneau doré au centre. Une fois l'anneau plein, l'une des billes suivantes devient une bille spéciale.\n\nDeux rayons simultanés ou une chaîne x4 en génèrent une aussi, et trois rayons ou une chaîne x8 une majeure. La bille spéciale s'active dès que son rayon éclate ou lorsqu'elle est touchée par l'onde d'une autre spéciale.\n\nL'anneau s'éteint tant que le cadran porte trois billes spéciales. Déclenches-en une pour le rallumer.",
           "Ink rises over the dial from the bottom. A ray under the ink can no longer pop.\n\nReach the level's score before the ink covers every ray.": "L'encre monte depuis le bas du cadran. Tout rayon recouvert par l'encre se retrouve bloqué.\n\nAtteins l'objectif de score du stage avant que l'encre n'engloutisse la totalité des rayons.",
           "Pop a charge bead's ray and a wave takes every bead on its ring.\n\nThe more beads a wave takes, the more each one pays.": "Éclate le rayon d'une bille charge pour libérer une onde circulante qui balaye toutes les billes de son anneau.\n\nChaque bille emportée par une onde rapporte un bonus proportionnel au nombre total de billes touchées.",
           "Like a joker, a nova bead matches any colour on its ray.\n\nWhen a nova bead goes off, every bead of its ray's colour leaves the dial.": "À la manière d'un joker, la bille nova s'associe à n'importe quelle couleur présente sur son rayon.\n\nL'activation d'une bille nova élimine instantanément du cadran toutes les billes correspondant à la couleur de son rayon.",
@@ -520,7 +520,9 @@
           "Pop a laser bead's ray and a beam crosses the dial. The opposite ray pops too.": "Éclate le rayon d'une bille laser pour déclencher un faisceau traversant qui détruit le rayon situé à l'opposé.",
           "Pop a slow bead's ray and the ink slows right down.": "Éclate le rayon d'une bille sablier pour réduire considérablement la vitesse de progression de l'encre.",
           "Every 10 rays popped, the level goes up and the ink rises faster.": "Tous les 10 rayons éclatés, le niveau d'encre augmente et accélère.",
-          "The game starts with 3 to 5 different colours, depending on the level. A missing colour joins once the dial reaches level 10, and the next one 3 levels later.": "Le jeu débute entre 3 à 5 couleurs différentes selon le niveau. Une couleur manquante s'ajoute lorsque le cadran atteint le niveau 10, puis la suivante 3 niveaux plus tard."
+          "The game starts with 3 to 5 different colours, depending on the level. A missing colour joins once the dial reaches level 10, and the next one 3 levels later.": "Le jeu débute entre 3 à 5 couleurs différentes selon le niveau. Une couleur manquante s'ajoute lorsque le cadran atteint le niveau 10, puis la suivante 3 niveaux plus tard.",
+          "The spark": "L'étincelle",
+          "When a ray pops, each of its beads sets fire to the beads of the same colour touching it on its ring, one after the other.\n\nLine up a colour that sits in a row on the rings and the whole row goes with it.": "Quand un rayon saute, chacune de ses billes enflamme les billes de même couleur collées à elle sur son anneau, l'une après l'autre.\n\nAligne une couleur qui forme une rangée sur les anneaux, et toute la rangée part avec."
         }
       }
     },
@@ -535,6 +537,10 @@
       "copy": {
         "en": "Score <b>{n}</b> before the eclipse",
         "fr": "Marque <b>{n}</b> avant l’éclipse"
+      },
+      "endless": {
+        "en": "The eclipse rises for good. Try a fusion it <b>blocks</b> and the run is over.",
+        "fr": "L’éclipse monte sans cesse. Tente une fusion qu’elle <b>bloque</b> et la partie est finie."
       },
       "bands": {
         "from": [
@@ -565,8 +571,8 @@
           5
         ],
         "dial.comboWindow": [
-          1.3,
-          0.7
+          1.8,
+          1.2
         ],
         "dial.chargeNeed": [
           3,

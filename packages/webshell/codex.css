@@ -36,7 +36,6 @@
   position:absolute; left:50%; top:26px; margin-left:-150px;
   transition:transform .38s cubic-bezier(.2,.8,.2,1), opacity .38s;
 }
-.cx-stage.drag .cx-card, .cx-card.nt { transition:none; }
 .cx-arrow {
   appearance:none; -webkit-appearance:none; cursor:pointer;
   position:absolute; top:200px; z-index:200; width:64px; height:64px; border-radius:50%; padding:0; --kb-h:64px;

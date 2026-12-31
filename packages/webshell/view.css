@@ -552,6 +552,17 @@
    (kit.css) kept turning under every room */
 .wv-under, .wv-under *, .wv-under *::before, .wv-under *::after { animation-play-state:paused !important; }
 
+/* THE CAROUSEL (view.js, carousel): the codex and the barracks' collection.
+   The look of a card is its caller's (.cx-card, .ar-cx-card); what is here
+   is what keeps it cheap — layers while it moves, none at rest, and no
+   animation but the middle card's at rest. */
+.vw-car.drag > .vw-cc, .vw-cc.nt { transition:none !important; }
+.vw-car.moving > .vw-cc { will-change:transform, opacity; }
+.vw-car > .vw-cc:not(.mid) *, .vw-car > .vw-cc:not(.mid) *::before, .vw-car > .vw-cc:not(.mid) *::after,
+.vw-car.moving > .vw-cc *, .vw-car.moving > .vw-cc *::before, .vw-car.moving > .vw-cc *::after {
+  animation-play-state:paused !important;
+}
+
 @media (hover: none) and (pointer: coarse) {
   /* THE SHEET, ON A PHONE: one cheap layer to slide. It is a near-full-frame
      translucent plate that rises out of the bottom edge, and everything that

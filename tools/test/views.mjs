@@ -536,6 +536,34 @@ async function run(url) {
     }
     await key("Escape");
     await check("escape puts it away", "__MODAL__.count()", 0);
+
+    /* THE DOT IS ABOUT NEWS. A refusal is news on the screen it was said on
+       and nowhere else; what the player was given, and a new page of the
+       guide, stay unread until the log is opened (shell.js, Notify). */
+    const dot = "!!document.querySelector('#web-hud .mt-band-log .mt-badge.on')";
+    await evalJs("__WEB__.Notify.say('Refused', { kind: 'warn' }); return 1;");
+    await check("a refusal lights the dot on the screen it was said on", dot, true);
+    await evalJs("__VIEW__.home(); return 1;");
+    await sleep(400);
+    await check("...and no longer once that screen is left, though the log keeps it",
+      "(function () { var e = __WEB__.Notify.history()[0];" +
+      " return [" + dot + ", e.word, e.passed, __META__.log.unseen()]; })()",
+      [false, "REFUSED", true, 0]);
+    await evalJs("__WEB__.Notify.say('Given', { kind: 'gain' }); __ALBUM__.open(); return 1;");
+    await sleep(400);
+    await check("what the player was given stays unread wherever they go",
+      "[" + dot + ", __META__.log.unseen()]", [true, 1]);
+    await evalJs("__WEB__.Notify.say('Kept here', { kind: 'gain', keep: false });" +
+                 " __WEB__.setState('intro'); return 1;");
+    await check("a change of state passes what was bound to the screen, and nothing else",
+      "__WEB__.Notify.history().slice(0, 2).map(function (e) { return e.passed; })", [true, false]);
+
+    /* A ROOM ANNOUNCES ITSELF ONCE: the album and the shop have both been
+       opened above, so neither door has anything left to say. */
+    await check("a room walked into wears no badge again",
+      "[__META__.visited('album'), __META__.visited('shop')," +
+      " __DOORS__.waiting('album'), __DOORS__.waiting('shop'), __META__.unseen()]",
+      [true, true, 0, 0, false]);
     await evalJs("__WEB__.Notify.clear(); __VIEW__.home(); return 1;");
     await sleep(400);
 
@@ -1372,12 +1400,22 @@ async function run(url) {
   if (levelled && villaged) {
     console.log("\nthe end screen's map — back on the level just played");
     await evalJs("__LEVELS__.play(1); return 1;"); await sleep(700);
+    /* A NOTICE OF THE ROUND IS NEWS FOR THE ROUND: unread while it is played,
+       passed once it is over (shell.js, Notify, IT KEEPS A LOG). */
+    await evalJs("if (__WEB__.Enter.skip) __WEB__.Enter.skip();" +
+                 " __WEB__.Notify.say('Out of reach', { kind: 'warn', key: 'test-round' }); return 1;");
+    await check("a notice said in a round is unread while the round is played",
+      "(function () { var e = __WEB__.Notify.history()[0];" +
+      " return [e.word, e.passed, __META__.log.unseen() > 0]; })()", ["OUT OF REACH", false, true]);
     await evalJs("__WEB__.endRound({ title: 'Test', score: 0, stars: 0, rows: [] }); return 1;");
     var shown = false;
     for (var w = 0; w < 40 && !shown; w++) {
       shown = await evalJs("return !!document.querySelector('#btn-replay.show');");
       if (!shown) await sleep(150);
     }
+    await check("...and lights nothing once the round is over",
+      "__WEB__.Notify.history().filter(function (e) { return e.word === 'OUT OF REACH'; })" +
+      ".map(function (e) { return e.passed; })", [true]);
     /* NEXT may follow: a game whose stars are not score bands
        (stratideck's levelTally) can clear the level on this round. */
     await check("the row reads home · map · replay",

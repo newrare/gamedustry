@@ -912,7 +912,7 @@
       if (made > stats.multi) stats.multi = made;
       if (made && stats.afterSwitch) stats.switchMerge = true;
       stats.afterSwitch = false;
-      moves++;
+      moves++; lastDir = dir;
       if (gain) HUD.setScore(score);
       if (made >= 2) {
         var words = ["", "", "Double", "Triple", "Quad"];
@@ -2441,7 +2441,50 @@
       }
     };
 
+    /* THE FIRST THREE SWIPES, coached on the very first launch (the web
+       shell's Coach): a flick across the middle of the board, three times and
+       each time another way, so the player learns that the tiles slide in
+       every direction. Of the ways not played yet, the one that merges two
+       tiles is shown first (else any that slides). A step ends on any move
+       played. The board waits for the player, so nothing is frozen. */
+    var lastDir = null;
+    function coach() {
+      var used = {}, from = 0;
+      function best() {
+        var any = null, fresh = null, i, pl;
+        for (i = 0; i < SIDES.length; i++) {
+          pl = plan(SIDES[i]);
+          if (!pl.valid) continue;
+          any = any || SIDES[i];
+          if (used[SIDES[i]]) continue;
+          if (pl.ops.some(function (o) { return o.merge; })) return SIDES[i];
+          fresh = fresh || SIDES[i];
+        }
+        return fresh || any;
+      }
+      function point(sign) {
+        var dir = best(), d = dir && DV[dir], k = CELL * 0.7 * sign;
+        return d ? { x: BX + S / 2 + d[0] * k, y: BY + S / 2 + d[1] * k } : null;
+      }
+      function swipe(wait) {
+        return {
+          gesture: "swipe",
+          wait: wait,
+          begin: function () { from = moves; },
+          at: function () { return point(-1); },
+          to: function () { return point(1); },
+          done: function () {
+            if (moves <= from) return false;
+            used[lastDir] = true;
+            return true;
+          }
+        };
+      }
+      return [swipe(0), swipe(0.6), swipe(0.6)];
+    }
+
     return { reset: reset, update: update, render: render, onDown: onDown, onMove: onMove, onUp: onUp,
              onResize: onResize, applyLevel: applyLevel, levelGoal: levelGoal, levelTally: levelTally,
-             levelRules: levelRules, levelWon: levelWon, guide: guide, records: records, wipe: wipe };
+             levelRules: levelRules, levelWon: levelWon, guide: guide, records: records, wipe: wipe,
+             coach: coach };
   })();

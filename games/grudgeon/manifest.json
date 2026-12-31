@@ -1,7 +1,7 @@
 {
   "slug": "grudgeon",
   "title": "Grudgeon",
-  "version": "0.18.0",
+  "version": "0.21.0",
   "tagline": "Explore a haunted dungeon room by room and exorcise the Yokai in turn-based fights",
   "order": 160,
   "draft": false,
@@ -1121,6 +1121,10 @@
           1,
           20
         ]
+      },
+      "endless": {
+        "en": "Every Yokai of the game in one dungeon, one per room, and <b>no candle</b> to start with.",
+        "fr": "Tous les Yokai du jeu dans un seul donjon, un par salle, et <b>aucune bougie</b> au départ."
       }
     },
     "music": "grudgeon.mp3",
@@ -1357,8 +1361,8 @@
   },
   "android": {
     "appId": "com.newrare.grudgeon",
-    "versionName": "0.18.0",
-    "versionCode": 3,
+    "versionName": "0.21.0",
+    "versionCode": 6,
     "ads": {
       "rewarded": false,
       "interstitial": false

@@ -36,6 +36,9 @@
   #hud-left .hud-pill  { color:#ffd9a0; letter-spacing:1px; }
   #hud-right .hud-pill { color:#ffe3c4; letter-spacing:2px; }
   #hud-right .hud-pill.on { color:#2a1000; background:rgba(255,209,102,.85); border-color:rgba(255,243,221,.7); }
+  /* the lit pill is a light plate: its label takes the dark ink too, whatever
+     a theme writes on a readout's label (Lava's is a pale ink, lost on gold). */
+  #hud-right .hud-pill.on .lbl { color:#5a2c00; opacity:1; }
 
   /* ---- how-to-play demo: one tap, one jump -------------------------------
      The whole game is "a tap flings the marshmallow at what you tapped", so

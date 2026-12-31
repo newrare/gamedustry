@@ -393,7 +393,12 @@ game that declares `web.meta.more`). **The "!" at the end counts nothing**: it
 is hidden until the first notice of the session, wears the unseen dot while
 something new has been said, and opens a card with the last ten notices, the
 newest on top — a notice lives 2.2 s, and a player who looked away is owed a
-way to read it again. **The band counts no ticket**: the collection's chip holds
+way to read it again. **The dot is only ever about news**: a notice said in a
+round (an event, a refusal) lights it until that round is over, a refusal or a
+confirmation said on a view until that view is left, and only a new page of
+the guide (`Notify.learn`) and what the player was given outside a round stay
+unread until the card is opened; a passed notice stays in the list.
+**The band counts no ticket**: the collection's chip holds
 the album's count and nothing else, and the tickets, the super tickets and the
 boosts are counted in the header of the two sheets they are bought and spent on
 — four pills under the shop's title, two under the album's. A ticket or a super
@@ -451,7 +456,12 @@ What a view brings:
   `assets/motor/font/` (six, all OFL), which the builder embeds in front of the SKIN
   with two tokens: `--web-font` and `--web-fw`, the weight to ask for (a
   single-weight face stays at 400 instead of being smeared into a fake bold).
-  Embedded, never fetched, and playables ship no font at all.
+  Embedded, never fetched, and playables ship no font at all. **A face that
+  reads small is drawn bigger at the source**: `adjust` in
+  `assets/motor/font/fonts.json` is the face's `size-adjust`, and Bebas Neue
+  carries 120 — its caps are 0.39 em wide where the five others stand between
+  0.61 and 0.82, so at the floor it was unreadable on a phone. No `font-size`
+  moves for it, in the shell or in a SKIN.
 - **the display sizes are measured, not re-tuned** — the intro title, the end
   title and the end score are `nowrap` and scaled down until they fit the
   frame. The motor's px were eyeballed against the system stack, and a face
@@ -571,7 +581,13 @@ What a view brings:
   learn what one is.
   At 90/90
   every road turns gold, a star above level 30 starts an endless run, and the
-  title screen takes a golden veil. **Under level 1 there is an optional level
+  title screen takes a golden veil. **The endless run has a rule of its own
+  in each game** — everything unlocked, something drawn at random, no clock,
+  over at the first mistake (chainring is the pattern): the shell writes
+  `CONFIG.endlessRun` (true in that run and only then), the game branches on
+  it, and one sentence of its manifest, `web.levels.endless.<lang>`, says the
+  rule on the star's card ([docs/LEVELS.md](docs/LEVELS.md), *Ninety of
+  ninety*, lists the nineteen). **Under level 1 there is an optional level
   0**, dashed and joined by a dotted spur: it starts no round and earns no
   star — it opens the shell's own Help panel over the map (the menu hands it
   over on mount, so there is one help screen and not two). A board that has
@@ -937,7 +953,41 @@ and no map: the game opens straight on level 1 (a free round without levels),
 the round's entrance plays, and the HELP card opens over the frozen round once
 it has landed. Opening it is what marks the launch done, the score screen then
 leads home like any other round's, and OPTIONS' erase row makes the next launch
-a first one again (`packages/webshell/menu.js`, section 4c). **`?first=0`
+a first one again (`packages/webshell/menu.js`, section 4c). **A game that
+declares `Game.coach()` is COACHED instead of carded**: no Help card, the board
+dims a little and the hand (a cursor on a desk) acts the first gestures where
+they are played — `tap`, `hold`, `drag` or `swipe` — step after step, until the
+player does them: a list of `{ gesture, at, to, path, also, begin, wait, when, hit, done, freeze, within }`
+steps the game writes, played by the shell's `Coach`
+(`packages/shell/shell.js`), its layer over the frame's own DOM. A step shows
+the GOOD move when the game knows it (echomaze's true door, radiam's winning
+turn), waits hidden on `when` as long as the round lasts (grudgeon's first
+fight), ends on `done` — read every frame, whatever `when` says — and holds the
+world with `freeze` in a real-time game: `"music"` stops the bed and its clock
+dead with it, for a game graded on the beat (chainring), and a function is
+asked every frame, so the hand can show first and hold the world only when the
+move is due. The shell binds its listeners before the game's, so a press on a
+held world gives it back before the game reads it. On a desk the cursor carries the
+KEYS beside it, "or" and the keycaps pressed in time with its click: the step's
+own `keys` (arcider's `["right"]`), or what the game's desk legend lists for
+that gesture — SPACE for a tap or a hold, the arrow of a swipe's direction —
+and a key press counts as the gesture. A `drag` is played by script, and
+`Coach.hand()` says where its finger is and whether it presses, so a game
+answers it as it answers a real finger (the aim of blight and bouncetry
+follows it along a horizontal slide). `path(u)` bends that drag (the shield of
+parrynormal, a ring of radiam), `also()` keeps a second point clear in the dim,
+`begin()` runs as the step opens (step 0's before the entrance, which is where
+a game lays out the board the lesson needs), `wait` is the seconds of play left
+to the player before the hand shows, a NUMBER in `freeze` slows the world
+instead of stopping it, and `within` drops an optional step that never came. A
+`look` is the step with no gesture: it points at what is happening for `time`
+seconds. **A coach repeats its gesture** — two or three times, in different
+directions, with play between — because a move done once is not learnt; and
+`node tools/lab/play-coach.mjs <slug> [--desk]` plays the whole lesson with a
+bot and shoots each step into `dist/lab/coach/<slug>/`, failing on a step that
+never comes: run it after any change to a coach. All twenty-one declare one; the hand
+showing marks the launch, and the Help card stays on the foot bar.
+**`?first=0`
 turns it off for one load** — every tool that drives a build on an empty
 storage (the views test, the events bench, `overlay-pop`, `shoot-screens`)
 passes it, and a new one must too. It also keeps the loadout card shut, as
@@ -993,10 +1043,15 @@ late it starts**, which is what keeps two houses wearing the same pulse from
 beating as one object; that is a composer's judgement, so it is written per
 house rather than derived. `badge` names where a number sits, and **a badge is
 about the NUMBER**: the collection counts the tickets that pull the machine
-(ordinary plus super), the shop the sticker copies it would buy back, the daily
+(ordinary plus super), the shop the tickets the wallet can pay for, the daily
 road today's gift, the map a board nobody has opened. Not "is there something
 there" — a boolean written into a badge is the word "true" standing over a
-house. Neither half guesses the other —
+house. **The collection and the shop announce themselves ONCE**: their badge
+is there to say the room exists, and it is gone for good the first time the
+room is opened, by a door or by a chip of the band (`MT.visited`, `save.o` in
+`meta:<slug>`, erased with the save) — the dot on the band's collection chip
+with it. What has a clock keeps its badge every time: today's gift and its
+countdown, the barracks' rooms. Neither half guesses the other —
 **except where the house declares `always`**, which takes the question away for
 both fields at once: that one runs because the composer wanted a building that
 moves, a beacon or a mill or a light that comes and goes, and it never waits on
@@ -3091,7 +3146,7 @@ Shell (section 5):
   rest is style. Each value is painted ONCE into a pooled canvas and blitted
   (no blur, no stroked text per frame), and measured on its first frame — so a
   call from a tap's handler costs nothing there.
-- `Notify.say(word, {sub, kind, icon, key, hold, guide})` — **what HAPPENED
+- `Notify.say(word, {sub, kind, icon, key, hold, guide, keep})` — **what HAPPENED
   to the player, on every screen**: an event they did not make (a wave or a
   boss arriving, the lava surging, overtime, the camp's day), an input refused
   that they tried anyway ("Out of reach", "Follow suit", "Not enough coins"),
@@ -3115,7 +3170,11 @@ Shell (section 5):
   instead of stacking, a warn or a loss shakes, a timer line drains for 2.2 s,
   and it leaves by flying into the chip it is about (`Notify.target(fn)`,
   registered by meta.js) or lifting away. The last ten are kept, newest first
-  (`Notify.history()`, `Notify.onLog(fn)`), and the web band reads them back
+  (`Notify.history()`, `Notify.onLog(fn)`; each entry is UNREAD only while it
+  is news — until the round it was said in is over, until the view it was
+  said on is left, or, for a guide page and a `gain` / `rare` said outside a
+  round, until the log is opened; `keep: true | false` overrides, and
+  `Notify.pass(scope)` is what the motor and the view system call), and the web band reads them back
   behind its "!" chip. Tap dismisses, press holds — except
   in a round, where the layer is pointer-transparent so it never eats the
   game's tap — save a notice carrying a `guide` page, which a tap opens on

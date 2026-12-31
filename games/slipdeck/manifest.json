@@ -1,7 +1,7 @@
 {
   "slug": "slipdeck",
   "title": "Slipdeck",
-  "version": "1.14.0",
+  "version": "1.16.1",
   "tagline": "Bin or keep the card you are dealt to finish your hand",
   "order": 120,
   "draft": false,
@@ -365,8 +365,8 @@
   },
   "android": {
     "appId": "com.newrare.slipdeck",
-    "versionName": "1.14.0",
-    "versionCode": 4,
+    "versionName": "1.16.1",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -421,6 +421,8 @@
           "Deal me in": "Distribuer",
           "Deck": "Paquet",
           "Deck cleared": "Paquet épuisé",
+          "Decks": "Paquets",
+          "Fresh deck": "Nouveau paquet",
           "Deep chute": "Grande goulotte",
           "Even steven": "Pair et gagnant",
           "Exorcist": "Exorciste",
@@ -646,6 +648,10 @@
       "copy": {
         "en": "Score <b>{n}</b> with one deck",
         "fr": "Atteindre un score de <b>{n}</b> avec un seul paquet"
+      },
+      "endless": {
+        "en": "A deck that never runs out, every Joker and curse from the first card, over at the <b>first life lost</b>.",
+        "fr": "Un paquet sans fin, tous les Jokers et les malédictions dès la première carte, terminé à la <b>première vie perdue</b>."
       },
       "tune": {
         "play.deckSize": [

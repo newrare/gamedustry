@@ -315,7 +315,11 @@ ticket earned or bought still flies into the collection's chip and writes its
 until the first notice of the session (the motor's `Notify`), wears the unseen
 dot while something new has been said, and opens a CARD with the last ten
 notices, the newest on top — each in the notice's own dress, with how long ago
-it was said. A notice lives 2.2 s; this is the way back to one.
+it was said. A notice lives 2.2 s; this is the way back to one. The dot answers
+for news only: a notice of a round goes quiet when the round is over, a refusal
+said on a view when that view is left (`leaving` in `view.js` calls
+`Notify.pass("screen")` before the stack moves), and a new page of the guide
+stays until the card is opened (docs/ENGINE.md, *Notify*).
 
 **The house is the only DOOR that is not a number.** The rest of the row is what
 the player owns; this is the way out of wherever they own it.

@@ -264,6 +264,10 @@
     var HEAVY_MASS = 4, GIANT_R = 2.2, HOMING_ACC = 2200, HOMING_TIME = 3;
 
     var FLAGS = 3, KILL_SCORE = 100, HOLE_SCORE = 300;
+    /* The endless run has ONE flag: the first zombie through ends it, with no
+       last stand, and a ball flag has no flag to give back. Every other round
+       keeps FLAGS. */
+    function maxFlags() { return isEndless() ? 1 : FLAGS; }
     /* A zombie that takes a flag BLOWS UP on the line, and its blast throws
        the rest of the horde back: every zombie under the middle of the field
        is sent up towards it (CROSS_BACK of the way, so each lands short of
@@ -745,7 +749,7 @@
       balls = []; mons = []; bumpers = []; terrain = []; holes = []; slots = [];
       drops = []; zones = []; sweeps = []; kos = []; skulls = []; fallen = []; fxs = []; marks = []; gustT = 0;
       bag = BAG_MAX; regenT = 0; cool = 0; coolMax = 1; pending = null; specials = []; shotId = 0; chains = {}; monId = 0;
-      flags = FLAGS; score = 0; time = 0; over = false; ended = false; won = false; wonT = 0;
+      flags = maxFlags(); score = 0; time = 0; over = false; ended = false; won = false; wonT = 0;
       aim = null; stress = 0; shock = null; phase = "normal"; phaseT = 0; lastUsed = false;
       freezeT = 0; goldT = 0; magnetT = 0; wind = 0; windT = 0;
       waveIdx = 0; wavesCleared = 0; waveGap = 1.2; wave = null; bossSpawned = false; bossRef = null;
@@ -762,7 +766,7 @@
     }
 
     function hudFlags() {
-      HUD.setLeft(phase === "last" ? Math.ceil(phaseT) + " s" : flags + " / " + FLAGS,
+      HUD.setLeft(phase === "last" ? Math.ceil(phaseT) + " s" : isEndless() ? String(flags) : flags + " / " + FLAGS,
                   phase === "last" ? "Last stand" : CONFIG.copy.flagsLabel, flags <= 1 ? "warn" : null);
     }
     function hudWave() {
@@ -1020,7 +1024,7 @@
       var ux = vx / sp, uy = vy / sp;
       if (uy > -MIN_UP) { uy = -MIN_UP; ux = (ux < 0 ? -1 : 1) * Math.sqrt(1 - uy * uy); }
       // a direct shot leaves off its line, less the more stressed the golfer
-      if (!free && !lob) {
+      if (!free && !lob && !coaching()) {
         var da = aimErr() * (Math.random() - Math.random()), ca = Math.cos(da), sa = Math.sin(da);
         var rx = ux * ca - uy * sa, ry = ux * sa + uy * ca;
         if (ry <= -MIN_UP) { ux = rx; uy = ry; }
@@ -1028,7 +1032,7 @@
       vx = ux * sp; vy = uy * sp;
       // a lob's landing is scattered round its target, wider the longer it is
       if (lob) {
-        var miss = scatterOf(lob.range) * Math.sqrt(Math.random()), ma = Math.random() * Math.PI * 2;
+        var miss = (coaching() ? 0 : 1) * scatterOf(lob.range) * Math.sqrt(Math.random()), ma = Math.random() * Math.PI * 2;
         vx += Math.cos(ma) * miss / lob.T; vy += Math.sin(ma) * miss / lob.T;
       }
       if (!free) bag--;
@@ -1037,7 +1041,7 @@
       var b = newBall(TEE_X, TEE_Y, vx, vy, shotId, !!free);
       if (phase === "rush") b.rush = true;
       applyMod(b, !free && specials.length ? specials.shift() : "plain");
-      if (lob) { b.air = true; b.z = 0.01; b.vz = lob.vz; b.lob = true; }
+      if (lob) { b.air = true; b.z = 0.01; b.vz = lob.vz; b.lob = true; lobShots++; }
       balls.push(b);
       if (lob) Sound.clip("shot", 1, 1.2);
       else Sound.clip("shot", 1, 1.1);
@@ -1530,7 +1534,7 @@
           bag = Math.min(BAG_MAX, bag + 1);
           Fx.ring(sx(s.x), sy(s.y), { from: 10 * k, to: 60 * k, color: m.color, width: 6, life: 0.4 });
           // the flag point: a lost flag comes back, said on the same callout
-          var back = flags < FLAGS && phase !== "last";
+          var back = flags < maxFlags() && phase !== "last";
           if (back) { flags++; hudFlags(); }
           Pop.show("bonus", { word: Lang.t(m.name) + " x" + Math.max(1, n), at: { x: sx(s.x), y: sy(s.y - 70) },
                               sub: back ? "Flag back" : "" });
@@ -2152,6 +2156,7 @@
       Overlay.vignette("rgba(255,30,30,.85)", 1, 700);
       Sound.clip("flag", 0.7);
       if (phase === "last") return;           // the gun holds the line: nothing left to lose
+      if (isEndless()) { flags = 0; flagsLost += n; hudFlags(); lose(); return; }   // one flag: the run is over, no last stand
       flags -= n; flagsLost += n;
       Pop.show("alert", { word: "Flag lost" });
       if (flags <= 0) {
@@ -3269,7 +3274,13 @@
     }
     function drawPreview() {
       if (won || over) return;
-      var v = aimVec(); if (!v) return;
+      /* the coach's finger aims like the player's: the same preview under it */
+      var ch = !aim && coaching() ? Coach.hand() : null, v;
+      if (ch && ch.pressed) {
+        aim = { x: wx(ch.x), y: wy(ch.y), held: 0, mode: Coach.step() ? "lob" : "direct" };
+        v = aimVec(); aim = null;
+      } else v = aimVec();
+      if (!v) return;
       if (v.lob) { drawLobPreview(v); drawModeRing("lob"); return; }
       /* The whole roll on flat grass, fences and all, to the green ring
          where the ball comes to rest — the point to put on a cup. Sand,
@@ -4070,9 +4081,85 @@
       ctx.restore();
     }
 
+    /* THE FIRST TWO SHOTS, coached on the very first launch (the web shell's
+       Coach), one in each of the two bands round the tee — the mode of a shot
+       is the band its press lands in:
+       1. a DIRECT shot at the hole, once zombies are on the field for its
+          shockwave to hit: a press by the tee, pulled along the line to the
+          cup as far as the roll needs. The cup is stood on a clear line as
+          the lesson starts;
+       2. a LOB on a zombie: a press in the second band, slid round the tee
+          until the arc comes down on the one the hand picked.
+       The world is held while the hand is up, the aim is drawn under it as it
+       is under a finger (drawPreview reads `Coach.hand()`), and a shot fired
+       from the lesson leaves true: no spread, no scatter (`fire`). */
+    var lobShots = 0;
+    function coaching() { return Coach.active(); }
+    function nearestZombie(minY) {
+      var best = null;
+      for (var i = 0; i < mons.length; i++) {
+        var m = mons[i];
+        if (m.dead || m.y < minY) continue;
+        if (!best || m.y > best.y) best = m;
+      }
+      return best;
+    }
+    // is the straight roll from the tee to (x, y) clear of bumpers and terrain
+    function clearLine(x, y) {
+      var n = 24, i, j, px, py;
+      for (i = 2; i <= n; i++) {
+        px = TEE_X + (x - TEE_X) * i / n; py = TEE_Y + (y - TEE_Y) * i / n;
+        for (j = 0; j < bumpers.length; j++)
+          if (Math.hypot(bumpers[j].x - px, bumpers[j].y - py) < bumpers[j].r + BALL_R + 8) return false;
+        for (j = 0; j < terrain.length; j++) if (inArea(terrain[j], px, py, BALL_R)) return false;
+      }
+      return true;
+    }
+    // how far from the tee a finger pulls for a share `p` of the power
+    function pullOf(p) { return DEAD_ZONE + (LOB_R - DEAD_ZONE) * clamp(p, 0, 1); }
+    // the lob that comes down on `m` where it will be: the finger's end point
+    function lobPoint(m) {
+      var y = m.y, k, dx, dy, range = 0;
+      for (k = 0; k < 3; k++) {
+        dx = m.x - TEE_X; dy = y - TEE_Y; range = Math.hypot(dx, dy);
+        y = m.y + P.walk * KINDS[m.kind].speed * m.speed * (LOB_T0 + range * LOB_TK);
+      }
+      return { a: Math.atan2(dy, dx), d: pullOf((range - LOB_MIN) / (lobMax() - LOB_MIN)) };
+    }
+    function onTee(a, d) { return { x: sx(TEE_X + Math.cos(a) * d), y: sy(TEE_Y + Math.sin(a) * d) }; }
+    function coach() {
+      var from = 0, lobs = 0;
+      return [{
+        gesture: "drag",
+        freeze: true,
+        begin: function () {
+          from = shotId;
+          for (var t = 0; t < 40 && holes[0] && !clearLine(holes[0].x, holes[0].y); t++) moveHole(holes[0]);
+        },
+        when: function () { return !over && !won && cool <= 0 && !!nearestZombie(TOP() + 70); },
+        path: function (u) {
+          var h = holes[0], v = climbTo(h.x, h.y), a = Math.atan2(h.y - TEE_Y, h.x - TEE_X);
+          var d = pullOf((Math.hypot(v.vx, v.vy) - SHOT_MIN) / (shotMax() - SHOT_MIN));
+          return onTee(a, 80 + (d - 80) * u);
+        },
+        done: function () { return shotId > from; }
+      }, {
+        gesture: "drag",
+        freeze: true,
+        begin: function () { lobs = lobShots; },
+        when: function () { return !over && !won && cool <= 0 && bag > 0 && !shock && !balls.length && !!nearestZombie(TOP() + 40); },
+        path: function (u) {
+          var m = nearestZombie(TOP() + 40), q = m ? lobPoint(m) : { a: -Math.PI / 2, d: 300 };
+          var side = q.a < -Math.PI / 2 ? 1 : -1, mid = (SPLIT_R + LOB_R) / 2;
+          return onTee(q.a + side * 0.7 * (1 - u), mid + (q.d - mid) * u);
+        },
+        done: function () { return lobShots > lobs; }
+      }];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp, onResize: onResize,
-             applyLevel: applyLevel, levelGoal: levelGoal, levelTally: levelTally,
+             applyLevel: applyLevel, coach: coach, levelGoal: levelGoal, levelTally: levelTally,
              levelRules: levelRules, levelWon: levelWon, guide: guide, loadout: loadout,
              lab: { set: function (o) { for (var key in o) if (o.hasOwnProperty(key)) lab[key] = o[key]; },
                     catalog: labCatalog, state: labState, zombie: labZombie, row: labRow, pose: labPose,

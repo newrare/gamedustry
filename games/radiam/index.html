@@ -1570,6 +1570,116 @@
     32%,100% { transform:scale(1.5); opacity:0; }
   }
 
+  /* COACH — the first gestures, acted on the board (shell.js, Coach). The
+     last child of #frame at z-index 30, so it stands over a game's own DOM
+     (a hero's card, a hand of cards: up to 30) and under the notices (48);
+     its spotlight (the background, written by script) is clear where the
+     finger goes. The hand
+     is the demo's own node, `.demo-hand`, painted or stroked, and turns into
+     the demo's cursor on a desk through the `desk-mouse` rules above; the id
+     keeps a SKIN's choreography of the demo's hand off it. Its tip is the top
+     edge of its box, so the box hangs from the point. */
+  #coach { position:absolute; inset:0; z-index:30; pointer-events:none; opacity:0; transition:opacity .25s ease; }
+  #coach.on { opacity:1; }
+  #coach .coach-at { position:absolute; left:0; top:0; width:0; height:0; }
+  #coach .coach-ring { position:absolute; left:-38px; top:-38px; width:76px; height:76px; }
+  #coach .coach-ring span { position:absolute; inset:0; border:5px solid #fff; border-radius:50%;
+    box-shadow:0 0 14px var(--accent), inset 0 0 10px var(--accent);
+    opacity:0; animation:coachRing 1.5s ease-out infinite; }
+  #coach .coach-ring .d2 { animation-delay:.18s; }
+  #coach .demo-hand { display:block; position:absolute; left:-37px; top:0; bottom:auto; right:auto;
+    width:74px; height:92px; margin:0; background-position:center top;
+    animation:coachTap 1.5s ease-in-out infinite; }
+  /* the end of a drag or a swipe: a dot where the finger lifts, and the
+     dotted path between the two (its box is written by script) */
+  #coach .coach-end { display:none; position:absolute; left:-14px; top:-14px; width:28px; height:28px;
+    border-radius:50%; border:4px solid #fff; box-shadow:0 0 12px var(--accent);
+    transform:translate(var(--dx), var(--dy)); opacity:.85; }
+  #coach .coach-line { display:none; position:absolute; left:0; top:-3px; height:0;
+    border-top:6px dotted rgba(255,255,255,.75); transform-origin:0 50%; }
+  /* a drag that turns (`path`): the same dots, on a curve */
+  #coach .coach-curve { display:none; position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  #coach .coach-curve polyline { fill:none; stroke:rgba(255,255,255,.8); stroke-width:7;
+    stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:.1 15; }
+  /* a look: the ring alone, no hand */
+  #coach[data-g="look"] .demo-hand, #coach[data-g="look"] .coach-keys { display:none; }
+  #coach[data-g="look"] .coach-ring span { animation:coachLook 1s ease-in-out infinite; }
+  #coach[data-g="look"] .coach-ring .d2 { display:none; }
+  @keyframes coachLook {
+    0%,100% { transform:scale(1.15); opacity:.95; }
+    50%     { transform:scale(1.5);  opacity:.7; }
+  }
+  #coach[data-g="drag"] .coach-end, #coach[data-g="swipe"] .coach-end,
+  #coach[data-g="drag"] .coach-line, #coach[data-g="swipe"] .coach-line { display:block; }
+  #coach.curved .coach-line { display:none; }
+  #coach.curved .coach-curve { display:block; }
+  /* a drag's hand is moved by script (Coach, `drag`), for the game to read */
+  #coach[data-g="swipe"] .demo-hand { animation:coachSwipe 1.4s ease-in-out infinite; }
+  #coach[data-g="drag"] .coach-ring span, #coach[data-g="swipe"] .coach-ring span { animation-duration:2.2s; }
+  #coach[data-g="swipe"] .coach-ring span { animation-duration:1.4s; }
+  #coach[data-g="hold"] .demo-hand { animation:coachHold 2.2s ease-in-out infinite; }
+  #coach[data-g="hold"] .coach-ring span { animation:coachCharge 2.2s ease-in-out infinite; }
+  #coach[data-g="hold"] .coach-ring .d2 { display:none; }
+  /* the keys, on a desk: "or" and the keycaps under the cursor (over the
+     ring when the board ends too soon), pressed in time with its click —
+     the demo's own keycap, on keyframes timed on the cursor's below */
+  #coach .coach-keys { display:none; position:absolute; left:0; top:150px; transform:translateX(-50%);
+    align-items:center; gap:12px; white-space:nowrap; }
+  #coach .coach-keys.up { top:-150px; }
+  .is-desk #coach .coach-keys { display:flex; }
+  #coach .coach-or { font-size:22px; font-weight:900; letter-spacing:2px; color:#fff;
+    text-shadow:0 2px 0 #0b1024, 0 0 10px rgba(0,0,0,.8); }
+  #coach .coach-key { animation:coachKeyTap 1.5s ease-in-out infinite; }
+  #coach[data-g="swipe"] .coach-key { animation:coachKeySwipe 1.4s ease-in-out infinite; }
+  #coach[data-g="hold"] .coach-key  { animation:coachKeyHold 2.2s ease-in-out infinite; }
+  @keyframes coachKeyTap {
+    0%,36%,58%,100% { transform:translateY(0); background-color:var(--key-face);
+                      box-shadow:0 7px 0 var(--key-side), 0 12px 18px rgba(0,0,0,.45); }
+    40%,52%         { transform:translateY(6px); background-color:var(--key-hit);
+                      box-shadow:0 1px 0 var(--key-side), 0 4px 8px rgba(0,0,0,.4); }
+  }
+  @keyframes coachKeySwipe {
+    0%,24%,56%,100% { transform:translateY(0); background-color:var(--key-face);
+                      box-shadow:0 7px 0 var(--key-side), 0 12px 18px rgba(0,0,0,.45); }
+    28%,52%         { transform:translateY(6px); background-color:var(--key-hit);
+                      box-shadow:0 1px 0 var(--key-side), 0 4px 8px rgba(0,0,0,.4); }
+  }
+  @keyframes coachKeyHold {
+    0%,18%,82%,100% { transform:translateY(0); background-color:var(--key-face);
+                      box-shadow:0 7px 0 var(--key-side), 0 12px 18px rgba(0,0,0,.45); }
+    22%,78%         { transform:translateY(6px); background-color:var(--key-hit);
+                      box-shadow:0 1px 0 var(--key-side), 0 4px 8px rgba(0,0,0,.4); }
+  }
+  @keyframes coachTap {
+    0%, 22%  { transform:translate(18px, 34px); }
+    40%, 52% { transform:translate(0, 0) scale(.94); }
+    72%,100% { transform:translate(18px, 34px); }
+  }
+  @keyframes coachRing {
+    0%, 38%  { transform:scale(.35); opacity:0; }
+    42%      { opacity:.9; }
+    100%     { transform:scale(2); opacity:0; }
+  }
+  @keyframes coachHold {
+    0%, 10%  { transform:translate(18px, 34px); }
+    22%, 78% { transform:translate(0, 0) scale(.94); }
+    90%,100% { transform:translate(18px, 34px); }
+  }
+  @keyframes coachCharge {
+    0%, 20%  { transform:scale(.35); opacity:0; }
+    24%      { transform:scale(.45); opacity:.95; }
+    78%      { transform:scale(1.6); opacity:.95; }
+    90%,100% { transform:scale(1.9); opacity:0; }
+  }
+  @keyframes coachSwipe {
+    0%       { transform:translate(18px, 34px); opacity:0; }
+    18%      { transform:translate(0, 0); opacity:1; }
+    28%      { transform:translate(0, 0) scale(.94); }
+    52%      { transform:translate(var(--dx), var(--dy)) scale(.94); opacity:1; }
+    64%      { transform:translate(calc(var(--dx) + 18px), calc(var(--dy) + 34px)); opacity:0; }
+    100%     { transform:translate(18px, 34px); opacity:0; }
+  }
+
   /* The keys on the stage: a keycap the colour of the finger, which goes down
      and lights in the accent when it is pressed. Two states, and every
      keyframe below is written on them — a SKIN writing its own copies them. */
@@ -2400,7 +2510,25 @@
 
       rayScore:   25,                // a ray pays this, times the combo
       comboMax:   8,
-      comboWindow: 1.0,              // seconds a chain survives without a pop
+      /* The chain DRAINS, and how fast depends on the player: standing still
+         it empties in `comboWindow` seconds, while a finger is on a plate (or
+         a released plate is still clicking home) it runs at `comboTurn` of
+         that speed. Doing nothing is what loses a chain, looking for the next
+         ray is what keeps it. `web.levels.tune` moves the window per level. */
+      comboWindow: 1.6,              // seconds a chain survives standing still
+      comboTurn:  0.3,               // ...the drain's speed while a plate turns
+      /* What the meter SAYS (drawHub): every ray paid throws a gold mote from
+         its beads into the hub, and the mote lights the next notch as it lands.
+         The notch that fills the meter fires a comet back out to the refill it
+         turned into a special, which keeps its badge hidden until hit. */
+      moteTime:   0.34,              // seconds a mote takes from the ray to its notch
+      moteStagger: 0.08,             // ...between two rays of one move
+      cometTime:  0.3,               // seconds the comet takes from the hub to the bead
+      /* Every level of the map ends at this many seconds of play, whatever it
+         has scored: the third star no longer stops the round (levelMaxed), so
+         a strong run keeps scoring instead of ending in two seconds. Hidden on
+         purpose, the eclipse mode shows no clock. */
+      levelSeconds: 40,
       comboBonus: 20,                // extra per combo step, on every 4th
       /* One cascade can pay three rays in a third of a second, as three
          refills land one after another. Measured on the headless pilot: it
@@ -2408,6 +2536,21 @@
          event, so the callout is rate-limited and the score counter carries
          what happens in between. */
       comboCall:  0.4,               // seconds between two COMBO callouts
+      /* THE SPARK. A ray only ever changed itself: its three refills land
+         back in the housings it emptied, so a cascade could only happen on
+         that same ray, and only when three random beads agreed (1 in 16 on
+         four hues). Now every bead of a paid ray sets fire to the beads of
+         its colour touching it on its own plate, one housing after the
+         next, both ways, until the colour breaks — so a ray lined up on a
+         colour that sits in a row on the plates takes the row with it,
+         housings empty all around the dial, and the refills open rays the
+         move never touched. A nova is wild and catches; an ice bead stops
+         the spark, since a hazard set off by a rule is a trap the player
+         never chose. The beads it takes pay like a wave's (blowBead) and
+         set off any special they carry. 0 turns it off. */
+      sparkDelay: 0.16,              // the ray's own pop is seen first...
+      sparkStep:  0.13,              // ...then a housing of the spark every step
+      sparkFade:  0.5,               // the trail it leaves, burning out
       /* Several rays in one move multiply what that move already paid, by ray
          count — so the skill beat scales with the chain instead of handing out
          the same flat bonus at x1 and at x8. The fourth tier is the NOVA
@@ -2674,7 +2817,7 @@
      it down the left edge of the title screen. ---- */
   CONFIG.brand = {
     label: "Newrare",
-    version: "1.8.0",
+    version: "1.10.1",
     mark: "data:image/webp;base64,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"
   };
 
@@ -2877,8 +3020,13 @@
     Layout.h = Layout.bottom - Layout.top;
     Layout.cx = (Layout.left + Layout.right) / 2;
     Layout.cy = (Layout.top + Layout.bottom) / 2;
+    /* Not while the pictures load (preloadImages): a game rebuilds its caches
+       here, and the art it bakes them from is half there. The resize is owed
+       instead, and paid once the last picture is in. */
+    if (preloading) { resizeOwed = true; return; }
     if (typeof Game !== "undefined" && Game && Game.onResize) Game.onResize();
   }
+  var preloading = false, resizeOwed = false;
 
   window.addEventListener("resize", fitCanvas);
   window.addEventListener("orientationchange", fitCanvas);
@@ -3624,6 +3772,21 @@
       pump();                                   // top the schedule back up
       ramp(level, 0.6);
     }
+    /* A dead stop, for the first-launch coach on a game played on the beat:
+       the context is suspended at once (no fade), so the audio clock stops
+       with the world and Beat finds the bed where it left it on the way back.
+       `pause` fades first, and the fade is a third of a second of music the
+       clock would have to catch up. */
+    function hold(on) {
+      var a = Sound.ctx();
+      if (on) {
+        if (a && a.state === "running") a.suspend();
+        if (tag) { try { tag.pause(); } catch (e) {} }
+      } else {
+        if (a && a.state === "suspended") a.resume();
+        if (tag && playing) { try { tag.play(); } catch (e) {} }
+      }
+    }
     // Duck under a moment that needs the foreground (0..1 of the base level).
     function duck(factor, secs) { ramp(level * clamp(factor, 0, 1), secs == null ? 0.4 : secs); }
     function stop(secs) {
@@ -3650,7 +3813,7 @@
       else start();                       // no-op when the game ships no track
     }
     return {
-      start: start, arm: arm, play: play, stop: stop, pause: pause, resume: resume, duck: duck,
+      start: start, arm: arm, play: play, stop: stop, pause: pause, resume: resume, hold: hold, duck: duck,
       setMuted: setMuted, isMuted: function () { return muted; },
       unduck: function (secs) { ramp(level, secs == null ? 0.6 : secs); },
       isPlaying: function () { return playing; },
@@ -4127,8 +4290,8 @@
     /* `CONFIG.artLate` (a RegExp too) is art no FIRST screen shows — a
        collection's stickers — and that should still be warm by the time a
        screen asks for it: the loading screen does not wait on it, and it is
-       fetched as soon as that screen is done. It reaches `ArtImages` then,
-       so a canvas reader must check `.complete`; it is meant for what the
+       fetched as soon as that screen is done. It reaches `ArtImages` once
+       it has loaded, each file on its own; it is meant for what the
        page hands to an <img>. games/triverse is the first user. */
     var late = CONFIG.artLate || null;
     var after = [];
@@ -4138,28 +4301,40 @@
       return true;
     }) : [];
     var left = keys.length + art.length;
+    /* A PICTURE IS PUBLISHED ONCE IT HAS LOADED, never while it loads. An
+       image knows its size as soon as its header is in, long before it can
+       be drawn, and `drawImage` of one still loading draws NOTHING, without
+       an error. A resize during the loading screen calls `Game.onResize()`,
+       and a game that bakes its sprites there from `ArtImages.x` — guarded
+       by `img.width`, as they all are — baked blank canvases, keyed "art
+       decoded", so nothing ever baked them again: radiam's beads, bouncetry's
+       bricks, gone for the session. Until its load a key is simply absent,
+       which is the state every game already meets at boot (the first
+       `fitCanvas` runs before this function) and rebuilds from on `reset()`
+       — and `relayout` holds `Game.onResize()` back while this runs, so a
+       game never sees half of its art. A file that failed is published too,
+       as before: its width is 0. */
+    function load(map, k, src, then) {
+      var img = new Image();
+      map[k] = null;                       // the key keeps its place in the list
+      img.onload = img.onerror = function () {
+        img.onload = img.onerror = null;
+        map[k] = img;
+        if (then) then();
+      };
+      img.src = src;
+    }
     function finish() {
+      preloading = false;
+      if (resizeOwed) { resizeOwed = false; relayout(); }
       done();
-      after.forEach(function (k) {
-        var img = new Image();
-        img.src = CONFIG.art[k];
-        ArtImages[k] = img;
-      });
+      after.forEach(function (k) { load(ArtImages, k, CONFIG.art[k]); });
     }
     if (left === 0) return finish();
+    preloading = true;
     function tick() { if (--left === 0) finish(); }
-    keys.forEach(function (k) {
-      var img = new Image();
-      img.onload = img.onerror = tick;
-      img.src = ASSETS.images[k];
-      Images[k] = img;
-    });
-    art.forEach(function (k) {
-      var img = new Image();
-      img.onload = img.onerror = tick;
-      img.src = CONFIG.art[k];
-      ArtImages[k] = img;
-    });
+    keys.forEach(function (k) { load(Images, k, ASSETS.images[k], tick); });
+    art.forEach(function (k) { load(ArtImages, k, CONFIG.art[k], tick); });
   }
 
   /* --- Icons: embedded SVGs, tinted and cached --------------------------
@@ -4980,6 +5155,9 @@
        guide the id of a page of the game's guide: a tap on the notice opens
              that page — in a round too, which the card pauses — and so does
              its line in the log (packages/webshell/meta.js, the "!" card)
+       keep  true: unread until the log is opened, wherever the player goes;
+             false: unread only on the screen it was said on. Default: the
+             rule under IT KEEPS A LOG, below
 
          Notify.learn("pot")
 
@@ -5027,6 +5205,26 @@
      chip (packages/webshell/meta.js). A repeat of the notice on top of the log
      bumps its ×N there too, rather than filling the log with one line. It lives over everything but the flying wallet pieces (z 48), so
      the same call reads over a round, a view and a card.
+
+     AND AN ENTRY OF THE LOG IS UNREAD FOR AS LONG AS IT IS NEWS, which is
+     what the dot on the "!" says. "Out of reach" still lighting the dot on
+     the home, a round later, announces something that is over. So every
+     entry has a SCOPE, decided as it is said:
+
+       keep    GENERAL: unread until the log is opened. A notice that names a
+               guide page (every `learn`: a new entry of the guide stays
+               until it is opened), and, outside a round, what the player was
+               GIVEN (kind `gain` or `rare`).
+       round   said during a round: an event of that round, a refusal, a
+               record. Passed the moment the round is over or left.
+       screen  anything else said outside a round (a refusal on a view, a
+               confirmation): passed when the player leaves that screen.
+
+     `keep: true | false` on a call overrides the rule. A PASSED entry stays
+     in the log, where it can still be read, and lights nothing (`passed` in
+     `history()`). The motor passes both scopes on every change of state;
+     the web shell passes `screen` when the view on top changes
+     (`Notify.pass`, packages/webshell/view.js).
      -------------------------------------------------------------------- */
   var Notify = (function () {
     var HOLD = 2200, IN = 260, OUT = 380, MAX = 4;
@@ -5065,15 +5263,35 @@
     /* Into the log, newest first. Keyed like a live notice, but only against
        the entry on top: the same line again after something else was said is
        a new event, and the log is read as the order things happened in. */
-    function record(key, w, sub, kind, icon, guide) {
+    function record(key, w, sub, kind, icon, guide, scope) {
       var top = log[0];
-      if (top && top.key === key) { top.count++; top.at = Date.now(); }
+      /* said again: news again, on the screen it is said on now */
+      if (top && top.key === key) { top.count++; top.at = Date.now(); top.scope = scope; top.passed = false; }
       else {
         log.unshift({ key: key, word: w, sub: sub, kind: kind, icon: icon, guide: guide || null,
-                      html: iconHtml(icon, guide), count: 1, at: Date.now() });
+                      html: iconHtml(icon, guide), count: 1, at: Date.now(),
+                      scope: scope, passed: false });
         if (log.length > LOG_MAX) log.length = LOG_MAX;
       }
       if (logFn) logFn(log.length);
+    }
+    /* What a notice is news FOR (IT KEEPS A LOG, above). */
+    function scopeOf(opt, kind, page) {
+      if (page || opt.keep === true) return "keep";
+      if (State === "playing") return "round";
+      if (opt.keep === false) return "screen";
+      return kind === "gain" || kind === "rare" ? "keep" : "screen";
+    }
+    /* The screen a scope names has been left: its entries are news no more.
+       No argument: every bound entry (a change of state). */
+    function pass(scope) {
+      var moved = false, i, e;
+      for (i = 0; i < log.length; i++) {
+        e = log[i];
+        if (e.passed || e.scope === "keep" || (scope && e.scope !== scope)) continue;
+        e.passed = true; moved = true;
+      }
+      if (moved && logFn) logFn(log.length);
     }
 
     function host() {
@@ -5177,7 +5395,8 @@
       var key = opt.key || (w + "|" + sub);
       var hold = opt.hold || HOLD, i, it;
       var GD = window.__GUIDE__, page = opt.guide && GD && GD.has(opt.guide) ? opt.guide : null;
-      record(key, w, sub, kind, opt.icon === undefined ? KIND_ICON[kind] : opt.icon, page);
+      record(key, w, sub, kind, opt.icon === undefined ? KIND_ICON[kind] : opt.icon, page,
+             scopeOf(opt, kind, page));
 
       for (i = 0; i < live.length; i++) {
         it = live[i];
@@ -5239,12 +5458,13 @@
       box.classList.toggle("dock-bottom", !!(CONFIG.notify && CONFIG.notify.round === "bottom"));
     }
 
-    /* The log, as copies: { word, sub, kind, icon, guide, html, count, at },
-       the newest first. `html` is the notice's own icon, ready to draw. */
+    /* The log, as copies: { word, sub, kind, icon, guide, html, count, at,
+       passed }, the newest first. `html` is the notice's own icon, ready to
+       draw; `passed` says the screen it was news on has been left. */
     function history() {
       return log.map(function (e) {
         return { word: e.word, sub: e.sub, kind: e.kind, icon: e.icon, guide: e.guide,
-                 html: e.html, count: e.count, at: e.at };
+                 html: e.html, count: e.count, at: e.at, passed: e.passed };
       });
     }
     function onLog(fn) { logFn = fn; }
@@ -5355,6 +5575,10 @@
       tell(queue.shift());
     }
     function roundState(s) {
+      /* A change of state is a screen left: what was news on it is passed —
+         BEFORE the round's last discoveries are said, which are the guide's
+         and stay (`flush`). */
+      pass();
       if (s === "playing") { inRound = true; roundT = 0; lastT = -1e9; shown = 0; return; }
       if (inRound) { inRound = false; flush(); }
     }
@@ -5365,7 +5589,7 @@
     }
 
     return { say: say, clear: clear, target: target, state: state,
-             history: history, onLog: onLog, learn: learn, learnt: learnt, unlearn: unlearn,
+             history: history, onLog: onLog, pass: pass, learn: learn, learnt: learnt, unlearn: unlearn,
              tick: roundTick, round: roundState, fresh: fresh, read: read, readAll: readAll, onFresh: onFresh };
   })();
 
@@ -5388,6 +5612,392 @@
       Notify.say("New record", { sub: Lang.t("Previous: {n}").replace("{n}", n), kind: "gain", icon: "trophy", key: "record" });
     }
     return { arm: arm, check: check };
+  })();
+
+  /* --- Coach: the first gestures, shown on the board itself --------------
+
+     A player who has never played is dropped straight into level 1 (the web
+     shell's first launch, menu.js 4c). A card explaining the gesture over a
+     frozen round was one more thing to read and close before playing, and
+     players left on it. So a game that declares its first gestures gets them
+     COACHED instead: the board dims a little, a ring pulses where the finger
+     should go and the hand (a mouse cursor on a desk) acts the gesture, again
+     and again, until the player does it. No word at all: the hand says it.
+
+     The game says WHAT and WHERE, as a list of steps (`Game.coach()`):
+
+         { gesture: "tap" (default) | "hold" | "drag" | "swipe" | "look",
+           at:     function () → { x, y }, design px, read every frame: where
+                   the finger lands,
+           to:     function () → { x, y }, where a drag or a swipe ends,
+           path:   function (u) → { x, y }, u from 0 to 1: a drag that is not a
+                   straight line (a turn round a dial); it stands for at and to,
+           also:   function () → { x, y } of a second thing the gesture is
+                   about (the marble an arrival is moved for): the clearing in
+                   the dim holds both (optional),
+           begin:  function () called once, as the step becomes the current
+                   one: where a game notes what it counts from (optional),
+           wait:   seconds the round is left running before the step may show,
+                   so the player sees what moves on its own (optional),
+           when:   function () → true once the step can be played (optional),
+           hit:    function (p) → true if this press is the one asked for
+                   (optional: any press counts),
+           done:   function () → true once the game saw the action (optional:
+                   without it, a press and its release end the step),
+           freeze: true to hold the world (Loop.rate 0) while it waits, or a
+                   number, the rate it is slowed down to,
+           time:   how long a "look" stays, seconds (1.6),
+           within: seconds after which a step that never found its moment is
+                   dropped, for one the round may not offer (optional) }
+
+     `tap` presses and lifts; `hold` presses and stays down while the ring
+     charges; `drag` carries the finger from `at` to `to` slowly along a
+     dotted line; `swipe` flicks it there. `look` asks for nothing: the ring
+     alone goes round what just happened (a ball on its way to a monster, an
+     orb met by the shield) for `time` seconds or until `done`, follows it as
+     `at` moves, and lets every press through. An `at` that has nothing to
+     point at answers null, and the step hides. A step may come long after the
+     one before it (a fight met halfway through a dungeon): `when` keeps it
+     waiting, hidden, for as long as the round lasts.
+
+     The shell says WHEN: after the round's entrance, while the loop turns
+     (a card over the round hides it), one step at a time. The hand goes the
+     moment the finger lands and comes back if the action was not the one
+     asked for. `start(steps, { shown, end })`: `shown` fires once, the first
+     time the hand is on screen; `end` once, when the last step is done or
+     the round has left. A playable never starts it. */
+  var Coach = (function () {
+    var layer = null, at = null, line = null, steps = [], i = 0, raf = 0, opts = {};
+    var pressed = false, frozen = false, seen = false, key = "", bound = false;
+    var inRound = false, keys = null, byKey = false, cur = [];
+    var hand = null, t0 = 0, tip = null, ax = 0, ay = 0, adx = 0, ady = 0;
+    var curve = null, route = null, ran = 0, looked = 0, last = 0, met = false;
+
+    function build() {
+      if (layer) return;
+      /* Over the frame and not in #overlay: a game's own DOM (a hero's
+         card, a hand of cards) stands above the overlay, and the hand must
+         be seen on it (z-index in motor.css, COACH). */
+      var host = document.getElementById("frame");
+      if (!host) return;
+      layer = document.createElement("div");
+      layer.id = "coach";
+      layer.className = "desk-mouse";          // the demo's cursor rules (motor.css)
+      line = document.createElement("div");
+      line.className = "coach-line";
+      curve = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      curve.setAttribute("class", "coach-curve");
+      curve.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "polyline"));
+      at = document.createElement("div");
+      at.className = "coach-at";
+      var ring = document.createElement("div");
+      ring.className = "coach-ring";
+      ring.innerHTML = "<span></span><span class=\"d2\"></span>";
+      var end = document.createElement("div");
+      end.className = "coach-end";
+      hand = document.createElement("div");
+      hand.className = "demo-hand";
+      var art = CONFIG.shellArt && CONFIG.shellArt.hand;
+      if (art) hand.style.backgroundImage = 'url("' + art + '")';
+      var cursor = document.createElement("div");
+      cursor.className = "demo-cursor";
+      hand.appendChild(cursor);
+      keys = document.createElement("div");
+      keys.className = "coach-keys";
+      at.appendChild(ring);
+      at.appendChild(end);
+      at.appendChild(hand);
+      at.appendChild(keys);
+      layer.appendChild(line);
+      layer.appendChild(curve);
+      layer.appendChild(at);
+      host.appendChild(layer);
+    }
+
+    /* `freeze: true` holds the world (Loop.rate 0); `freeze: "music"` holds
+       the bed and its clock with it, for a game graded on the beat
+       (chainring) — the music stops dead and starts again where it was.
+       A function is asked every frame, so a step can show its hand first and
+       hold the world only at the instant the move is due. */
+    var audio = false;
+    function freeze(on) {
+      on = !!on && on;
+      if (on === frozen) return;
+      frozen = on;
+      Loop.rate(!on ? 1 : typeof on === "number" ? on : 0);
+      var m = on === "music";
+      /* Not given back under a card: the card paused the bed itself, and
+         its own resume is the one that brings it back. */
+      if (m !== audio) { audio = m; if (m || Loop.live()) Music.hold(m); }
+    }
+
+    /* THE KEYS, on a desk: what the same step is played with on a
+       keyboard, pressed beside the cursor in time with its click. A step
+       names them (`keys: ["right"]`, arcider's tilt) or they come from the
+       game's own desk legend (Demo.rows): SPACE for a tap or a hold, the
+       arrow of a swipe's direction — only a key that legend lists, since a
+       key it does not is a key the round does not read. */
+    function keysOf(s, g, dx, dy) {
+      if (s.keys) return s.keys;
+      var rows = Demo.rows(), have = {}, r, j, dir;
+      for (r = 0; r < rows.length; r++) {
+        for (j = 0; j < (rows[r].keys || []).length; j++) have[rows[r].keys[j]] = true;
+      }
+      if (g === "tap" || g === "hold") return have.space ? ["space"] : [];
+      if (g === "swipe") {
+        dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+        return have[dir] ? [dir] : [];
+      }
+      return [];
+    }
+    function dressKeys(list, x, y) {
+      keys.innerHTML = "";
+      keys.style.display = list.length ? "" : "none";
+      if (!list.length) return;
+      var or = document.createElement("span");
+      or.className = "coach-or";
+      or.textContent = upper(Lang.t("or"));
+      keys.appendChild(or);
+      for (var j = 0; j < list.length; j++) {
+        var c = document.createElement("span");
+        c.className = "demo-key coach-key" + (list[j] === "space" ? " key-wide" : "");
+        c.textContent = Demo.label(list[j]);
+        keys.appendChild(c);
+      }
+      // under the cursor, or over the ring where the board ends too soon,
+      // and slid sideways to stay inside the frame's margin
+      keys.classList.toggle("up", y + 240 > view.h);
+      var w = keys.offsetWidth, pad = (CONFIG.layout && CONFIG.layout.safePad) || 26;
+      keys.style.marginLeft = Math.round(clamp(x, pad + w / 2, view.w - pad - w / 2) - x) + "px";
+    }
+    /* A key the bootstrap already turns into a gesture (SPACE for a tap
+       game, the arrows of a swipe game) reaches the coach as that gesture;
+       any other key of the step is the coach's to hear. */
+    function routed(name) {
+      if (CONFIG.keyboard === false) return false;
+      var demo = CONFIG.intro.demo || "tap";
+      if (name === "space") return demo === "tap" || demo === "hold";
+      if (demo !== "swipe") return false;
+      return name === "left" || name === "right" ||
+        (name === "up" && !!CONFIG.swipeUp) || (name === "down" && !!CONFIG.swipeDown);
+    }
+    function keyName(e) {
+      var k = e.key, c = e.keyCode;
+      if (e.code === "Space" || k === " " || c === 32) return "space";
+      if (k === "ArrowLeft" || k === "a" || k === "A" || c === 37) return "left";
+      if (k === "ArrowRight" || k === "d" || k === "D" || c === 39) return "right";
+      if (k === "ArrowUp" || k === "w" || k === "W" || c === 38) return "up";
+      if (k === "ArrowDown" || k === "s" || k === "S" || c === 40) return "down";
+      return "";
+    }
+
+    /* The points a curved drag goes through, sampled once a change. */
+    var ROUTE_N = 28;
+    function sample(s) {
+      var out = [];
+      for (var j = 0; j <= ROUTE_N; j++) out.push(s.path(j / ROUTE_N));
+      return out;
+    }
+    function along(m) {
+      var f = clamp(m, 0, 1) * ROUTE_N, j = Math.min(ROUTE_N - 1, Math.floor(f)), k = f - j;
+      return { x: route[j].x + (route[j + 1].x - route[j].x) * k,
+               y: route[j].y + (route[j + 1].y - route[j].y) * k };
+    }
+
+    /* → true once the step is on screen. */
+    function show(s) {
+      build();
+      var g = s.gesture || "tap", way = g === "drag" && s.path;
+      var pt = way ? s.path(0) : s.at && s.at();
+      if (!layer || !pt) return false;
+      var x = Math.round(pt.x), y = Math.round(pt.y), dx = 0, dy = 0;
+      var q = way ? s.path(1) : (g === "drag" || g === "swipe") && s.to ? s.to() : null;
+      if (q) { dx = Math.round(q.x) - x; dy = Math.round(q.y) - y; }
+      var k = g + "|" + x + "|" + y + "|" + dx + "|" + dy;
+      if (way) { q = s.path(0.5); k += "|" + Math.round(q.x) + "|" + Math.round(q.y); }
+      var too = s.also && s.also();
+      if (too) k += "|" + Math.round(too.x) + "|" + Math.round(too.y);
+      if (k !== key) {
+        key = k;
+        t0 = 0; ax = x; ay = y; adx = dx; ady = dy;
+        hand.style.animation = g === "drag" ? "none" : "";
+        if (g !== "drag") { hand.style.transform = ""; hand.style.opacity = ""; }
+        cur = keysOf(s, g, dx, dy);
+        dressKeys(cur, x, y);
+        layer.setAttribute("data-g", g);
+        at.style.transform = "translate(" + x + "px," + y + "px)";
+        at.style.setProperty("--dx", dx + "px");
+        at.style.setProperty("--dy", dy + "px");
+        route = way ? sample(s) : null;
+        layer.classList.toggle("curved", !!route);
+        var j, len = Math.sqrt(dx * dx + dy * dy), x0 = Math.min(x, x + dx), x1 = Math.max(x, x + dx),
+            y0 = Math.min(y, y + dy), y1 = Math.max(y, y + dy);
+        if (route) {
+          for (j = 0; j < route.length; j++) {
+            x0 = Math.min(x0, route[j].x); x1 = Math.max(x1, route[j].x);
+            y0 = Math.min(y0, route[j].y); y1 = Math.max(y1, route[j].y);
+          }
+          curve.firstChild.setAttribute("points", route.map(function (n) {
+            return n.x.toFixed(1) + "," + n.y.toFixed(1);
+          }).join(" "));
+        }
+        if (too) {
+          x0 = Math.min(x0, too.x); x1 = Math.max(x1, too.x);
+          y0 = Math.min(y0, too.y); y1 = Math.max(y1, too.y);
+        }
+        line.style.width = len + "px";
+        line.style.transform = "translate(" + x + "px," + y + "px) rotate(" + Math.atan2(dy, dx) + "rad)";
+        /* The spotlight follows the gesture: a clearing over the press, or
+           an ellipse over the whole path of a drag. */
+        var dark = "rgba(4,6,16,0) 0, rgba(4,6,16,0) 55%, rgba(4,6,16,.55) 100%";
+        layer.style.background = "radial-gradient(" + Math.round((x1 - x0) / 2 + 190) + "px " +
+          Math.round((y1 - y0) / 2 + 190) + "px at " +
+          Math.round((x0 + x1) / 2) + "px " + Math.round((y0 + y1) / 2) + "px, " + dark + ")";
+      }
+      layer.classList.add("on");
+      if (!seen) { seen = true; if (opts.shown) opts.shown(); }
+      return true;
+    }
+    function hide() { tip = null; if (layer) layer.classList.remove("on"); }
+
+    /* A DRAG is played by script and not by keyframes, so the game can read
+       where the finger is at every frame (`Coach.hand()`) and answer it the
+       way it answers a real finger — blight's aim follows the hand along its
+       slide. The beat is the old keyframes' (2.2 s): the finger comes in,
+       presses, slides from `at` to `to`, lifts and goes. */
+    var DRAG_T = 2.2;
+    function ease(u) { return u * u * (3 - 2 * u); }
+    function drag(now) {
+      if (!t0) t0 = now;
+      var u = ((now - t0) / 1000 % DRAG_T) / DRAG_T, ox = 0, oy = 0, sc = 1, op = 1, down = false, m;
+      if (u < 0.12) { m = ease(u / 0.12); ox = 18 * (1 - m); oy = 34 * (1 - m); op = m; }
+      else if (u < 0.2) { sc = 1 - 0.06 * ease((u - 0.12) / 0.08); down = u >= 0.16; }
+      else if (u < 0.7) {
+        m = ease((u - 0.2) / 0.5); ox = adx * m; oy = ady * m; sc = 0.94; down = true;
+        if (route) { m = along(m); ox = m.x - ax; oy = m.y - ay; }
+      }
+      else if (u < 0.8) { m = ease((u - 0.7) / 0.1); ox = adx + 18 * m; oy = ady + 34 * m; sc = 0.94 + 0.06 * m; }
+      else { ox = adx + 18; oy = ady + 34; op = u < 0.92 ? 1 - ease((u - 0.8) / 0.12) : 0; }
+      hand.style.transform = "translate(" + ox.toFixed(1) + "px," + oy.toFixed(1) + "px) scale(" + sc.toFixed(3) + ")";
+      hand.style.opacity = op.toFixed(3);
+      tip = { x: ax + ox, y: ay + oy, pressed: down };
+    }
+
+    function finish() {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      freeze(false);
+      var end = opts.end;
+      steps = []; opts = {}; pressed = false; byKey = false; cur = [];
+      if (layer) {
+        var l = layer;
+        l.classList.remove("on");
+        setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, 300);
+        layer = null; at = null; line = null; curve = null; route = null; keys = null; hand = null; tip = null; key = "";
+      }
+      if (end) end();
+    }
+
+    function next() {
+      i++; pressed = false; byKey = false; cur = [];
+      freeze(false);
+      hide();
+      key = "";
+      if (i >= steps.length) finish(); else begin();
+    }
+    function begin() { ran = 0; looked = 0; met = false; if (steps[i].begin) steps[i].begin(); }
+
+    function frame() {
+      raf = 0;
+      if (!steps.length) return;
+      /* The round has left (or never came): the lesson is over. */
+      if (State === "playing") inRound = true;
+      else if (inRound || State === "end") { finish(); return; }
+      var s = steps[i];
+      /* A step on screen with the world held keeps its `when`: under a
+         time scale of 0 a game's own "ready" flags (a dial at rest, a ball
+         in flight) may read differently, and the hand would blink. */
+      var live = !Enter.active() && !ending, now = performance.now(), look = s.gesture === "look";
+      var turning = live && Loop.live() && !document.hidden;
+      if (turning && !frozen) ran += Math.min((now - last) / 1000, 0.05);
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      /* `done` is read whatever `when` says, and before it: the action often
+         changes the very state `when` reads (a fight starting, a card leaving
+         a hand), and a `when` that picks its target must not pick another
+         one between the gesture and its answer. */
+      var over = live && s.done && s.done();
+      var ok = !over && turning && ran >= (s.wait || 0) && (frozen || pressed || !s.when || s.when());
+      if (over) next();
+      else if (ok && !pressed && show(s)) {
+        met = true;
+        freeze(typeof s.freeze === "function" ? s.freeze() : s.freeze);
+        if (s.gesture === "drag") drag(now); else tip = null;
+        if (look && (looked += dt) >= (s.time || 1.6)) next();
+      }
+      else {
+        hide(); freeze(false);
+        /* what was looked at is gone, or an optional step never came */
+        if (live && !pressed && ((look && looked && ok) || (s.within && !met && ran > s.within))) next();
+      }
+      if (steps.length) raf = requestAnimationFrame(frame);
+    }
+
+    function bind() {
+      if (bound) return;
+      bound = true;
+      Input.on("down", function (p) {
+        if (!steps.length || pressed || !layer || !layer.classList.contains("on")) return;
+        var s = steps[i];
+        if (s.gesture === "look" || (s.hit && !s.hit(p))) return;
+        pressed = true;
+        freeze(false);
+        hide();
+      });
+      Input.on("up", function () {
+        if (!steps.length || !pressed) return;
+        pressed = false;                         // the hand comes back unless...
+        if (!steps[i].done) next();              // ...the press was the whole step
+      });
+      window.addEventListener("keydown", function (e) {
+        if (!steps.length || pressed || e.repeat || !layer || !layer.classList.contains("on")) return;
+        var n = keyName(e);
+        if (!n || routed(n) || cur.indexOf(n) < 0) return;
+        pressed = true; byKey = true;
+        freeze(false);
+        hide();
+      });
+      window.addEventListener("keyup", function (e) {
+        if (!steps.length || !byKey || cur.indexOf(keyName(e)) < 0) return;
+        byKey = false; pressed = false;
+        if (!steps[i].done) next();
+      });
+    }
+
+    /* Bound now, while the shell loads and before the bootstrap binds the
+       game's own hooks (section 7): a press on a held world must give the
+       world back BEFORE the game reads it — a game that refuses input under
+       a slowed loop (blight's `closing`) would otherwise refuse the very
+       press the hand asked for. Inert while no step runs. */
+    bind();
+
+    function start(list, o) {
+      if (!list || !list.length) return false;
+      steps = list; i = 0; opts = o || {}; pressed = false; seen = false; inRound = false; key = "";
+      last = performance.now();
+      begin();
+      if (!raf) raf = requestAnimationFrame(frame);
+      return true;
+    }
+
+    return {
+      start: start,
+      stop: function () { if (steps.length) finish(); },
+      active: function () { return steps.length > 0; },
+      step: function () { return steps.length ? i : -1; },
+      /* where the finger of a drag on screen is, design px, and whether it
+         is pressed — null while no drag is shown */
+      hand: function () { return tip; }
+    };
   })();
 
   /* --- Pop: comic / manga callouts --------------------------------------
@@ -6685,7 +7295,9 @@
       for (i = 0; i < words.length; i++) words[i].textContent = upper(Lang.t(words[i].getAttribute("data-word")));
     }
 
-    return { build: build, relabel: relabel, rows: rows };
+    function label(name) { return upper(NAMED[name] ? Lang.t(NAMED[name]) : name); }
+
+    return { build: build, relabel: relabel, rows: rows, label: label };
   })();
 
   // --- Intro: logo, copy and the animated how-to-play demo ----------------
@@ -7844,10 +8456,16 @@
     var score, matches, multis, supers, cleared, combo, bestCombo, comboLeft, palette;
     var comboCallAt;               // last COMBO callout, to coalesce a cascade
     var charge;                     // rays banked toward the next free CHARGE
+    var meter = 0, meterLit = [];   // the notches the HUB shows, and when each lit
+    var meterOff = 0;               // 0 lit .. 1 dark: the dial has no room for a special
+    var motes = [], release = null; // gold motes flying in, the comet flying out
+    var comboSlow = false;          // a plate is turning: the chain drains slowly
+    var capped = false;             // the round ended on the hidden level clock
+    var blockedEnd = false;         // the endless run ended on a fusion the eclipse blocked
     var blastRun, blastGain, bestBlast;   // the power chain currently burning
     var best, clock, grab, touched, flyers, blobs, flares, resting, armed;
     var finale;                     // the wind-down after the clock (see onTimeUp)
-    var fuses, sweeps, novas, booms, beams;
+    var fuses, sweeps, novas, booms, beams, sparks;
     var mulK, mulLeft, mulSpan;     // the SCORE bead's round-wide multiplier
 
     /* --- what the level makes of the game --------------------------------
@@ -8879,14 +9497,34 @@
       return hits;
     }
 
-    function resolve(cascade) {
-      var hits = scan(), s;
+    /* `move` is true only for the read that follows the PLAYER turning a plate
+       (see update). The shadow's own re-read and a refill landing are not
+       attempts: the player did not aim at them, so they flare "Blocked" and
+       nothing more. */
+    function resolve(cascade, move) {
+      var hits = scan(), s, blocked = -1;
       if (hits.length) pop(hits, cascade);
       // ...and whatever the shadow just swallowed, so the board never simply
       // says nothing when the player had it right.
       if (Eclipse.on)
-        for (s = 0; s < N; s++) if (Eclipse.dead(s) && rawColour(s) >= 0) Eclipse.miss(s);
+        for (s = 0; s < N; s++) if (Eclipse.dead(s) && rawColour(s) >= 0) {
+          Eclipse.miss(s);
+          blocked = s;
+        }
+      /* THE ENDLESS RUN'S ONE RULE: a fusion the player tried and the eclipse
+         blocked ends the run, through the same power-down as a board that ran
+         out, so the move under way still pays. A level only flares it. */
+      if (blocked >= 0 && move && isEndless() && !finale) {
+        blockedEnd = true;
+        Pop.show("danger", { word: "Blocked", at: "hudUnder" });
+        Fx.shake(20, 0.5);
+        onTimeUp();
+      }
     }
+
+    // The endless run a perfect board unlocks: the shell sets this and only
+    // this, so a level (which runs the eclipse too) is never mistaken for it.
+    function isEndless() { return CONFIG.endlessRun === true; }
 
     /* Empty ONE housing: the bead dissolves, a refill is ordered from outside
        the rim, and whatever the bead was carrying is handed back so the caller
@@ -8935,17 +9573,47 @@
       fireSuper(v, r, k, hueOf(v));
     }
 
-    function fuse(r, k, delay) { fuses.push({ r: r, k: k, at: clock + delay }); }
+    // `v`, when given, is the bead the fuse was lit for: a housing emptied
+    // and refilled meanwhile keeps its new bead (the spark's runs are long).
+    function fuse(r, k, delay, v) { fuses.push({ r: r, k: k, at: clock + delay, v: v }); }
+
+    /* THE SPARK (D.sparkStep): the bead of a paid ray that sat in housing `k`
+       of plate `r` lights its neighbours of the ray's colour, along the
+       plate, both ways, one housing per step, until the colour breaks. Read
+       right after the bead itself was cleared, so the run starts at k ± 1.
+       Returns how many beads it lit. */
+    function spark(r, k, colour) {
+      if (!(D.sparkStep > 0)) return 0;
+      var n = 0, dir, j, kk, v;
+      for (dir = -1; dir <= 1; dir += 2) {
+        for (j = 1; j < N && n < N - 1; j++) {
+          kk = mod(k + dir * j, N);
+          v = r.slots[kk];
+          if (v === null || (v & ICE)) break;
+          if (!(v & NOVA) && hueOf(v) !== colour) break;
+          fuse(r, kk, D.sparkDelay + j * D.sparkStep, v);
+          n++;
+        }
+        // The fire you SEE: a head running along the plate, reaching each
+        // housing on the very beat its fuse burns (drawSpark).
+        if (j > 1) sparks.push({ r: r, k: k, dir: dir, len: j - 1, t: 0,
+                                 dur: D.sparkDelay + (j - 1) * D.sparkStep + D.sparkFade,
+                                 hex: D.colours[colour] });
+      }
+      return n;
+    }
 
     /* A power chain is over the moment no fuse is left burning — one wave, or
        a dozen supers setting each other off, it is one payout either way. It
-       reports ONCE, at the hub the waves came from: a callout per bead would
-       be a stream of noise over the very blast the player is watching. */
+       reports ONCE: a callout per bead would be a stream of noise over the
+       very blast the player is watching. And it reports UNDER the dial, in
+       the strip between the rim and the foot: on the hub it covered the two
+       things the player reads there, the combo and the charge meter. */
     function flushBlast() {
       if (blastRun > bestBlast) bestBlast = blastRun;
       if (blastRun >= D.blastCall)
         Pop.show("combo", { word: "Blast", sub: "+" + blastGain, cls: "blast",
-                            at: { x: cx, y: cy } });
+                            at: { x: cx, y: (cy + rimR + Layout.foot) / 2 } });
       blastRun = 0; blastGain = 0;
       Eclipse.blast();                   // a plate emptied whole buys daylight
     }
@@ -9183,8 +9851,10 @@
     /* Supers already on the dial, housings and refills in flight alike. A
        CHARGE only goes off when its own colour lines up on its own ray, so
        without a cap they pile up: measured, six crowns on the board at once,
-       which both looks like noise and makes each one worth nothing. Over the
-       cap the meter simply stays full and pays out the moment a super fires. */
+       which both looks like noise and makes each one worth nothing. At the
+       cap the meter is SHUT (meterShut): it goes dark, banks no ray and pays
+       nothing, and lights again, with what it held, once a super has fired.
+       A meter left glowing there promised a special it could not hand over. */
     function liveSupers() {
       var n = 0, i, k;
       // BOON and not SUPER: an ICE bead is a hazard the board threw at the
@@ -9195,6 +9865,7 @@
       for (i = 0; i < flyers.length; i++) if (flyers[i].colour & BOON) n++;
       return n;
     }
+    function meterShut() { return liveSupers() >= D.superCap; }
 
     /* Earning a special. It is not dropped on the board out of nowhere: one of
        the refills already flying in from the rim is upgraded, so the reward
@@ -9239,8 +9910,9 @@
       // The score bead's face climbs with the level: x2 low down, x10 only
       // where the round is long enough to spend a four-second window.
       if (bit === SCORE) v |= Rand.int(0, MUL_FACE - 1) << MULSHIFT;
-      flyers[Rand.pick(cand)].colour = v;
-      return true;
+      var fl = flyers[Rand.pick(cand)];
+      fl.colour = v;
+      return fl;
     }
 
     /* Everything a paid ray does: empty its three housings, set off whatever
@@ -9257,14 +9929,25 @@
        RAY banner is three things to read on the beat the player is looking at
        the beads. */
     function pop(hits, cascade) {
-      var i, j, s, k, r, a, v, hex, colour = 0, pts, gained = 0;
+      var i, j, s, k, r, a, v, hex, colour = 0, pts, gained = 0, sparked = 0, mote = null;
+      // Read before the rays fire anything: a meter that was dark when the
+      // move was made banks nothing from it and pays nothing on it.
+      var shut = meterShut();
       for (i = 0; i < hits.length; i++) {
         s = hits[i];
         colour = rayColour(s);
         hex = D.colours[colour];
         matches++;
         Eclipse.line();                      // ...which is this mode's "line"
-        charge++;
+        if (!shut) {
+          charge++;
+          // the meter's mote: from the ray's middle bead into the next notch
+          a = s * SLOT;
+          mote = { x: px(a, rings[1].rad), y: py(a, rings[1].rad),
+                   fill: Math.min(charge, D.chargeNeed), release: null,
+                   t: -i * D.moteStagger };
+          motes.push(mote);
+        }
         combo = Math.min(combo + 1, D.comboMax);
         if (combo > bestCombo) bestCombo = combo;
         comboLeft = D.comboWindow;
@@ -9276,6 +9959,7 @@
           r = rings[j];
           k = mod(s - r.step, N);
           v = clearBead(r, k);
+          sparked += spark(r, k, colour);      // read before a wave reshapes the plate
           fireSuper(v, r, k, colour);          // the ray's colour, not the bead's
         }
         flares.push({ s: s, hex: hex, life: D.flareTime });
@@ -9285,6 +9969,13 @@
                               at: { x: px(a, rings[1].rad), y: py(a, rings[1].rad) } });
         }
         Sound.clip("pop", 0.5, 1 + Math.min(combo, 8) * 0.05);
+      }
+
+      // The spark named once per player, the first time it takes a bead
+      // (web only: a playable has no guide to open).
+      if (sparked) {
+        Sound.clip("chain", 0.45, 1.35);
+        if (window.__GUIDE__) Notify.learn("spark");
       }
 
       if (hits.length > 1) {
@@ -9339,7 +10030,14 @@
       // small special. It is the floor under the whole reward curve — a player
       // who never lines up two rays at once still gets one every few moves,
       // and gets to watch it coming.
-      if (charge >= D.chargeNeed && grant(1, colour)) charge = 0;
+      if (!shut && charge >= D.chargeNeed) {
+        var won = grant(1, colour);
+        if (won) {
+          charge = 0;
+          won.hidden = true;               // its badge waits for the comet
+          if (mote) mote.release = won;
+        }
+      }
 
       // Milestones: every fourth link of the chain, up to the cap. The chain is
       // the other way to earn a super, so a long clean run pays a big one. It
@@ -9414,6 +10112,9 @@
       Music.play(CONFIG.level && BIO ? BIO.music : null);
       score = 0; matches = 0; multis = 0; supers = 0; cleared = 0;
       combo = 0; bestCombo = 0; comboLeft = 0; charge = 0; comboCallAt = -9;
+      meter = 0; meterLit = []; motes = []; release = null; comboSlow = false;
+      meterOff = 0;
+      capped = false; blockedEnd = false;
       blastRun = 0; blastGain = 0; bestBlast = 0;
       clock = 0; grab = null; touched = false; resting = true; armed = null;
       finale = null;
@@ -9423,7 +10124,7 @@
         rings[i].cold = 0; rings[i].coldT = 0;
       }
       flyers = []; blobs = []; flares = [];
-      fuses = []; sweeps = []; novas = []; booms = []; beams = [];
+      fuses = []; sweeps = []; novas = []; booms = []; beams = []; sparks = [];
       palette = [];
       for (i = 0; i < D.startColours; i++) palette.push(i);
       layout();
@@ -9441,6 +10142,9 @@
       var i, r, f, t, p, e, a, rad;
       clock += dt;
 
+      // The hidden level clock: a map round ends here, three stars or not.
+      if (CONFIG.level && !finale && clock >= D.levelSeconds) { capped = true; onTimeUp(); }
+
       // A plate the finger is not holding clicks onto its nearest housing.
       for (i = 0; i < 3; i++) {
         r = rings[i];
@@ -9457,7 +10161,7 @@
 
       // The dial pays on the frame it comes to rest, not on the way there.
       var rest = settled();
-      if (rest && !resting) resolve();
+      if (rest && !resting) resolve(false, true);
       resting = rest;
       armed = rest ? null : scan();          // the preview, only while turning
 
@@ -9496,6 +10200,7 @@
         if (clock < fuses[i].at) continue;
         f = fuses[i];
         fuses.splice(i, 1);
+        if (f.v != null && f.r.slots[f.k] !== f.v) continue;
         blowBead(f.r, f.k);
       }
       // Every wave has burnt out: settle the chain and pay it its callout.
@@ -9517,6 +10222,10 @@
         booms[i].t += dt;
         if (booms[i].t >= booms[i].dur) booms.splice(i, 1);
       }
+      for (i = sparks.length - 1; i >= 0; i--) {
+        sparks[i].t += dt;
+        if (sparks[i].t >= sparks[i].dur) sparks.splice(i, 1);
+      }
       for (i = beams.length - 1; i >= 0; i--) {
         beams[i].t += dt;
         if (beams[i].t >= beams[i].dur) beams.splice(i, 1);
@@ -9527,7 +10236,47 @@
       }
 
       // A chain only lives as long as the player keeps paying rays.
-      if (combo > 0) { comboLeft -= dt; if (comboLeft <= 0) combo = 0; }
+      // ...and it drains slower while the player is turning a plate.
+      comboSlow = !!grab || !settled();
+      if (combo > 0) {
+        comboLeft -= dt * (comboSlow ? D.comboTurn : 1);
+        if (comboLeft <= 0) combo = 0;
+      }
+
+      // The meter's motes landing on their notch, and the comet it fires.
+      for (i = motes.length - 1; i >= 0; i--) {
+        f = motes[i];
+        f.t += dt;
+        if (f.t < D.moteTime) continue;
+        motes.splice(i, 1);
+        meter = f.fill;
+        meterLit[f.fill - 1] = clock;
+        Sound.clip("pop", 0.3, 1.5 + f.fill * 0.12);
+        if (f.release) {
+          meter = 0;
+          release = { t: 0, fl: f.release, hit: false, x: cx, y: cy };
+          Sound.clip("chain", 0.55, 1.7);
+          Fx.ring(cx, cy, { from: hubR, to: hubR * 2.6, color: "#ffd43b", width: 6, life: 0.4 });
+        }
+      }
+      if (release) {
+        release.t += dt;
+        f = release.fl;
+        // the comet aims at the bead: in flight while it flies, its housing after
+        if (flyers.indexOf(f) >= 0 && f.t >= 0) { release.x = f.x; release.y = f.y; }
+        else { a = f.ring.angle + f.k * SLOT; release.x = px(a, f.ring.rad); release.y = py(a, f.ring.rad); }
+        if (!release.hit && release.t >= D.cometTime) {
+          release.hit = true;
+          f.hidden = false;
+          Fx.ring(release.x, release.y, { from: 8, to: 46, color: "#ffd43b", width: 4, life: 0.35 });
+          Fx.burst(release.x, release.y, { color: ["#ffd43b", "#ffffff"], count: 10, speed: 220,
+                                           life: 0.4, grav: 0, size: 4 });
+        }
+        if (release.t >= D.cometTime + 0.3) release = null;
+      }
+      // ...and the meter going dark while the dial has no room for a special,
+      // once its last mote has landed and its comet has left.
+      meterOff += ((meterShut() && !motes.length && !release ? 1 : 0) - meterOff) * Math.min(1, dt * 9);
 
       // The SCORE bead's window, and the cold. The ice thaws on RAYS (see pop)
       // and this is only its safety net: a board that cannot pay must never
@@ -9612,9 +10361,10 @@
        with the white HALO of an armed ray: that halo is a ring drawn AROUND
        the bead with a bar down its ray, this sits inside it.
 
-       ICE is the exception to the rim, and deliberately so: it is the one bead
-       the player does not want, so it wears a pale frost crust and a cold rim
-       instead of the gold. Gold on this dial means a reward.
+       ICE is the exception to all three, and deliberately so: it is the one
+       bead the player does not want, so it speaks the opposite language — a
+       crown of icicles instead of the gold rim, dark ink instead of white, a
+       shiver instead of a breath. Gold on this dial means a reward.
 
        Only a handful are ever on the board at once (D.superCap), so all of
        this can afford to be drawn live where the beads themselves cannot. */
@@ -9656,36 +10406,71 @@
         return;
       }
 
-      /* ICE — a crust of frost over the bead and a cold rim. No gold: this is
-         the one bead on the dial that costs the player something. */
+      /* ICE — the one bead that COSTS the player something, so it is drawn
+         in the opposite language to every boon. A boon is lit: a smooth gold
+         rim that breathes, a white glyph. This one is dead: a dull veil, a
+         crown of icicles pointing OUT (the only jagged outline on the dial),
+         the bead cracked through, the flake inverted to dark ink on frost,
+         and instead of breathing it SHIVERS, a short shudder every couple of
+         seconds, each bead on its own beat.
+
+         The hue still reads through the veil on purpose. An ICE bead MATCHES
+         like any other — it is a normal bead that punishes the plate it
+         breaks on — so hiding its colour would cost the player the move, not
+         just the plate. */
       if (v & ICE) {
-        /* The crust is light on purpose. An ICE bead MATCHES like any other —
-           it is a normal bead that punishes the plate it breaks on — so
-           whitening it until its hue is gone would cost the player the move,
-           not just the plate. */
-        ctx.fillStyle = rgba("#cfeeff", 0.17);
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.93, 0, TAU); ctx.fill();
-        t = 0.45 + 0.30 * (0.5 + 0.5 * Math.sin(clock * 2.4));
-        ctx.lineWidth = Math.max(1.4, r * 0.10);
-        ctx.strokeStyle = rgba("#9fdcff", t);
-        ctx.beginPath(); ctx.arc(0, 0, r * 1.02, 0, TAU); ctx.stroke();
-        stroked(function () {                      // the six-spoke flake
-          var j, a, fs = s * 0.86;
-          ctx.beginPath();
-          for (j = 0; j < 3; j++) {
-            a = j * Math.PI / 3;
-            ctx.moveTo(-Math.cos(a) * fs, -Math.sin(a) * fs);
-            ctx.lineTo(Math.cos(a) * fs, Math.sin(a) * fs);
-          }
-          for (j = 0; j < 6; j++) {                // ...and its barbs
-            a = j * Math.PI / 3;
-            var bx = Math.cos(a) * fs * 0.58, by = Math.sin(a) * fs * 0.58;
-            ctx.moveTo(bx, by);
-            ctx.lineTo(bx + Math.cos(a + 0.9) * fs * 0.34, by + Math.sin(a + 0.9) * fs * 0.34);
-            ctx.moveTo(bx, by);
-            ctx.lineTo(bx + Math.cos(a - 0.9) * fs * 0.34, by + Math.sin(a - 0.9) * fs * 0.34);
-          }
-        }, "#eaf8ff");
+        var ph = (clock + (x * 0.013 + y * 0.007)) % 2.4;
+        if (ph < 0.28) ctx.translate(Math.sin(ph * 90) * r * 0.07 * (1 - ph / 0.28), 0);
+        // the life drained out of it
+        ctx.fillStyle = rgba("#0b1626", 0.34);
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.97, 0, TAU); ctx.fill();
+        // frost creeping in from the edge
+        ctx.lineWidth = r * 0.2;
+        ctx.strokeStyle = rgba("#d8f2ff", 0.32);
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.84, 0, TAU); ctx.stroke();
+        // the icicles: a ring of spikes pointing out, ice over dark ink
+        ctx.beginPath();
+        for (i = 0; i < 20; i++) {
+          rr = i % 2 ? r * 0.98 : r * (i % 4 ? 1.2 : 1.13);
+          t = i * Math.PI / 10;
+          if (i) ctx.lineTo(Math.cos(t) * rr, Math.sin(t) * rr);
+          else ctx.moveTo(Math.cos(t) * rr, Math.sin(t) * rr);
+        }
+        ctx.closePath();
+        ctx.arc(0, 0, r * 0.9, 0, TAU, true);   // hollow: the bead shows inside
+        ctx.lineJoin = "miter";
+        ctx.lineWidth = Math.max(1.6, r * 0.12);
+        ctx.strokeStyle = rgba("#070414", 0.7); ctx.stroke();
+        ctx.fillStyle = rgba("#c4e8ff", 0.92); ctx.fill("evenodd");
+        // cracks running in from the rim: dark, with a pale lip
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.86, -r * 0.3); ctx.lineTo(-r * 0.5, -r * 0.18);
+        ctx.lineTo(-r * 0.42, r * 0.12); ctx.lineTo(-r * 0.12, r * 0.22);
+        ctx.moveTo(r * 0.7, -r * 0.5); ctx.lineTo(r * 0.42, -r * 0.3);
+        ctx.lineTo(r * 0.46, -r * 0.02);
+        ctx.moveTo(r * 0.22, r * 0.86); ctx.lineTo(r * 0.12, r * 0.52);
+        ctx.lineTo(r * 0.3, r * 0.36);
+        ctx.lineWidth = lw * 1.4; ctx.strokeStyle = rgba("#e8f7ff", 0.55); ctx.stroke();
+        ctx.lineWidth = lw * 0.7; ctx.strokeStyle = rgba("#06101e", 0.85); ctx.stroke();
+        // the flake, inverted: a pale pass under dark ink, never white on dark
+        ctx.beginPath();
+        var j, a, bx, by, fs = s * 0.78;
+        for (j = 0; j < 3; j++) {
+          a = j * Math.PI / 3;
+          ctx.moveTo(-Math.cos(a) * fs, -Math.sin(a) * fs);
+          ctx.lineTo(Math.cos(a) * fs, Math.sin(a) * fs);
+        }
+        for (j = 0; j < 6; j++) {                  // ...and its barbs
+          a = j * Math.PI / 3;
+          bx = Math.cos(a) * fs * 0.58; by = Math.sin(a) * fs * 0.58;
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(a + 0.9) * fs * 0.34, by + Math.sin(a + 0.9) * fs * 0.34);
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(a - 0.9) * fs * 0.34, by + Math.sin(a - 0.9) * fs * 0.34);
+        }
+        ctx.lineWidth = lw * 2.6; ctx.strokeStyle = rgba("#dff4ff", 0.9); ctx.stroke();
+        ctx.lineWidth = lw * 1.1; ctx.strokeStyle = "#0a1a30"; ctx.stroke();
         ctx.restore();
         return;
       }
@@ -9905,6 +10690,34 @@
       ctx.lineCap = "butt";
     }
 
+    /* THE SPARK: a burning head running along its plate from the bead of
+       the paid ray, one housing per D.sparkStep — the beat each fuse burns
+       on, so the head is over the bead going off — trailing a band of the
+       ray's colour that fades once the run is over. The glow is rings of
+       falling alpha, never shadowBlur. */
+    function drawSpark(w) {
+      var run = clamp((w.t - D.sparkDelay) / D.sparkStep, 0, w.len);
+      var end = D.sparkDelay + w.len * D.sparkStep, fade = w.t <= end ? 1 : Math.max(0, 1 - (w.t - end) / (w.dur - end));
+      var r = w.r, a0 = r.angle + w.k * SLOT, ah = a0 + w.dir * run * SLOT;
+      var lo = Math.min(a0, ah) - Math.PI / 2, hi = Math.max(a0, ah) - Math.PI / 2;
+      ctx.lineCap = "round";
+      ctx.lineWidth = r.band * 0.8;
+      ctx.strokeStyle = rgba(w.hex, 0.45 * fade);
+      ctx.beginPath(); ctx.arc(cx, cy, r.rad, lo, hi); ctx.stroke();
+      ctx.lineWidth = r.band * 0.26;
+      ctx.strokeStyle = rgba("#ffffff", 0.6 * fade);
+      ctx.beginPath(); ctx.arc(cx, cy, r.rad, lo, hi); ctx.stroke();
+      ctx.lineCap = "butt";
+      if (w.t > end + 0.05) return;
+      // the head, crackling: its size flickers on the clock
+      var x = px(ah, r.rad), y = py(ah, r.rad);
+      var R = r.ballR * (1.05 + 0.3 * Math.sin(clock * 47 + w.k));
+      ctx.fillStyle = rgba(w.hex, 0.2);  disc(ctx, x, y, R * 1.9);
+      ctx.fillStyle = rgba(w.hex, 0.4);  disc(ctx, x, y, R * 1.25);
+      ctx.fillStyle = rgba("#ffffff", 0.7); disc(ctx, x, y, R * 0.7);
+      ctx.fillStyle = rgba("#fff6d8", 1);  disc(ctx, x, y, R * 0.4);
+    }
+
     /* A bomb: the same shockwave as a nova's, wider and slower, and gold
        rather than the ray's own colour — it is the one wave that is not about
        a colour at all. */
@@ -9961,6 +10774,43 @@
       ctx.restore();
     }
 
+    /* A mote of the charge meter: from the ray that paid into the notch it
+       will light, accelerating as it falls in, on a slight curve, with a short
+       trail of its own path behind it. Glow is discs, never shadowBlur. */
+    function motePos(m, k) {
+      var na = -Math.PI / 2 + TAU * ((m.fill - 0.5) / D.chargeNeed);
+      var tx = cx + Math.cos(na) * (hubR - 7), ty = cy + Math.sin(na) * (hubR - 7);
+      var e = k * k * (3 - 2 * k), dx = tx - m.x, dy = ty - m.y;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1, bend = Math.sin(Math.PI * e) * 34;
+      return { x: m.x + dx * e - dy / len * bend, y: m.y + dy * e + dx / len * bend };
+    }
+    function drawMote(m) {
+      if (m.t < 0) return;
+      var k = clamp(m.t / D.moteTime, 0, 1), q = motePos(m, k), b = motePos(m, Math.max(0, k - 0.18));
+      ctx.lineCap = "round";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = rgba("#ffd43b", 0.45);
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+      ctx.lineCap = "butt";
+      ctx.fillStyle = rgba("#ffd43b", 0.3);  disc(ctx, q.x, q.y, 11);
+      ctx.fillStyle = rgba("#ffe58a", 0.7);  disc(ctx, q.x, q.y, 6);
+      ctx.fillStyle = rgba("#ffffff", 0.95); disc(ctx, q.x, q.y, 3);
+    }
+    /* The meter paying: a comet out of the hub to the refill it made special. */
+    function drawComet(w) {
+      if (w.hit) return;
+      var k = clamp(w.t / D.cometTime, 0, 1), e = k * k;
+      var x = cx + (w.x - cx) * e, y = cy + (w.y - cy) * e;
+      var e0 = Math.max(0, k - 0.25), bx = cx + (w.x - cx) * e0 * e0, by = cy + (w.y - cy) * e0 * e0;
+      ctx.lineCap = "round";
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = rgba("#ffd43b", 0.5);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(x, y); ctx.stroke();
+      ctx.lineCap = "butt";
+      ctx.fillStyle = rgba("#ffd43b", 0.35); disc(ctx, x, y, 15);
+      ctx.fillStyle = rgba("#fff6d8", 1);    disc(ctx, x, y, 6);
+    }
+
     /* The hub carries the two things the player has to keep an eye on and has
        nowhere else to put: the chain, and how close the next free CHARGE is.
        They are two concentric arcs on the cap, both starting at 12 o'clock. */
@@ -9971,39 +10821,81 @@
       ctx.lineWidth = 3; ctx.strokeStyle = rgba(D.wire, 0.6);
       ctx.beginPath(); ctx.arc(cx, cy, hubR, 0, TAU); ctx.stroke();
 
-      // outer arc: the charge meter, gold, one notch per ray
-      var cp = clamp(charge / D.chargeNeed, 0, 1);
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = rgba("#ffd43b", 0.16);
-      ctx.beginPath(); ctx.arc(cx, cy, hubR - 7, 0, TAU); ctx.stroke();
-      if (cp > 0) {
-        ctx.strokeStyle = rgba("#ffd43b", 0.95);
-        ctx.beginPath();
-        ctx.arc(cx, cy, hubR - 7, -Math.PI / 2, -Math.PI / 2 + TAU * cp);
-        ctx.stroke();
-      }
-      // the notches, so "one more ray" is countable rather than estimated
-      ctx.lineWidth = 2; ctx.strokeStyle = rgba(D.hub, 1);
-      for (i = 0; i < D.chargeNeed; i++) {
-        var na = -Math.PI / 2 + TAU * (i / D.chargeNeed);
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(na) * (hubR - 10), cy + Math.sin(na) * (hubR - 10));
-        ctx.lineTo(cx + Math.cos(na) * (hubR - 4), cy + Math.sin(na) * (hubR - 4));
-        ctx.stroke();
+      /* OUTER RING: the charge meter, one SEGMENT a ray, cut apart by gaps so
+         "one more ray" is counted rather than estimated. A segment lit by a
+         landing mote flashes white and swells, then settles gold; a meter full
+         pulses, since the next ray pays it; and the one that pays flashes
+         whole as its comet leaves. While the dial already carries its supers
+         (meterShut) the whole ring is DARK, a grey track and no gold at all:
+         it pays nothing there, and must not look as if it were about to. */
+      var need = D.chargeNeed, gap = 0.2, mr = hubR - 7, a0, a1, k, lit;
+      var on = PIC ? 1 : 1 - meterOff;
+      var full = meter >= need && !release;
+      var paying = release && release.t < 0.4 ? 1 - release.t / 0.4 : 0;
+      ctx.lineCap = "butt";
+      for (i = 0; i < need; i++) {
+        a0 = -Math.PI / 2 + TAU * i / need + gap / 2;
+        a1 = a0 + TAU / need - gap;
+        lit = i < meter;
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = rgba("#ffd43b", 0.16 * on);
+        ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        if (on < 1) {
+          ctx.strokeStyle = rgba(D.wire, 0.34 * (1 - on));
+          ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        }
+        if (paying > 0) {
+          ctx.lineWidth = 6 + 5 * paying;
+          ctx.strokeStyle = rgba("#fff6d8", 0.5 + 0.5 * paying);
+          ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+          continue;
+        }
+        if (!lit || on < 0.02) continue;
+        k = meterLit[i] != null ? clamp((clock - meterLit[i]) / 0.35, 0, 1) : 1;
+        if (full) {
+          ctx.lineWidth = 12;
+          ctx.strokeStyle = rgba("#ffd43b", (0.12 + 0.1 * Math.sin(clock * 8)) * on);
+          ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        }
+        ctx.lineWidth = 6 + 4 * (1 - k);
+        ctx.strokeStyle = rgba("#ffd43b", (full ? 0.7 + 0.3 * Math.sin(clock * 8) : 0.95) * on);
+        ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        if (k < 1) {
+          ctx.strokeStyle = rgba("#ffffff", 0.9 * (1 - k) * on);
+          ctx.beginPath(); ctx.arc(cx, cy, mr, a0, a1); ctx.stroke();
+        }
       }
 
+      /* INNER RING: the chain, and it IS its own countdown. It drains against
+         a dim track, its head marked, and its colour says how long is left —
+         cyan, then amber, then red and blinking with the figure shaking. While
+         a plate turns it drains slowly (comboSlow) and wears a halo instead of
+         blinking: the player is answering it. */
       if (combo >= 2) {
-        // inner arc: the chain, and it IS its own countdown
-        var p = clamp(comboLeft / D.comboWindow, 0, 1);
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = rgba(combo >= 8 ? "#ffd43b" : "#35e0ff", 0.95);
-        ctx.beginPath();
-        ctx.arc(cx, cy, hubR - 17, -Math.PI / 2, -Math.PI / 2 + TAU * p);
-        ctx.stroke();
-        ctx.fillStyle = "#ffffff";
+        var p = clamp(comboLeft / D.comboWindow, 0, 1), cr = hubR - 18;
+        var col = p > 0.5 ? (combo >= 8 ? "#ffd43b" : "#35e0ff") : p > 0.25 ? "#ffb02e" : "#ff4040";
+        var low = p < 0.3 && !comboSlow;
+        var al = low ? 0.55 + 0.45 * Math.sin(clock * 22) : 0.95;
+        var ae = -Math.PI / 2 + TAU * p;
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = rgba("#ffffff", 0.1);
+        ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.stroke();
+        ctx.lineCap = "round";
+        if (comboSlow) {
+          ctx.lineWidth = 12;
+          ctx.strokeStyle = rgba(col, 0.22);
+          ctx.beginPath(); ctx.arc(cx, cy, cr, -Math.PI / 2, ae); ctx.stroke();
+        }
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = rgba(col, al);
+        ctx.beginPath(); ctx.arc(cx, cy, cr, -Math.PI / 2, ae); ctx.stroke();
+        ctx.lineCap = "butt";
+        ctx.fillStyle = rgba("#ffffff", al);
+        disc(ctx, cx + Math.cos(ae) * cr, cy + Math.sin(ae) * cr, 3.5);
+        ctx.fillStyle = low ? "#ffd0d0" : "#ffffff";
         ctx.font = "900 " + Math.round(hubR * 0.58) + "px -apple-system,BlinkMacSystemFont,sans-serif";
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText("x" + combo, cx, cy + 1);
+        ctx.fillText("x" + combo, cx + (low ? Math.sin(clock * 60) * 1.6 : 0), cy + 1);
       } else {
         // the three plates, in miniature, on the cap they all turn on
         for (i = 0; i < 3; i++) {
@@ -10110,7 +11002,8 @@
 
       for (i = 0; i < flyers.length; i++) {
         if (flyers[i].t < 0) continue;
-        drawBall(flyers[i].colour, flyers[i].ring.idx, flyers[i].x, flyers[i].y, 1, flyers[i].a);
+        drawBall(flyers[i].hidden ? hueOf(flyers[i].colour) : flyers[i].colour,
+                 flyers[i].ring.idx, flyers[i].x, flyers[i].y, 1, flyers[i].a);
       }
 
       for (i = 0; i < blobs.length; i++) {
@@ -10131,12 +11024,19 @@
       if (Eclipse.on) Eclipse.draw(1);
       for (i = 0; i < flares.length; i++) drawFlare(flares[i]);
       for (i = 0; i < sweeps.length; i++) drawSweep(sweeps[i]);
+      for (i = 0; i < sparks.length; i++) drawSpark(sparks[i]);
       for (i = 0; i < novas.length; i++) drawNova(novas[i]);
       for (i = 0; i < booms.length; i++) drawBoom(booms[i]);
       for (i = 0; i < beams.length; i++) drawBeam(beams[i]);
       ctx.globalCompositeOperation = "source-over";
 
       if (Enter.begin(cx, cy)) { drawHub(); Enter.end(); }
+      if (motes.length || release) {
+        ctx.globalCompositeOperation = "lighter";
+        for (i = 0; i < motes.length; i++) drawMote(motes[i]);
+        if (release) drawComet(release);
+        ctx.globalCompositeOperation = "source-over";
+      }
       drawMul();                     // a score window never opens before the first move
       if (finale && finale.phase === "drama") drawFinale();
     }
@@ -10259,7 +11159,8 @@
         { label: "Best chain", value: "x" + bestCombo, grade: "accent" },
         { label: "Best score", value: Math.max(score, best), grade: "gold" });
       endRound({
-        title: Eclipse.on ? CONFIG.copy.eclipsed
+        title: blockedEnd ? Lang.t("Blocked")
+             : Eclipse.on && !capped ? CONFIG.copy.eclipsed
                          : stars === 3 ? Lang.t("Radiant!") : CONFIG.copy.timeUp,
         variant: stars === 3 ? "perfect" : stars === 2 ? "win" : "",
         score: score,
@@ -10366,7 +11267,7 @@
     function lendDial(o, fn) {
       var keep = [cx, cy, unit, rimR, hubR, rings, sprites, novaBodies, novaShells, wheel,
                   STYLE, ART_ON, clock, grab, touched, combo, comboLeft, charge,
-                  mulK, mulLeft, mulSpan, D.wire, D.plate, D.hub];
+                  mulK, mulLeft, mulSpan, D.wire, D.plate, D.hub, meter, release, comboSlow, meterLit];
       var mine = [], bio = bioAt(o.lv || 1), rs = [], i, k, c;
       try {
         PIC = true;
@@ -10380,6 +11281,7 @@
         D.wire = bio.wire; D.plate = bio.plate; D.hub = bio.hub;
         clock = 1.1; grab = null; touched = true;
         combo = o.combo || 0; comboLeft = D.comboWindow * 0.62; charge = o.charge || 0;
+        meter = charge; release = null; comboSlow = false; meterLit = [];
         mulK = 1; mulLeft = 0; mulSpan = 1;
         sprites = [];
         for (c = 0; c < D.colours.length; c++) {
@@ -10401,6 +11303,7 @@
         grab = keep[13]; touched = keep[14]; combo = keep[15]; comboLeft = keep[16];
         charge = keep[17]; mulK = keep[18]; mulLeft = keep[19]; mulSpan = keep[20];
         D.wire = keep[21]; D.plate = keep[22]; D.hub = keep[23];
+        meter = keep[24]; release = keep[25]; comboSlow = keep[26]; meterLit = keep[27];
         for (i = 0; i < mine.length; i++) freeCanvas(mine[i]);
         PIC = false;
       }
@@ -10555,9 +11458,17 @@
               [T("Three rays at once"), "×5"],
               [T("Four rays or more"), "×8"] ], text: T("Pop several rays in one move and everything the move pays is multiplied.") },
             { id: "chain", title: T("The chain"), pic: function () { return hubPic({ combo: 4, charge: 1 }); },
-              text: T("Each ray raises the combo, up to x8.\n\nPop the next ray within a second, or the combo falls back to zero.") },
+              text: T("Each ray raises the combo, up to x8. The ring around it drains fast while you wait, and slowly while you turn a ring.\n\nPop the next ray before it runs out, or the combo falls back to zero.") },
+            { id: "spark", title: T("The spark"), pic: function () {
+                return topPic(1, { armed: [0], marks: [[0, 1], [0, 2], [2, 11]], markHex: D.colours[1] },
+                              function (rs) {
+                  lineUp(rs, 0, 1);
+                  rs[0].slots[1] = 1; rs[0].slots[2] = 1; rs[0].slots[3] = 3;
+                  rs[2].slots[11] = 1; rs[2].slots[10] = 2;
+                });
+              }, text: T("When a ray pops, each of its beads sets fire to the beads of the same colour touching it on its ring, one after the other.\n\nLine up a colour that sits in a row on the rings and the whole row goes with it.") },
             { id: "meter", title: T("Earning a special"), pic: function () { return hubPic({ combo: 0, charge: 2 }); },
-              text: T("Two rays at once or a x4 chain earn a special. Three rays or a x8 chain earn a big one.\n\nA special goes off when its ray pops, or when another special's wave reaches it.") }
+              text: T("Each ray lights a notch of the gold ring in the centre. When it is full, one of the next beads becomes a special.\n\nTwo rays at once or a x4 chain also earn one, and three rays or a x8 chain a big one. A special goes off when its ray pops, or when another special's wave reaches it.\n\nThe ring goes dark while the dial holds three specials. Set one off to light it again.") }
           ] },
           { key: "eclipse", label: T("The eclipse"), pages: [
             { id: "eclipse", title: T("The eclipse"), pic: function () { return dialPic(1, { ink: 4.5 }); },
@@ -10630,10 +11541,65 @@
     /* The three-star finish: the web shell has already played the slow motion,
        and the round ends through the game's own result so the end screen keeps
        its stat rows. Ignored by the playable, which has no levels. */
+    /* THE FIRST THREE TURNS, coached on the very first launch (the web
+       shell's Coach): one plate a step, the three of them, and each the other
+       way round from the one before, the world held until the player does it.
+       The move is read off the real board, never a guess: of the plates not
+       turned yet, the one that brings three beads on a ray in the fewest
+       detents is shown, the finger starting on the bead that will land on the
+       ray. A board that offers none that way round gets a plain turn, since
+       what is taught is that every plate turns, both ways. A step ends once a
+       plate nobody had turned has been, and the finger is off. */
+    function coach() {
+      var turned = [false, false, false], from = [0, 0, 0], way = 1;
+      function findMove() {
+        var d, i, r, hits;
+        for (d = 1; d <= 6; d++) {
+          for (i = 2; i >= 0; i--) {
+            if (turned[i]) continue;
+            r = rings[i];
+            r.step += way * d;
+            hits = scan();
+            r.step -= way * d;
+            if (hits.length) return { r: r, s: hits[0], n: way * d };
+          }
+        }
+        for (i = 2; i >= 0; i--) if (!turned[i]) return { r: rings[i], s: way, n: way * 2 };
+        return null;
+      }
+      function turn() {
+        return {
+          gesture: "drag",
+          freeze: true,
+          begin: function () { for (var i = 0; i < 3; i++) from[i] = rings[i] ? rings[i].step : 0; },
+          when: function () { return !finale && !grab && resting && !flyers.length; },
+          path: function (u) {
+            var m = findMove();
+            if (!m) return null;
+            var a = (m.s - m.n * (1 - u)) * SLOT;
+            return { x: px(a, m.r.rad), y: py(a, m.r.rad) };
+          },
+          done: function () {
+            if (grab) return false;
+            for (var i = 0; i < 3; i++) {
+              if (turned[i] || rings[i].step === from[i]) continue;
+              way = rings[i].step > from[i] ? -1 : 1;      // the next one goes back the other way
+              turned[i] = true;
+              return true;
+            }
+            return false;
+          }
+        };
+      }
+      return [turn(), turn(), turn()];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp,
              onTimeUp: onTimeUp, onResize: onResize,
-             applyLevel: applyLevel, levelWon: gameOver, guide: guide };
+             applyLevel: applyLevel, levelWon: gameOver,
+             // the third star is a beat, not an ending: the level clock ends it
+             levelMaxed: function () { return !!CONFIG.level; }, guide: guide, coach: coach };
   })();
 
   /* ===================================================================

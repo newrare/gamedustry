@@ -1,7 +1,7 @@
 {
   "slug": "orbinity",
   "title": "Orbinity",
-  "version": "1.9.0",
+  "version": "1.11.1",
   "tagline": "Tap to fling the comet from planet to planet and chain the combos",
   "order": 50,
   "draft": false,
@@ -448,8 +448,8 @@
   },
   "android": {
     "appId": "com.newrare.orbinity",
-    "versionName": "1.9.0",
-    "versionCode": 4,
+    "versionName": "1.11.1",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -530,6 +530,9 @@
           "The basics": "Les bases",
           "The chain": "La chaîne",
           "Time for a chain": "Le temps d'une chaîne",
+          "Orbits": "Orbites",
+          "Orbits chained": "Orbites enchaînées",
+          "Worlds visited": "Mondes visités",
           "The comet evolves": "Évolution de la comète",
           "The rift": "La faille",
           "The smaller the planet, the more it pays.": "Plus une planète est petite, plus elle octroie de points.",
@@ -561,6 +564,10 @@
       "copy": {
         "en": "Score <b>{n}</b> in one orbit run",
         "fr": "Marque <b>{n}</b> points en une seule série d'orbites"
+      },
+      "endless": {
+        "en": "The five worlds in turn, from a random one, over at the <b>first mistake</b>.",
+        "fr": "Les cinq mondes à la suite, en partant d'un monde tiré au hasard, fin au <b>premier faux pas</b>."
       },
       "bands": {
         "from": [

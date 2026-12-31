@@ -1,7 +1,7 @@
 {
   "slug": "bridgessa",
   "title": "Bridgessa",
-  "version": "0.9.0",
+  "version": "0.11.0",
   "tagline": "Play both hands and win the tricks your contract asks for",
   "order": 170,
   "draft": false,
@@ -410,6 +410,9 @@
           "West": "Ouest",
           "Contract": "Contrat",
           "Deals": "Donnes",
+          "Contracts": "Contrats",
+          "Contracts in a row": "Contrats d'affilée",
+          "Contract down": "Contrat chuté",
           "Lives": "Vies",
           "Finesses": "Impasses",
           "This deal": "Cette donne",
@@ -589,6 +592,10 @@
     "font": "baloo2",
     "music": "bridgessa.mp3",
     "levels": {
+      "endless": {
+        "en": "Contracts without end, harder each time and every favour from the start. Over at the <b>first contract down</b>.",
+        "fr": "Des contrats sans fin, de plus en plus durs, avec tous les atouts dès le départ. Terminé au <b>premier contrat chuté</b>."
+      },
       "objective": {
         "from": 500,
         "to": 1000,
@@ -830,8 +837,8 @@
   },
   "android": {
     "appId": "com.newrare.bridgessa",
-    "versionName": "0.9.0",
-    "versionCode": 4,
+    "versionName": "0.11.0",
+    "versionCode": 6,
     "ads": {
       "rewarded": false,
       "interstitial": false

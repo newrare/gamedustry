@@ -1536,6 +1536,116 @@
     32%,100% { transform:scale(1.5); opacity:0; }
   }
 
+  /* COACH — the first gestures, acted on the board (shell.js, Coach). The
+     last child of #frame at z-index 30, so it stands over a game's own DOM
+     (a hero's card, a hand of cards: up to 30) and under the notices (48);
+     its spotlight (the background, written by script) is clear where the
+     finger goes. The hand
+     is the demo's own node, `.demo-hand`, painted or stroked, and turns into
+     the demo's cursor on a desk through the `desk-mouse` rules above; the id
+     keeps a SKIN's choreography of the demo's hand off it. Its tip is the top
+     edge of its box, so the box hangs from the point. */
+  #coach { position:absolute; inset:0; z-index:30; pointer-events:none; opacity:0; transition:opacity .25s ease; }
+  #coach.on { opacity:1; }
+  #coach .coach-at { position:absolute; left:0; top:0; width:0; height:0; }
+  #coach .coach-ring { position:absolute; left:-38px; top:-38px; width:76px; height:76px; }
+  #coach .coach-ring span { position:absolute; inset:0; border:5px solid #fff; border-radius:50%;
+    box-shadow:0 0 14px var(--accent), inset 0 0 10px var(--accent);
+    opacity:0; animation:coachRing 1.5s ease-out infinite; }
+  #coach .coach-ring .d2 { animation-delay:.18s; }
+  #coach .demo-hand { display:block; position:absolute; left:-37px; top:0; bottom:auto; right:auto;
+    width:74px; height:92px; margin:0; background-position:center top;
+    animation:coachTap 1.5s ease-in-out infinite; }
+  /* the end of a drag or a swipe: a dot where the finger lifts, and the
+     dotted path between the two (its box is written by script) */
+  #coach .coach-end { display:none; position:absolute; left:-14px; top:-14px; width:28px; height:28px;
+    border-radius:50%; border:4px solid #fff; box-shadow:0 0 12px var(--accent);
+    transform:translate(var(--dx), var(--dy)); opacity:.85; }
+  #coach .coach-line { display:none; position:absolute; left:0; top:-3px; height:0;
+    border-top:6px dotted rgba(255,255,255,.75); transform-origin:0 50%; }
+  /* a drag that turns (`path`): the same dots, on a curve */
+  #coach .coach-curve { display:none; position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  #coach .coach-curve polyline { fill:none; stroke:rgba(255,255,255,.8); stroke-width:7;
+    stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:.1 15; }
+  /* a look: the ring alone, no hand */
+  #coach[data-g="look"] .demo-hand, #coach[data-g="look"] .coach-keys { display:none; }
+  #coach[data-g="look"] .coach-ring span { animation:coachLook 1s ease-in-out infinite; }
+  #coach[data-g="look"] .coach-ring .d2 { display:none; }
+  @keyframes coachLook {
+    0%,100% { transform:scale(1.15); opacity:.95; }
+    50%     { transform:scale(1.5);  opacity:.7; }
+  }
+  #coach[data-g="drag"] .coach-end, #coach[data-g="swipe"] .coach-end,
+  #coach[data-g="drag"] .coach-line, #coach[data-g="swipe"] .coach-line { display:block; }
+  #coach.curved .coach-line { display:none; }
+  #coach.curved .coach-curve { display:block; }
+  /* a drag's hand is moved by script (Coach, `drag`), for the game to read */
+  #coach[data-g="swipe"] .demo-hand { animation:coachSwipe 1.4s ease-in-out infinite; }
+  #coach[data-g="drag"] .coach-ring span, #coach[data-g="swipe"] .coach-ring span { animation-duration:2.2s; }
+  #coach[data-g="swipe"] .coach-ring span { animation-duration:1.4s; }
+  #coach[data-g="hold"] .demo-hand { animation:coachHold 2.2s ease-in-out infinite; }
+  #coach[data-g="hold"] .coach-ring span { animation:coachCharge 2.2s ease-in-out infinite; }
+  #coach[data-g="hold"] .coach-ring .d2 { display:none; }
+  /* the keys, on a desk: "or" and the keycaps under the cursor (over the
+     ring when the board ends too soon), pressed in time with its click —
+     the demo's own keycap, on keyframes timed on the cursor's below */
+  #coach .coach-keys { display:none; position:absolute; left:0; top:150px; transform:translateX(-50%);
+    align-items:center; gap:12px; white-space:nowrap; }
+  #coach .coach-keys.up { top:-150px; }
+  .is-desk #coach .coach-keys { display:flex; }
+  #coach .coach-or { font-size:22px; font-weight:900; letter-spacing:2px; color:#fff;
+    text-shadow:0 2px 0 #0b1024, 0 0 10px rgba(0,0,0,.8); }
+  #coach .coach-key { animation:coachKeyTap 1.5s ease-in-out infinite; }
+  #coach[data-g="swipe"] .coach-key { animation:coachKeySwipe 1.4s ease-in-out infinite; }
+  #coach[data-g="hold"] .coach-key  { animation:coachKeyHold 2.2s ease-in-out infinite; }
+  @keyframes coachKeyTap {
+    0%,36%,58%,100% { transform:translateY(0); background-color:var(--key-face);
+                      box-shadow:0 7px 0 var(--key-side), 0 12px 18px rgba(0,0,0,.45); }
+    40%,52%         { transform:translateY(6px); background-color:var(--key-hit);
+                      box-shadow:0 1px 0 var(--key-side), 0 4px 8px rgba(0,0,0,.4); }
+  }
+  @keyframes coachKeySwipe {
+    0%,24%,56%,100% { transform:translateY(0); background-color:var(--key-face);
+                      box-shadow:0 7px 0 var(--key-side), 0 12px 18px rgba(0,0,0,.45); }
+    28%,52%         { transform:translateY(6px); background-color:var(--key-hit);
+                      box-shadow:0 1px 0 var(--key-side), 0 4px 8px rgba(0,0,0,.4); }
+  }
+  @keyframes coachKeyHold {
+    0%,18%,82%,100% { transform:translateY(0); background-color:var(--key-face);
+                      box-shadow:0 7px 0 var(--key-side), 0 12px 18px rgba(0,0,0,.45); }
+    22%,78%         { transform:translateY(6px); background-color:var(--key-hit);
+                      box-shadow:0 1px 0 var(--key-side), 0 4px 8px rgba(0,0,0,.4); }
+  }
+  @keyframes coachTap {
+    0%, 22%  { transform:translate(18px, 34px); }
+    40%, 52% { transform:translate(0, 0) scale(.94); }
+    72%,100% { transform:translate(18px, 34px); }
+  }
+  @keyframes coachRing {
+    0%, 38%  { transform:scale(.35); opacity:0; }
+    42%      { opacity:.9; }
+    100%     { transform:scale(2); opacity:0; }
+  }
+  @keyframes coachHold {
+    0%, 10%  { transform:translate(18px, 34px); }
+    22%, 78% { transform:translate(0, 0) scale(.94); }
+    90%,100% { transform:translate(18px, 34px); }
+  }
+  @keyframes coachCharge {
+    0%, 20%  { transform:scale(.35); opacity:0; }
+    24%      { transform:scale(.45); opacity:.95; }
+    78%      { transform:scale(1.6); opacity:.95; }
+    90%,100% { transform:scale(1.9); opacity:0; }
+  }
+  @keyframes coachSwipe {
+    0%       { transform:translate(18px, 34px); opacity:0; }
+    18%      { transform:translate(0, 0); opacity:1; }
+    28%      { transform:translate(0, 0) scale(.94); }
+    52%      { transform:translate(var(--dx), var(--dy)) scale(.94); opacity:1; }
+    64%      { transform:translate(calc(var(--dx) + 18px), calc(var(--dy) + 34px)); opacity:0; }
+    100%     { transform:translate(18px, 34px); opacity:0; }
+  }
+
   /* The keys on the stage: a keycap the colour of the finger, which goes down
      and lights in the accent when it is pressed. Two states, and every
      keyframe below is written on them — a SKIN writing its own copies them. */

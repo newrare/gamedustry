@@ -2245,9 +2245,13 @@
     /* ---------------- which machine ---------------------------------- */
     /* One machine a level, six levels a biome, five biomes: the stretches the
        level map names on its own card (web.levels.bands). A round with no
-       level — the playable, a free round, the endless run — plays the first
-       machine of `mix.playableBiome`. */
+       level — the playable, a free round — plays the first machine of
+       `mix.playableBiome`. The endless run draws one of the thirty at random
+       when it starts (`endLv`, 1 to 30) and plays it as that level would. */
+    function isEndless() { return CONFIG.endlessRun === true; }
+    var endLv = 0;
     function machine() {
+      if (isEndless()) return clamp(endLv - 1, 0, LAYOUTS.length - 1);
       if (!CONFIG.level) return clamp(M.playableBiome | 0, 0, LAYOUTS.length / 6 - 1) * 6;
       return clamp(CONFIG.level - 1, 0, LAYOUTS.length - 1);
     }
@@ -2273,14 +2277,31 @@
     function lerp(a, b, k) { return a + (b - a) * k; }
     function zapK() { return Math.min(1, zap / ZAP_EASE); }
     function mod(a, m) { return ((a % m) + m) % m; }
-    function progress() { return Math.min(1, t / Math.max(1, M.rampSeconds)); }
-    function tempo() { return lerp(M.tempoStart, M.tempoEnd, progress()) * MOD.tempo; }
-    function pourGap() { return lerp(M.pourStart, M.pourEnd, progress()) * MOD.pour; }
+    /* THE ENDLESS PACE. No shift to ramp over, so the pace climbs linearly
+       for ENDLESS_RAMP seconds to the end values of level 30 (applyLevel
+       sets them) and holds there in progress(); `creep()` is what keeps the
+       run ending: minutes past the ramp, 0 on every level. Each knob creeps
+       until its own limit, except the locks, which only ever come faster:
+       tempo x1.5 at most, a marble every 0.6 of the pour at least, a gate
+       left alone for 0.3 of its time at least. */
+    var ENDLESS_RAMP = 240;
+    var CREEP = { tempo: 0.06, tempoMax: 1.5, pour: 0.06, pourMin: 0.6, locks: 0.12, open: 0.08, openMin: 0.3 };
+    function rampLen() { return isEndless() ? ENDLESS_RAMP : M.rampSeconds; }
+    function progress() { return Math.min(1, t / Math.max(1, rampLen())); }
+    function creep() { return isEndless() ? Math.max(0, t - ENDLESS_RAMP) / 60 : 0; }
+    function tempo() {
+      var c = creep();
+      return lerp(M.tempoStart, M.tempoEnd, progress()) * (c ? Math.min(CREEP.tempoMax, 1 + CREEP.tempo * c) : 1) * MOD.tempo;
+    }
+    function pourGap() {
+      var c = creep();
+      return lerp(M.pourStart, M.pourEnd, progress()) * (c ? Math.max(CREEP.pourMin, 1 - CREEP.pour * c) : 1) * MOD.pour;
+    }
     /* Locks scale with the machine: more gates lock more often, and more of
        them may be locked at once — a share of the gates, rising with the
        clock, so a two-gate tutorial never has both shut. */
-    function lockGap() { return 1 / ((M.lockRate + M.lockGain * progress()) * Math.sqrt(gates.length / 4)); }
-    function minOpen() { return lerp(M.minOpenStart, M.minOpenEnd, progress()); }
+    function lockGap() { return 1 / ((M.lockRate + M.lockGain * progress()) * (1 + CREEP.locks * creep()) * Math.sqrt(gates.length / 4)); }
+    function minOpen() { return lerp(M.minOpenStart, M.minOpenEnd, progress()) * Math.max(CREEP.openMin, 1 - CREEP.open * creep()); }
     function lockMax() { return Math.max(1, rawLockMax() - MOD.lockLess); }
     function nextElectric() {
       var ev = MOD.eEvery, jit = Math.min(M.electricJitter, Math.floor(ev / 3));
@@ -3089,6 +3110,12 @@
       tesla:      { stack: true, mod: function (O, c) { O.cd += c.v / 100; }, can: function () { return cooldown() > KC.minCooldown; } }
     };
 
+    /* Sudden death keeps the endless run's ONE heart the only life: the
+       families that give a heart back (or lend one) are never dealt there.
+       Glass cannon, Sacrifice and Tempt fate pay with hearts, so their `can`
+       already keeps them out of a one-heart run. */
+    var ENDLESS_OUT = { spareHeart: true, repair: true, bloodPact: true, net: true, redJackpot: true };
+
     /* A card as the player reads it, in their language. */
     function cardText(c) {
       var f = FAM_BY[c.fam];
@@ -3164,7 +3191,8 @@
     }
     function offerable(c) {
       var fx = CARD_FX[c.fam];
-      if (c.biome > L.b + 1) return false;
+      // the endless run deals every family; a level only the biomes it has opened
+      if (isEndless() ? ENDLESS_OUT[c.fam] : c.biome > L.b + 1) return false;
       if (fx.can && !fx.can(c)) return false;
       // a running effect is not dealt again on top of itself, unless its family stacks
       if (!fx.stack && c.dur !== 0 && running(c.fam)) return false;
@@ -3753,6 +3781,12 @@
     /* ---------------- the motor contract: reset ---------------------- */
     function reset() {
       var i, k, d, gc, gd, gp, ga, tl, g, ch, cd, p, nv;
+      // the endless run: one of the thirty machines, drawn here (the level layer leaves CONFIG.level at 0)
+      endLv = isEndless() ? Rand.int(1, LAYOUTS.length) : 0;
+      /* ...and no shift clock: Round reads gameSeconds right after this reset and
+         a zero switches its countdown, its pill and its time-up off. The value is
+         a lerped path of web.levels.tune, so the next start puts it back. */
+      if (isEndless()) CONFIG.gameSeconds = 0;
       L = layout(machine()); CH = L.CH;
       setBiome(L.b);
       fit(); readFont(); build();
@@ -3809,7 +3843,7 @@
       // filled too, and it carries the round's first electric marble
       for (i = 0; i <= M.preview; i++) queue.push(i < M.preview ? plainKind() : "e");
       state = "play"; t = 0; feedK = 0.3; feedTurn = 0; lockT = M.lockFirst;
-      score = 0; combo = 0; bestCombo = 0; heartsMax = M.hearts | 0; hearts = heartsMax; ended = false;
+      score = 0; combo = 0; bestCombo = 0; heartsMax = isEndless() ? 1 : M.hearts | 0; hearts = heartsMax; ended = false;
       heartHit = 0; hubPop = 0; gaugeFull = 0; hubBreak = 0; hubZap = 0; zap = 0; overT = 0; blackT = 0; blackLen = BLACKOUT;
       fuse = 1; fuseBurn = false; fuseOutT = 0; comets = []; slowT = 0;
       flow = 0; screwSlot = 0; towerQ = []; revealT = 0.25; chimeGap = 0; clickGap = 0;
@@ -3818,11 +3852,12 @@
       HUD.setScoreNow(0);
       showHearts();
       paintRun();
+      clockSec = -1; paintClock();
       /* THE BED. The machine names the stretch of the track the round rides,
          so replaying a level never restarts the music and crossing into the
          next biome does. A round with no level ships a short cut of the track
          and plays all of it, which is what `null` means. */
-      Music.play(CONFIG.level ? CONFIG.music.biomes[L.b] : null);
+      Music.play(CONFIG.level || isEndless() ? CONFIG.music.biomes[L.b] : null);
       // ...and the painted hall with it: ignored while the biome's file does not exist
       Art.backdrop(CONFIG.biomes[L.b].scene);
     }
@@ -3835,7 +3870,18 @@
     function showHearts() {
       var s = "", i;
       for (i = 0; i < heartsMax; i++) s += i < hearts ? '<i class="gb-h"></i>' : '<i class="gb-h gb-x"></i>';
-      HUD.setLeft('<span class="gb-hs">' + s + '</span>', "Hearts", hearts <= 1 ? "warn" : "");
+      HUD.setLeft('<span class="gb-hs">' + s + '</span>', "Hearts", hearts <= 1 && !isEndless() ? "warn" : "");
+    }
+    /* The clock slot of the endless run, which has no countdown: the time the
+       machine has been running (the pace's own clock), written once a second. */
+    var clockSec = -1;
+    function clockText(sec) { return Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60); }
+    function paintClock() {
+      if (!isEndless()) return;
+      var sec = Math.floor(t);
+      if (sec === clockSec) return;
+      clockSec = sec;
+      HUD.setRight(clockText(sec), "Time", "");
     }
     /* ---------------- update ----------------------------------------- */
     function update(dt) {
@@ -3935,6 +3981,7 @@
       }
 
       t += dt;
+      paintClock();
       var mdt = dt * tempo();
 
       // The round opens on the electric arrival: an arc runs from the hub
@@ -4232,7 +4279,9 @@
           { label: "Marbles delivered", value: stats.delivered },
           { label: "Electric marbles on target", value: stats.eOn, grade: "accent" },
           { label: "Best combo", value: "x" + (tier(bestCombo) + 1), grade: "good" },
-          { label: "Best score", value: Math.max(score, best), grade: "gold" }
+          // the endless run's best is the shell's own (and the motor's "New record"): this row tells how long it held
+          isEndless() ? { label: "Time survived", value: clockText(Math.floor(t)), grade: "gold" }
+                      : { label: "Best score", value: Math.max(score, best), grade: "gold" }
         ]
       });
     }
@@ -5770,7 +5819,7 @@
     /* ===============================================================
        THE MOTOR CONTRACT
        =============================================================== */
-    function onTimeUp() { if (state === "play") finish("time"); }
+    function onTimeUp() { if (state === "play" && !isEndless()) finish("time"); }
     // The motor calls this before the first reset(), at boot: it only fits
     // the machine and rebuilds the sprites, never touches round state.
     function onResize() { fit(); readFont(); build(); }
@@ -5791,6 +5840,8 @@
     (function () { for (var k in PACE) if (PACE.hasOwnProperty(k)) PACE_BASE[k] = M[k]; })();
     function applyLevel(d) {
       var k, n = CONFIG.level, b, w, p;
+      // the endless run starts the ramp from the start values and climbs to level 30's end values (see ENDLESS_RAMP)
+      if (d == null && isEndless()) { for (k in PACE) if (PACE.hasOwnProperty(k)) M[k] = PACE[k][1]; return; }
       if (d == null || !n) { for (k in PACE_BASE) if (PACE_BASE.hasOwnProperty(k)) M[k] = PACE_BASE[k]; return; }
       b = clamp(Math.floor((n - 1) / 6), 0, 4); w = ((n - 1) % 6) / 5;
       p = clamp(0.1 + 0.18 * b + 0.35 * w, 0, 1);
@@ -5802,9 +5853,94 @@
        motion, and the round ends through the game's own result so the end
        screen keeps these stat rows. Ignored by the playable, which has no
        levels — see docs/LEVELS.md. */
+    /* THE FIRST TAPS, coached on the very first launch (the web shell's
+       Coach): one padlock, and TWICE the arrival moved to catch an electric
+       marble, in whatever order the machine asks for them. A gate about to
+       overflow is pointed at again, as often as it takes: a first round lost
+       to a padlock would end the lesson before its second marble.
+       The marble's whole way can be read before it sets off (only an electric
+       one flips a switch, after it has passed), so the arrival it will fall
+       in is known: once it is close (VOLT_FAR), and the socket sits elsewhere,
+       the world stops and the hand taps THAT arrival, with the time to see the
+       marble it is for. The look that follows stays on the marble until the
+       socket has caught it: the tap, then why.
+       The machine is real-time and spills into hearts, so the world is held
+       while the hand waits. A tap is read in machine units, so the points are
+       laid back on the frame with OX, OY and S, as `onDown` takes them off. */
+    var VOLT_FAR = 460, VOLT_NEAR = 70;
+    function fullestLock() {
+      var i, g = null;
+      for (i = 0; i < gates.length; i++) if (gates[i].locked && (!g || gateLoad(gates[i]) > gateLoad(g))) g = gates[i];
+      return g;
+    }
+    // Where a marble will land as the switches lie now, and how far that is:
+    // { m, id, left }, or null while the wheel is still ahead of it.
+    function landing(m) {
+      var ch = m.ch, d = m.d, left = 0, guard = 0;
+      while (ch && guard++ < 24) {
+        left += ch.len - d; d = 0;
+        if (ch.ferK != null) ch = CH[L.fer[ch.ferK].out];
+        else if (ch.join != null) { d = ch.join; ch = CH[ch.to]; }
+        else if (L.out[ch.to]) ch = CH[L.out[ch.to][sw[ch.to].dir]];
+        else return boxes[ch.to] ? { m: m, id: ch.to, left: left } : null;
+      }
+      return null;
+    }
+    function strayVolt() {
+      var i, m, w;
+      for (i = 0; i < marbles.length; i++) {
+        m = marbles[i];
+        if (!m.e || m.clone || m.st !== "track") continue;
+        w = landing(m);
+        if (w && w.left < VOLT_FAR && w.left > VOLT_NEAR && !isSocket(w.id)) return w;
+      }
+      return null;
+    }
+    function coach() {
+      var volts = 0, locks = 0, kind = "", want = null, from = 0;
+      function frame(x, y) { return { x: OX + x * S, y: OY + y * S }; }
+      function ask() {
+        return {
+          freeze: true,
+          begin: function () { kind = ""; want = null; from = stats ? stats.unlocks : 0; },
+          when: function () {
+            if (state !== "play" || held) return false;
+            want = volts < 2 ? strayVolt() : null;
+            var g = fullestLock();
+            kind = want ? "volt" : g && (!locks || gateLoad(g) >= g.cap - 2) ? "lock" : "";
+            return !!kind;
+          },
+          at: function () {
+            var g = kind === "lock" ? fullestLock() : null;
+            return g ? frame(g.px, g.py) : want ? frame(boxes[want.id].x, RIM_Y + 50) : null;
+          },
+          also: function () { return kind === "volt" && want ? frame(want.m.x, want.m.y) : null; },
+          done: function () {
+            if (kind === "volt" && want && isSocket(want.id)) { volts++; return true; }
+            if (kind === "lock" && stats.unlocks > from) {
+              from = stats.unlocks; kind = "";
+              return ++locks === 1;                 // the ones after that are a reminder, not a step
+            }
+            return false;
+          }
+        };
+      }
+      // only after an arrival was moved: the marble it was moved for
+      function caught() {
+        return {
+          gesture: "look", freeze: 0.6, time: 4, within: 0.05,
+          begin: function () { from = stats.eOn; },
+          when: function () { return kind === "volt" && !!want && want.m.st === "track"; },
+          at: function () { return want && want.m.st === "track" ? frame(want.m.x, want.m.y) : null; },
+          done: function () { return stats.eOn > from; }
+        };
+      }
+      return [ask(), caught(), ask(), caught(), ask(), caught()];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onTimeUp: onTimeUp, onResize: onResize,
-             levelWon: function () { finish("time"); }, applyLevel: applyLevel,
+             levelWon: function () { finish("time"); }, applyLevel: applyLevel, coach: coach,
              /* The third star is a clean shift: every heart lost counts
                 against the allowance of `web.levels.faults`. */
              levelFaults: function () { return stats ? stats.heartsLost : 0; },

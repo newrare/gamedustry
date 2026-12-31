@@ -173,30 +173,30 @@
                   sparks, then goes live for two seconds)
          bonus    the pickups the stretch deals — each biome adds one         */
     biomes: [
-      { key: "neon", music: { from: 17.05, length: 29.188 },   // A: the first full groove
+      { key: "neon", name: "Neon", music: { from: 17.05, length: 29.188 },   // A: the first full groove
         ropes: ["#3ce0ff", "#ff5ad4", "#a6ff3d"],
         ground: ["#141a44", "#080b22", "#03040c"], glow: null, sky: "stars", tint: "#ffffff",
         dot: "dot", arrow: "chevron", figures: [], rules: ["pad"],
         bonus: ["x2", "shield", "magnet"] },
-      { key: "prism", music: { from: 48.16, length: 23.297 },  // B: the louder stretch, up to the break
+      { key: "prism", name: "Prism", music: { from: 48.16, length: 23.297 },  // B: the louder stretch, up to the break
         ropes: ["#5a8cff", "#ff6fd8", "#f4fbff"],
         ground: ["#0b3a1a", "#05200e", "#020a05"], glow: null, sky: "shards", tint: "#d8fff0",
         dot: "ring", arrow: "trident",
         figures: ["breath", "breath", "funnel", "ribbon", "plait", "shift"], rules: ["laser", "blink"],
         bonus: ["x2", "shield", "magnet", "ghost"] },
-      { key: "storm", music: { from: 74.89, length: 31.026 },  // the breakdown and its build: the lull before the rain
+      { key: "storm", name: "Storm", music: { from: 74.89, length: 31.026 },  // the breakdown and its build: the lull before the rain
         ropes: ["#4dffc3", "#8c9bff", "#ff4fe8"],
         ground: ["#2a3442", "#121820", "#06080c"], glow: null, sky: "rain", tint: "#cfe3ff",
         dot: "dot", arrow: "dart",
         figures: ["coil", "coil", "zigzag", "zigzag", "pulse", "jog", "funnel"], rules: ["break"],
         bonus: ["x2", "shield", "magnet", "ghost", "slow"] },
-      { key: "comets", music: { from: 108.43, length: 31.026 }, // the drop out of the build, then its softer half
+      { key: "comets", name: "Comets", music: { from: 108.43, length: 31.026 }, // the drop out of the build, then its softer half
         ropes: ["#5ab4ff", "#ff8ae8", "#7dff8a"],
         ground: ["#1f1a2e", "#110e1c", "#05040a"], glow: ["#ff9d7a", 0.24], sky: "comets", tint: "#e8eeff",
         dot: "ring", arrow: "jet",
         figures: ["helix", "tornado", "breath", "breath", "lean", "butterfly"], rules: ["comet", "pendulum"],
         bonus: ["x2", "shield", "magnet", "ghost", "slow"] },
-      { key: "fusion", music: { from: 139.53, length: 27.095 },// the finale, stopped before the fade-out
+      { key: "fusion", name: "Fusion", music: { from: 139.53, length: 27.095 },// the finale, stopped before the fade-out
         ropes: ["#5a7bff", "#fff1dc", "#6dff9e"],
         ground: ["#2a1810", "#140b07", "#060302"], glow: ["#ff6a1c", 0.18], sky: "embers", tint: "#ffb347",
         dot: "dot", arrow: "prow",
@@ -205,6 +205,15 @@
         bonus: ["x2", "shield", "magnet", "ghost", "slow"] }
     ],
     biomeFrom: [1, 7, 13, 19, 25],   // the LEVEL each biome opens on
+
+    /* THE ENDLESS RUN (web target, after 90/90): every hazard, rule, figure and
+       pickup of every biome is dealt in the same run, on ONE life, with no
+       finish. Only the look and the bed walk through the biomes.
+         biomeM  metres between two biomes: it opens on one drawn at random and
+                 then goes on through the list in order, looping
+         climb   px/s added to the scroll for every second it has run past the
+                 ramp, on top of the top speed, so the run always ends        */
+    endless: { biomeM: 300, climb: 5 },
 
     rule: {
       rate:       [0.2, 0.38],   // share of hazard slots a biome's rules take, first..last level of its stretch
@@ -316,6 +325,7 @@
     var camP, prevP, speed, runT;
     var score, pick, gems, chain, bestChain, loops;
     var lives, shield, mult, multT, invT;
+    var endlessNow = false, endBio = 0, endNext = 0, maxLives = 3;   // the endless run (applyLevel, reset)
     var dist, distShown, distT;
     var nextItemP, lastHazardP, lastPairP, nextMile, loopSeg, best, lastPop;
     var gates;                 // mine pairs, and the rope each one leaves open
@@ -335,10 +345,11 @@
     // --- the biome (web target) ----------------------------------------------
     var BIO = CONFIG.biomes[0];       // the biome being played, set by applyLevel
     var RULES = [], RATE = 0, STEP = 0;   // its rules, their share of the slots, 0..1 through the stretch
+    var allBonus = CONFIG.biomes[0].bonus;   // the pickups dealt in the endless run: every biome's
     var elecOn = false, elec = null, elecWait = 0;   // Fusion's electrified rope, and the wait for the next
     // --- the jump, the fall, the timed pickups --------------------------------
     var jumpP = -1e9, wasAir = false, edgeT = 0;           // the jump's start, in progress
-    var falling = false, fallT = 0, fallX = 0, fallP = 0, fallAng = 0;
+    var falling = false, fallT = 0, fallX = 0, fallP = 0, fallAng = 0, fallFree = false;
     var magnetT = 0, ghostT = 0, rampT = 0;                // rampT drives the speed ramp: "slow" and a lost life reset it
     var flashT = 0, flashIn = 3, bolt = null, deco = [];   // the storm's lightning, the comets' sky
 
@@ -347,6 +358,8 @@
     var pa = { x: 0, y: 0 }, pb = { x: 0, y: 0 }, pc = { x: 0, y: 0 }, pp = { x: 0, y: 0 };
     var sa = { x: 0, y: 0 }, sb = { x: 0, y: 0 };          // generator-side scratch
 
+    // True during the endless run only (CONFIG.endlessRun, written by the level map's shell).
+    function isEndless() { return CONFIG.endlessRun === true; }
     function ease(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
     function sy(y) { return anchorY - (y - camP); }
 
@@ -1060,17 +1073,21 @@
 
     function spawnItems(horizon) {
       var p, i, n, gap, lp, wantPair, rk;
+      /* While the first launch is being coached the ropes carry gems and
+         bonuses and nothing that costs: no mine, no void, no rule of a biome.
+         The one danger is the coach's own hole, and it takes no life. */
+      var safe = Coach.active();
       while (nextItemP < horizon) {
         p = nextItemP;
         // the biome's rule first: it takes a hazard slot when it fits one
         // A laser or a hole that found no straight asked for rails and WAITS for
         // them: it skips the dice, so the rails it asked for are not wasted.
-        rk = RATE > 0 && !elecBlocks(p) ? (pendingRule || ruleKind()) : null;
+        rk = !safe && RATE > 0 && !elecBlocks(p) ? (pendingRule || ruleKind()) : null;
         if (rk && p - lastHazardP > hazardGap() && (rk === pendingRule || Rand.chance(RATE))) {
           if (spawnRule(rk, p)) { if (rk === pendingRule) pendingRule = null; continue; }
           if (wantRails) pendingRule = rk;
         }
-        if (!elecBlocks(p) && Rand.chance(hazardChance()) && p - lastHazardP > hazardGap()) {
+        if (!safe && !elecBlocks(p) && Rand.chance(hazardChance()) && p - lastHazardP > hazardGap()) {
           // A pair by chance, or because it has been too long since the last one
           // — "regularly" has to survive a bad roll of the dice.
           wantPair = diff() > T.pairFrom &&
@@ -1081,8 +1098,8 @@
           }
 
         } else if (Rand.chance(0.16)) {
-          // a pickup, out of the ones this biome deals
-          items.push({ p: p, path: Rand.int(0, 2), type: Rand.pick(BIO.bonus), seed: 0 });
+          // a pickup, out of the ones this biome deals (every biome's, in the endless run)
+          items.push({ p: p, path: Rand.int(0, 2), type: Rand.pick(endlessNow ? allBonus : BIO.bonus), seed: 0 });
           nextItemP = p + Rand.range(250, 380);
 
         } else if (Rand.chance(0.14)) {
@@ -1324,10 +1341,11 @@
       }
       if (!over || airborne()) { edgeT = 0; return; }
       edgeT += dt;
-      if (edgeT > T.coyote) { edgeT = 0; fall(); }
+      if (edgeT > T.coyote) { edgeT = 0; fall(over.coach); }
     }
-    function fall() {
-      falling = true; fallT = 0;
+    // `free`: down the coach's own hole, which costs no life.
+    function fall(free) {
+      falling = true; fallT = 0; fallFree = !!free;
       fallX = arrowX; fallP = camP + (anchorY - arrowY); fallAng = arrowAng;
       chain = 0;
       Sound.clip("fall", 1, 0.7);
@@ -1339,11 +1357,13 @@
     function land() {
       var i, best = -1, bd = 1e9, d, ok, j, it;
       falling = false;
-      lives--;
       rampT = 0;                    // ...and so does a fall
-      drawLives();
-      Overlay.vignette("rgba(255,45,85,.85)", 1, 560);
-      if (lives <= 0) { die(); return; }
+      if (!fallFree) {
+        lives--;
+        drawLives();
+        Overlay.vignette("rgba(255,45,85,.85)", 1, 560);
+        if (lives <= 0) { die(); return; }
+      }
       for (i = 0; i < 3; i++) {
         ok = true;
         for (j = 0; j < items.length; j++) {
@@ -1356,7 +1376,7 @@
       lane = prevLane = best < 0 ? lane : best;
       switchT = 1; invT = T.invTime;
       Fx.ring(pathX(lane, camP), anchorY, { from: 16, to: 120, color: paths[lane].color, width: 6, life: 0.4 });
-      Pop.show("streak", { word: lives === 1 ? Lang.t("Last life") : Lang.t("Fell!") });
+      Pop.show("streak", { word: lives === 1 && !fallFree ? Lang.t("Last life") : Lang.t("Fell!") });
     }
 
     /* ====================================================================
@@ -1442,14 +1462,16 @@
        ==================================================================== */
     function reset() {
       var i;
+      coachHoles = 0;
       best = Store.get("bestScore", 0);
       metrics();
       buildDots();
       /* THE BED: the biome's window of the track. Asking for the section
          already playing does nothing, so a replay never restarts it. Without a
          level (the playable, a free round, the endless run) the bed is the
-         whole of what the build ships — the playable embeds only Neon's. */
-      Music.play(CONFIG.level ? BIO.music : null);
+         whole of what the build ships — the playable embeds only Neon's. The
+         endless run plays the section of the biome it is showing. */
+      Music.play(CONFIG.level || endlessNow ? BIO.music : null);
       paintPalette();
       elecOn = RULES.indexOf("elec") >= 0; elec = null; elecWait = CONFIG.rule.elec.gap[1];
       flashT = 0; flashIn = 3; bolt = null; deco = [];
@@ -1458,7 +1480,10 @@
 
       camP = 0; prevP = 0; runT = 0; speed = T.speedMin;
       score = 0; pick = 0; gems = 0; chain = 0; bestChain = 0; loops = 0;
-      lives = T.lives; shield = false; mult = 1; multT = 0; invT = 0;
+      // the endless run is ONE life, whatever the level map's lerp left in T.lives
+      maxLives = endlessNow ? 1 : T.lives;
+      endNext = CONFIG.endless.biomeM;
+      lives = maxLives; shield = false; mult = 1; multT = 0; invT = 0;
       dist = 0; distShown = 0; distT = 0;
       lane = 1; prevLane = 1; switchT = 1; switchDir = 0; switchLock = 0;
       loopSeg = null; gest = null; lastPop = -1;
@@ -1505,10 +1530,28 @@
       return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
     }
 
+    /* The endless run's biome change: the look and the bed only — the hazards
+       never depended on it there. The ropes are recoloured in place (they are
+       told apart by colour and every triad is distinct, so the swap is clean),
+       the ground and sky are rebuilt, and the bed crossfades to the biome's own
+       window. `live` is the change in the middle of the run: it is announced. */
+    function setBiome(i, live) {
+      var k;
+      BIO = CONFIG.biomes[i]; endBio = i;
+      if (!live) return;
+      for (k = 0; k < 3; k++) paths[k].color = BIO.ropes[k];
+      buildDots(); metrics(); paintPalette();
+      flashT = 0; bolt = null; deco = [];
+      Music.play(BIO.music);
+      Overlay.vignette(rgba(BIO.ropes[0], 0.75), 1, 600);
+      Notify.say(BIO.name, { icon: "sparkles" });
+    }
+
     function drawLives() {
       var s = "", i;
-      for (i = 0; i < T.lives; i++) s += i < lives ? "♥" : "·";
-      HUD.setRight(s, "Lives", lives <= 1 ? "warn" : "");
+      for (i = 0; i < maxLives; i++) s += i < lives ? "♥" : "·";
+      // the lone life of the endless run is not a warning, it is the rule
+      HUD.setRight(s, "Lives", lives <= 1 && !endlessNow ? "warn" : "");
     }
 
     function updateArrow() {
@@ -1564,7 +1607,7 @@
     }
     function updateElec(dt) {
       var C = CONFIG.rule.elec, w0, w1, order, i;
-      if (!elecOn) return;
+      if (!elecOn || Coach.active()) return;
       if (elec) {
         if (camP > elec.p1) { elec = null; elecWait = Rand.range(C.gap[0], C.gap[1]); return; }
         if (!elec.live && camP >= elec.p0) {
@@ -1620,8 +1663,16 @@
 
     function update(dt) {
       var m;
+      if (Coach.active() && Coach.step() === 1) coachHole();
       runT += dt; rampT += dt;
       speed = T.speedMin + (T.speedMax - T.speedMin) * Math.min(1, rampT / T.ramp);
+      if (endlessNow) {
+        /* No finish: past its usual top the scroll keeps climbing, off the
+           run's own clock rather than rampT, so a "slow" pickup still brings
+           the speed back but never the climb — the run always ends. */
+        speed += CONFIG.endless.climb * Math.max(0, runT - T.ramp);
+        STEP = diff();                  // the rules' tempo (comets, swings, blinks) hardens with the distance
+      }
       if (falling) speed *= 0.35;                         // the world holds its breath over the fall
       prevP = camP;
       camP += speed * dt;
@@ -1668,6 +1719,8 @@
       distT -= dt;
       m = Math.floor(dist);
       if (distT <= 0 && m !== distShown) { distShown = m; distT = 0.14; HUD.setLeft(m + " m", "Dist"); }
+
+      if (endlessNow && dist >= endNext) { endNext += CONFIG.endless.biomeM; setBiome((endBio + 1) % CONFIG.biomes.length, true); }
 
       if (dist >= nextMile) {
         nextMile += T.mileStep;
@@ -2423,11 +2476,26 @@
        BEFORE reset(): it picks the biome off the LEVEL NUMBER (the two roads
        out of a fork are the same world), the rules that come with it and how
        often they come — from `rule.rate[0]` on the stretch's first level to
-       `rate[1]` on its last. `null` is a free round and the endless run: NEON,
-       no rule, the game as it always was. The playable never calls it. */
+       `rate[1]` on its last. `null` is a free round — NEON, no rule, the game
+       as it always was — or the endless run, which deals every rule of every
+       biome (Fusion's mix rate), every figure and every pickup, and only dresses
+       itself as a biome drawn at random, then the next every `endless.biomeM`
+       metres (setBiome). The playable never calls it. */
     function applyLevel(d) {
-      var n = CONFIG.level | 0, i, from = CONFIG.biomeFrom, B = CONFIG.biomes;
+      var n = CONFIG.level | 0, i, j, from = CONFIG.biomeFrom, B = CONFIG.biomes;
       BIO = B[0]; RULES = []; RATE = 0; STEP = 0;
+      endlessNow = d == null && isEndless();
+      if (endlessNow) {
+        setBiome(Rand.int(0, B.length - 1), false);
+        FIG = FIGURES.slice(); allBonus = [];
+        for (i = 0; i < B.length; i++) {
+          FIG = FIG.concat(B[i].figures);
+          for (j = 0; j < B[i].rules.length; j++) if (RULES.indexOf(B[i].rules[j]) < 0) RULES.push(B[i].rules[j]);
+          for (j = 0; j < B[i].bonus.length; j++) if (allBonus.indexOf(B[i].bonus[j]) < 0) allBonus.push(B[i].bonus[j]);
+        }
+        RATE = CONFIG.rule.mixRate;
+        return;
+      }
       if (n && d != null) {
         for (i = 0; i < from.length; i++) if (n >= from[i]) BIO = B[i];
         STEP = clamp((n - from[B.indexOf(BIO)]) / 5, 0, 1);
@@ -2637,8 +2705,93 @@
       }
     };
 
+    /* THE FIRST HOLE, on the very first launch only. Holes belong to a later
+       biome, so level 1 deals none, and the coach's second step (the jump)
+       would wait for nothing. While that step is the coach's, one hole is
+       dug on the arrow's own rope a little ahead: on a straight, clear of
+       every crossing and of anything already standing on that rope. A player
+       who changes rope before it gets another one, three at most: past that
+       the lesson is over, since the ropes stay harmless for as long as it
+       lasts (spawnItems). */
+    var coachHoles = 0;
+    function coachHole() {
+      var i, it, p, len = 160, clear;
+      for (i = 0; i < items.length; i++) {
+        it = items[i];
+        if (it.coach && it.path === lane && it.p > camP) return;
+      }
+      if (coachHoles >= 3) { Coach.stop(); return; }
+      for (p = camP + 560; p < camP + 1800; p += 40) {
+        buildAll(p + len + T.hazardClear + 100);
+        if (elecBlocks(p) || !straight(lane, p - 80, p + len + 80) || !freeRange(lane, p - 60, p + len + 60)) continue;
+        clear = true;
+        for (i = 0; i < items.length && clear; i++) {
+          it = items[i];
+          if ((it.path === lane || it.path === -1) && it.p + (it.len || 0) > p - 240 && it.p < p + len + 240) clear = false;
+        }
+        if (!clear) continue;
+        items.push({ p: p, path: lane, len: len, type: "break", seed: 0, hit: false, coach: true });
+        coachHoles++;
+        return;
+      }
+    }
+
+    /* THE FIRST SWIPES, coached on the very first launch (the web shell's
+       Coach). The arrow starts on the middle rope, so the first swipe is a
+       flick sideways, toward the side rope carrying the nearest gem ahead
+       (the right one while none is dealt yet), the world held until the press
+       — but only after three seconds of it running (`wait`), so the player has
+       seen the arrow fly on by itself.
+       The second is the flick UP, the jump, and it waits for the first hole
+       on the arrow's own rope to come within a jump's reach (a hole is the one
+       thing only a jump clears; coachHole digs it), then holds the world
+       there. */
+    function coach() {
+      function sideLane() {
+        var i, it, bp = 1e9, bl = 2;
+        for (i = 0; i < items.length; i++) {
+          it = items[i];
+          if ((it.type === "gem" || it.type === "star") && !it.air &&
+              (it.path === 0 || it.path === 2) && it.p > camP && it.p < bp) { bp = it.p; bl = it.path; }
+        }
+        return bl;
+      }
+      function holeAhead() {
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          if (it.type === "break" && it.path === lane && it.p > camP && it.p - camP <= 150) return true;
+        }
+        return false;
+      }
+      return [{
+        gesture: "swipe",
+        wait: 3,
+        at: function () { return { x: arrowX, y: arrowY - 120 }; },
+        to: function () { return { x: pathX(sideLane(), camP), y: arrowY - 120 }; },
+        done: function () { return lane !== 1; },
+        freeze: true
+      }, {
+        gesture: "swipe",
+        when: holeAhead,
+        at: function () { return { x: arrowX, y: arrowY - 20 }; },
+        to: function () { return { x: arrowX, y: arrowY - 300 }; },
+        /* in the air over the hole, or about to be: any other jump (a
+           springboard, a hop read as a flick) is not the one asked for */
+        done: function () {
+          if (!airborne()) return false;
+          for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            if (it.type === "break" && it.path === lane && it.p + it.len > camP && it.p - camP < T.jumpLen) return true;
+          }
+          return false;
+        },
+        freeze: true
+      }];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp, onResize: onResize,
-             levelProgress: levelProgress, levelWon: die, applyLevel: applyLevel, guide: guide };
+             levelProgress: levelProgress, levelWon: die, applyLevel: applyLevel, guide: guide,
+             coach: coach };
   })();
 

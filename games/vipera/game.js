@@ -97,6 +97,12 @@
       ramp:      60,       // seconds of that ramp
       lenSpeed:  4,        // extra px/s per block ever grown
       speedCap:  640,
+      /* THE ENDLESS RUN has no top speed worth the name: once the time ramp is
+         over the burrow keeps gaining `endlessCreep` px/s every second, up to
+         `endlessCap`, so a run that is never bitten still gets too fast to
+         read. Only the endless run reads them. */
+      endlessCreep: 3,
+      endlessCap:   1100,
 
       // --- THE SQUEEZE ----------------------------------------------------
       // The head's line on screen, as a function of the body length: it starts
@@ -193,7 +199,8 @@
     /* ---- THE FIVE BIOMES -----------------------------------------------------
        One per band of the level map, by LEVEL NUMBER (`from`), never by the
        map's own difficulty: two roads out of a fork must be the same world.
-       The playable and the endless run have no level and stay in the first.
+       The playable has no level and stays in the first; the endless run plays
+       the LAST one (see THE ENDLESS RUN, in THE LEVEL LAYER).
        `ground` / `bank` name the painted art (CONFIG.art.ground<Key>,
        CONFIG.art.bank<Key>NN), `hazards` the weighted pool a hazard slot draws
        from, `share` the hazard share at the band's first and sixth level, and
@@ -381,6 +388,8 @@
     var headX = 0, ang = 0, dir = 1, wallT = 0, tapT = 0;
     var score, pick, orbs, chain, bestChain, bestLen, bites;
     var lives, shield, invT, tongueT;
+    // the endless run (CONFIG.endlessRun), read once per round when it resets
+    var endless = false;
     var dist, nextMile;
     var nextP, lastRowP, lastPop, best;
     /* THE DEATH (see below). `dieT` is the only flag the rest of the module
@@ -628,7 +637,10 @@
     function spawnBonus(p) {
       var kind = BIO.bonus, older = [], i;
       for (i = 1; i < biomeIdx; i++) if (CONFIG.biomes[i].bonus) older.push(CONFIG.biomes[i].bonus);
-      if (older.length && Rand.chance(0.35)) kind = Rand.pick(older);
+      // the Lair's own egg is the armour, which a one-life run does not deal:
+      // its pickups are the older biomes' alone
+      if (endless) kind = Rand.pick(older);
+      else if (older.length && Rand.chance(0.35)) kind = Rand.pick(older);
       learn(kind);
       pushAt(p, clamp(headX + Rand.range(-220, 220), Layout.left + T.edge + 50, Layout.right - T.edge - 50), kind);
       nextBonusP = p + Rand.range(T.bonusFar, T.bonusNear);
@@ -914,6 +926,9 @@
        it eats exactly one bite. It has to land like an event: it is the only
        thing standing between the player and losing half their viper and a life. */
     function armour() {
+      // one life, one bite: the endless run has no plates to earn (see
+      // THE ENDLESS RUN), so a full-length body is just a long one
+      if (endless) return;
       shield = true;
       showLives();
       // No callout: the glyph appearing in the lives pill, the green vignette and
@@ -933,6 +948,8 @@
        eating has paid for one. */
     function showLives() {
       var s = "", i;
+      // the endless run has the one life, said as such and never calm
+      if (endless) { HUD.setRight(lives > 0 ? "◆" : "·", "Life", "warn"); return; }
       for (i = 0; i < T.lives; i++) s += i < lives ? "◆" : "·";
       HUD.setRight((shield ? "◈ " : "") + s, "Lives",
                    shield ? "on" : (lives <= 1 ? "warn" : ""));
@@ -1156,13 +1173,15 @@
     function reset() {
       var i;
       best = Store.get("bestScore", 0);
+      endless = isEndless();
       metrics();
 
       /* THE BED: the biome's stretch of the track. Asking for the section
          already playing does nothing, so a replay never restarts it. Without a
-         level (the playable, the endless run) the bed is the whole of what the
-         build ships — the playable embeds only the jungle's stretch. */
-      Music.play(CONFIG.level ? BIO.music : null);
+         level (the playable) the bed is the whole of what the
+         build ships — the playable embeds only the jungle's stretch. The endless
+         run wears the Lair's, the biome it plays in. */
+      Music.play(CONFIG.level || endless ? BIO.music : null);
 
       camP = 0; runT = 0; speed = T.speedMin;
       headX = Layout.cx; ang = 0; dir = Rand.chance(0.5) ? 1 : -1; wallT = 0; tapT = 0;
@@ -1201,6 +1220,8 @@
       // bestLen, not len: a bite must never hand the player a slower burrow
       speed = Math.min(T.speedCap,
         T.speedMin + (T.speedMax - T.speedMin) * Math.min(1, runT / T.ramp) + (bestLen - T.startLen) * T.lenSpeed);
+      // the endless run keeps creeping past the cap, so it always ends
+      if (endless) speed = Math.min(T.endlessCap, speed + Math.max(0, runT - T.ramp) * T.endlessCreep);
 
       // steer: the arc always bends toward `dir`, a tap only flips the side
       ang = clamp(ang + dir * T.turn * dt, -T.maxAngle, T.maxAngle);
@@ -3770,19 +3791,24 @@
        resets. It picks the BIOME off the level number and sets every knob of
        CONFIG.ladder off the level's place on the saw (see CONFIG.ladder) —
        the manifest names no knob of its own, so nothing lerps them in a
-       straight line behind this. With no level (the endless run, or a free
-       round) everything goes back to the game as the file writes it, which
-       is also all the playable ever sees. */
+       straight line behind this. With no level (a free round) everything goes
+       back to the game as the file writes it, which is also all the playable
+       ever sees.
+
+       THE ENDLESS RUN (CONFIG.endlessRun, the star above level 30) is the
+       game's last level without its end: the Lair, every knob at level 30's
+       value, and ONE life — the first bite is the end, and the armour is not
+       dealt (see armour). Nothing is left behind for the next round: T is put
+       back to its base on EVERY call, before the endless run writes what it
+       needs, and the speed creep lives in update, off T.endlessCreep. */
     var LAD = CONFIG.ladder, BASE_T = { lives: T.lives, hazardShare: T.hazardShare };
     (function () { for (var k in LAD.tune) if (LAD.tune.hasOwnProperty(k)) BASE_T[k] = T[k]; })();
+    var LAST_LEVEL = LAD.from[LAD.from.length - 1] + 5;
 
-    function applyLevel(d) {
-      var n = CONFIG.level | 0, b = 0, i, k, e, r, sh;
-      if (!n || d == null) {
-        for (k in BASE_T) if (BASE_T.hasOwnProperty(k)) T[k] = BASE_T[k];
-        BIO = CONFIG.biomes[0]; biomeIdx = 0; levelK = 0;
-        return;
-      }
+    function isEndless() { return CONFIG.endlessRun === true; }
+
+    function setLevel(n) {
+      var b = 0, i, k, e, r, sh;
       for (i = 0; i < LAD.from.length; i++) if (n >= LAD.from[i]) b = i;
       BIO = CONFIG.biomes[b]; biomeIdx = b;
       levelK = Math.min(5, n - LAD.from[b]);
@@ -3794,6 +3820,17 @@
       for (i = 0; i < LAD.lives.length; i++) if (e <= LAD.lives[i][0]) { T.lives = LAD.lives[i][1]; break; }
       sh = BIO.share;
       T.hazardShare = sh[0] + (sh[1] - sh[0]) * levelK / 5;
+    }
+
+    function applyLevel(d) {
+      var n = CONFIG.level | 0, k;
+      if (!n || d == null) {
+        for (k in BASE_T) if (BASE_T.hasOwnProperty(k)) T[k] = BASE_T[k];
+        BIO = CONFIG.biomes[0]; biomeIdx = 0; levelK = 0;
+        if (isEndless()) { setLevel(LAST_LEVEL); T.lives = 1; }
+        return;
+      }
+      setLevel(n);
     }
 
     /* THE VIPER OF THE DEMO STAGE. The how-to-play stage is CSS, and a viper
@@ -3890,7 +3927,29 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", dressDemo);
     else dressDemo();
 
+    /* THE FIRST TAPS, coached on the very first launch (the web shell's
+       Coach): three swerves, each one shown when it is the move to make —
+       the viper heading into the wall it is bending toward, a little more
+       than a quarter of the width from it — with the world held until the
+       press (the viper runs on its own). Any tap flips the swerve, so the
+       hand taps the lower middle of the frame, clear of the viper. A step
+       has no `done`: it is the press on ITS hand that counts, so a swerve
+       the player makes on their own between two hands spends no lesson. */
+    function coachTurn() {
+      return {
+        when: function () {
+          var lo = Layout.left + T.edge, hi = Layout.right - T.edge;
+          var room = dir > 0 ? hi - headX : headX - lo;
+          return dieT < 0 && tapT <= 0 && dir * Math.sin(ang) > 0 && room < (hi - lo) * 0.28;
+        },
+        at: function () { return { x: Layout.cx, y: Layout.cy + Layout.h * 0.25 }; },
+        freeze: true
+      };
+    }
+    function coach() { return [coachTurn(), coachTurn(), coachTurn()]; }
+
     return { reset: reset, update: update, render: render, onDown: onDown, onResize: onResize,
-             levelProgress: levelProgress, levelWon: die, applyLevel: applyLevel, guide: guide };
+             levelProgress: levelProgress, levelWon: die, applyLevel: applyLevel, guide: guide,
+             coach: coach };
   })();
 

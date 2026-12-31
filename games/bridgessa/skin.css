@@ -30,7 +30,11 @@
   #cta-bar { border-top:1px solid rgba(242,193,78,.2); }
   #hud-score { text-shadow:0 0 16px rgba(242,193,78,.45); }
   #hud-right .hud-pill { font-size:30px; }
-  #hud-left .hud-pill.warn { color:var(--danger); background:rgba(60,8,4,.45); }
+  /* a dark plate: the figure and its label are light on it. Written from
+     #frame so a theme's own inks (Paper's are dark, made for a light plate)
+     never win the tie. */
+  #frame #hud-left .hud-pill.warn { color:#ff9c8a; background:rgba(60,8,4,.45); }
+  #frame #hud-left .hud-pill.warn .lbl { color:#f0d6cf; opacity:1; }
   /* the HINT's aura on the two HUD pills, which a tap explains too */
   #hud-left.bs-hint .hud-pill, #hud-right.bs-hint .hud-pill { animation:bs-hint 1.4s ease-in-out; }
   @keyframes bs-hint { 50% { box-shadow:0 0 0 2px rgba(242,193,78,.3), 0 0 14px rgba(242,193,78,.3); } }

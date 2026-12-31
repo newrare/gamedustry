@@ -357,9 +357,50 @@
     var EARLY = [null,
       { n:2, deals:2 }, { n:3, deals:2 }, { n:3, deals:3, tech:true },
       { n:3, deals:3 }, { n:4, deals:3 }, { n:4, deals:3, tech:true }];
+    /* THE ENDLESS RUN (past 90/90): contracts without end, each a little
+       harder than the last, over at the first one that goes down. Nothing
+       here is a level's row — the ramp is read off the number of contracts
+       made, and the table below is the whole of it, to be retuned:
+         sizes      cards a hand, from that many contracts made (the levels
+                    deal 4 at 5-6, 5 at 7-12, 6 at 13-18, 7 from 19)
+         easyUntil  contracts that need no technique, as the first levels
+         pushFrom   contracts made before the contract tightens. A contract
+                    is always the MINIMUM of the solver's best over several
+                    layouts of the hidden hands (so it holds whatever they
+                    are, as the guide says); a deal is kept only if that
+                    minimum asks at least ceil(n / 2) + push tricks, and the
+                    push grows by one every `pushEvery` contracts, up to
+                    `pushMax` and never past n - 1
+         perks      every favour is dealt from the first contract, at the
+                    rhythm of a level (a pick at the start, one per made)
+         skip       favours that only buy lives, which this run has none of
+         faces      contracts made for the end screen's 2nd and 3rd face
+       Seven cards a hand is the solver's limit, so past contract 10 the
+       climb is the contract's tightness alone: the level rows deal about
+       0.85 n - 0.5 tricks on average, which the push passes by contract 12. */
+    var ENDLESS = {
+      sizes: [{ from:0, n:4 }, { from:3, n:5 }, { from:6, n:6 }, { from:10, n:7 }],
+      easyUntil: 2,
+      pushFrom: 6, pushEvery: 3, pushMax: 3,
+      perks: 30,
+      skip: ["pearl", "spareheart", "insurance", "secondchance"],   // each one buys a life back, and the run has one
+      faces: [6, 15]
+    };
+    var runSeed = 1, endlessCur = null;
+    function isEndless() { return CONFIG.endlessRun === true; }
+    /* what the k-th contract (0 the first) of a run is dealt as */
+    function endlessRamp(k) {
+      var n = ENDLESS.sizes[0].n, i;
+      for (i = 0; i < ENDLESS.sizes.length; i++) if (k >= ENDLESS.sizes[i].from) n = ENDLESS.sizes[i].n;
+      return { n:n, mode:k % 2 ? "suit" : "nt", tech:k >= ENDLESS.easyUntil,
+               push:clamp(Math.floor(Math.max(0, k - ENDLESS.pushFrom) / ENDLESS.pushEvery), 0, ENDLESS.pushMax) };
+    }
     function stageFor(lv) {
       var st;
       if (!lv) {
+        /* the endless run: no deals count, no seed of a level (every contract
+           draws its own from the run's), the whole of the favours open */
+        if (isEndless()) return { n:ENDLESS.sizes[0].n, deals:Infinity, tech:true, seed:runSeed, perks:ENDLESS.perks };
         if (CONFIG.web) return { n:6, deals:5, tech:true, seed:Rand.int(1, 1e9), perks:30 };
         return { n:4, deals:2, tech:false, seed:20261009, perks:8 };
       }
@@ -431,9 +472,13 @@
     }
 
     var GEN = Solver(), DEALS = {};
-    function makeDeal(n, mode, tech, seed) {
-      var R = seeded(seed), attempt, best = null, i, d, h, nsH, all, trump, len, par, contract, ew, s, cand;
+    function makeDeal(n, mode, tech, seed, push) {
+      var R = seeded(seed), attempt, need, best = null, i, d, h, nsH, all, trump, len, par, contract, ew, s, cand;
       for (attempt = 0; attempt < 160; attempt++) {
+        /* the endless run asks `push` tricks over the floor, and gives the ask
+           up after 110 tries rather than deal nothing */
+        need = Math.ceil(n / 2);
+        if (push && attempt < 110) need = Math.min(n - 1, need + push);
         d = []; for (i = 0; i < 52; i++) d.push(i);
         shuffle(d, R);
         h = [[], [], [], []];
@@ -450,13 +495,16 @@
         }
         GEN.load(h, trump);
         par = GEN.value(3, []); contract = par;
+        // a tighter ask than the floor: the best play cannot reach it, so skip the five layouts
+        // (a level's own deals never take this exit: it would shift the layouts its seed draws next)
+        if (push && par < need) continue;
         ew = h[1].concat(h[3]);
         for (s = 0; s < 5; s++) {
           shuffle(ew, R);
           GEN.load([h[0], ew.slice(0, n), h[2], ew.slice(n)], trump);
           contract = Math.min(contract, GEN.value(3, []));
         }
-        if (contract < Math.ceil(n / 2)) continue;
+        if (contract < need) continue;
         cand = { n:n, hands:h, trump:trump, par:par, contract:contract };
         if (!tech) return cand;
         cand.naive = naiveTricks(GEN, h, trump);
@@ -469,7 +517,26 @@
        levels and a trump deal on even ones, then they alternate; the very
        first two levels stay at no trump, where the rules are learnt. */
     function dealFor(lv, i) {
-      var st = stageFor(lv), k = lv + ":" + i, mode;
+      var st, k = lv + ":" + i, mode, r, d, j;
+      if (!lv && isEndless()) {
+        /* one contract at a time, kept while it is the one in play (Second
+           chance deals it again, and the opening reset asks for it twice) */
+        if (!endlessCur || endlessCur.i !== i || endlessCur.seed !== runSeed) {
+          r = endlessRamp(i);
+          d = makeDeal(r.n, r.mode, r.tech, runSeed + i * 7777, r.push);
+          /* A pushed contract leaves the plain search only its last fifty
+             tries, and a seven-card trump deal also wants a seven-card fit:
+             about one such contract in twenty found nothing at all, and a
+             deal that is not there froze the table for good. So the same
+             contract is asked again without the push, on the next seeds, and
+             at no trump if the trump fit still will not come. */
+          for (j = 1; !d && j <= 12; j++) d = makeDeal(r.n, r.mode, r.tech, runSeed + i * 7777 + j, 0);
+          for (j = 1; !d; j++) d = makeDeal(r.n, "nt", r.tech, runSeed + i * 7777 + 100 + j, 0);
+          endlessCur = { i:i, seed:runSeed, deal:d };
+        }
+        return endlessCur.deal;
+      }
+      st = stageFor(lv);
       mode = lv && lv <= 3 ? "nt" : (lv + i) % 2 ? "nt" : "suit";
       if (!lv && CONFIG.web) return makeDeal(st.n, mode, true, st.seed + i * 7777);
       if (!DEALS[k]) DEALS[k] = makeDeal(st.n, mode, st.tech && !(lv === 3 && i === 0), st.seed + i * 7777);
@@ -1167,7 +1234,7 @@
       var out = [], i, P;
       for (i = 0; i < PERKS.length; i++) {
         P = PERKS[i];
-        if (P.lv <= stage.perks && !has(P.id)) out.push(P);
+        if (P.lv <= stage.perks && !has(P.id) && !(isEndless() && ENDLESS.skip.indexOf(P.id) >= 0)) out.push(P);
       }
       return out;
     }
@@ -1352,8 +1419,10 @@
       layout();
       dropTips();
       dropPick();
+      if (isEndless()) { runSeed = Rand.int(1, 1e9); endlessCur = null; }
       stage = stageFor(levelNow());
-      score = 0; done = false; lives = 3; dealsMade = 0; dealIdx = 0;
+      /* the endless run has one life: the first contract down ends it */
+      score = 0; done = false; lives = isEndless() ? 1 : 3; dealsMade = 0; dealIdx = 0;
       rail = []; perksTaken = 0; pearlUsed = false; chanceUsed = false;
       finesses = 0; ruffs = 0; overtricks = 0; tricksAll = 0;
       hands = [[], [], [], []]; trick = []; sweep = null; phase = "idle"; sel = null;
@@ -1371,7 +1440,7 @@
          openPick, `fresh`). A playable has no Help card, so it keeps the
          rules cards. */
       if (!CONFIG.web) tip("basics", { c:contract, n:total });
-      if (stage.deals > 1) tip("tournee", { d:stage.deals, l:lives });
+      if (stage.deals > 1 && !isEndless()) tip("tournee", { d:stage.deals, l:lives });
       /* the tournée opens on a pick once the favours are in — before the
          first deal, so what is taken acts on it */
       if (pool().length) { phase = "pick"; openPick(Lang.t("Your tournée begins"), startDeal, freshFavours()); }
@@ -1432,6 +1501,8 @@
        the trump are the stamp's (drawStamp). */
     function showTour() {
       var s = "", i;
+      // the endless run counts contracts made in a row, and has no lives to show
+      if (isEndless() && stage) { HUD.setLeft(String(dealsMade), "Contracts"); HUD.setRight(null); return; }
       if (!stage || stage.deals < 2) { HUD.setLeft(null); HUD.setRight(null); return; }
       for (i = 0; i < Math.max(3, lives); i++) s += i < lives ? "♥" : "♡";
       HUD.setLeft((dealIdx + 1) + " / " + stage.deals, "Deals");
@@ -1549,6 +1620,7 @@
       phase = "between"; wait = 1.2; sel = null; hint = null;
       if (ok) {
         dealsMade++;
+        if (isEndless()) showTour();
         if (has("slam") && ew === 0) k *= 3;
         k *= dealMult;
         if (has("safetynet")) k *= 0.75;
@@ -1567,6 +1639,8 @@
         Notify.say("Second chance", { sub:"The deal is dealt again", kind:"good", key:"chance" });
         betweenNext = "again"; return;
       }
+      // sudden death on the CONTRACT: a trick lost inside one that is made never gets here
+      if (isEndless()) { betweenNext = "end"; return; }
       cost = downCost;
       if (has("pearl") && !pearlUsed) { pearlUsed = true; cost = 0; Notify.say("Pearl", { sub:"This down costs no life", kind:"good", key:"pearl" }); }
       else if (has("insurance") && down === 1) { cost = 0; Notify.say("Insurance", { sub:"Down by one: no life lost", kind:"good", key:"insure" }); }
@@ -1585,6 +1659,12 @@
       dealIdx++;
       if (how === "pick" && pool().length) {
         phase = "pick";
+        /* The next contract of the endless run costs the solver a tenth of a
+           second on a desk and up to seconds on a phone, and it used to be
+           paid on the tap that picks a favour. It only depends on the run's
+           seed and its rank, so it is worked out while the pick card is being
+           read; dealFor keeps it, and the tap finds it ready. */
+        if (isEndless()) setTimeout(function () { if (isEndless() && phase === "pick") dealFor(0, dealIdx); }, 450);
         openPick(fill(Lang.t("Deal {d} made"), { d:dealIdx }), function () { startDeal(); });
         return;
       }
@@ -1791,7 +1871,7 @@
     }
     function explainAt(p, dry) {
       if (p.y < Layout.top) {                        // the HUD band: the deal and the lives
-        if (stage.deals > 1 && Math.abs(p.x - Layout.cx) > 120) return dry || tourneeCard() || true;
+        if (stage.deals > 1 && !isEndless() && Math.abs(p.x - Layout.cx) > 120) return dry || tourneeCard() || true;
         return false;
       }
       if (inBox(p, stampBox(), 8)) return dry || contractCard() || true;
@@ -2424,8 +2504,12 @@
       canvas.style.cursor = "";
       hintT = -1; hudHint(false);
       dropTips(); dropPick();
-      var g = goalFor(levelNow()), stars = score >= g * 2.2 ? 3 : score >= g * 1.5 ? 2 : score >= g ? 1 : 0, title;
-      if (!lives) title = Lang.t("Out of lives");
+      var endless = isEndless(), g = endless ? 0 : goalFor(levelNow()), title, stars;
+      /* the endless run earns no star: the face is the contracts made in a row */
+      if (endless) stars = dealsMade >= ENDLESS.faces[1] ? 3 : dealsMade >= ENDLESS.faces[0] ? 2 : dealsMade ? 1 : 0;
+      else stars = score >= g * 2.2 ? 3 : score >= g * 1.5 ? 2 : score >= g ? 1 : 0;
+      if (endless) title = Lang.t("Contract down");
+      else if (!lives) title = Lang.t("Out of lives");
       else title = stars === 3 ? Lang.t("Masterly!") : dealsMade === stage.deals ? Lang.t("Tournée complete!") : Lang.t("Tournée over");
       endRound({
         title: title,
@@ -2433,7 +2517,8 @@
         score: score,
         stars: stars,
         rows: [
-          { label:"Deals made", value:dealsMade + " / " + stage.deals },
+          endless ? { label:"Contracts in a row", value:dealsMade }
+                  : { label:"Deals made", value:dealsMade + " / " + stage.deals },
           { label:"Tricks", value:tricksAll },
           { label:"Finesses", value:finesses, grade:"accent" },
           { label:"Favours", value:perksTaken, grade:"gold" }
@@ -2453,9 +2538,48 @@
                text:fill(Lang.t("Score <b>{n}</b> in a tournée of {d} deals"), { d:st.deals }) };
     }
 
+    /* THE FIRST TWO CARDS, coached on the very first launch (the web shell's
+       Coach): a tap on a card of the hand whose turn it is, twice — on level
+       1 West leads, so the first one is the dummy's and the second is the
+       player's own, which is the game's one idea (both hands are theirs).
+       The table waits for the player, so nothing is frozen. The hand points
+       at the card the solver (the same one Advice asks) rates best, and
+       lands on the strip of it that shows: the fan overlaps, and a tap on
+       the covered part would play the card on top. Only a press on a card
+       that really plays counts. */
+    function coachCard() {
+      var o = S.options(leader, trickCards()), best = null, k;
+      for (k = 0; k < o.length; k++) if (!best || o[k].v > best.v) best = o[k];
+      return best ? best.c : legalCards(toPlay())[0];
+    }
+    function coachAt() {
+      var who = toPlay(), c = coachCard(), n = hands[who].length, i = hands[who].indexOf(c);
+      var ps = handPose(who, i, n), nx, x, k, xs = [], h;
+      if (i < n - 1) { nx = handPose(who, i + 1, n); xs.push((ps.x - ps.w / 2 + nx.x - nx.w / 2) / 2); }
+      xs.push(ps.x);
+      for (k = 0; k < xs.length; k++) {
+        h = cardAt({ x:xs[k], y:ps.y });
+        if (h && h.c === c) { x = xs[k]; break; }
+      }
+      return { x:x === undefined ? ps.x : x, y:ps.y };
+    }
+    function coachReady() {
+      return !!hands && phase === "player" && !done && !tipOpen && !pick;
+    }
+    function coachHit(p) {
+      var h = cardAt(p);
+      return !!h && h.p === toPlay() && legal(h.p, h.c);
+    }
+    function coach() {
+      return [
+        { when:coachReady, at:coachAt, hit:coachHit },
+        { when:coachReady, at:coachAt, hit:coachHit }
+      ];
+    }
+
     return { reset:reset, update:update, render:render,
              onDown:onDown, onMove:onMove, onUp:onUp, onResize:onResize,
              held:function () { return !!(tipOpen || pick); },
              levelWon:finish, levelGoal:levelGoal,
-             levelMaxed:function () { return true; }, wipe:wipe, codex:codex, helpAura:helpAura, guide:guide };
+             levelMaxed:function () { return true; }, wipe:wipe, codex:codex, helpAura:helpAura, guide:guide, coach:coach };
   })();

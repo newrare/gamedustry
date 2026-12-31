@@ -54,19 +54,29 @@
      player would walk in and USE — not the fact that something is there. The
      collection used to report `MT.unseen()`, which is a boolean, and a boolean
      written into a badge is the word "true" standing over a house. */
+  /* AND TWO OF THEM SAY IT ONCE. The collection's and the shop's badges are
+     there so a player learns the room EXISTS; lit again for every ticket
+     earned they were the loudest thing on the home, about rooms the player
+     had walked into a hundred times. Both go out for good the first time the
+     room is opened (`MT.visited`, kept in the save and erased with it) —
+     whichever way in was taken, a door or a chip of the band. What has a
+     CLOCK keeps its badge every time: today's gift, the barracks' rooms. */
+  function unvisited(role) { return metaed() && !(MT.visited && MT.visited(role)); }
+
   var DOORS = {
     /* THE COLLECTION COUNTS WHAT PULLS THE MACHINE: ordinary tickets and
        super tickets together, because both are spent on that one screen and a
        player looking at the hub is asking "can I draw?" rather than "which
        currency do I hold?". The two are told apart inside, on the bet row that
-       spends them. */
-    album: function () { return metaed() ? MT.tickets() + MT.supers() : 0; },
+       spends them. Until the album has been opened once, and never after. */
+    album: function () { return unvisited("album") ? MT.tickets() + MT.supers() : 0; },
     /* THE DAILY ROAD COUNTS TODAY'S GIFTS — one, or none once it is taken. */
     daily: function () { return (metaed() && DL && DL.active() && DL.pending()) ? 1 : 0; },
-    /* THE SHOP COUNTS WHAT IS FOR SALE, which is every copy of a sticker past
-       the first: the shelf of doubles is the whole of what that screen buys,
-       and a shop with nothing on the shelf has nothing to announce. */
-    shop: function () { return metaed() ? sellable() : 0; },
+    /* THE SHOP COUNTS THE TICKETS THE WALLET CAN PAY FOR, until it has been
+       opened once: the first time the coins are worth walking in with is the
+       moment to say there is a shop. (It counted the doubles on the shelf,
+       which a player who has never been in does not have.) */
+    shop: function () { return unvisited("shop") ? affordable() : 0; },
     /* The map, once, for a board nobody has opened: the one moment it is
        really true that there is something there the player has not had. After
        the first star it is the loudest building on the hub saying what the
@@ -91,13 +101,10 @@
     defense:   function () { return armied() && AR.defenseTodo ? AR.defenseTodo() : 0; }
   };
 
-  /* How many stickers the shop would buy back: the EXTRA copies, which is what
-     `sellAll` empties and what the shelf is priced on (packages/webshell/
-     meta.js, sellAll). */
-  function sellable() {
-    var list = MT.dupes(), n = 0;
-    for (var i = 0; i < list.length; i++) n += MT.count(list[i]) - 1;
-    return n;
+  /* How many tickets the coins in the wallet would buy. */
+  function affordable() {
+    var price = MT.ticketPrice();
+    return price > 0 ? Math.floor(MT.coins() / price) : 0;
   }
 
   function waiting(role) {

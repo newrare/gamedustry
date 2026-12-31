@@ -167,8 +167,13 @@
     Layout.h = Layout.bottom - Layout.top;
     Layout.cx = (Layout.left + Layout.right) / 2;
     Layout.cy = (Layout.top + Layout.bottom) / 2;
+    /* Not while the pictures load (preloadImages): a game rebuilds its caches
+       here, and the art it bakes them from is half there. The resize is owed
+       instead, and paid once the last picture is in. */
+    if (preloading) { resizeOwed = true; return; }
     if (typeof Game !== "undefined" && Game && Game.onResize) Game.onResize();
   }
+  var preloading = false, resizeOwed = false;
 
   window.addEventListener("resize", fitCanvas);
   window.addEventListener("orientationchange", fitCanvas);
@@ -914,6 +919,21 @@
       pump();                                   // top the schedule back up
       ramp(level, 0.6);
     }
+    /* A dead stop, for the first-launch coach on a game played on the beat:
+       the context is suspended at once (no fade), so the audio clock stops
+       with the world and Beat finds the bed where it left it on the way back.
+       `pause` fades first, and the fade is a third of a second of music the
+       clock would have to catch up. */
+    function hold(on) {
+      var a = Sound.ctx();
+      if (on) {
+        if (a && a.state === "running") a.suspend();
+        if (tag) { try { tag.pause(); } catch (e) {} }
+      } else {
+        if (a && a.state === "suspended") a.resume();
+        if (tag && playing) { try { tag.play(); } catch (e) {} }
+      }
+    }
     // Duck under a moment that needs the foreground (0..1 of the base level).
     function duck(factor, secs) { ramp(level * clamp(factor, 0, 1), secs == null ? 0.4 : secs); }
     function stop(secs) {
@@ -940,7 +960,7 @@
       else start();                       // no-op when the game ships no track
     }
     return {
-      start: start, arm: arm, play: play, stop: stop, pause: pause, resume: resume, duck: duck,
+      start: start, arm: arm, play: play, stop: stop, pause: pause, resume: resume, hold: hold, duck: duck,
       setMuted: setMuted, isMuted: function () { return muted; },
       unduck: function (secs) { ramp(level, secs == null ? 0.6 : secs); },
       isPlaying: function () { return playing; },
@@ -1417,8 +1437,8 @@
     /* `CONFIG.artLate` (a RegExp too) is art no FIRST screen shows — a
        collection's stickers — and that should still be warm by the time a
        screen asks for it: the loading screen does not wait on it, and it is
-       fetched as soon as that screen is done. It reaches `ArtImages` then,
-       so a canvas reader must check `.complete`; it is meant for what the
+       fetched as soon as that screen is done. It reaches `ArtImages` once
+       it has loaded, each file on its own; it is meant for what the
        page hands to an <img>. games/triverse is the first user. */
     var late = CONFIG.artLate || null;
     var after = [];
@@ -1428,28 +1448,40 @@
       return true;
     }) : [];
     var left = keys.length + art.length;
+    /* A PICTURE IS PUBLISHED ONCE IT HAS LOADED, never while it loads. An
+       image knows its size as soon as its header is in, long before it can
+       be drawn, and `drawImage` of one still loading draws NOTHING, without
+       an error. A resize during the loading screen calls `Game.onResize()`,
+       and a game that bakes its sprites there from `ArtImages.x` — guarded
+       by `img.width`, as they all are — baked blank canvases, keyed "art
+       decoded", so nothing ever baked them again: radiam's beads, bouncetry's
+       bricks, gone for the session. Until its load a key is simply absent,
+       which is the state every game already meets at boot (the first
+       `fitCanvas` runs before this function) and rebuilds from on `reset()`
+       — and `relayout` holds `Game.onResize()` back while this runs, so a
+       game never sees half of its art. A file that failed is published too,
+       as before: its width is 0. */
+    function load(map, k, src, then) {
+      var img = new Image();
+      map[k] = null;                       // the key keeps its place in the list
+      img.onload = img.onerror = function () {
+        img.onload = img.onerror = null;
+        map[k] = img;
+        if (then) then();
+      };
+      img.src = src;
+    }
     function finish() {
+      preloading = false;
+      if (resizeOwed) { resizeOwed = false; relayout(); }
       done();
-      after.forEach(function (k) {
-        var img = new Image();
-        img.src = CONFIG.art[k];
-        ArtImages[k] = img;
-      });
+      after.forEach(function (k) { load(ArtImages, k, CONFIG.art[k]); });
     }
     if (left === 0) return finish();
+    preloading = true;
     function tick() { if (--left === 0) finish(); }
-    keys.forEach(function (k) {
-      var img = new Image();
-      img.onload = img.onerror = tick;
-      img.src = ASSETS.images[k];
-      Images[k] = img;
-    });
-    art.forEach(function (k) {
-      var img = new Image();
-      img.onload = img.onerror = tick;
-      img.src = CONFIG.art[k];
-      ArtImages[k] = img;
-    });
+    keys.forEach(function (k) { load(Images, k, ASSETS.images[k], tick); });
+    art.forEach(function (k) { load(ArtImages, k, CONFIG.art[k], tick); });
   }
 
   /* --- Icons: embedded SVGs, tinted and cached --------------------------

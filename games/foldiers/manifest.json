@@ -1,7 +1,7 @@
 {
   "slug": "foldiers",
   "title": "Foldiers",
-  "version": "1.10.1",
+  "version": "1.12.0",
   "tagline": "Give your troops their orders before the turn ends and conquer the board",
   "order": 180,
   "draft": false,
@@ -374,6 +374,10 @@
       "copy": {
         "en": "Win the stage",
         "fr": "Gagne l'étape"
+      },
+      "endless": {
+        "en": "A generated world, every mechanic and two rivals, over when you lose your <b>first capital</b>.",
+        "fr": "Un monde généré, toutes les mécaniques et deux rivaux, terminé à la perte de ta <b>première capitale</b>."
       },
       "bands": {
         "from": [
@@ -767,6 +771,7 @@
           "You see only your regions and their neighbours. A watchtower sees two regions away, and whatever lies beyond remains a mystery.": "Tu ne vois que tes régions et leurs voisines. Un poste d'observation voit à deux régions. Au-delà, tout reste un mystère.",
           "The Red Marshal lets no opening pass: he attacks as soon as he has the upper hand.": "Le Maréchal Rouge ne laisse passer aucune occasion : il attaque dès qu'il a l'avantage.",
           "Your capital fell": "Ta capitale est tombée",
+          "Capital lost": "Capitale perdue",
           "Wonder lost": "Merveille perdue",
           "1 per troop": "1 par troupe",
           "+1 in defence": "+1 en défense",
@@ -1111,8 +1116,8 @@
   },
   "android": {
     "appId": "com.newrare.foldiers",
-    "versionName": "1.10.1",
-    "versionCode": 4,
+    "versionName": "1.12.0",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false

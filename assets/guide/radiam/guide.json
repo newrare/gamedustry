@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/radiam — do not edit",
  "slug": "radiam",
- "stamp": "c3251a1b284a8c28",
+ "stamp": "48394b9309c10c8a",
  "en": {
   "title": "Radiam",
   "howTo": "Turn one or more rings to line up three beads on one ray",
@@ -65,8 +65,8 @@
       "eyebrow": null,
       "lv": null,
       "text": [
-       "Each ray raises the combo, up to x8.",
-       "Pop the next ray within a second, or the combo falls back to zero."
+       "Each ray raises the combo, up to x8. The ring around it drains fast while you wait, and slowly while you turn a ring.",
+       "Pop the next ray before it runs out, or the combo falls back to zero."
       ],
       "rows": [],
       "pic": {
@@ -77,13 +77,25 @@
       }
      },
      {
+      "id": "spark",
+      "title": "The spark",
+      "eyebrow": null,
+      "lv": null,
+      "text": [
+       "When a ray pops, each of its beads sets fire to the beads of the same colour touching it on its ring, one after the other.",
+       "Line up a colour that sits in a row on the rings and the whole row goes with it."
+      ],
+      "rows": []
+     },
+     {
       "id": "meter",
       "title": "Earning a special",
       "eyebrow": null,
       "lv": null,
       "text": [
-       "Two rays at once or a x4 chain earn a special. Three rays or a x8 chain earn a big one.",
-       "A special goes off when its ray pops, or when another special's wave reaches it."
+       "Each ray lights a notch of the gold ring in the centre. When it is full, one of the next beads becomes a special.",
+       "Two rays at once or a x4 chain also earn one, and three rays or a x8 chain a big one. A special goes off when its ray pops, or when another special's wave reaches it.",
+       "The ring goes dark while the dial holds three specials. Set one off to light it again."
       ],
       "rows": [],
       "pic": {
@@ -399,8 +411,8 @@
       "eyebrow": null,
       "lv": null,
       "text": [
-       "Chaque rayon validé fait monter ton Combo, jusqu'à un maximum de x8.",
-       "Valide le rayon suivant en moins d'une seconde pour éviter la réinitialisation complète du Combo."
+       "Chaque rayon validé fait monter ton Combo, jusqu'à un maximum de x8. L'anneau autour du chiffre se vide vite quand tu attends, et lentement quand tu tournes un anneau.",
+       "Valide le rayon suivant avant qu'il soit vide pour éviter la réinitialisation complète du Combo."
       ],
       "rows": [],
       "pic": {
@@ -411,13 +423,25 @@
       }
      },
      {
+      "id": "spark",
+      "title": "L'étincelle",
+      "eyebrow": null,
+      "lv": null,
+      "text": [
+       "Quand un rayon saute, chacune de ses billes enflamme les billes de même couleur collées à elle sur son anneau, l'une après l'autre.",
+       "Aligne une couleur qui forme une rangée sur les anneaux, et toute la rangée part avec."
+      ],
+      "rows": []
+     },
+     {
       "id": "meter",
       "title": "Obtenir une bille spéciale",
       "eyebrow": null,
       "lv": null,
       "text": [
-       "Deux rayons simultanés ou une chaîne x4 génèrent une bille spéciale. Trois rayons ou une chaîne x8 en génèrent une majeure.",
-       "La bille spéciale s'active dès que son rayon éclate ou lorsqu'elle est touchée par l'onde d'une autre spéciale."
+       "Chaque rayon validé allume un cran de l'anneau doré au centre. Une fois l'anneau plein, l'une des billes suivantes devient une bille spéciale.",
+       "Deux rayons simultanés ou une chaîne x4 en génèrent une aussi, et trois rayons ou une chaîne x8 une majeure. La bille spéciale s'active dès que son rayon éclate ou lorsqu'elle est touchée par l'onde d'une autre spéciale.",
+       "L'anneau s'éteint tant que le cadran porte trois billes spéciales. Déclenches-en une pour le rallumer."
       ],
       "rows": [],
       "pic": {

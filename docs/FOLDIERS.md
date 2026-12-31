@@ -103,9 +103,11 @@ one).
   puts it down. A tap on an arrow picks its region up again. **The camera
   brings every rosette on screen** between the resources under the HUD and
   the top of the card, moving as little as it can: not at all if they all
-  fit, else the smallest pan, else a zoom out to 0.8 of its zoom at most;
-  what still does not fit gets an arrow on the edge of the frame, which a
-  tap follows. The arrows are drawn over the pieces. One order per region
+  fit, else the smallest pan, else a zoom out to 0.8 of the player's zoom at
+  most; what still does not fit gets an arrow on the edge of the frame, which
+  a tap follows. **That pull back is the game's and it is given back**: once
+  the order is given or the hand put away, the camera returns to the zoom the
+  player chose. The arrows are drawn over the pieces. One order per region
   per tick — **two when it holds cavalry and foot**, one per arm, so the
   riders are never held back by the foot (stage 9); moving between two of
   your own regions is a reinforcement.
@@ -261,10 +263,10 @@ the next thing to try there.
   never reads as the blue camp, and it **fills the whole screen**: a periodic
   tile of deep sea. No table, no tray.
 - **The camera** projects the ground onto a tilted plane and stands the
-  pieces on it, sorted far to near and scaled by depth. The default is the
-  lab's **Close 30°** (tilt 30°, perspective 20 %, zoom 1.9): the player drags
-  the map anywhere but on troops to pan, pinches to zoom, and a double tap zooms out to the whole map
-  and back. On a desk the cursor is a hand over the empty map, the arrows
+  pieces on it, sorted far to near and scaled by depth. The tilt is the
+  lab's **Close 30°** (tilt 30°, perspective 20 %) and a round opens on the
+  closest zoom (2.6): the player drags the map anywhere but on troops to pan,
+  pinches to zoom, and a double tap zooms out to the whole map and back. On a desk the cursor is a hand over the empty map, the arrows
   (WASD / ZQSD) pan, the wheel and + / − zoom; the guide's *Moving the map*
   page says so, per device.
 - **The pieces** are the cuts of the asset sheets (§10), drawn by their foot
@@ -737,10 +739,14 @@ it, it is written here.
   war draws a new one. The map composer of 5.3 is still to build.
 - **The camera is drawn orthographic**: at the lab's 20 % perspective the
   depth scale changes by under 4 % across a screen, and a flat transform is
-  one transform of the ground's paths instead of one per screen row. Close 30°
-  (zoom 1.9) is the default; a map that fits the screen at 0.8 of that opens
-  whole. A double tap toggles the whole map; two fingers pinch; on a desk the
-  wheel and + / − zoom, the arrows pan and ENTER sends.
+  one transform of the ground's paths instead of one per screen row. **The
+  zoom is the player's** (`userZ`): a round opens on the closest one (`ZMAX`,
+  2.6) over the capital, a pinch, the wheel, + / − or a double tap changes it,
+  and it is kept from a round to the next. When the game pulls the camera back
+  for a pick's targets (`fitTargets`), it gives that zoom back once the order
+  is given or the hand put away (`camBack`). A double tap toggles the whole
+  map; two fingers pinch; on a desk the wheel and + / − zoom, the arrows pan
+  and ENTER sends.
 - **A bell plays out in two beats** (`MARCH_S`, then `FIGHT_S` where two sides
   meet). The columns MARCH: one to three paper figures by the count, each
   hopping off its feet, rocking side to side and trembling a little on every

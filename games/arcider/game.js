@@ -474,6 +474,34 @@
       gateFrom:  3600,     // progress out from the camera a gate starts drawing
       gateOut:     46,     // world px outside the kerb the finish band reaches
 
+      /* --- THE ENDLESS RUN (the star above level 30, web target only) ---------
+         No flag, no checkpoint, no objective, and ONE shield cell: the first
+         contact of any kind is the end. What it keeps of the race is the
+         pack, dealt again for as long as the run lasts, so a place is still
+         what the road pays for. What keeps it from being the same drive twice
+         is the weather, which walks the five biomes by the metre, and the
+         pace, which never stops climbing (see `baseSpeed`). Everything below
+         is read only while `CONFIG.endlessRun` is set. */
+      endRamp:      6,     // px/s the pace keeps adding every second once `ramp`
+                           // is over. 6 puts a plain cruise at about 1540 px/s
+                           // after two minutes and 1900 after three, which is
+                           // faster than the road can be read: the run always
+                           // ends, and a booster ends it first
+      endBiomeM:  420,     // metres of road under one biome before the next
+                           // one takes the sky. About 25 s at a plain cruise,
+                           // which is the length of the track's own bed
+      endFirst:   800,     // the opening grid runs from this many progress px
+      endSpan:   6500,     // ...to this many up the road, the same reach the
+                           // playable's field has at its widest
+      endNear:   2400,     // a pilot the craft has left behind is dealt again
+      endFar:    4800,     // between these two distances ahead of it
+      endMarshals:  3,     // marshals alive at once. A marshal cannot be passed
+                           // at a plain cruise, so without a cap they would
+                           // pile up (they only leave the pool by being passed)
+                           // and the whole pack would end up boxing the craft in
+      endStars: [300, 800, 1500], // metres for the end screen's 1, 2 and 3 stars:
+                           // a face and nothing else, the run earns no star
+
       // --- distance & score ------------------------------------------------
       pxPerM:      40,     // progress px per displayed metre
       mileStep:   200,     // metres between milestone callouts
@@ -740,13 +768,16 @@
          at 6, the marshal at 12, the ram at 18, and by the top of the ladder
          two craft in three are hunting.
 
-         `solo` is the playable and the endless run, which have no level to
-         read and therefore get the whole catalogue at once. */
+         `solo` is the playable, which has no level to read and therefore gets
+         the whole catalogue at once. */
       foeMix: {
         //      SCOUT DRONE STALK MARSH  RAM
         from: [ 0.60, 0.40, 0.00, 0.00, 0.00 ],
         to:   [ 0.12, 0.14, 0.24, 0.20, 0.30 ],
-        solo: [ 0.24, 0.24, 0.20, 0.14, 0.18 ]
+        solo: [ 0.24, 0.24, 0.20, 0.14, 0.18 ],
+        /* The endless run opens on `solo` and hardens into this one, the top of
+           the climb's own mix, as the first 520 m (`diffFull`) are driven. */
+        endless: [ 0.12, 0.14, 0.24, 0.20, 0.30 ]
       },
       foeUnlock: [1, 1, 6, 12, 18]
     }
@@ -868,6 +899,14 @@
        was designed, which is why every read of these two has a fallback. */
     var BIO = LAD.biomes[0], TRACE = null;
 
+    /* THE ENDLESS RUN is the star above level 30: the shell sets
+       `CONFIG.endlessRun` for it and for nothing else (a level, a free round
+       and the playable never see it). Read live and never cached, because
+       the shell writes it before `applyLevel(null)` and before every reset. */
+    function isEndless() { return CONFIG.endlessRun === true; }
+    // The biome the endless run opened on; the road then walks on from it.
+    var bioStart = 0;
+
     /* The difficulty the level layer handed over, kept because the FIELD is
        built from it too (see foeGrid): null on the playable and on the endless
        run, which have no level and take the whole catalogue of pilots. */
@@ -964,6 +1003,9 @@
         // back the way the file wrote it and let reset() roll its own phases.
         BIO = LAD.biomes[0]; TRACE = null;
         for (i in ROAD0) if (ROAD0.hasOwnProperty(i)) T[i] = ROAD0[i];
+        // No checkpoint and no flag in the endless run: with the table empty
+        // every read of it (the cut, the flag, the gate lines) finds nothing.
+        if (isEndless()) T.cuts = [];
         return;
       }
 
@@ -1231,7 +1273,47 @@
     function roadX(p) {
       return view.w * 0.5
            + T.bendLong  * Math.sin(p * T.bendKLong  + phA)
-           + T.bendShort * Math.sin(p * T.bendKShort + phB);
+           + T.bendShort * Math.sin(p * T.bendKShort + phB)
+           + lessonX(p);
+    }
+
+    /* THE LESSON'S ROAD, on the very first launch only (see `coach`). A hand
+       that says "left" on a road that runs straight, or bends the other way,
+       teaches the player to drive into the gravel. So the road itself does
+       what the hand says: it opens straight, then swings left, right, left,
+       right, one bend every `gap` px, each wide enough (`amp`) that a craft
+       nobody steers leaves the tarmac and a lean of any length stays on it.
+       An even number of bends puts the road back on its own line, which is
+       where the level carries on. `lesson` is null in every other round. */
+    var LESSON = { first: 1560, gap: 1450, len: 560, amp: 360, late: 90 };
+    var lesson = null;
+    function lessonBend(i) { return LESSON.first + i * LESSON.gap; }      // where bend i starts
+    function lessonX(p) {
+      var i, t, x = 0;
+      if (!lesson) return 0;
+      for (i = 0; i < lesson.n; i++) {
+        t = clamp((p - lessonBend(i)) / LESSON.len, 0, 1);
+        if (t <= 0) break;
+        x += (i % 2 ? 1 : -1) * LESSON.amp * t * t * (3 - 2 * t);
+      }
+      return x;
+    }
+    // The lesson is still being given: no hazard is dealt, no pilot is in the way.
+    function teaching() { return !!lesson && Coach.active(); }
+    // Which way the hand asks for, or is about to: left, right, left.
+    function lessonDir() { return Coach.step() === 1 ? 1 : -1; }
+    /* Is the craft at the mouth of a bend that turns `dir`? A player still
+       holding when their bend goes by waits for the next one that turns the
+       same way, and the road is given two more when it has none left. */
+    function lessonDue(dir) {
+      var cp = craftP(), i, a;
+      for (i = dir < 0 ? 0 : 1; i < lesson.n; i += 2) {
+        a = lessonBend(i);
+        if (cp < a) return false;
+        if (cp <= a + LESSON.late) return true;
+      }
+      lesson.n += 2;
+      return false;
     }
     /* THE FORK. A fork is one record — the progress the tarmac opens at and the
        progress it merges back at — and everything else is derived from it: how
@@ -1494,6 +1576,9 @@
        ramps that clear them. A shield only comes back inside a fork. */
     function spawnAhead(horizon) {
       var p, r, bc, bo;
+      /* The lesson's road is bare: whatever the level deals starts past the
+         horizon the lesson ends on, the first fork as far behind it as ever. */
+      if (teaching() && nextP < horizon) { nextP = horizon; forkTry = horizon + T.forkFirst; }
       while (nextP < horizon) {
         p = nextP; r = Rand.range(0, 1);
         bc = T.blockMin + (T.blockMax - T.blockMin) * diff();
@@ -1519,13 +1604,22 @@
     function itemBase(it, p) { return ribbonX(p, it.br); }
     function itemX(it) { return itemBase(it, it.p) + it.off; }
 
+    /* The tests below are made once a frame, at the craft's position: fine
+       while a frame's step is shorter than an item's window (60 px for a
+       barrier), which every level guarantees. The endless run's speed has no
+       ceiling, so past some 1800 px/s a 30 fps frame steps OVER a barrier —
+       and "the first hit is the last" would then depend on the frame rate. So
+       in that run an item the craft passed since the last frame (between
+       `sweptP` and here) is tested as if the craft were on it. */
+    var sweptP = 0;
     function resolveItems() {
-      var i, it, dx, dy, r, cp = craftP();
+      var i, it, dx, dy, r, cp = craftP(), sweep = isEndless() && cp > sweptP;
       for (i = items.length - 1; i >= 0; i--) {
         it = items[i];
         if (it.p < camP - 80) { items.splice(i, 1); continue; }   // past the lens
         if (it.p > cp + 260) continue;                            // still ahead
         dx = itemX(it) - bx; dy = it.p - cp;
+        if (sweep && it.p > sweptP && it.p < cp) dy = 0;          // stepped over this frame
 
         if (it.type === "ramp") {
           // A ramp is scenery once used: it stays on screen and under the bike.
@@ -1552,6 +1646,7 @@
           if (r <= 1) { items.splice(i, 1); takeCell(); }
         }
       }
+      sweptP = cp;
     }
 
     /* ====================================================================
@@ -1596,6 +1691,9 @@
        that started a kilometre out would read as a rail, not as a decision. */
     function huntWant(r) {
       var f = T.foes[r.kind], dz, w, want;
+      /* During the lesson every pilot leaves the side the hand points to:
+         it holds the other edge, and is overtaken there. */
+      if (teaching()) return -lessonDir() * 2 * T.foeMax;
       if (!f.hunt) return 0;
       dz = r.p - craftP();
       // Behind the craft it is over: a pilot the player has passed is a pilot
@@ -1773,8 +1871,51 @@
       return out;
     }
 
+    /* THE ENDLESS PACK. Nineteen pilots all the same, none of them ever
+       finishing: one that has been left a long way behind is dealt again up the
+       road with a new livery, so the field is a conveyor the craft keeps
+       reeling in. The mix opens on the playable's and hardens into the top of
+       the climb's as the run's difficulty fills (`diff`), with every kind of
+       the whole game in it. */
+    function drawKind(skip) {
+      var mix = LAD.foeMix, k = diff(), i, v, tot = 0, w = [], marshals = 0;
+      for (i = 0; i < rivals.length; i++) {
+        if (rivals[i] !== skip && T.foes[rivals[i].kind].match) marshals++;
+      }
+      for (i = 0; i < T.foes.length; i++) {
+        v = mix.solo[i] + (mix.endless[i] - mix.solo[i]) * k;
+        if (T.foes[i].match && marshals >= T.endMarshals) v = 0;
+        w.push(v);
+        tot += v;
+      }
+      v = Rand.range(0, tot);
+      for (i = 0; i < w.length - 1; i++) { if (v < w[i]) return i; v -= w[i]; }
+      return w.length - 1;
+    }
+    // A pilot of the endless pack at progress `p`. It keeps no place on a
+    // schedule, so its pace is simply rolled across the field's own range.
+    function endPilot(r, p) {
+      var kind = drawKind(r), fo = T.foes[kind];
+      r = r || { bump: 0, push: 0, pushV: 0, dodge: 0, hunt: 0 };
+      r.kind = kind; r.p = p; r.was = true;
+      r.pace = (T.paceLow + (T.paceHigh - T.paceLow) * Rand.range(0, 1)) * fo.pace;
+      r.br = Rand.chance(0.5) ? -1 : 1; r.seed = Rand.range(0, TAU);
+      r.bump = 0; r.push = 0; r.pushV = 0; r.dodge = 0; r.hunt = 0;
+      return r;
+    }
+    function dealAgain(r) { endPilot(r, craftP() + Rand.range(T.endNear, T.endFar)); }
+    function seedEndless() {
+      var i, n = T.pilots - 1, cp = craftP();
+      rivals = [];
+      for (i = 0; i < n; i++) {
+        rivals.push(endPilot(null, cp + T.endFirst + (T.endSpan - T.endFirst) *
+                                   (i + Rand.range(0.1, 0.9)) / n));
+      }
+    }
+
     function seedRivals() {
       var i, n = T.pilots - 1, cp = craftP(), q, pace, f, gap, jit;
+      if (isEndless()) { seedEndless(); return; }
       // The race, in metres: the last cut is the chequered arch, and every pass
       // is scheduled as a share of it (see passSchedule).
       var R = T.cuts.length ? T.cuts[T.cuts.length - 1].at : 1020;
@@ -1796,7 +1937,7 @@
         gap = f * R * (1 - pace) * T.pxPerM * (1 + Rand.range(-jit, jit));
         rivals.push({ p: cp + gap, pace: pace, kind: grid[i],
                       br: Rand.chance(0.5) ? -1 : 1, seed: Rand.range(0, TAU),
-                      bump: 0, push: 0, pushV: 0, dodge: 0, hunt: 0 });
+                      bump: 0, push: 0, pushV: 0, dodge: 0, hunt: 0, was: true });
       }
     }
 
@@ -1805,7 +1946,7 @@
        whole thing is a single linear walk every frame. */
     function updateRivals(dt) {
       var i, r, ahead = 0, cp = craftP(), base = baseSpeed(), dx, dy, was = rank;
-      var fo, pace;
+      var fo, pace, endless = isEndless(), took = 0, lost = 0;
       collectHazards();
       for (i = 0; i < rivals.length; i++) {
         r = rivals[i];
@@ -1842,12 +1983,23 @@
         }
         if (r.p > cp) {
           ahead++;
+          if (endless && !r.was) lost++;
+          r.was = true;
           // A hunter met for the first time: the moment it starts to react.
           if (fo.learn && !asked[fo.learn] && r.p - cp < T.foeSee) meetFoe(fo);
-        } else if (r.p < camP - 900) {
-          // Dropped a long way behind: park it just off the lens so a player who
-          // loses a lot of speed can still be re-passed by the pilots they took.
-          r.p = camP - 900;
+        } else {
+          /* Which side of the craft a pilot is on is how a place is counted in
+             the endless run, where the rank is not a number (see below): the
+             frame it goes behind is a place taken. */
+          if (endless && r.was) took++;
+          r.was = false;
+          if (r.p < camP - 900) {
+            /* Dropped a long way behind: park it just off the lens so a player
+               who loses a lot of speed can still be re-passed by the pilots they
+               took. In the endless run it is dealt again up the road instead,
+               as somebody else: the pack never runs out. */
+            if (endless) dealAgain(r); else r.p = camP - 900;
+          }
         }
         if (r.bump <= 0) rivalWall(r);
         if (!air && invT <= 0 && r.bump <= 0) {
@@ -1856,7 +2008,13 @@
         }
       }
       rank = 1 + ahead;
-      if (rank < was) tookPlaces(was - rank);
+      /* The rank is a count of pilots up the road, and in the endless run a
+         pilot dealt again appears up the road: it must not read as a place
+         lost. So the places are counted off the pilots that changed side. */
+      if (endless) {
+        if (took) tookPlaces(took);
+        else if (lost) lostPlaces();
+      } else if (rank < was) tookPlaces(was - rank);
       else if (rank > was) lostPlaces();
       return rank;
     }
@@ -1874,6 +2032,12 @@
        actually race on moved unannounced. The event still identifies itself —
        every one of them has its own colour of flash, its own shake and its own
        sound — so the callout is free to carry the cost and nothing else. */
+    /* ONE SHIELD CELL. What a contact takes off the hull: the number the
+       table says, or the whole shield in the endless run, where the first
+       hit of any kind is the end. Every site that bills the shield goes
+       through here, so none of them needs a branch of its own. */
+    function wound(cost) { return isEndless() ? T.shieldMax : cost; }
+
     function powPop(pct) {
       Pop.show("score", { word: "+" + pct + "%", at: { x: craftX(), y: craftY() } });
     }
@@ -1891,6 +2055,14 @@
       pick += g;
       HUD.punch("#7cf9ff");
       Fx.burst(craftX(), craftY(), { color: ["#7cf9ff", "#ffffff"], count: 14, speed: 340, life: 0.4, size: 5 });
+      /* No wall to be inside in the endless run, so the place is not told: the
+         pill in the corner already counts the places taken, and what an
+         overtake adds to the score is the whole of the news. */
+      if (isEndless()) {
+        Pop.show("streak", { word: "+" + g, at: "top", cls: "rank-in" });
+        Sound.clip("rank", 0.12, 1.15);
+        return;
+      }
       /* "17/15" — the place just taken over the place the next cut asks for,
          green while that reads as qualified and red while it does not. One
          callout answers both "did I gain" and "is it enough", which is the
@@ -1926,12 +2098,17 @@
     // point: the board is climbed by out-driving the pack, not through it.
     function clip(r) {
       var fo = T.foes[r.kind], dx = rivalX(r) - bx, dir;
+      if (teaching()) {                        // the lesson bills nothing: the pilot alone is shoved
+        r.pushV = (dx < 0 ? -1 : 1) * T.rivalShove;
+        Sound.clip("scrape", 0.5, 0.8);
+        return;
+      }
       // What a contact is worth is the OTHER pilot's business: a ram hits half
       // again as hard as a stalker does, and the livery said so on the way in.
       var cost = Math.round(T.rivalCost * fo.cost);
       chain = 0;
       hits++;
-      shield = Math.max(0, shield - cost);
+      shield = Math.max(0, shield - wound(cost));
       invT = T.invTime * 0.7;
       mult = Math.min(mult, 0.72);
       boostT = 0;
@@ -1965,7 +2142,7 @@
       var dir = it ? itemX(it) - bx : 0;
       chain = 0;
       hits++;
-      shield = Math.max(0, shield - T.bombCost);
+      shield = Math.max(0, shield - wound(T.bombCost));
       invT = T.invTime;
       mult = Math.min(mult, 0.66);
       boostT = 0;
@@ -2004,7 +2181,9 @@
       // The callout carries the SHIELD, not the score: a cell is a repair first
       // and a handful of points second, and the points are already climbing in
       // the HUD where the player can see them.
-      if (runT - lastPop > 0.24) {
+      // (Not in the endless run: the shield is one cell that is always full, so
+      // a cell is points only and "+11%" would be a lie.)
+      if (runT - lastPop > 0.24 && !isEndless()) {
         lastPop = runT;
         powPop(T.cellPower);
       }
@@ -2057,7 +2236,7 @@
                               angle: Math.PI / 2, spread: 2.4 });
       if (offAmount() > 0) {
         // Landing in the gravel is the price of steering blind in the air.
-        shield = Math.max(0, shield - T.roughCost);
+        shield = Math.max(0, shield - wound(T.roughCost));
         chain = 0; crashT = 0.35;
         Fx.shake(13, 0.26);
         Sound.clip("land", 0.85, 0.85);
@@ -2131,7 +2310,7 @@
     function crash(it) {
       chain = 0;
       hits++;
-      shield = Math.max(0, shield - T.crashCost);
+      shield = Math.max(0, shield - wound(T.crashCost));
       crashT = T.crashSlow; invT = T.invTime;
       mult = Math.min(mult, 0.55);
       boostT = 0;
@@ -2204,6 +2383,15 @@
     }
     function showRank() {
       var cut = T.cuts[cutI], need = Lang.t("Final ") + fieldSize, left, txt;
+      // The endless run has no board to stand on: the pill counts what the
+      // road has paid, the places taken.
+      if (isEndless()) {
+        txt = String(passed); need = Lang.t("Places taken");
+        if (txt === shownRank && need === shownNeed) return;
+        shownRank = txt; shownNeed = need;
+        HUD.setRight(txt, need, "");
+        return;
+      }
       var flag = cut && atFlag();
       if (cut) {
         left = Math.max(0, Math.round(cut.at - dist));
@@ -2223,6 +2411,13 @@
     }
     function reset() {
       best = Store.get("bestScore", 0);
+      /* THE ENDLESS RUN OPENS ON ANY OF THE FIVE SKIES, drawn at random, and
+         walks on from it by the metre (see `walkBiome`). Set before metrics(),
+         which paints the gradients out of the biome in force. */
+      if (isEndless()) {
+        bioStart = Rand.int(0, LAD.biomes.length - 1);
+        BIO = LAD.biomes[bioStart];
+      }
       metrics();
       // The hulls' damage washes, built here so no round pays for one in flight.
       warmShips();
@@ -2244,8 +2439,10 @@
          playing does nothing, so a replay of the same level never restarts it.
          Without a level — the playable, and the endless bonus run — there is
          one biome and a short cut of the track to play it on, so the bed is
-         the whole of what the build ships. */
-      Music.play(CONFIG.level ? BIO.music : null);
+         the whole of what the build ships. The endless run is the exception:
+         it plays the web build's whole track, a section per biome, and the
+         section changes with the sky (see `walkBiome`). */
+      Music.play(CONFIG.level || isEndless() ? BIO.music : null);
 
       camP = 0; runT = 0; speed = T.speedMin; mult = 1; dist = 0; travel = 0;
       kmhShown = T.speedMin * T.kmhPerPx;      // it leaves the line already on
@@ -2253,7 +2450,7 @@
       bx = roadX(T.camZ); camX = bx;      // dead centre of the road, not of the frame
       lean = 0; side = 0; touchSide = 0; keySide = 0; held = false;
       air = false; airT = 0; airMax = T.airTime; airFrom = 0; airZ = 0;
-      shield = T.shieldStart; boostT = 0; crashT = 0; invT = 0;
+      shield = isEndless() ? T.shieldMax : T.shieldStart; boostT = 0; crashT = 0; invT = 0;
       warnT = 0; lowShown = false; trailT = 0; dmg = 0;
       railGlow.l = 0; railGlow.r = 0;
       kick = 0; kickRoll = 0;
@@ -2263,6 +2460,7 @@
       nextP = 1150; nextMile = T.mileStep; lastPop = -1; lastSpot = -1;
       lastLostPop = -1;
       asked = {};
+      lesson = null;                           // the first launch's coach asks for it (see coach)
       // The first fork waits until the player has ridden a straight road for a
       // few seconds: a choice only reads as a choice once the default is known.
       forkTry = T.forkFirst;
@@ -2301,7 +2499,12 @@
        same curve is what stops the board drifting on its own as the run speeds
        up — a place only ever changes hands because somebody drove for it. */
     function baseSpeed() {
-      return T.speedMin + (T.speedMax - T.speedMin) * Math.min(1, runT / T.ramp);
+      var b = T.speedMin + (T.speedMax - T.speedMin) * Math.min(1, runT / T.ramp);
+      /* The endless ramp does not stop at `speedMax`: it carries on, slowly,
+         for as long as the run lasts. The rivals read this same number, so the
+         pack speeds up with the craft and a place stays a place. */
+      if (runT > T.ramp && isEndless()) b += T.endRamp * (runT - T.ramp);
+      return b;
     }
 
     function update(dt) {
@@ -2442,6 +2645,7 @@
       HUD.setScore(Math.floor(travel + pick));
       showRank();
       updateRails(dt);
+      if (isEndless()) walkBiome();
       checkCut();
       if (State !== "playing") return;                // ...and so may a cut
 
@@ -2452,6 +2656,24 @@
         // ribbons, and a milestone wearing the same sticker stole their weight.
         Overlay.vignette("rgba(53,232,255,.7)", 1, 420);
       }
+    }
+
+    /* THE WEATHER OF THE ENDLESS RUN. The biome is a function of the metres
+       covered: `endBiomeM` of road under each, the five of them in the order
+       of the climb and round again, from whichever one the run opened on.
+       Switching one in costs a `metrics()` — the gradients, the tarmac ramps,
+       the stars and the skyline, a few milliseconds that the flash covers —
+       and `Music.play` crossfades into the biome's section of the track, which
+       is what that call is for. It is a pair of calls once per ~25 s, not a
+       per-frame cost. */
+    function walkBiome() {
+      var i = (bioStart + Math.floor(dist / T.endBiomeM)) % LAD.biomes.length;
+      if (LAD.biomes[i] === BIO) return;
+      BIO = LAD.biomes[i];
+      metrics();
+      Music.play(BIO.music);
+      Fx.flash("#ffffff", 0.3);
+      Notify.say(Lang.t(["Dusk", "Day", "Mist", "Overcast", "Night"][i]), { kind: "info" });
     }
 
     /* ====================================================================
@@ -2537,6 +2759,16 @@
     /* The three rows of the results table that never change, whichever way the
        run ended: what the board said, how far it got, and how it was driven. */
     function resultRows(sc) {
+      // The endless run has no place to read and no flag: the metres are the
+      // run, then what the road paid along them.
+      if (isEndless()) {
+        return [
+          { label: "Distance (m)", value: Math.floor(dist), grade: "gold" },
+          { label: "Places taken", value: passed, grade: passed >= 20 ? "good" : "" },
+          { label: "Boosters", value: boosts },
+          { label: "Best score", value: Math.max(sc, best), grade: "gold" }
+        ];
+      }
       return [
         { label: "Final position", value: ordinal(rank), grade: rank <= 3 ? "gold" : "accent" },
         { label: "Places taken", value: passed, grade: passed >= 10 ? "good" : "" },
@@ -2564,6 +2796,12 @@
        no objective at all, so its first gate stands in for one — the only
        distance it names. */
     function raceStars() {
+      /* The endless run earns no star on the map: the number only picks the
+         end screen's face, off the metres covered. */
+      if (isEndless()) {
+        var e = T.endStars;
+        return dist >= e[2] ? 3 : dist >= e[1] ? 2 : dist >= e[0] ? 1 : 0;
+      }
       if (finished) return rank === 1 ? 3 : 2;
       return cutI >= 1 ? 1 : 0;
     }
@@ -4127,7 +4365,7 @@
                 forks: forks, rows: rows, rowN: rowN, farI: farI, halfW: halfW,
                 horizonY: horizonY, anchorY: anchorY, span: span, skyBase: skyBase,
                 skyGrad: skyGrad, plainGrad: plainGrad, fogGrad: fogGrad, sunGrad: sunGrad,
-                foot: foot, tarmacOn: tarmacOn, tarmacOff: tarmacOff, stars: stars,
+                lesson: lesson, foot: foot, tarmacOn: tarmacOn, tarmacOff: tarmacOff, stars: stars,
                 towers: towers, speedoFont: speedoFont,
                 rx: shieldRail.x, ry: shieldRail.y, rw: shieldRail.w, rh: shieldRail.h,
                 gl: railGlow.l, gr: railGlow.r };
@@ -4144,7 +4382,7 @@
         dist = K.dist; runT = K.runT; forks = K.forks; rows = K.rows; rowN = K.rowN;
         farI = K.farI; halfW = K.halfW; horizonY = K.horizonY; anchorY = K.anchorY;
         span = K.span; skyBase = K.skyBase; skyGrad = K.skyGrad; plainGrad = K.plainGrad;
-        fogGrad = K.fogGrad; sunGrad = K.sunGrad; foot = K.foot; tarmacOn = K.tarmacOn;
+        fogGrad = K.fogGrad; sunGrad = K.sunGrad; lesson = K.lesson; foot = K.foot; tarmacOn = K.tarmacOn;
         tarmacOff = K.tarmacOff; stars = K.stars; towers = K.towers; speedoFont = K.speedoFont;
         shieldRail.x = K.rx; shieldRail.y = K.ry; shieldRail.w = K.rw; shieldRail.h = K.rh;
         railGlow.l = K.gl; railGlow.r = K.gr;
@@ -4153,6 +4391,7 @@
     function stageDraw(o, W, H) {
       var cp = T.camZ, list = [], things, i, e, k, cw, s, fy;
       BIO = LAD.biomes[o.bio || 0];
+      lesson = null;
       camP = 0; dist = 0; fov = 0; runT = 0.4;
       phA = Math.PI / 2 - cp * T.bendKLong;
       phB = Math.PI / 2 - cp * T.bendKShort;
@@ -4522,6 +4761,34 @@
               Lang.t("Win the race in <b>first place</b>")];
     }
 
+    /* THE FIRST THREE TILTS, coached on the very first launch (the web shell's
+       Coach): left, right, left. The craft is steered by the half of the
+       screen a thumb is held on, so the hand holds one half, then the other,
+       each outside the dead band `pressSide` ignores. Each one is asked at
+       the mouth of a bend that turns that way, on a road laid for it (THE
+       LESSON'S ROAD, above): about three seconds in, then some two seconds
+       after the last release, so the player sees that the craft drives by
+       itself and that the only thing they own is where it goes. The world is
+       held while the hand is up. A press and its release is the whole step. */
+    function coachAt(dir) {
+      return function () {
+        return { x: view.w * 0.5 + dir * (T.deadZone + 130), y: Layout.bottom - 330 };
+      };
+    }
+    function coachHit(dir) {
+      return function (p) { return pressSide(p) === dir; };
+    }
+    function coach() {
+      function tilt(dir) {
+        return { gesture: "hold", at: coachAt(dir), hit: coachHit(dir),
+                 when: function () { return !!lesson && lessonDue(dir); },
+                 keys: [dir > 0 ? "right" : "left"], freeze: true };
+      }
+      var first = tilt(-1);
+      first.begin = function () { lesson = { n: 4 }; };      // before the first frame of the round
+      return [first, tilt(1), tilt(-1)];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp, onResize: onResize,
              /* `levelWon` is the PODIUM and not `die`: the last arch stands on
@@ -4531,6 +4798,6 @@
                 the title over it either way. */
              levelProgress: levelProgress, levelStars: levelStars, levelRules: levelRules,
              levelWon: win,
-             applyLevel: applyLevel, guide: guide };
+             applyLevel: applyLevel, guide: guide, coach: coach };
   })();
 

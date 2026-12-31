@@ -172,13 +172,23 @@
       stage.appendChild(text("div", "cx-none", W.upper(T.none)));
       return;
     }
-    car = carousel(stage, shown, X.ix, function (i) {
-      if (i === X.ix) return;
-      X.ix = i;
-      car.go(i);
-      paintInfo(info, shown[i]);
-      W.Sound.ui("tap", 0.3, 1 + (i % 2) * 0.06);
-    }, openCard);
+    car = VW.carousel(stage, {
+      count: shown.length, at: X.ix, step: CX_STEP, skip: ".cx-arrow",
+      build: function (i) {
+        var o = shown[i], b = el("button", "cx-card");
+        b.appendChild(G.node(o.id, { w: CX_W, ghost: !o.had }));
+        b.setAttribute("aria-label", o.had ? G.info(o.id).name : "???");
+        return b;
+      },
+      pick: function (i) {
+        if (i === X.ix) return;
+        X.ix = i;
+        car.go(i);
+        paintInfo(info, shown[i]);
+        W.Sound.ui("tap", 0.3, 1 + (i % 2) * 0.06);
+      },
+      open: function (i) { openCard(shown[i]); }
+    });
     var l = el("button", "cx-arrow l kb-arc", "‹"), r = el("button", "cx-arrow r kb-arc", "›");
     l.setAttribute("aria-label", T.prev);
     r.setAttribute("aria-label", T.next);
@@ -257,82 +267,9 @@
     });
   }
 
-  /* THE CAROUSEL — the barracks' (army.js, carousel), the same motion: the
-     cards stand in one row and the middle one is read, the others step
-     back, shrink and lean away. A finger turns it and a release snaps it;
-     the pointer is captured only once it has moved, so a tap on a card is
-     still a tap on that card. */
-  function carousel(stage, list, ix, onPick, onOpen) {
-    var nodes = [], cur = ix, x0 = null, base = 0, moved = false, k = 1, i;
-    for (i = 0; i < list.length; i++) {
-      var n = el("button", "cx-card nt");
-      n.appendChild(G.node(list[i].id, { w: CX_W, ghost: !list[i].had }));
-      n.setAttribute("aria-label", list[i].had ? G.info(list[i].id).name : "???");
-      n.addEventListener("click", tapAt(i));
-      stage.appendChild(n);
-      nodes.push(n);
-    }
-    function tapAt(i) {
-      return function () {
-        if (moved) return;
-        if (i !== cur) onPick(i);
-        else onOpen(list[i]);
-      };
-    }
-    function spread(a) { return a <= 1 ? CX_STEP * a : a <= 2 ? CX_STEP + 125 * (a - 1) : CX_STEP + 125 + 80 * (a - 2); }
-    function place(pos) {
-      for (var j = 0; j < nodes.length; j++) {
-        var d = j - pos, a = Math.abs(d), s = d < 0 ? -1 : d > 0 ? 1 : 0;
-        var sc = a <= 1 ? 1 - 0.3 * a : Math.max(0.3, 0.7 - 0.18 * (a - 1));
-        var st = nodes[j].style;
-        st.transform = "translateX(" + (s * spread(a)).toFixed(1) + "px) translateY(" + (a * 26).toFixed(1) + "px) scale(" +
-          sc.toFixed(3) + ") rotate(" + (s * Math.min(a, 2) * 4).toFixed(2) + "deg)";
-        st.opacity = a > 3.2 ? 0 : a < 0.5 ? 1 : Math.max(0, 1 - 0.28 * a);
-        st.zIndex = 100 - Math.round(a * 10);
-        st.pointerEvents = a > 2.5 ? "none" : "";
-        st.visibility = a > 3.4 ? "hidden" : "";
-      }
-    }
-    place(cur);
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        for (var j = 0; j < nodes.length; j++) nodes[j].classList.remove("nt");
-      });
-    });
-    stage.addEventListener("pointerdown", function (e) {
-      if (e.target.closest && e.target.closest(".cx-arrow")) return;
-      x0 = e.clientX; base = cur; moved = false;
-      /* the frame is scaled to the screen: client px back into design px */
-      k = stage.offsetWidth ? stage.getBoundingClientRect().width / stage.offsetWidth : 1;
-    });
-    stage.addEventListener("pointermove", function (e) {
-      if (x0 == null) return;
-      var dx = (e.clientX - x0) / k;
-      if (!moved && Math.abs(dx) > 8) {
-        moved = true;
-        stage.classList.add("drag");
-        try { stage.setPointerCapture(e.pointerId); } catch (err) { /* a pointer already gone */ }
-      }
-      if (moved) place(clamp(base - dx / CX_STEP, -0.4, list.length - 0.6));
-    });
-    function release(e) {
-      if (x0 == null) return;
-      var dx = (e.clientX - x0) / k;
-      x0 = null;
-      stage.classList.remove("drag");
-      if (!moved) return;
-      var to = clamp(Math.round(base - dx / CX_STEP), 0, list.length - 1);
-      if (to === cur) place(cur);
-      else onPick(to);
-      setTimeout(function () { moved = false; }, 0);
-    }
-    stage.addEventListener("pointerup", release);
-    stage.addEventListener("pointercancel", release);
-    return {
-      go: function (i) { cur = i; place(i); },
-      step: function (d) { onPick(clamp(cur + d, 0, list.length - 1)); }
-    };
-  }
+  /* THE CAROUSEL is the view system's (view.js, carousel): the barracks'
+     motion, built for a phone — only the cards near the middle are in the
+     document, layers while it moves. */
 
   /* ← and → turn the codex on a keyboard, while it is the screen on top and
      no card stands over it. */

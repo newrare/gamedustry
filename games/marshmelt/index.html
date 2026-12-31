@@ -1570,6 +1570,116 @@
     32%,100% { transform:scale(1.5); opacity:0; }
   }
 
+  /* COACH — the first gestures, acted on the board (shell.js, Coach). The
+     last child of #frame at z-index 30, so it stands over a game's own DOM
+     (a hero's card, a hand of cards: up to 30) and under the notices (48);
+     its spotlight (the background, written by script) is clear where the
+     finger goes. The hand
+     is the demo's own node, `.demo-hand`, painted or stroked, and turns into
+     the demo's cursor on a desk through the `desk-mouse` rules above; the id
+     keeps a SKIN's choreography of the demo's hand off it. Its tip is the top
+     edge of its box, so the box hangs from the point. */
+  #coach { position:absolute; inset:0; z-index:30; pointer-events:none; opacity:0; transition:opacity .25s ease; }
+  #coach.on { opacity:1; }
+  #coach .coach-at { position:absolute; left:0; top:0; width:0; height:0; }
+  #coach .coach-ring { position:absolute; left:-38px; top:-38px; width:76px; height:76px; }
+  #coach .coach-ring span { position:absolute; inset:0; border:5px solid #fff; border-radius:50%;
+    box-shadow:0 0 14px var(--accent), inset 0 0 10px var(--accent);
+    opacity:0; animation:coachRing 1.5s ease-out infinite; }
+  #coach .coach-ring .d2 { animation-delay:.18s; }
+  #coach .demo-hand { display:block; position:absolute; left:-37px; top:0; bottom:auto; right:auto;
+    width:74px; height:92px; margin:0; background-position:center top;
+    animation:coachTap 1.5s ease-in-out infinite; }
+  /* the end of a drag or a swipe: a dot where the finger lifts, and the
+     dotted path between the two (its box is written by script) */
+  #coach .coach-end { display:none; position:absolute; left:-14px; top:-14px; width:28px; height:28px;
+    border-radius:50%; border:4px solid #fff; box-shadow:0 0 12px var(--accent);
+    transform:translate(var(--dx), var(--dy)); opacity:.85; }
+  #coach .coach-line { display:none; position:absolute; left:0; top:-3px; height:0;
+    border-top:6px dotted rgba(255,255,255,.75); transform-origin:0 50%; }
+  /* a drag that turns (`path`): the same dots, on a curve */
+  #coach .coach-curve { display:none; position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  #coach .coach-curve polyline { fill:none; stroke:rgba(255,255,255,.8); stroke-width:7;
+    stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:.1 15; }
+  /* a look: the ring alone, no hand */
+  #coach[data-g="look"] .demo-hand, #coach[data-g="look"] .coach-keys { display:none; }
+  #coach[data-g="look"] .coach-ring span { animation:coachLook 1s ease-in-out infinite; }
+  #coach[data-g="look"] .coach-ring .d2 { display:none; }
+  @keyframes coachLook {
+    0%,100% { transform:scale(1.15); opacity:.95; }
+    50%     { transform:scale(1.5);  opacity:.7; }
+  }
+  #coach[data-g="drag"] .coach-end, #coach[data-g="swipe"] .coach-end,
+  #coach[data-g="drag"] .coach-line, #coach[data-g="swipe"] .coach-line { display:block; }
+  #coach.curved .coach-line { display:none; }
+  #coach.curved .coach-curve { display:block; }
+  /* a drag's hand is moved by script (Coach, `drag`), for the game to read */
+  #coach[data-g="swipe"] .demo-hand { animation:coachSwipe 1.4s ease-in-out infinite; }
+  #coach[data-g="drag"] .coach-ring span, #coach[data-g="swipe"] .coach-ring span { animation-duration:2.2s; }
+  #coach[data-g="swipe"] .coach-ring span { animation-duration:1.4s; }
+  #coach[data-g="hold"] .demo-hand { animation:coachHold 2.2s ease-in-out infinite; }
+  #coach[data-g="hold"] .coach-ring span { animation:coachCharge 2.2s ease-in-out infinite; }
+  #coach[data-g="hold"] .coach-ring .d2 { display:none; }
+  /* the keys, on a desk: "or" and the keycaps under the cursor (over the
+     ring when the board ends too soon), pressed in time with its click —
+     the demo's own keycap, on keyframes timed on the cursor's below */
+  #coach .coach-keys { display:none; position:absolute; left:0; top:150px; transform:translateX(-50%);
+    align-items:center; gap:12px; white-space:nowrap; }
+  #coach .coach-keys.up { top:-150px; }
+  .is-desk #coach .coach-keys { display:flex; }
+  #coach .coach-or { font-size:22px; font-weight:900; letter-spacing:2px; color:#fff;
+    text-shadow:0 2px 0 #0b1024, 0 0 10px rgba(0,0,0,.8); }
+  #coach .coach-key { animation:coachKeyTap 1.5s ease-in-out infinite; }
+  #coach[data-g="swipe"] .coach-key { animation:coachKeySwipe 1.4s ease-in-out infinite; }
+  #coach[data-g="hold"] .coach-key  { animation:coachKeyHold 2.2s ease-in-out infinite; }
+  @keyframes coachKeyTap {
+    0%,36%,58%,100% { transform:translateY(0); background-color:var(--key-face);
+                      box-shadow:0 7px 0 var(--key-side), 0 12px 18px rgba(0,0,0,.45); }
+    40%,52%         { transform:translateY(6px); background-color:var(--key-hit);
+                      box-shadow:0 1px 0 var(--key-side), 0 4px 8px rgba(0,0,0,.4); }
+  }
+  @keyframes coachKeySwipe {
+    0%,24%,56%,100% { transform:translateY(0); background-color:var(--key-face);
+                      box-shadow:0 7px 0 var(--key-side), 0 12px 18px rgba(0,0,0,.45); }
+    28%,52%         { transform:translateY(6px); background-color:var(--key-hit);
+                      box-shadow:0 1px 0 var(--key-side), 0 4px 8px rgba(0,0,0,.4); }
+  }
+  @keyframes coachKeyHold {
+    0%,18%,82%,100% { transform:translateY(0); background-color:var(--key-face);
+                      box-shadow:0 7px 0 var(--key-side), 0 12px 18px rgba(0,0,0,.45); }
+    22%,78%         { transform:translateY(6px); background-color:var(--key-hit);
+                      box-shadow:0 1px 0 var(--key-side), 0 4px 8px rgba(0,0,0,.4); }
+  }
+  @keyframes coachTap {
+    0%, 22%  { transform:translate(18px, 34px); }
+    40%, 52% { transform:translate(0, 0) scale(.94); }
+    72%,100% { transform:translate(18px, 34px); }
+  }
+  @keyframes coachRing {
+    0%, 38%  { transform:scale(.35); opacity:0; }
+    42%      { opacity:.9; }
+    100%     { transform:scale(2); opacity:0; }
+  }
+  @keyframes coachHold {
+    0%, 10%  { transform:translate(18px, 34px); }
+    22%, 78% { transform:translate(0, 0) scale(.94); }
+    90%,100% { transform:translate(18px, 34px); }
+  }
+  @keyframes coachCharge {
+    0%, 20%  { transform:scale(.35); opacity:0; }
+    24%      { transform:scale(.45); opacity:.95; }
+    78%      { transform:scale(1.6); opacity:.95; }
+    90%,100% { transform:scale(1.9); opacity:0; }
+  }
+  @keyframes coachSwipe {
+    0%       { transform:translate(18px, 34px); opacity:0; }
+    18%      { transform:translate(0, 0); opacity:1; }
+    28%      { transform:translate(0, 0) scale(.94); }
+    52%      { transform:translate(var(--dx), var(--dy)) scale(.94); opacity:1; }
+    64%      { transform:translate(calc(var(--dx) + 18px), calc(var(--dy) + 34px)); opacity:0; }
+    100%     { transform:translate(18px, 34px); opacity:0; }
+  }
+
   /* The keys on the stage: a keycap the colour of the finger, which goes down
      and lights in the accent when it is pressed. Two states, and every
      keyframe below is written on them — a SKIN writing its own copies them. */
@@ -1945,6 +2055,9 @@
   #hud-left .hud-pill  { color:#ffd9a0; letter-spacing:1px; }
   #hud-right .hud-pill { color:#ffe3c4; letter-spacing:2px; }
   #hud-right .hud-pill.on { color:#2a1000; background:rgba(255,209,102,.85); border-color:rgba(255,243,221,.7); }
+  /* the lit pill is a light plate: its label takes the dark ink too, whatever
+     a theme writes on a readout's label (Lava's is a pale ink, lost on gold). */
+  #hud-right .hud-pill.on .lbl { color:#5a2c00; opacity:1; }
 
   /* ---- how-to-play demo: one tap, one jump -------------------------------
      The whole game is "a tap flings the marshmallow at what you tapped", so
@@ -2376,6 +2489,13 @@
     /* --- difficulty -------------------------------------------------------- */
     rampSeconds: 65,
     fallRamp: 0.75,                 // extra fall speed at the top of the ramp
+    /* The endless run's PACE: every jump the player makes speeds the whole
+       world up by `paceStep` (a share of normal speed), up to `paceMax`. A run
+       jumps about 40 times a minute, so +0.6 % is a fifth faster after a
+       minute and the ceiling (x1.8) lands around the third minute, where the
+       lava has long been at its top and only the rocks' tempo is left to
+       climb. */
+    paceStep: 0.006, paceMax: 1.8,
 
     /* --- scoring ----------------------------------------------------------- */
     baseScore: 10,
@@ -2627,7 +2747,7 @@
      it down the left edge of the title screen. ---- */
   CONFIG.brand = {
     label: "Newrare",
-    version: "1.7.0",
+    version: "1.9.0",
     mark: "data:image/webp;base64,UklGRmIxAABXRUJQVlA4WAoAAAAwAAAAbwAAbwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBImB0AAA3Qhu2fKreR9vtX1TndfZrFLFuWZLYTx44xzDyUDMPmHYbFmVlmxmFmxmyYGZ3YsR0zihla3Wo+UPX/IBkz+36OiAnA/xcTRXT1bASxAUBMMhxUTyOYfyfI5i3Le0Z/dcI3ZyJAYEMMilierxkAkTAGvwvl1ruO7zzU8hk5ePDALJ+GJYTwDTFJKYKAQYCAxu9Akqtv+OKX43c8Yr/t4m55vMiAYLYtT0uWVTJSKujAAJLIaH5zCZYUar4idcMdt4ma3poXDkY39bw2oTvaZyrLUqf2zkjSPkupSHtGsFBwmcBvFpGsT0YGUo7j9z1wq7qlL9uYrWsRfv2qqHQn6+yZTOPwkxMkS1palvCrhmwSrmZivDmFXHHjsvjx0iGXHbej9li+19R4WZSqDb1prpSC4hFn/e20MxNxyzpsCc8zHJGm5AvGmzAUEkjWX1Wdn+/a0Fj1NDMxA1CRcFiW81IrJxLyXsxd/pGelyp0aigmEVRsodRcQAAgDAh84Yhlly6JWlUqeLkarYUNgEFYKBiwiAG/nFq1ejYbrLododJvZinklauNplKu2gaCtJSBwYXbektrvmL8gE0tGwDMJLA4GUBIrZTmAEqEtAhU6sr6JxOtNYXDvjeZdQwsYsWexgUropcm5045KQlNZCTDgAEiWgAwQCAm2wQypHUQKwfOHdbQ/VPXvP/A63NCyxhYVSsBLljR8FYncBu1MdooAhsSLMCMxUhrltKwEoYMDFk6yfN1jUd79Cu6NTxrxxo0BXNFXLDkpG+sz01GHa2BMIwwREwIDEsQMfu2ZOmzoAASBEGsIR2TipVbekfGpqKpxnJ1YsKXFwqpZEM6fDLbnfBJaRZMTMQgDkgYYQTYZ0caoQ2RcaWxiEBgQETtcG0i1tXlP3f46HxI4EKVS2oKTuFws9Rk2JIcEKiobEEhGGiGr6Kzvq/DceULpTzPjTMxkwCESsis6Cj1LH1tp40L1bnImzy+ZUkxRUazBJgFc6Dt7Gvj3TWhVF85ube4vH025EwMLJ1Q7R0dUNoGEWNRioly/R7v7gdA4Asiett9HVjmFqpWwESGoX2rMj4wtemx/MejL+We8+Pt4cqYrFR8p+GW2559fUXDEqENzpCkXRzurKfOo64Bg8+bvOlJY60LTbpGGxAL0ggqR17Ul6498hF9s2VJEsNxKpYkDEo/veR7bZlidlinEzbRYmCK1U7PJv760QnX83Vg9Hkhu632/pvtASsIfClMIISnrOqxgbo7PvzZn+3eQQCgc1ixbmbfPIQo3j/Uk5+6bLsfCrTCaYko0Wi9vO7ux/JVz/V0cF7sVe2PrAmXowGzMGyMMtbsvXs3f/LWnb//3V/+CIuqwHGd5rfbPxo1OrtzIL68rDqKxVRDUi4GEItowwMXde4jKaTA+Qwl0ut+usKPaTYAE9vQkz+pquKM2/r9798HqNqadMNEzR1zX35j+J1/9+xRdySXTd82f3LcC1UgBZ0GYNPY8HNdp5TEeZUtzbSvJ1TVbCBgAmXr7FOeAPim1h9/iVTok/kDHU5v7b2j25bwPc4/9o68oWIXf+CbOpFavb4x4oAWMCDA6OqeHx3ROK8ilRroGlnhaQYT2LdFZdfLdYIAPH/jwT/vWFd3aHrtyZmquznuhcn2NHXeWC7sb+uemYtg+tBIc5tFABMDJMHdzZgYds9LuHm6UwzEDGBIMFk+Ricsp/O9M8+MOdWJ668+OZhOZ6lqtIE0LLQhKAw3frJRj57Y83ymrcFEEwIMMiACQptCkQOT/nmQSWpZXrE0mIlYZyvJ8e+HkfjjK5Z9oWd5cUllultUlXIFE7FmIqFJmFhXueDWLZ05VCo0eGMcqwlrVpoEC0Z8B8qH5/jc1Qtvi6fBYBKovPCz4O5XbYhb/4RW3pYaHm/IJwNbG1bM0BphrVgwG5KCGoI5H6rFP3iyxg7qk/NR2zBYGg5f7Hj7i3yuQslQR0YbMoDg+YcHEtHV/Yjc9YMHkp+ujHdIE2bDBIbxmKIcWGwMEYFszdFYY6SuvDM7Xa7NzHcnxkNOHIZAZN+86tBTpXOkYu7KaNUwCxYm8/iUI1orB2Xb/yRXvaMw4yjSwohAk0HpUE8dDIlZx4ECsQBYhnrZz59oH6wGRybfPUUyHJXGAOTUf3jvK1kfIGI+M7WE2kJzhkFgrjw/HBb23X9v375237IrvYKdNgEEeQU9uzff8F+jj/yw0rHspN7YVttVTEbJQEqTjlrJo8iWS4/Kjw3GhRUmMJgS9p+1PfDEHGRgcOaRVhkbrBgCDMTrr4YJK6Nf6Hz/+/5iuVcN20b7VKjcF7xSXMXjz5IFGu5v+tPs8Ov2iumhtQqGBVv1kY78Cas8/nDdu8x81nGE0cIo7Iz+2xUPvljUfCYqUG01qbmiYTAbMXKfQ0D9yfG1sY+OBkwwrLPHe//DlkAemADA2t94zxfarivkb7I9h5iJtKhfoub8/Ezl0UJkVW+hRjKYKun2R3/5zh8detAnPt3yVfc69TPdBVcLsJHVB7asGgAySyo3z8eZAc306MTn/83GWQ4+hrGjY+XLixf3KqHBFptIbQtNqym/bv7Hq1oiluBA2cW1dS/8cOO/3+cZnNb6k89aqUIz+4YZAHnXr/9nACOrr2n0NBZyaeATH7Jwtn1Y6D31/ZfeuMQzjvClIaa6Xrs8enL7Q33NdXGbla/mYteHn/lZc70GiBdJxqbiNXVeoBnMQvnHXz5KAOb3P1vxCQAVH+I7v68ASOnXZ5n8RU678yvdn7HrbddNGMks9OpNheeGV0Xvt2rCtvQtU18u3hr+zc9tQLJYRIaW+NmWihZgFhQ8+LyFhU7RziYY4MwPgqwNgMBNhfaKZSVSpuDO5ksaDOjJkw+2relsrvWhABC66weP2p89+Jux7pgwxgIXmpYdLJEMaRks4lYvn4lRwAwmwrHfSCwU25dMNAYAm8O1LhbaOw7qt3Q7Q6L5QFp2JBDL7P6hAcD9v9oVvOdKcixHAFJHb577zvI/y3+hb6MtA6NUKLTs1EQkpZEtL6J0UzmUdSVgpPEfidMiKz84VI74ZLKZJ9rriwbA5uKmlZlCOlYaXluIZSI0W9+w6v5TGiD2Rr+7a9Ona8IEEFHv8qP/deIvbt/tMklDuqXqt+vk3PQ4Y9EmuT/akzNgCNal4woLQ9vKU1FtivmxL3zgBCAMErfN9hY0c9z4/ZM6uTSZtJdtXn/wx31WuGCULgyfeLcBALKn9y7/k3/4xUeuNawVMakZ7+7w3kNzEotSJKiu9XIEgLTLRVpAnetNJEtzk7pkZ2JVJErxz5TcQDMw9dyp0uq0Mxy93CG7++aNL9tu9TnZ0d02HPACoHZ93+E/vf/vd/SS1EQCiaTJvWwRFufRyvv9iYARCAp4RmFhaNsU+4nywMO/dxxTtQHXWx+qmkCT4fzEpFt7rPDOW4/9/cXrEbNW/t5//rezsn+i0Le6uslaQCgPvpr45s+CRFwwAAoZatwdVQa8gMrPXb1uhg2kFsjeE1pAbZd6vqSD81/6UyP8eEvmPcsqRlNmbjA7q7taXOjvPP+liz7CV7VtCukPXffap1GcK4dvDZgAQCg92zf+h8+0KogFpmJtah0tlyv+AlF/0HTYBpBwjw8rLGxuHzEV8up7/31gR/Mrs3fePSB0UDm085LfbMaGEClinfmv933jD7JjlzSQo+7dmJmV2yf2yLAliFnVtZfk8WaaISwqwr68diDvut4Cq70w1aI1MQS9MBBZEH7nqxNexPNjX5Trb/rUZhLlCgeV4cKnPqQK8UIsYABwf7P7hi+U85+3qOvWP/3MCbf/1/u2bi3VSmKoupUnx8s83yAXoVAwUTtDllILpFXuNCBjWMlKkRZYrS1DxnL94ezyj9xli7sqPjNVdu48IpFVYJzWfQ7WoSc/kra2b7rhk/ccCu+Y50rUUTZDlfOj4zUdscQiBlZprG7eUgIAqbmWpBEGuooocljorRoYr1GZhh+K2/6V1rcPZhjAWGXzfKVcBfTpAJSPv1z6jKOuveltRtXVnvrf99ZOezEpw/XTIu0M9LWpBe5MW6Url2fCQntuua9BWgs3tvqIWeDEQrMF8Oh4140fbaTqZh/gwok1EQIzztafn85eGotHhhrnxLGW1f94SXvIZljxZE3m5X0NG0syTCzL1lRrXJbcBSJUF5+oD8gOVabqukrTC5pG7FPL2Hroc4lXd1H+rgIzVfd2T0DgnL7WOXZxQ7V2/cPV6Qcb/uHe1XO2gLB7DrxSjG7S43azxUSuGe+wHFNdkKimp5m0tkQ2yte8wIBoGWpNlEuvhH767HVk13a5hvIDudzG2Lzhc5H50QdrKH3bN22vIkfWDzulhEMmro5apQ0TJxqCZAzSLikrXKiGLQB2KnUKhslopxAqNxcZcJJ9Tlu1fPzfnv8cZPiqWd/omb7lbi7p+DinB3711xFqe1r4jHzQv23fegOihBxuwuHH1ncko2ziI8uLRvsMANLNtUW0kZJURw6n4s6cTiVPja/Wg8u2fpPAdR88VeOVh5OHOisVonODYX+J47/35x4QVF5d2enaPnG9TI/PHYmO9EbTQmPs6mJowBdiASd8TfAF5VaMt9jX/Nwg7MwqHj/5qcM7AVOJ1WnaZYukrxjnurR/O0V0egIwk93+iXK352g0z3FfsL7upWicw17ezi81RRBAEVEOBAmPxLhTf+RrtwPkFZI1HMxs+04JACtlTP9UU9OUwrk/1iNUAlkAM5umJ6e7ybdU79hUJnnLyV2hOi2dwmxP0YAZAMdbhwQkacpFGtteIQChpgMdQWq6dBAAfLI1HZnpnYE5d6Z7vF50TFQARJfu/vC9HonA1JQLJrb+B+3zHRHfsfdHVqhsAAChFWNDtkWhqq6vuqQbsqD00SUlcOy1DQGADeO+BrEq4TyysFl0VicAPvjxr749W/UixBzOqMo9X7pnqD0uzfb9pWRQxMJIKNdcZCFYd47Giyf/+ycuYjExmfIi0zEA1nXThoKIdwzn9Wd3+yq7dWIe6DthL7+zrLS2Qyv2aTz7kewrTSrlhlqGTNILAJCUpTiXJDSSVVN94s71u1lH+5dohwc7PJIbd4MhcorPjxFAIJYMA+a+/9xTNAmDSqWhTGDV3EfFFHld5ljSYKF/fHvOdgL2lLQKDcM/u/8HswEVORnvfeCm0Yp0Z3NLWTaO4XyS1VhmzXa4BGA+XcMnGt0Il/ZGgHA+OW2rIBYamG5QjlmgMz3jDoHCM4nhgff/2dTLFz85VrN8Zyua7ROxmqldnWMbEGzbF5yXW3ZlHWO7uwBAYbA9VPWVmg0igBuqn1ROwXJPfeKe+gALOW+6iiQoLIx6aEfT5OufPZoRsVIQdWq+tzk34z92eYrkzKpT58PMv7ViyHkGiKDS+l93zq3xhS/LgQ1oq2U03+waVO3uV9UisjS6zAnYtS1j7R95j3gytXZwmC8ucLytd3inFZ/rWxaW8a1HBs8DGlkblAqABwztmD3WaEvko2SApsD4szGBYsdEf4fFAEyuYSRtCaED2H5u75Ulb+mJ1qzVXDKxztVPTy4PjQdVwz0DV2345fA5szu1QalkARrAnmtCOWVMdUYQIncem2mZcKOYXPbCqrBYgGA+G20GR8phk1o6M3c4tHZKp+LlubDVWw3vOPpYxYlLatNfmL51OHeOQh+YKLGXeyGCRSdmbsqwDdpZC/We0dH9Nw0bxry49ljFBQBS4QGqkWxs26jufO54ekUwUex2wSJkthzcVR95vOZiOJv2zu66pO8c7VhaMcbonbSYc6pLBQYjtRLpy3ZP4NJAMwC2C7SAs16za4FJwsil+0Oa4p1yvpQPAxD1sZXe1MCzF0la8wd/OljGuY3+k6cDMTsRx+LtAdvGmNGOAIlY3ReuvtE3BkgdHk5jUVMuyagDFhxUlw/KDz0/5GTH21xbETjkH404oWxdSOKqOz9/4uxCga7PdpVdlu7AoFws8rE5A6GnVhwRiDuZxz4cK6pAbp4+EQpOU0gMpGuYCBxO0d6b659oen7S3O4zmGRyX8GiB/WttZa6sX5/X/Zsog3jG46/teyBRw/HsPjGhGuYvFzP6n3bdvj/Hb8+q/xK0JarwloMNsYTwjaAsMNrDpXjx9/xRtvxOdRK0qpr2eFMNff1jhtrlcgfw1mGZH6r11LwtDbu3opcjLoKmonzR5uvvXVHYeKVjtY8+5W59uh0VS7GxXDFDxoUA0r6Ddn6PZvjgw8krqkSCZ75dMf9w172npn3tol/fOG5QJ+RvaS274sjtxSN4YNTaSwe3hJoUFCcWzP1Z0f+6kOfdsbKnj8dchrHGKcNBPpXu4rYRHT0aE/6ZPU992DISTvKiPADN3zht69yzry0vqP23ytP3c8ALH8BiWvr45qZDcYe7qDF7OvIGLAZtP33V78YGn5k48F6j8NBKd0fOZ2vy2XRDIIMgFjQVP7qf96w86GpDhLEDU3/YX3lQbYPcWat03jzRY8dngiglejZmGtZ9p/pLACGfsXG4h3v7DBGsMmcitFd9xRwvHbtrASl1IScVKchDDVWFDtCsLZ8x1+94cjHev9r9z/c3sRkws2rvruyFCS9+8ajb7Fl4zeanvi2Wb8j8ot1LUPHOvMMAMHTcxEAIY+tK4Zdz2JT7a+GNo1/FdaNfn9DIHVxKkglcFqmQFcKTkIRWabWmy82317/0FMfmfnWFmkZUdtb873eubjMvnCqcEuzJWrfeZc4OqDX3N+/qlm5hsDe4AthAGLLyzADHwqI4Q1ka5tTR+excvvry5QnRSoxcHTF6RDoYjwftm0QEGEEM8XbZl/67X/VTMYN61CsLnbrr7PhYnX2pT3XrnZEOOXG5suJ9a2BNoaremr0gVtWVGdLNfPaWnanYbCe2J3q+Oqxzyp59X47Y/vEMfFq8Ja+08HN29XGwAIZCIl41Ck4/eJ1XtIcIY2UzQ3vuHeeEN/99EvN2zrS4bCnQi4FAZn56deW1Q/fGTsQYbQfsHve6zIbKr9uYm8v3xKm1p4TVDWBRSY70VzEmc6XnEq7IYAAiBquLu2MW89/x96aFIbTdZXO5j3h5lOHrMpJ4TY5iXC4amnyJg73ZRLvfvEPR38OQKzbd9k7jDFE5uQbjfHrP2iJFbf0jczEtZHh6aG6aT6DxkIuM8DJpQ4JQyBi201tCO08cOKlnlvSWrJIuc2psPVI04rK5A8GnrAjXeE14f6RCbe9Przlqx/6rk2gmmt6VuvAl2RKIwfWqeSvWa67++lfdffMy4qxHHFgFGfYvfKxQvq4RXVSEACQUHDtqX0J+3V1QwwktEK6Y4YuyjzzomjYOn3wjbFTui4iAeCN0ntfAxC7a20Aw8SmUtjdmkLptfAd6x5+9IpYSPsho+cGUzjT3L8deTRvzcbcGsJpOf/ynx3jt/zD/oarjJQMINJ60ZEnS/Vr3/0p6z32c0MuTpvyp4HIe9LatYwRPNe/dlQCwJo7/udX/6ZCASOM0tCgdSZi/JW9dc8VxzI+4/QisWb6Xd63N+8fmF4JIgCgeM3Gjeq165PlR8Wy5ORpUh/+wK1idEutdkMwZHL9mIlIYUBLX3n5C4WS78KGPjVTR2fkPUB/u/61XM5jOg2RbMt3R7ygPBJM1crFVGtqHuXrmx7o8/slIA2D1rz1X3sO3Xh32ddErM14f/WS+xW16dnQhj1rmw5TJVAR9sZzYZxpUJp8vPLnxVfmm9fEaTHAlJ+cs+wIHbqtbaI5KbBQ2ankuszItfdNkoqW2vKmo6H1qj/d+xGR81hLbbhwzOssC8C/fZ/pPrZtuEUjSHgiezRGZwQE868Ef2PPTnvmDHTEerJoSRE8dVe9VQoJAETKqhqnJP+otzYn+1R743jfj/9qfpOrDWuAXPNi3yXhcQC51W95xkULMwuUR7pOTIVw1rlfJz60AtWqEqfhyu2tO8cCN14c6Z5yDIeIGULaQeOmqF0tJvKb/CBwY11GS8NGK+bpyuhk7yQQSZnpA//S4cOwZow1NwT7a3H2NH3QJJsaJAnQIkKb90Rr5eP5zDee79gcqUnXSsFMNnQgiZUOGWZjQCAyMJpkEHZ+XE8Aqs7WNb/MXgWAoVViXh8coLNTsdTc/sMDGy4zWhADICs+HX5furDhoV8dqWnIvLi0pjVWiRpJBAFDDAmAlNFMYEZYZ6X5sxAW8kTfW/4ywEKhXdsc/WkYZy3DlBkouBxp6tSBAhiAqnE92zTdvNYcevCBtfUj37nh4nLEuEqTgiDDC4iYDQiy6ofnf2xjYcSk6kYqWNTQ3PKZ+2tw1kL683kRqNR8KRmNGRDIEAlpyukYpS9ucHf/qD8a+e2Vjd3hkXgzXJstsYBB0IBXzvx8RFSjAKLL1Yb9a1b6vAgJETP+EM6aEFSNFciICY7NeZuTBiCCAUlZJIdYjX2w88npyUP/q/Hx9a9HW21fzvphR5TcGZMbKnV1VH8TISxMvnsTj9ScqPJi7JnauepNb/DZsGFBPilKnBoIXHubqlogQyIQVjzIkqpZ8fCdl4gnjk/7px5737UvVKaPtd8IP5M9nnpxreyj4VMRiUVTNzZ/9djbLw88QwvYhKzxbzf9eHf5bAAGQ8CqTgTHO3Op7kjAhgDLM0I5RgfOppf+p/PLu8slOvbjkUQuHh8u3hCbtFrj//zHo4QAp639gLw3+zFXe5AMBqiiyo9w+5Wd/WcHBgAxa3Q10NlQe0IpQ5qUMZopFCDafuW3VroTfknkyxBvO37wUN/S96+sPfX/CGcafys/HPwLGS2EATExot7T40v7rKsPm7MDyKiKS76cLpvh8Y6u2pg2EJJYIbADO4abcp9MeDvFof2xyytfBA/se6nqSZypcK5f+vKy9wRsSIDBYHeozpnPIqZXT5wTFtpjliqYzcL0rZpra7KMJpao2qyMZT2+anvM68LlTviNd0sA4CksTiyseHtoVXM+2exXFIFhIAvqpSPFj6UUnNBRgXOrGYIZpUHTGOxaV0o229IwENaGhWm6eHwwYo6ONd1x/OerGqPlfMCUaOmp33vy0g0Ds4kNy4KMn23xqjYztF+Oq8FMfObawgGBq/fdh3NrGGAApSl3PmYNdcWmO6JKAAwjjUTaeNmV2wqvHcwsWd+9HkeL6N0WKwbJ+1K/+mRncX4qzCZuAmkMPM+qCU6+cbBpzVs/mkb4pnfTOTpD9ktFq/HAbIdJx0PCGFsYMCGcTJnw0nhkeavxPWdVjfBMUHxhx9eKy92qO5fWDCOYlQmmQp36ld82hbDuTyxgye7XcQEG41RzuNAQr9QlLQMhiJkJMBLKiKTyGQlmM6HnLoqxNJrIYWYDEsLNmbH19kMv1kl7Sd/TQPtlV+NC5HJ/cFF5d21DX3JpVAtoIgITaWkkmwiMMawoFe5UMEREAJgFsdBCzOmemR/Z1Pxh/T9VkPgnXJhcmSw16FfTLV5lScSyyfghEswExYaYIeD7SLKWIDaCwQCMH8bUoeDK93q/iSH60W/+EQAewgXrzwzbrZnUVE0ZMW6T5BORBJiJWBspbcGGCQyj2BjBHhdUysus2KxzXxwDXXvks7jQjR/MyXTU0jo3HWlgBRIMhhFgqQImIjYAAlJaUDWIm1BMm+WhoYdCb10yk7jkarrgAM5PjNX1e1f1tB2pzmmrPkwGEpoIzIoMMxGDraIIEmWeSXaUn/t1waskxa3fvmL+Tz28GdmfGi+Uh6d6N3d2zR70WmsEG2UAFpKZtdBEXqQECCpE2+zyT5+QWPjcE0kZxpvUVLU3pAYyh1Zc/5axEdsYSZI0CeMrIashU6wmM/lov3d738lHBh+6cnxuZpzB1UmNN7FfzphMbNd4cqt1+KJmzVN5lYtxuGLbqp0m1ElTN7qi55cPxRQ9+773dtU9txtveg7mTT6WOzbL8fFK/brrXn8hkg0XEtM1l7V+O9owtrz7thf/xwaAk7uOFYTA70YulQszpbQrpg5Gv7z98f4QNb6r8tDnunvTWwZf+JXAGRr8zmTfRblYJN6959avTL+wffKvDmpL+sNZ/C5n1uBg8MnBv9301/31cQBV/J/on7w3eenK0gn8HxpkhubxZgVWUDgg1BEAADA4AJ0BKnAAcAA+eS6PR6SioSE6vNCQDwlsDbeFTRT+oP67zVLh2FY+Vuj0P7anzP+cd6Tf8B6gH9m6kv0AOlE/u//m9I71ANci/sfaj/bPAnxAe4v3LzlMN/VNqcfL/xp/L8s+8X4V6gXtrzk/fOwr2P/P+gF7nfb+/W1HfDfsAeQn+w8CL77/sfYA/o/+B/ZD3Yv7P9s/Nr9R+wR+wPpuev/92P//7s37X//90qIwSBY5e/Xeb9wxuh2+AmUZ8R2wNHZF69K51h3tgw/CeEgbDb6qbsJUcQaAhlaPmLtec418fnrUzHpB6gV6WlaHOBT+A0wCsDj3AreIrRgSBUbV3ExfjGOOK4CvM7lEzu3xT0TmhMUFZO56Tpjq3PkN/kHea6Bhq+rhrJUyFFlkjrUA/YPHIj/fYww7IpjYaXnTMK1xfmw0tutb9DIO/6X6jP1O1YQLe3y2UfzGIsDeEsYwLcUrLWXrepi65Xhmr9Piis/Cvh9scC2c6WzAhJs+q6h16dc+P1yXtEViJ/yJtPqoJ4SJn5GW+Bg514jDlD8aC9+H4ZMRBO5rDVK8ro+g4poZ07EIgiZ5Gtpd6aeNskKzz6r0Qj6LcmkgAP7+BtEcSt57BD7H/wz1vSgi5BMTVX6rgjGascmQD4N4n4D15srl6thLwE2u2JOWm9sedrxoWeUHjOjhVntR4zUZB+Nk7C1cSDSaI/zU1iaEM4a7anOYL6GDr+pttNIWxQUxiGy9AU4B5Usp9KTLMIycRTHehQj8sKG9Qhn3bJE1rHqMZhMTnZffqNJTA7H9cDJl6DWjw+AWSpVs9VI4+IkubCcvIP8qpTrND2+wJhB8pGXzFXvRKCVKbvVrPW7sLHMG8903GgFcO5aKFnQJK+dS58FYyR30flJAqD8VWUDCvqJ7Jkc6RTaCEgoWg1GT2/2m28/7g+a3P3l59LmCPLcnGRdGaUFBSK2g/fiL09r8bieYrPLO36uTtK1aFKqsifFawvCpJAxBiMOmAV+eTYvsSC+4BgALjaT7l08ZMpkUE2ny2P3tcze+HdBay6bys4HrFWeGN6hWLMsatJz+7+XA90Fsgcjf5kuQhZ5m56LMIC93UIbygGMbPWhTUdRrA9K4J8fJhHnnaK5vleBHt/w5BmPAbcy44O3BO5eWGcKnXL0vZKkweBJ5cIeijZPjVbi5YGsTqKuFYZefpsQJqyJcuM4fQUefL/3lv/+Qx//I4f/+SPAIthex/Q4FmePNvZH/4yr+0m1jKxXVcXfiHXil+Jwd+42+I7/Ow4oLfl7VPv66y6l9DQXtZmxyOOiYY1ncsGeH22btImCjEKfpCBwtlDJaZsbs33YnWtTO1Lv11C2YU2TZWNdbYGU+uH7WpCuUjOowZGDV6he6eD5QdBrJZ7IPJ+pVbk9q40I3JCTGFbZuZARkc231L6rIZwjRdt7SiS5j26LR3BSAWGWNcaC6t2HBSlsk+ddrotz1Ex/8G9uZwwPi+uCC/Uy/OWdTfoTtDmzDKCqNJFJMXzL48acmF1V/mXgFZ+xMRv3FUoo/arAuTp2lyzcCqxsAxsvWeOXk47l8wMPZoQEuSzy6fgmKrgzV6gV4ZaeEEDrqLv+aLtvcdlWrg3Pq5+W9z93grww8+OShz0PNVQLcDuOyJDFpnVHuesslnHP30gbshlwjaCQNwrXymzmgmzgJRSZB+V8n+d9mGTTVGhQIcST2JsPilCCnEL5Jmc2/MXWx9TthGPKLGzIg2cHyPTIV24nY83rtB8l0XEGTtvr9ikD6MSVt4Rbzmy04ZhfRN28vkgu4/q8p50gNFcfwSWL8kfbk+MXL1ydquoLVZTf9a4Qmc4v+iIc6QBgoHWIynunrhCQy/haEUKR6NC0StUvvQpVgTn/IGzRFrBoNRXZ+akNImUZtzvxWq0zBlogzGJDnQMed8ynMHEcqN63fIUoKxknXAWDQeaPDbViCN4MXEkqA3tPkHdbg+NKzTWk4/76pY6SN07Ij17rTATtLqAfIK3FoR/QAm01IvHkjVMp3YffgK3fhKLI3wRSxrYLCS5XFVPh+0noXwmhWZPXuFemN84XxszN/VzbqPUVu6v60s+wdnau8ZqP2kzXz5bf/RfQD/JqddF2FlTNEokHA0N731tlz7fVt+pij4TK0j8irwR842L2wslCTcPxZNHlDfNwy9Yw1AWGjIDcyKaUK7ZFKnvxH/OBfdP5OMVjgzdHapzbx2/y64IRKmJq4rpqWMSVb2CyuXBfHkpnpr67pCS7Ka4oQG8m+6Vx8bVtXr4tHwMvbXvCZ2sn2c+ooklU0Llj/qe0NC29Sdb76RL+N25uJR4RmATcSEsChRRVKpctResE7qKxHdgn+2kRjxqs0hT6IH00ZwREjcf/FmeMNqXmi4wyIg6qzH2VX4Ezfi1Mw7lyqDkfqDYpq8Lya5JKIGrF2FFmRZukBPNnaSUPppLQsx0NNazqoHRQ7sOoQdY3kskVFgiLGmjx3brkJhbPXx0+1xesafZYT/y5NzGfeNRir2Uq2xjDWMjtiRJIQ70rgG4IUb3D38mAfYTsdvmiBY+shuMzJ1aJIYOSt09uBPFdp39A6wn+kBcqVcFg2RvHeWm+QwfC52jdzufPFnKPPefMIoB8WxrQ9oj/gBI3sNVfP168OW3Z3jYMp/+aaKiuvAQayMaeEuyj3i3cSXvus/WVNCCgUP52TZWG/mf89WpEfPvZwRBm+6drX7L99inLrTL2ZaTk+GF1+51OjggsgDp5W3LYxRYoIJ5W+XlsLFSHtRGmnGyKS4nPdwYANOmDhOp+nYuzyOk+cuo9AJ+9Gxlw1LlTx52sVYOunyUiwBX8kBtVqM10Bcfh2sglDXQLwrZjJDH8ibtS1/4lCzOUavRISo0eQxp/xRZVV84TUQmCEBr+mjmFYYTvo+oVu5tdmSamhNnlRGiy3OcTxRHzvcy6zvcb9OwiS7urfAsAsAFrB5wgWhm/U8ZoLtA41KpTLRaUfnztbkMIXzoKxCMcarr1F1zM/aTp+3EpUtQmqqCIDgrKwZj5FNjEN6ZzztApNiRCbRR0n/7TJvA+8PyspAc/5NpUFNn/7Auyte2I4LRML7kZgscsrqRv8cX+JNS1OgoqPP/oVt5375rJdxuUAVXGlp3JWFNYNI6smVwtFqvH4ilH0NzQXxNZzIkLokqLjtfiNGq9L2bTk6SqP5rt6yqWW5TeYpobkOtVzYLQu/VjdXuB72Zk4rGAu5yINrVGIhCGg2fu7w8iIMTq9nJh+pPmgBRUWXY+hxonSorJo/GXWJUCkTKWPhJHal23JHHdB7nqzPJxV7ecze8vcAXX2Iau7FovlzD0WEPIMT2zCoHmV/MWcbVsGct4yDLfY10KGuzVnR0bgX2L0k50g5ZrEpfm1K25Mjj1ZAHNXLiwEWVgQTQTh2/acDw/+DcAAfUpzbrQu5pYvC03BWRUbl1vbIt/DtlC4SlDeQYZRZ1IhjXilGEyocjwJwYpbUe5sw6fBQdiGYmkypJ/besiWRMrWZut1eUXyQw4S4pHaePWvaO68RKPZv+X5QuWj7vCHvtBfYXLb+8bOjssXOXvL06+ewAqQx0rnFXOwICnrzT/3k5wzAKWjUP+dE3ZtzfJgcavXfldjw59P5wQ91P+AFlHaeb3uZPI+g2dXrI7M0Bpl7xcMWEvTRR+cg25/Uvi6wT9YDQJ5CKFYltrOZsT1rvpyLQWnLzPn+sIJ57ZxcoI47hDtESmrZQX2pnK1rKyhLnBBJHjspTD8N8HpkLk8rVBqsgO9H3aXbdu1V0nZHZvYw3JKe1NoXjuM7V4NCZ02rOitzplVc/cq/mxJ8Q4y5XUWHp5+0RypJJInsdORWlV0gYIIsX3H3JhdRnH6bWo6F8e94xE26rKqcTVhjS4DkfI8r0klLJ64N0uTUiwl2pPNVYw+uZQeUhhnzfMs6KMWYGiU7/lU/qwECYuP/3hiyRm9ptDYJjbrqvDxCsEMJrVskwcep+VX3s4eiDaPDY7uh1i3tezJ+zQ6R/HGJfqByp3Lwo+jOehez1USnNb8Xb6JP02i6GBLzm0chFHAHNsTqpk7NZ5KllBDkTCPmNa/nOJjqFjvjXhxt19qLKtXVDj8DgHEAh1o8JzlloBiMW65fEE2fsM+PjYDumg1QlRZUXqYapE56VYmsXUN+HFp++cuUmIgshWBNyq5tuIwMOGIWGcpOB+VRNMDVKyDrvkS2bi080MT5kLNvxiweOYhtNYd4MKcVEj8KTeH3fdluMC+pjEmk8oJK2j5UbVKWm7GTkHzNlhnrretTOzWgco+G9xn9ldX0eOXgeGikTZ+/wt4ixCi5VHQZN8KN3/9mNUpEMG6Hns+Yu5u0WlsdU0Xj1RnTr49m9sFLb6to+F6bJpbf+8615wi/p2/+vvN0HP0B7A3fjt1M9CSyAAIfKXGdRm6xs7aBaJgbNCmRdI2NJfzRL9rvnvVEgK+oEgyj4fsxGVpoaswdTUGHtbJvL0gTKAE1XSAMJoa5Q+VA7C3pV6pL9aYZAPSqy/fupbsUY7DHiFSh833aJi36yfS9pYHzwKpQDUboKk6ZWFflKkFDf4BBuWG+U2WDaKtAcNv6maqTc8psvMO/Q+kzjt1mm4VUYaWWt/n35zufdk0NzsSBgDhK1VYlKnEoClCbcn64FO87h8sGy+ax1Ba+fKnVswez0QOK//JR6AAN1buyxl1ClEy/gGealv74TNRYgCTgRqAP2M2TSg+c8kVq78LGhlvf/ekBnABEBTdbL6XTzKIDut/C/niaUUTtYv6K58ClxpytsEDmoSYe9voePa/bOWVjBumhiGkrV7pjLoIoROgUkLIrCaKikL+wV9lAdVIfvHkgdrrIUYfrEt+O/f/f+dd4VXxzCP70FpadPgmVhy9hjCyDKLsc9JDdqKcJzrxV6KxShkVRmNhfzNdTHTeUDmh2DsgsqF53U1d4zyVfjngQdhvRde+duxRwLG0N15iIUJhszkEWzejZgll+0HblvxqBUvilBLpLp7BVFRojwVF68za56tQwTxPOlQC3zr7GDWSCNmUzOc0kmxdZ29ALyHqg/ccSgOFFoY+ULArkRyBlwfYm9v29FF5e4gLS+tfKvFUukmF5+0ftBffcqj7PU7vomK0xYq/ECympTKns+w4mv+fm34RSR1O3bKyPkW7FDbR7ZVmIHjpgmtzEGAw/GKgQIUHkTfJfjcesgOv5gxbdT+j3Cd1QchwSdKqCkzD9FlAhKiCngCRknqh8rRS4IeJ8uH4EHNcSCt1H3FrM812VUqK90HxOhOurS0rBlo34pOhqRhJ8TjeS0m1ju5x1rTSzuvXRog2iZCd4tEQoCjcyP577gspGojEeT40w/4QPbEM0BT2fqaZTNWZaSWYxn6xmf0XywLJz78DWWru0FAnpKMBTOHW4ToQCBr4sytdodsNSyk9j+Pb66FQ1TKi100vPFuDEg928aNR9HLA7Wj2ayAGctAdQ2f37hXwRcLzQt/1cqh19IVPdp2LPN0iKPlPa1bGpRC8BAN3qu8j0NHvTfvEjiOGQfW+koCnGTUNB0Qf4WHZ65i/Q6LXsNSHVtx41EC8yyLNQqY5eiPzxQSX+Z6VC7uYc0D+NSXH1vuAdx0Unwau28t27qgSq+jdEadYTVqRMgXQyXwFjOOsiKuWJ1pjdPDiiS4tqutiAnFybLaW31IdIv0n/GkrEFnqctjFe7ckMkkiktnZW6xfroIqN25kQJm3RXiqiExmxej1Nl6pnQTb/Krr9bo1HZBRv54BE7r5Wy0wal1tlc7VPce4mLAY4qTQIzpMz3FBF5Strjd0aq/Y12KQ9nBtvxygSZHLOHMru0iVk5m5tDV/e3LKBHSpyZjEVG3Vf0xmc91Vf4dfPl1CMB+GAeFVZ3sG1O/Y+QwYv56UpGkhcAoNzOC1YkYZVYurKsRvrb3J+E1DgwPUV7w7VWuN0Mt+RfuZ16vLgltMIi2GE0sleykUtB66bVqumVmY3scBjbMvo5wTT9/KmfmR0OgItb4hi4j81aUCOAPJ0gzaUHeZK7TdTVNTZabWbQAAxz6lff9MqtgBlmegAAA="
   };
 
@@ -2861,8 +2981,13 @@
     Layout.h = Layout.bottom - Layout.top;
     Layout.cx = (Layout.left + Layout.right) / 2;
     Layout.cy = (Layout.top + Layout.bottom) / 2;
+    /* Not while the pictures load (preloadImages): a game rebuilds its caches
+       here, and the art it bakes them from is half there. The resize is owed
+       instead, and paid once the last picture is in. */
+    if (preloading) { resizeOwed = true; return; }
     if (typeof Game !== "undefined" && Game && Game.onResize) Game.onResize();
   }
+  var preloading = false, resizeOwed = false;
 
   window.addEventListener("resize", fitCanvas);
   window.addEventListener("orientationchange", fitCanvas);
@@ -3608,6 +3733,21 @@
       pump();                                   // top the schedule back up
       ramp(level, 0.6);
     }
+    /* A dead stop, for the first-launch coach on a game played on the beat:
+       the context is suspended at once (no fade), so the audio clock stops
+       with the world and Beat finds the bed where it left it on the way back.
+       `pause` fades first, and the fade is a third of a second of music the
+       clock would have to catch up. */
+    function hold(on) {
+      var a = Sound.ctx();
+      if (on) {
+        if (a && a.state === "running") a.suspend();
+        if (tag) { try { tag.pause(); } catch (e) {} }
+      } else {
+        if (a && a.state === "suspended") a.resume();
+        if (tag && playing) { try { tag.play(); } catch (e) {} }
+      }
+    }
     // Duck under a moment that needs the foreground (0..1 of the base level).
     function duck(factor, secs) { ramp(level * clamp(factor, 0, 1), secs == null ? 0.4 : secs); }
     function stop(secs) {
@@ -3634,7 +3774,7 @@
       else start();                       // no-op when the game ships no track
     }
     return {
-      start: start, arm: arm, play: play, stop: stop, pause: pause, resume: resume, duck: duck,
+      start: start, arm: arm, play: play, stop: stop, pause: pause, resume: resume, hold: hold, duck: duck,
       setMuted: setMuted, isMuted: function () { return muted; },
       unduck: function (secs) { ramp(level, secs == null ? 0.6 : secs); },
       isPlaying: function () { return playing; },
@@ -4111,8 +4251,8 @@
     /* `CONFIG.artLate` (a RegExp too) is art no FIRST screen shows — a
        collection's stickers — and that should still be warm by the time a
        screen asks for it: the loading screen does not wait on it, and it is
-       fetched as soon as that screen is done. It reaches `ArtImages` then,
-       so a canvas reader must check `.complete`; it is meant for what the
+       fetched as soon as that screen is done. It reaches `ArtImages` once
+       it has loaded, each file on its own; it is meant for what the
        page hands to an <img>. games/triverse is the first user. */
     var late = CONFIG.artLate || null;
     var after = [];
@@ -4122,28 +4262,40 @@
       return true;
     }) : [];
     var left = keys.length + art.length;
+    /* A PICTURE IS PUBLISHED ONCE IT HAS LOADED, never while it loads. An
+       image knows its size as soon as its header is in, long before it can
+       be drawn, and `drawImage` of one still loading draws NOTHING, without
+       an error. A resize during the loading screen calls `Game.onResize()`,
+       and a game that bakes its sprites there from `ArtImages.x` — guarded
+       by `img.width`, as they all are — baked blank canvases, keyed "art
+       decoded", so nothing ever baked them again: radiam's beads, bouncetry's
+       bricks, gone for the session. Until its load a key is simply absent,
+       which is the state every game already meets at boot (the first
+       `fitCanvas` runs before this function) and rebuilds from on `reset()`
+       — and `relayout` holds `Game.onResize()` back while this runs, so a
+       game never sees half of its art. A file that failed is published too,
+       as before: its width is 0. */
+    function load(map, k, src, then) {
+      var img = new Image();
+      map[k] = null;                       // the key keeps its place in the list
+      img.onload = img.onerror = function () {
+        img.onload = img.onerror = null;
+        map[k] = img;
+        if (then) then();
+      };
+      img.src = src;
+    }
     function finish() {
+      preloading = false;
+      if (resizeOwed) { resizeOwed = false; relayout(); }
       done();
-      after.forEach(function (k) {
-        var img = new Image();
-        img.src = CONFIG.art[k];
-        ArtImages[k] = img;
-      });
+      after.forEach(function (k) { load(ArtImages, k, CONFIG.art[k]); });
     }
     if (left === 0) return finish();
+    preloading = true;
     function tick() { if (--left === 0) finish(); }
-    keys.forEach(function (k) {
-      var img = new Image();
-      img.onload = img.onerror = tick;
-      img.src = ASSETS.images[k];
-      Images[k] = img;
-    });
-    art.forEach(function (k) {
-      var img = new Image();
-      img.onload = img.onerror = tick;
-      img.src = CONFIG.art[k];
-      ArtImages[k] = img;
-    });
+    keys.forEach(function (k) { load(Images, k, ASSETS.images[k], tick); });
+    art.forEach(function (k) { load(ArtImages, k, CONFIG.art[k], tick); });
   }
 
   /* --- Icons: embedded SVGs, tinted and cached --------------------------
@@ -4964,6 +5116,9 @@
        guide the id of a page of the game's guide: a tap on the notice opens
              that page — in a round too, which the card pauses — and so does
              its line in the log (packages/webshell/meta.js, the "!" card)
+       keep  true: unread until the log is opened, wherever the player goes;
+             false: unread only on the screen it was said on. Default: the
+             rule under IT KEEPS A LOG, below
 
          Notify.learn("pot")
 
@@ -5011,6 +5166,26 @@
      chip (packages/webshell/meta.js). A repeat of the notice on top of the log
      bumps its ×N there too, rather than filling the log with one line. It lives over everything but the flying wallet pieces (z 48), so
      the same call reads over a round, a view and a card.
+
+     AND AN ENTRY OF THE LOG IS UNREAD FOR AS LONG AS IT IS NEWS, which is
+     what the dot on the "!" says. "Out of reach" still lighting the dot on
+     the home, a round later, announces something that is over. So every
+     entry has a SCOPE, decided as it is said:
+
+       keep    GENERAL: unread until the log is opened. A notice that names a
+               guide page (every `learn`: a new entry of the guide stays
+               until it is opened), and, outside a round, what the player was
+               GIVEN (kind `gain` or `rare`).
+       round   said during a round: an event of that round, a refusal, a
+               record. Passed the moment the round is over or left.
+       screen  anything else said outside a round (a refusal on a view, a
+               confirmation): passed when the player leaves that screen.
+
+     `keep: true | false` on a call overrides the rule. A PASSED entry stays
+     in the log, where it can still be read, and lights nothing (`passed` in
+     `history()`). The motor passes both scopes on every change of state;
+     the web shell passes `screen` when the view on top changes
+     (`Notify.pass`, packages/webshell/view.js).
      -------------------------------------------------------------------- */
   var Notify = (function () {
     var HOLD = 2200, IN = 260, OUT = 380, MAX = 4;
@@ -5049,15 +5224,35 @@
     /* Into the log, newest first. Keyed like a live notice, but only against
        the entry on top: the same line again after something else was said is
        a new event, and the log is read as the order things happened in. */
-    function record(key, w, sub, kind, icon, guide) {
+    function record(key, w, sub, kind, icon, guide, scope) {
       var top = log[0];
-      if (top && top.key === key) { top.count++; top.at = Date.now(); }
+      /* said again: news again, on the screen it is said on now */
+      if (top && top.key === key) { top.count++; top.at = Date.now(); top.scope = scope; top.passed = false; }
       else {
         log.unshift({ key: key, word: w, sub: sub, kind: kind, icon: icon, guide: guide || null,
-                      html: iconHtml(icon, guide), count: 1, at: Date.now() });
+                      html: iconHtml(icon, guide), count: 1, at: Date.now(),
+                      scope: scope, passed: false });
         if (log.length > LOG_MAX) log.length = LOG_MAX;
       }
       if (logFn) logFn(log.length);
+    }
+    /* What a notice is news FOR (IT KEEPS A LOG, above). */
+    function scopeOf(opt, kind, page) {
+      if (page || opt.keep === true) return "keep";
+      if (State === "playing") return "round";
+      if (opt.keep === false) return "screen";
+      return kind === "gain" || kind === "rare" ? "keep" : "screen";
+    }
+    /* The screen a scope names has been left: its entries are news no more.
+       No argument: every bound entry (a change of state). */
+    function pass(scope) {
+      var moved = false, i, e;
+      for (i = 0; i < log.length; i++) {
+        e = log[i];
+        if (e.passed || e.scope === "keep" || (scope && e.scope !== scope)) continue;
+        e.passed = true; moved = true;
+      }
+      if (moved && logFn) logFn(log.length);
     }
 
     function host() {
@@ -5161,7 +5356,8 @@
       var key = opt.key || (w + "|" + sub);
       var hold = opt.hold || HOLD, i, it;
       var GD = window.__GUIDE__, page = opt.guide && GD && GD.has(opt.guide) ? opt.guide : null;
-      record(key, w, sub, kind, opt.icon === undefined ? KIND_ICON[kind] : opt.icon, page);
+      record(key, w, sub, kind, opt.icon === undefined ? KIND_ICON[kind] : opt.icon, page,
+             scopeOf(opt, kind, page));
 
       for (i = 0; i < live.length; i++) {
         it = live[i];
@@ -5223,12 +5419,13 @@
       box.classList.toggle("dock-bottom", !!(CONFIG.notify && CONFIG.notify.round === "bottom"));
     }
 
-    /* The log, as copies: { word, sub, kind, icon, guide, html, count, at },
-       the newest first. `html` is the notice's own icon, ready to draw. */
+    /* The log, as copies: { word, sub, kind, icon, guide, html, count, at,
+       passed }, the newest first. `html` is the notice's own icon, ready to
+       draw; `passed` says the screen it was news on has been left. */
     function history() {
       return log.map(function (e) {
         return { word: e.word, sub: e.sub, kind: e.kind, icon: e.icon, guide: e.guide,
-                 html: e.html, count: e.count, at: e.at };
+                 html: e.html, count: e.count, at: e.at, passed: e.passed };
       });
     }
     function onLog(fn) { logFn = fn; }
@@ -5339,6 +5536,10 @@
       tell(queue.shift());
     }
     function roundState(s) {
+      /* A change of state is a screen left: what was news on it is passed —
+         BEFORE the round's last discoveries are said, which are the guide's
+         and stay (`flush`). */
+      pass();
       if (s === "playing") { inRound = true; roundT = 0; lastT = -1e9; shown = 0; return; }
       if (inRound) { inRound = false; flush(); }
     }
@@ -5349,7 +5550,7 @@
     }
 
     return { say: say, clear: clear, target: target, state: state,
-             history: history, onLog: onLog, learn: learn, learnt: learnt, unlearn: unlearn,
+             history: history, onLog: onLog, pass: pass, learn: learn, learnt: learnt, unlearn: unlearn,
              tick: roundTick, round: roundState, fresh: fresh, read: read, readAll: readAll, onFresh: onFresh };
   })();
 
@@ -5372,6 +5573,392 @@
       Notify.say("New record", { sub: Lang.t("Previous: {n}").replace("{n}", n), kind: "gain", icon: "trophy", key: "record" });
     }
     return { arm: arm, check: check };
+  })();
+
+  /* --- Coach: the first gestures, shown on the board itself --------------
+
+     A player who has never played is dropped straight into level 1 (the web
+     shell's first launch, menu.js 4c). A card explaining the gesture over a
+     frozen round was one more thing to read and close before playing, and
+     players left on it. So a game that declares its first gestures gets them
+     COACHED instead: the board dims a little, a ring pulses where the finger
+     should go and the hand (a mouse cursor on a desk) acts the gesture, again
+     and again, until the player does it. No word at all: the hand says it.
+
+     The game says WHAT and WHERE, as a list of steps (`Game.coach()`):
+
+         { gesture: "tap" (default) | "hold" | "drag" | "swipe" | "look",
+           at:     function () → { x, y }, design px, read every frame: where
+                   the finger lands,
+           to:     function () → { x, y }, where a drag or a swipe ends,
+           path:   function (u) → { x, y }, u from 0 to 1: a drag that is not a
+                   straight line (a turn round a dial); it stands for at and to,
+           also:   function () → { x, y } of a second thing the gesture is
+                   about (the marble an arrival is moved for): the clearing in
+                   the dim holds both (optional),
+           begin:  function () called once, as the step becomes the current
+                   one: where a game notes what it counts from (optional),
+           wait:   seconds the round is left running before the step may show,
+                   so the player sees what moves on its own (optional),
+           when:   function () → true once the step can be played (optional),
+           hit:    function (p) → true if this press is the one asked for
+                   (optional: any press counts),
+           done:   function () → true once the game saw the action (optional:
+                   without it, a press and its release end the step),
+           freeze: true to hold the world (Loop.rate 0) while it waits, or a
+                   number, the rate it is slowed down to,
+           time:   how long a "look" stays, seconds (1.6),
+           within: seconds after which a step that never found its moment is
+                   dropped, for one the round may not offer (optional) }
+
+     `tap` presses and lifts; `hold` presses and stays down while the ring
+     charges; `drag` carries the finger from `at` to `to` slowly along a
+     dotted line; `swipe` flicks it there. `look` asks for nothing: the ring
+     alone goes round what just happened (a ball on its way to a monster, an
+     orb met by the shield) for `time` seconds or until `done`, follows it as
+     `at` moves, and lets every press through. An `at` that has nothing to
+     point at answers null, and the step hides. A step may come long after the
+     one before it (a fight met halfway through a dungeon): `when` keeps it
+     waiting, hidden, for as long as the round lasts.
+
+     The shell says WHEN: after the round's entrance, while the loop turns
+     (a card over the round hides it), one step at a time. The hand goes the
+     moment the finger lands and comes back if the action was not the one
+     asked for. `start(steps, { shown, end })`: `shown` fires once, the first
+     time the hand is on screen; `end` once, when the last step is done or
+     the round has left. A playable never starts it. */
+  var Coach = (function () {
+    var layer = null, at = null, line = null, steps = [], i = 0, raf = 0, opts = {};
+    var pressed = false, frozen = false, seen = false, key = "", bound = false;
+    var inRound = false, keys = null, byKey = false, cur = [];
+    var hand = null, t0 = 0, tip = null, ax = 0, ay = 0, adx = 0, ady = 0;
+    var curve = null, route = null, ran = 0, looked = 0, last = 0, met = false;
+
+    function build() {
+      if (layer) return;
+      /* Over the frame and not in #overlay: a game's own DOM (a hero's
+         card, a hand of cards) stands above the overlay, and the hand must
+         be seen on it (z-index in motor.css, COACH). */
+      var host = document.getElementById("frame");
+      if (!host) return;
+      layer = document.createElement("div");
+      layer.id = "coach";
+      layer.className = "desk-mouse";          // the demo's cursor rules (motor.css)
+      line = document.createElement("div");
+      line.className = "coach-line";
+      curve = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      curve.setAttribute("class", "coach-curve");
+      curve.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "polyline"));
+      at = document.createElement("div");
+      at.className = "coach-at";
+      var ring = document.createElement("div");
+      ring.className = "coach-ring";
+      ring.innerHTML = "<span></span><span class=\"d2\"></span>";
+      var end = document.createElement("div");
+      end.className = "coach-end";
+      hand = document.createElement("div");
+      hand.className = "demo-hand";
+      var art = CONFIG.shellArt && CONFIG.shellArt.hand;
+      if (art) hand.style.backgroundImage = 'url("' + art + '")';
+      var cursor = document.createElement("div");
+      cursor.className = "demo-cursor";
+      hand.appendChild(cursor);
+      keys = document.createElement("div");
+      keys.className = "coach-keys";
+      at.appendChild(ring);
+      at.appendChild(end);
+      at.appendChild(hand);
+      at.appendChild(keys);
+      layer.appendChild(line);
+      layer.appendChild(curve);
+      layer.appendChild(at);
+      host.appendChild(layer);
+    }
+
+    /* `freeze: true` holds the world (Loop.rate 0); `freeze: "music"` holds
+       the bed and its clock with it, for a game graded on the beat
+       (chainring) — the music stops dead and starts again where it was.
+       A function is asked every frame, so a step can show its hand first and
+       hold the world only at the instant the move is due. */
+    var audio = false;
+    function freeze(on) {
+      on = !!on && on;
+      if (on === frozen) return;
+      frozen = on;
+      Loop.rate(!on ? 1 : typeof on === "number" ? on : 0);
+      var m = on === "music";
+      /* Not given back under a card: the card paused the bed itself, and
+         its own resume is the one that brings it back. */
+      if (m !== audio) { audio = m; if (m || Loop.live()) Music.hold(m); }
+    }
+
+    /* THE KEYS, on a desk: what the same step is played with on a
+       keyboard, pressed beside the cursor in time with its click. A step
+       names them (`keys: ["right"]`, arcider's tilt) or they come from the
+       game's own desk legend (Demo.rows): SPACE for a tap or a hold, the
+       arrow of a swipe's direction — only a key that legend lists, since a
+       key it does not is a key the round does not read. */
+    function keysOf(s, g, dx, dy) {
+      if (s.keys) return s.keys;
+      var rows = Demo.rows(), have = {}, r, j, dir;
+      for (r = 0; r < rows.length; r++) {
+        for (j = 0; j < (rows[r].keys || []).length; j++) have[rows[r].keys[j]] = true;
+      }
+      if (g === "tap" || g === "hold") return have.space ? ["space"] : [];
+      if (g === "swipe") {
+        dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+        return have[dir] ? [dir] : [];
+      }
+      return [];
+    }
+    function dressKeys(list, x, y) {
+      keys.innerHTML = "";
+      keys.style.display = list.length ? "" : "none";
+      if (!list.length) return;
+      var or = document.createElement("span");
+      or.className = "coach-or";
+      or.textContent = upper(Lang.t("or"));
+      keys.appendChild(or);
+      for (var j = 0; j < list.length; j++) {
+        var c = document.createElement("span");
+        c.className = "demo-key coach-key" + (list[j] === "space" ? " key-wide" : "");
+        c.textContent = Demo.label(list[j]);
+        keys.appendChild(c);
+      }
+      // under the cursor, or over the ring where the board ends too soon,
+      // and slid sideways to stay inside the frame's margin
+      keys.classList.toggle("up", y + 240 > view.h);
+      var w = keys.offsetWidth, pad = (CONFIG.layout && CONFIG.layout.safePad) || 26;
+      keys.style.marginLeft = Math.round(clamp(x, pad + w / 2, view.w - pad - w / 2) - x) + "px";
+    }
+    /* A key the bootstrap already turns into a gesture (SPACE for a tap
+       game, the arrows of a swipe game) reaches the coach as that gesture;
+       any other key of the step is the coach's to hear. */
+    function routed(name) {
+      if (CONFIG.keyboard === false) return false;
+      var demo = CONFIG.intro.demo || "tap";
+      if (name === "space") return demo === "tap" || demo === "hold";
+      if (demo !== "swipe") return false;
+      return name === "left" || name === "right" ||
+        (name === "up" && !!CONFIG.swipeUp) || (name === "down" && !!CONFIG.swipeDown);
+    }
+    function keyName(e) {
+      var k = e.key, c = e.keyCode;
+      if (e.code === "Space" || k === " " || c === 32) return "space";
+      if (k === "ArrowLeft" || k === "a" || k === "A" || c === 37) return "left";
+      if (k === "ArrowRight" || k === "d" || k === "D" || c === 39) return "right";
+      if (k === "ArrowUp" || k === "w" || k === "W" || c === 38) return "up";
+      if (k === "ArrowDown" || k === "s" || k === "S" || c === 40) return "down";
+      return "";
+    }
+
+    /* The points a curved drag goes through, sampled once a change. */
+    var ROUTE_N = 28;
+    function sample(s) {
+      var out = [];
+      for (var j = 0; j <= ROUTE_N; j++) out.push(s.path(j / ROUTE_N));
+      return out;
+    }
+    function along(m) {
+      var f = clamp(m, 0, 1) * ROUTE_N, j = Math.min(ROUTE_N - 1, Math.floor(f)), k = f - j;
+      return { x: route[j].x + (route[j + 1].x - route[j].x) * k,
+               y: route[j].y + (route[j + 1].y - route[j].y) * k };
+    }
+
+    /* → true once the step is on screen. */
+    function show(s) {
+      build();
+      var g = s.gesture || "tap", way = g === "drag" && s.path;
+      var pt = way ? s.path(0) : s.at && s.at();
+      if (!layer || !pt) return false;
+      var x = Math.round(pt.x), y = Math.round(pt.y), dx = 0, dy = 0;
+      var q = way ? s.path(1) : (g === "drag" || g === "swipe") && s.to ? s.to() : null;
+      if (q) { dx = Math.round(q.x) - x; dy = Math.round(q.y) - y; }
+      var k = g + "|" + x + "|" + y + "|" + dx + "|" + dy;
+      if (way) { q = s.path(0.5); k += "|" + Math.round(q.x) + "|" + Math.round(q.y); }
+      var too = s.also && s.also();
+      if (too) k += "|" + Math.round(too.x) + "|" + Math.round(too.y);
+      if (k !== key) {
+        key = k;
+        t0 = 0; ax = x; ay = y; adx = dx; ady = dy;
+        hand.style.animation = g === "drag" ? "none" : "";
+        if (g !== "drag") { hand.style.transform = ""; hand.style.opacity = ""; }
+        cur = keysOf(s, g, dx, dy);
+        dressKeys(cur, x, y);
+        layer.setAttribute("data-g", g);
+        at.style.transform = "translate(" + x + "px," + y + "px)";
+        at.style.setProperty("--dx", dx + "px");
+        at.style.setProperty("--dy", dy + "px");
+        route = way ? sample(s) : null;
+        layer.classList.toggle("curved", !!route);
+        var j, len = Math.sqrt(dx * dx + dy * dy), x0 = Math.min(x, x + dx), x1 = Math.max(x, x + dx),
+            y0 = Math.min(y, y + dy), y1 = Math.max(y, y + dy);
+        if (route) {
+          for (j = 0; j < route.length; j++) {
+            x0 = Math.min(x0, route[j].x); x1 = Math.max(x1, route[j].x);
+            y0 = Math.min(y0, route[j].y); y1 = Math.max(y1, route[j].y);
+          }
+          curve.firstChild.setAttribute("points", route.map(function (n) {
+            return n.x.toFixed(1) + "," + n.y.toFixed(1);
+          }).join(" "));
+        }
+        if (too) {
+          x0 = Math.min(x0, too.x); x1 = Math.max(x1, too.x);
+          y0 = Math.min(y0, too.y); y1 = Math.max(y1, too.y);
+        }
+        line.style.width = len + "px";
+        line.style.transform = "translate(" + x + "px," + y + "px) rotate(" + Math.atan2(dy, dx) + "rad)";
+        /* The spotlight follows the gesture: a clearing over the press, or
+           an ellipse over the whole path of a drag. */
+        var dark = "rgba(4,6,16,0) 0, rgba(4,6,16,0) 55%, rgba(4,6,16,.55) 100%";
+        layer.style.background = "radial-gradient(" + Math.round((x1 - x0) / 2 + 190) + "px " +
+          Math.round((y1 - y0) / 2 + 190) + "px at " +
+          Math.round((x0 + x1) / 2) + "px " + Math.round((y0 + y1) / 2) + "px, " + dark + ")";
+      }
+      layer.classList.add("on");
+      if (!seen) { seen = true; if (opts.shown) opts.shown(); }
+      return true;
+    }
+    function hide() { tip = null; if (layer) layer.classList.remove("on"); }
+
+    /* A DRAG is played by script and not by keyframes, so the game can read
+       where the finger is at every frame (`Coach.hand()`) and answer it the
+       way it answers a real finger — blight's aim follows the hand along its
+       slide. The beat is the old keyframes' (2.2 s): the finger comes in,
+       presses, slides from `at` to `to`, lifts and goes. */
+    var DRAG_T = 2.2;
+    function ease(u) { return u * u * (3 - 2 * u); }
+    function drag(now) {
+      if (!t0) t0 = now;
+      var u = ((now - t0) / 1000 % DRAG_T) / DRAG_T, ox = 0, oy = 0, sc = 1, op = 1, down = false, m;
+      if (u < 0.12) { m = ease(u / 0.12); ox = 18 * (1 - m); oy = 34 * (1 - m); op = m; }
+      else if (u < 0.2) { sc = 1 - 0.06 * ease((u - 0.12) / 0.08); down = u >= 0.16; }
+      else if (u < 0.7) {
+        m = ease((u - 0.2) / 0.5); ox = adx * m; oy = ady * m; sc = 0.94; down = true;
+        if (route) { m = along(m); ox = m.x - ax; oy = m.y - ay; }
+      }
+      else if (u < 0.8) { m = ease((u - 0.7) / 0.1); ox = adx + 18 * m; oy = ady + 34 * m; sc = 0.94 + 0.06 * m; }
+      else { ox = adx + 18; oy = ady + 34; op = u < 0.92 ? 1 - ease((u - 0.8) / 0.12) : 0; }
+      hand.style.transform = "translate(" + ox.toFixed(1) + "px," + oy.toFixed(1) + "px) scale(" + sc.toFixed(3) + ")";
+      hand.style.opacity = op.toFixed(3);
+      tip = { x: ax + ox, y: ay + oy, pressed: down };
+    }
+
+    function finish() {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      freeze(false);
+      var end = opts.end;
+      steps = []; opts = {}; pressed = false; byKey = false; cur = [];
+      if (layer) {
+        var l = layer;
+        l.classList.remove("on");
+        setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, 300);
+        layer = null; at = null; line = null; curve = null; route = null; keys = null; hand = null; tip = null; key = "";
+      }
+      if (end) end();
+    }
+
+    function next() {
+      i++; pressed = false; byKey = false; cur = [];
+      freeze(false);
+      hide();
+      key = "";
+      if (i >= steps.length) finish(); else begin();
+    }
+    function begin() { ran = 0; looked = 0; met = false; if (steps[i].begin) steps[i].begin(); }
+
+    function frame() {
+      raf = 0;
+      if (!steps.length) return;
+      /* The round has left (or never came): the lesson is over. */
+      if (State === "playing") inRound = true;
+      else if (inRound || State === "end") { finish(); return; }
+      var s = steps[i];
+      /* A step on screen with the world held keeps its `when`: under a
+         time scale of 0 a game's own "ready" flags (a dial at rest, a ball
+         in flight) may read differently, and the hand would blink. */
+      var live = !Enter.active() && !ending, now = performance.now(), look = s.gesture === "look";
+      var turning = live && Loop.live() && !document.hidden;
+      if (turning && !frozen) ran += Math.min((now - last) / 1000, 0.05);
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      /* `done` is read whatever `when` says, and before it: the action often
+         changes the very state `when` reads (a fight starting, a card leaving
+         a hand), and a `when` that picks its target must not pick another
+         one between the gesture and its answer. */
+      var over = live && s.done && s.done();
+      var ok = !over && turning && ran >= (s.wait || 0) && (frozen || pressed || !s.when || s.when());
+      if (over) next();
+      else if (ok && !pressed && show(s)) {
+        met = true;
+        freeze(typeof s.freeze === "function" ? s.freeze() : s.freeze);
+        if (s.gesture === "drag") drag(now); else tip = null;
+        if (look && (looked += dt) >= (s.time || 1.6)) next();
+      }
+      else {
+        hide(); freeze(false);
+        /* what was looked at is gone, or an optional step never came */
+        if (live && !pressed && ((look && looked && ok) || (s.within && !met && ran > s.within))) next();
+      }
+      if (steps.length) raf = requestAnimationFrame(frame);
+    }
+
+    function bind() {
+      if (bound) return;
+      bound = true;
+      Input.on("down", function (p) {
+        if (!steps.length || pressed || !layer || !layer.classList.contains("on")) return;
+        var s = steps[i];
+        if (s.gesture === "look" || (s.hit && !s.hit(p))) return;
+        pressed = true;
+        freeze(false);
+        hide();
+      });
+      Input.on("up", function () {
+        if (!steps.length || !pressed) return;
+        pressed = false;                         // the hand comes back unless...
+        if (!steps[i].done) next();              // ...the press was the whole step
+      });
+      window.addEventListener("keydown", function (e) {
+        if (!steps.length || pressed || e.repeat || !layer || !layer.classList.contains("on")) return;
+        var n = keyName(e);
+        if (!n || routed(n) || cur.indexOf(n) < 0) return;
+        pressed = true; byKey = true;
+        freeze(false);
+        hide();
+      });
+      window.addEventListener("keyup", function (e) {
+        if (!steps.length || !byKey || cur.indexOf(keyName(e)) < 0) return;
+        byKey = false; pressed = false;
+        if (!steps[i].done) next();
+      });
+    }
+
+    /* Bound now, while the shell loads and before the bootstrap binds the
+       game's own hooks (section 7): a press on a held world must give the
+       world back BEFORE the game reads it — a game that refuses input under
+       a slowed loop (blight's `closing`) would otherwise refuse the very
+       press the hand asked for. Inert while no step runs. */
+    bind();
+
+    function start(list, o) {
+      if (!list || !list.length) return false;
+      steps = list; i = 0; opts = o || {}; pressed = false; seen = false; inRound = false; key = "";
+      last = performance.now();
+      begin();
+      if (!raf) raf = requestAnimationFrame(frame);
+      return true;
+    }
+
+    return {
+      start: start,
+      stop: function () { if (steps.length) finish(); },
+      active: function () { return steps.length > 0; },
+      step: function () { return steps.length ? i : -1; },
+      /* where the finger of a drag on screen is, design px, and whether it
+         is pressed — null while no drag is shown */
+      hand: function () { return tip; }
+    };
   })();
 
   /* --- Pop: comic / manga callouts --------------------------------------
@@ -6669,7 +7256,9 @@
       for (i = 0; i < words.length; i++) words[i].textContent = upper(Lang.t(words[i].getAttribute("data-word")));
     }
 
-    return { build: build, relabel: relabel, rows: rows };
+    function label(name) { return upper(NAMED[name] ? Lang.t(NAMED[name]) : name); }
+
+    return { build: build, relabel: relabel, rows: rows, label: label };
   })();
 
   // --- Intro: logo, copy and the animated how-to-play demo ----------------
@@ -7773,6 +8362,7 @@
     var rocks, mallow, embers, bubbles;
     var score, combo, bestCombo, rocksHit, best, nextMile, toast, focus, focusT;
     var hitsTaken = 0;                  // hits taken, fireball, bite or lava (levelFaults)
+    var pace = 1, paceTier = 5;         // the endless run's speed-up, and the last fifth it was called out at
     var elapsed, spawnT, wave, wallT, bonkT, aim, dead, deadT, sink;
     var lavaY, lavaLo, lavaHi;
     var bg = null, fire = null, steam = null;
@@ -8887,8 +9477,23 @@
     function onMove(p) { if (aim) { aim.x = p.x; aim.y = p.y; } }
     function onUp() {
       var v = aimVec();
-      if (v) fling(v.x, v.y);
+      if (v) { fling(v.x, v.y); quicken(); }
       aim = null;
+    }
+
+    /* The endless run only (the web's free rounds and the levels keep pace 1):
+       each tap that flings, the player's own jump and not the fire's or a
+       crystal's kick, nudges the world faster. The callout is the one thing
+       said, once a fifth. */
+    function isEndless() { return CONFIG.endlessRun === true; }
+    function quicken() {
+      if (!isEndless() || pace >= C.paceMax) return;
+      pace = Math.min(C.paceMax, pace + C.paceStep);
+      var tier = Math.floor(pace * 5 + 1e-6);
+      if (tier > paceTier) {
+        paceTier = tier;
+        Pop.show("bonus", { word:"Faster!", at:"upper" });
+      }
     }
 
     /* ---- the run --------------------------------------------------------- */
@@ -8896,6 +9501,7 @@
     function reset() {
       score = 0; combo = 0; bestCombo = 0; rocksHit = 0; toast = 0; focus = 1; focusT = 0; hitsTaken = 0;
       elapsed = 0; wave = 0; wallT = 0; bonkT = 0; spawnT = 0.9;
+      pace = 1; paceTier = 5;
       nextMile = C.milestone;
       dead = false; deadT = 0; sink = 0; aim = null;
       best = Store.get("bestScore", 0);
@@ -9016,16 +9622,19 @@
 
     function finish() {
       var stars = score >= 1100 ? 3 : score >= 500 ? 2 : score > 0 ? 1 : 0;
+      var rows = [
+        { label:"Rocks", value: rocksHit },
+        { label:"Best chain", value: bestCombo, grade:"accent" },
+        { label:"Best score", value: Math.max(score, best), grade:"gold" }
+      ];
+      // the endless run's own figure, the fourth row at most
+      if (isEndless()) rows.splice(2, 0, { label:"Top pace", value:"x" + pace.toFixed(1) });
       endRound({
         title: stars === 3 ? Lang.t("Survivor!") : CONFIG.copy.gameOver,
         variant: stars === 3 ? "perfect" : "",
         score: score,
         stars: stars,
-        rows: [
-          { label:"Rocks", value: rocksHit },
-          { label:"Best chain", value: bestCombo, grade:"accent" },
-          { label:"Best score", value: Math.max(score, best), grade:"gold" }
-        ]
+        rows: rows
       });
     }
 
@@ -9058,7 +9667,12 @@
          world — rocks, lava, the clock the lava is — back to full speed while
          the finger is still down. */
       var aiming = !dead && !!aimVec();
-      var d = dt * (aiming ? C.aimSlow + (1 - C.aimSlow) * (1 - focus) : 1);
+      /* `w` is the world's own seconds: real time stretched by the endless
+         run's pace (1 everywhere else). The finger's meter, the sprite's pose
+         timers, the lava's grace and the double-points clock stay on the real
+         `dt`, so the controls and what the player is owed never speed up. */
+      var w = dt * pace;
+      var d = w * (aiming ? C.aimSlow + (1 - C.aimSlow) * (1 - focus) : 1);
       var i, j, rk, k;
 
       if (aiming) {
@@ -9070,7 +9684,7 @@
         focus = Math.min(1, focus + dt / C.focusRefill);
       }
 
-      elapsed += dt;
+      elapsed += w;                    // the lava's clock and the ramp are the world's
       wave += d * 1.5;
       if (wallT > 0) wallT -= dt;
       if (mallow.land > 0) mallow.land -= dt;
@@ -10936,9 +11550,55 @@
        motion, and the round ends through the game's own result so the end
        screen keeps these stat rows. Ignored by the playable, which has no
        levels — see docs/LEVELS.md. */
+    /* THE FIRST FLINGS, coached on the very first launch (the web shell's
+       Coach): one tap per fresh rock above the marshmallow, until two have
+       been claimed. A tap only gives a direction, and the flight is ballistic
+       (fixed speed, gravity), so the finger is shown where the shot HAS to go
+       to land on the rock: the flat arc that reaches the rock where it will
+       be by then, with the point set on that line at the rock's own distance,
+       a little above it. The world is held while the hand waits (the lava
+       climbs, the rocks fall). */
+    function coachPlan() {
+      if (dead || !mallow || !mallow.host) return null;
+      var v = jumpSpeed(mallow.host), g = C.gravity, best = null, bd = 1e9, i, j;
+      for (i = 0; i < rocks.length; i++) {
+        var rk = rocks[i];
+        if (rk.used || rk.hot || rk.sp || rk.dead || ghost(rk) || rk === mallow.host) continue;
+        if (rk.y < Layout.top + 60 || rk.y > mallow.y - 120) continue;
+        if (rk.x < Layout.left + rk.r * 0.5 || rk.x > Layout.right - rk.r * 0.5) continue;
+        var T = 0, dir = null, dist = 0;
+        for (j = 0; j < 3; j++) {                // the rock keeps moving during the flight
+          var dx = rk.x + rk.vx * T - mallow.x, up = mallow.y - (rk.y + rk.vy * T);
+          var k = g * dx * dx / (2 * v * v), disc = dx * dx - 4 * k * (up + k), u, sg = dx < 0 ? -1 : 1;
+          if (Math.abs(dx) < 1) {
+            dir = up < v * v / (2 * g) ? { x: 0, y: -1 } : null;
+            T = Math.sqrt(2 * up / g);
+          } else if (disc < 0) { dir = null; break; }
+          else {
+            var u1 = (dx + Math.sqrt(disc)) / (2 * k), u2 = (dx - Math.sqrt(disc)) / (2 * k);
+            u = Math.abs(u1) < Math.abs(u2) ? u1 : u2;
+            var n = Math.sqrt(1 + u * u);
+            dir = { x: sg / n, y: -sg * u / n };
+            T = Math.abs(dx) / (v * Math.abs(dir.x));
+          }
+          dist = Math.sqrt(dx * dx + up * up);
+        }
+        if (dir && dist < bd) { bd = dist; best = { x: mallow.x + dir.x * dist, y: mallow.y + dir.y * dist }; }
+      }
+      return best;
+    }
+    function coach() {
+      return [{
+        when: function () { return !!coachPlan(); },
+        at: function () { return coachPlan() || { x: Layout.cx, y: Layout.cy }; },
+        done: function () { return rocksHit >= 2; },
+        freeze: true
+      }];
+    }
+
     return { reset: reset, update: update, render: render,
              onDown: onDown, onMove: onMove, onUp: onUp, onResize: onResize,
-             applyLevel: applyLevel, levelGoal: levelGoal, levelWon: finish, guide: guide,
+             applyLevel: applyLevel, levelGoal: levelGoal, levelWon: finish, guide: guide, coach: coach,
              /* The third star is a clean climb: every hit taken counts
                 against the allowance of `web.levels.faults`. */
              levelFaults: function () { return hitsTaken; } };

@@ -1,7 +1,7 @@
 {
   "slug": "chainring",
   "title": "Chainring",
-  "version": "1.14.0",
+  "version": "1.16.0",
   "tagline": "Tap to the beat, at the exact instant a ball hits a ring",
   "order": 20,
   "draft": false,
@@ -321,8 +321,8 @@
   },
   "android": {
     "appId": "com.newrare.chainring",
-    "versionName": "1.14.0",
-    "versionCode": 17,
+    "versionName": "1.16.0",
+    "versionCode": 19,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -363,6 +363,7 @@
           "Good": "Bien",
           "Install now": "Installer",
           "Max combo": "Combo max",
+          "Rings": "Anneaux",
           "Miss": "Manqué",
           "OK": "OK",
           "Perfect": "Parfait",
@@ -467,6 +468,10 @@
           "Glacier",
           "Nova"
         ]
+      },
+      "endless": {
+        "en": "Every kind of ring at once, in a world and on a track drawn at random. Over at the <b>first miss</b>.",
+        "fr": "Tous les anneaux à la fois, dans un monde et sur une piste tirés au hasard. Fini au <b>premier raté</b>."
       },
       "tune": {
         "gameSeconds": [

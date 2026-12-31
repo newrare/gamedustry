@@ -1,7 +1,7 @@
 {
   "slug": "parrynormal",
   "title": "Parrynormal",
-  "version": "2.10.0",
+  "version": "2.12.1",
   "tagline": "Turn the shield to parry the balls and throw the monsters back",
   "order": 210,
   "draft": false,
@@ -834,6 +834,10 @@
         "en": "Knock out <b>{n}</b> monsters",
         "fr": "Mets KO <b>{n}</b> monstres"
       },
+      "endless": {
+        "en": "All twenty monsters and every super, with one heart only, over at the <b>first hit</b>.",
+        "fr": "Les vingt monstres et tous les supers, avec un seul cœur, terminé au <b>premier coup</b> reçu."
+      },
       "bands": {
         "from": [
           1,
@@ -1330,8 +1334,8 @@
   },
   "android": {
     "appId": "com.newrare.parrynormal",
-    "versionName": "2.10.0",
-    "versionCode": 3,
+    "versionName": "2.12.1",
+    "versionCode": 6,
     "ads": {
       "rewarded": false,
       "interstitial": false
