@@ -202,10 +202,11 @@
       moteTime:   0.34,              // seconds a mote takes from the ray to its notch
       moteStagger: 0.08,             // ...between two rays of one move
       cometTime:  0.3,               // seconds the comet takes from the hub to the bead
-      /* Every level of the map ends at this many seconds of play, whatever it
-         has scored: the third star no longer stops the round (levelMaxed), so
-         a strong run keeps scoring instead of ending in two seconds. Hidden on
-         purpose, the eclipse mode shows no clock. */
+      /* A level that has its THREE STARS runs on to this many seconds of play
+         instead of ending on the third one (levelMaxed): a strong run keeps
+         scoring rather than being over in two seconds. It is hidden, since the
+         eclipse mode shows no clock, and it never ends a round still short of
+         a star: there, only the full eclipse does. */
       levelSeconds: 40,
       comboBonus: 20,                // extra per combo step, on every 4th
       /* One cascade can pay three rays in a third of a second, as three
@@ -548,6 +549,7 @@
     var meterOff = 0;               // 0 lit .. 1 dark: the dial has no room for a special
     var motes = [], release = null; // gold motes flying in, the comet flying out
     var comboSlow = false;          // a plate is turning: the chain drains slowly
+    var maxed = false;              // the level's third star is lit (levelMaxed)
     var capped = false;             // the round ended on the hidden level clock
     var blockedEnd = false;         // the endless run ended on a fusion the eclipse blocked
     var blastRun, blastGain, bestBlast;   // the power chain currently burning
@@ -2202,7 +2204,7 @@
       combo = 0; bestCombo = 0; comboLeft = 0; charge = 0; comboCallAt = -9;
       meter = 0; meterLit = []; motes = []; release = null; comboSlow = false;
       meterOff = 0;
-      capped = false; blockedEnd = false;
+      maxed = false; capped = false; blockedEnd = false;
       blastRun = 0; blastGain = 0; bestBlast = 0;
       clock = 0; grab = null; touched = false; resting = true; armed = null;
       finale = null;
@@ -2230,8 +2232,8 @@
       var i, r, f, t, p, e, a, rad;
       clock += dt;
 
-      // The hidden level clock: a map round ends here, three stars or not.
-      if (CONFIG.level && !finale && clock >= D.levelSeconds) { capped = true; onTimeUp(); }
+      // The hidden level clock: it only ends a level that has its three stars.
+      if (CONFIG.level && maxed && !finale && clock >= D.levelSeconds) { capped = true; onTimeUp(); }
 
       // A plate the finger is not holding clicks onto its nearest housing.
       for (i = 0; i < 3; i++) {
@@ -3171,13 +3173,15 @@
        giving out — is fired from update once the light has finished draining,
        so the flash lands on the picture instead of ahead of it.
 
-       The round gets exactly ONE danger callout: an eclipse already threw its
-       own the moment the last ray went out, seconds before this, so only a
-       CLASSIC round's clock announces itself here. */
+       The round gets exactly ONE closing callout: an eclipse already threw its
+       own the moment the last ray went out, seconds before this, so only the
+       two clocks announce themselves here, the CLASSIC round's and the hidden
+       one of a level won with rays still lit. */
     function powerDown() {
       Sound.clip("nova", 0.5, 0.55);
       Fx.shake(10, 0.5);
-      if (!Eclipse.on) Pop.show("streak", { word: CONFIG.copy.timeUp });
+      if (capped) Pop.show("perfect", { word: "Radiant!", at: "hudUnder" });
+      else if (!Eclipse.on) Pop.show("streak", { word: CONFIG.copy.timeUp });
     }
 
     function stepFinale(dt) {
@@ -3249,7 +3253,7 @@
       endRound({
         title: blockedEnd ? Lang.t("Blocked")
              : Eclipse.on && !capped ? CONFIG.copy.eclipsed
-                         : stars === 3 ? Lang.t("Radiant!") : CONFIG.copy.timeUp,
+                         : capped || stars === 3 ? Lang.t("Radiant!") : CONFIG.copy.timeUp,
         variant: stars === 3 ? "perfect" : stars === 2 ? "win" : "",
         score: score,
         stars: stars,
@@ -3686,7 +3690,7 @@
              onDown: onDown, onMove: onMove, onUp: onUp,
              onTimeUp: onTimeUp, onResize: onResize,
              applyLevel: applyLevel, levelWon: gameOver,
-             // the third star is a beat, not an ending: the level clock ends it
-             levelMaxed: function () { return !!CONFIG.level; }, guide: guide, coach: coach };
+             // the third star is a beat, not an ending: it arms the level clock
+             levelMaxed: function () { maxed = !!CONFIG.level; return maxed; }, guide: guide, coach: coach };
   })();
 

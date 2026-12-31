@@ -313,14 +313,33 @@ beside a portal.
   ground. A size above 100% is searched on a coarser grid, so the fit costs
   a few tens of milliseconds the first time the map opens.
 
-- **Moving the board costs the main thread as little as possible.** The
-  parallax of the ground and the two cloud layers runs on a scroll timeline
-  (`czm-par` in `board.css`), and nothing is written on a scroll event. A
-  browser without scroll timelines moves the same layers from the scroll
-  event with transforms. The ground was a `background-position`, which
-  repainted the whole board on every scroll. Only the clouds, crumbs and fog
-  cells near the screen are animated (`czm-live`, an IntersectionObserver).
-  All of them hold still while the board scrolls or glides (`czm-moving`).
+- **A moving board is a few pictures sliding.** The parallax of the ground and
+  of what sails past runs on a scroll timeline (`czm-par` in `board.css`), and
+  nothing is written on a scroll event; a browser without scroll timelines
+  moves the same layers from the scroll event with transforms. What a phone's
+  GPU pays for is a SURFACE drawn apart and laid back on the screen, on every
+  frame: a filter, a mask, a rounded clip or an opacity over something
+  animated. The board used to ask for seventeen of them with twenty levels
+  cleared, more with every gold tile, and a fast scroll fell to a few frames a
+  second. The rules that keep it at one or two:
+
+  - no `filter`, mask or `clip-path` on or around anything animated. A tile's
+    shadow is its own shape again under it (`::before`), an islet's is a small
+    canvas drawn once (`shadow` in `board.js`);
+  - a LAYER drifts, never a picture: two for the cover, three behind the
+    islets, three in front. They hold still while the board moves
+    (`czm-moving`);
+  - what is animated on the tiles (the spark, the portal's swirl, the gleam of
+    the gold ones) stands over them in layers of its own, so the tiles are one
+    picture. The gleam exists only at rest, on the gold tiles on screen
+    (`gleam`);
+  - a fog cell is made once and lifted once, never rewritten by `draw`;
+  - what the board covers (the home, the round's canvas, the end screen) is
+    hidden while it is up.
+
+  `node tools/lab/bench-board.mjs [slug] [--stars=N] [--glide]` throws the
+  board up and down in a headless Chrome and prints those numbers (`passes`,
+  `layers`, `raster`, `main`); run it after any change here.
 
 - `stages.board` is the lab's *Board* row: `intro` (the fly-over, once),
   `hint` (the spark on a level holding a secret), `plain`, `fx`, `camera`,

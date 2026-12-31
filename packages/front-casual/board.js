@@ -154,7 +154,7 @@
      swirl inside the rim and turning — then squashed back into the oval by
      its box — so the vortex spins and the frame does not (board.css). */
   function vortex(s) {
-    return img(s) + '<span class="czm-vx"><i style="background-image:url(' + s + ')"></i></span>';
+    return '<span class="czm-vx"><i style="background-image:url(' + s + ')"></i></span>';
   }
   function img(s, cls) { return '<img' + (cls ? ' class="' + cls + '"' : "") + ' src="' + s + '" alt="" draggable="false">'; }
   /* a seeded hash: the clouds and the floaters land where they did in the lab */
@@ -517,8 +517,9 @@
   /* ── 7. the screen ────────────────────────────────────────────────────── */
 
   var box = null, sc = null, world = null, roads = null, nodes = null, fogl = null, veil = null, fxl = null, flash = null;
-  var pawn = null, sky = null, back = null, front = null, sub = null, title = null, starPill = null, keyPill = null, homeBtn = null;
-  var gen = 0, flying = false, skip = false, fogWas = {};
+  var pawn = null, sky = null, sub = null, title = null, starPill = null, keyPill = null, homeBtn = null;
+  var gen = 0, flying = false, skip = false;
+  var alive = null, shines = null, drifts = [], fogs = [], fogEls = {};
 
   function buildView() {
     build();
@@ -533,7 +534,14 @@
     pad.appendChild(sky);
 
     /* the islets, the clouds sailing past and the floaters */
-    var isles = (MAP.islets || []).concat(MAP.summit || "summit"), h = "", bk = "", fr = "";
+    var isles = (MAP.islets || []).concat(MAP.summit || "summit"), h = "";
+    /* SIX LAYERS SAIL, and nothing in them moves on its own: the clouds, then
+       the crumbs of the left and of the right, behind the islets and in front
+       (board.css, .czm-drift) */
+    var bk = ["", "", ""], fr = ["", "", ""];
+    W.regs.forEach(function (g) {
+      h += '<canvas class="czm-isd"></canvas>';
+    });
     W.regs.forEach(function (g) {
       h += '<img class="czm-isle" src="' + (ART[isleKey(isles[g.i] || "")] || "") + '" alt="" draggable="false" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + "px;height:" + g.h + 'px">';
     });
@@ -542,45 +550,57 @@
     var j, n;
     if (CLOUDS && nc > 3) for (j = 0, n = Math.ceil((W.H + 1400) / 430); j < n; j++) {
       var side = j % 2, a = 500 + j * 2, b2 = 900 + j * 2;
-      bk += '<img src="' + src(cloud + "-" + nn(wide + 1 + Math.floor(rnd(a, 0) * 3))) + '" alt="" draggable="false" style="left:' +
+      bk[0] += '<img src="' + src(cloud + "-" + nn(wide + 1 + Math.floor(rnd(a, 0) * 3))) + '" alt="" draggable="false" style="left:' +
         Math.round(side ? 400 + rnd(a, 1) * 200 : 10 + rnd(a, 1) * 200) + "px;top:" + Math.round(j * 430 - 700 + rnd(a, 2) * 200) +
-        "px;width:" + Math.round(110 + rnd(a, 3) * 150) + "px;transform:" + twist(a) + ";--d:" + -(j * 3.1 % 26).toFixed(1) + 's">';
-      if (j % 2 === 0) fr += '<img src="' + src(cloud + "-" + nn(1 + Math.floor(rnd(b2, 0) * wide))) + '" alt="" draggable="false" style="left:' +
+        "px;width:" + Math.round(110 + rnd(a, 3) * 150) + "px;transform:" + twist(a) + '">';
+      if (j % 2 === 0) fr[0] += '<img src="' + src(cloud + "-" + nn(1 + Math.floor(rnd(b2, 0) * wide))) + '" alt="" draggable="false" style="left:' +
         Math.round(((j / 2) % 2 ? 560 : -210) + rnd(b2, 1) * 50) + "px;top:" + Math.round(j * 430 + 300 + rnd(b2, 2) * 220) +
-        "px;width:" + Math.round(240 + rnd(b2, 3) * 180) + "px;transform:" + twist(b2) + ";--d:" + -(j * 4.3 % 26).toFixed(1) + 's">';
+        "px;width:" + Math.round(240 + rnd(b2, 3) * 180) + "px;transform:" + twist(b2) + '">';
     }
     var crumbs = [], fl = MAP.floats || {};
     Object.keys(fl).forEach(function (f) { for (var i = 1; i <= fl[f]; i++) crumbs.push("float-" + f + "-" + nn(i)); });
     if (FLOATS && crumbs.length) for (j = 0, n = Math.ceil((W.H + 1400) / 300); j < n; j++) {
       var sd = j % 2;
-      bk += '<img class="czm-fl" src="' + src(crumbs[(j * 7) % crumbs.length]) + '" alt="" draggable="false" style="left:' +
-        (sd ? 30 + (j * 71) % 120 : 560 + (j * 71) % 100) + "px;top:" + (j * 300 - 560 + (j * 83) % 140) + "px;width:" + (50 + (j * 29) % 40) +
-        "px;--d:" + -(j * 2.3 % 11).toFixed(1) + 's">';
+      bk[1 + sd] += '<img class="czm-fl" src="' + src(crumbs[(j * 7) % crumbs.length]) + '" alt="" draggable="false" style="left:' +
+        (sd ? 30 + (j * 71) % 120 : 560 + (j * 71) % 100) + "px;top:" + (j * 300 - 560 + (j * 83) % 140) + "px;width:" + (50 + (j * 29) % 40) + 'px">';
       if (j % 3 !== 1) continue;
       /* every islet of the library hangs in the air: the big crumbs pass in front */
-      fr += '<img class="czm-fl" src="' + src(crumbs[(j * 7 + 4) % crumbs.length]) + '" alt="" draggable="false" style="left:' +
-        (sd ? 610 + (j * 13) % 40 : -24 + (j * 13) % 40) + "px;top:" + (j * 300 + 120 + (j * 47) % 160) + "px;width:" + (96 + (j * 31) % 44) +
-        "px;--d:" + -(j * 3.7 % 11).toFixed(1) + 's">';
+      fr[1 + sd] += '<img class="czm-fl" src="' + src(crumbs[(j * 7 + 4) % crumbs.length]) + '" alt="" draggable="false" style="left:' +
+        (sd ? 610 + (j * 13) % 40 : -24 + (j * 13) % 40) + "px;top:" + (j * 300 + 120 + (j * 47) % 160) + "px;width:" + (96 + (j * 31) % 44) + 'px">';
     }
-    if (bk) { back = el("div", "czm-drift czm-back", bk); pad.appendChild(back); }
+    function sail(list, cls, k) {
+      list.forEach(function (html, i) {
+        if (!html) return;
+        var d = el("div", "czm-drift " + cls + " czm-g" + i, html);
+        drifts.push({ n: d, k: k });
+        pad.appendChild(d);
+      });
+    }
+    sail(bk, "czm-back", 0.55);
     world = el("div", "czm-world czm-h-" + HINT, h);
     world.style.height = W.H + "px";
+    var sds = world.querySelectorAll(".czm-isd");
+    [].forEach.call(world.querySelectorAll(".czm-isle"), function (im, i) { shadow(im, sds[i], W.regs[i]); });
     roads = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     roads.setAttribute("class", "czm-roads");
     roads.setAttribute("width", "720"); roads.setAttribute("height", String(W.H));
     roads.setAttribute("viewBox", "0 0 720 " + W.H);
     world.appendChild(roads);
     nodes = el("div", "czm-nodes"); world.appendChild(nodes);
+    /* what turns or twinkles on the tiles, and the gleam of the gold ones */
+    alive = el("div", "czm-nodes czm-alive"); world.appendChild(alive);
+    shines = el("div", "czm-nodes czm-alive"); world.appendChild(shines);
     if (opt(SPEC, "marker", true)) {
       var face = CZ.art("characterHappy");
       pawn = el("div", "czm-me", "<i>" + (face ? img(face) : "") + "</i>");
       world.appendChild(pawn);
     }
     fogl = el("div", "czm-fogl"); world.appendChild(fogl);
+    fogs = [0, 1].map(function (i) { var f = el("div", "czm-fogg czm-g" + i); fogl.appendChild(f); return f; });
     veil = el("div", "czm-veil"); world.appendChild(veil);
     fxl = el("div", "czm-fx"); world.appendChild(fxl);
     pad.appendChild(world);
-    if (fr) { front = el("div", "czm-drift czm-front", fr); pad.appendChild(front); }
+    sail(fr, "czm-front", -0.6);
     sc.appendChild(pad);
     box.appendChild(sc);
     flash = el("div", "czm-flash"); box.appendChild(flash);
@@ -613,28 +633,59 @@
     if (!TIMELINE) sc.addEventListener("scroll", parallax, { passive: true });
     sc.addEventListener("scroll", moving, { passive: true });
     window.addEventListener("resize", function () { if (sc.clientHeight) parallax(); });
-    /* what drifts is only animated near the screen (board.css, czm-live) */
-    if (window.IntersectionObserver) {
-      live = new window.IntersectionObserver(wake, { root: sc, rootMargin: "400px 0px" });
-      fogLive = new window.IntersectionObserver(wake, { root: sc, rootMargin: "400px 0px" });
-      [back, front].forEach(function (l) { if (l) [].forEach.call(l.children, function (n) { live.observe(n); }); });
-    } else {
-      [].forEach.call(box.querySelectorAll(".czm-drift img"), function (n) { n.classList.add("czm-live"); });
-    }
     sc.addEventListener("wheel", function () { if (flying) skip = true; }, { passive: true });
     sc.addEventListener("pointerdown", function () { if (flying) skip = true; });
     $("frame").appendChild(box);
   }
 
   var TIMELINE = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()"));
-  var live = null, fogLive = null;
+
+  /* A MOVING BOARD IS PICTURES SLIDING, and nothing else. What a phone's GPU
+     pays for on every frame is a surface drawn apart and laid back on the
+     screen — a filter or a rounded clip over something animated — and the
+     gleam of a gold tile is one each. So they only exist at rest, on the gold
+     tiles on screen: the first scroll event empties their layer, and it fills
+     again a moment after the last. The drifting layers hold still meanwhile
+     (board.css, czm-moving), and no tile is drawn again for any of it. */
   var still = 0;
   function moving() {
-    if (!still) box.classList.add("czm-moving");
-    else clearTimeout(still);
-    still = setTimeout(function () { still = 0; box.classList.remove("czm-moving"); }, 220);
+    if (still) clearTimeout(still);
+    else { shines.textContent = ""; box.classList.add("czm-moving"); }
+    still = setTimeout(function () { still = 0; box.classList.remove("czm-moving"); gleam(); }, 260);
   }
-  function wake(list) { list.forEach(function (e) { e.target.classList.toggle("czm-live", e.isIntersecting); }); }
+  function gleam() {
+    if (still || !shines) return;
+    shines.textContent = "";
+    var top = sc.scrollTop - padTop() - 60, end = top + sc.clientHeight + 120;
+    [].forEach.call(nodes.querySelectorAll(".czm-t-gold:not(.czm-pc)"), function (d) {
+      var y = parseFloat(d.style.top);
+      if (y < top || y > end) return;
+      var g = el("span", d.className.replace(/ czm-(new|pop|nope)\b/g, ""), '<span class="czm-sh"><span class="czm-fill"><i class="czm-sn"></i></span></span>');
+      /* the figure again, over the gleam that passes behind it */
+      var ct = d.querySelector(".czm-ct");
+      if (ct) g.appendChild(ct.cloneNode(true));
+      g.style.cssText = d.style.cssText;
+      shines.appendChild(g);
+    });
+  }
+
+  /* An islet's shadow, far under it: drawn ONCE, a quarter of the size, since
+     it is a blur. As a CSS filter it was blurred again with every strip of the
+     islet that came on screen. */
+  function shadow(im, cv, g) {
+    var K = 0.25, PAD = 60;
+    function go() {
+      if (!im.naturalWidth) return;
+      cv.width = Math.round((g.w + 2 * PAD) * K); cv.height = Math.round((g.h + 2 * PAD) * K);
+      cv.style.cssText = "left:" + (g.x - PAD) + "px;top:" + (g.y - PAD) + "px;width:" + (g.w + 2 * PAD) + "px;height:" + (g.h + 2 * PAD) + "px";
+      var c = cv.getContext("2d");
+      /* only the shadow lands on the canvas: the islet is drawn off its left */
+      c.shadowColor = "rgba(" + (MAP.shade || "10,40,90") + ",.45)";
+      c.shadowBlur = 36 * K; c.shadowOffsetX = cv.width; c.shadowOffsetY = 26 * K;
+      c.drawImage(im, PAD * K - cv.width, PAD * K, g.w * K, g.h * K);
+    }
+    if (im.complete && im.naturalWidth) go(); else im.addEventListener("load", go);
+  }
 
   /* THE PARALLAX'S DISTANCES, for the whole climb: the ground slides slower
      than the islets hanging over it, the clouds behind slower still, the
@@ -651,8 +702,7 @@
     sky.style.top = -y + "px";
     sky.style.backgroundPositionY = y + "px";
     sky.style.setProperty("--czm-par", y + "px");
-    if (back) back.style.setProperty("--czm-par", Math.round(y * 0.55) + "px");
-    if (front) front.style.setProperty("--czm-par", Math.round(-y * 0.6) + "px");
+    drifts.forEach(function (d) { d.n.style.setProperty("--czm-par", Math.round(y * d.k) + "px"); });
   }
   /* ...and, with no scroll timeline, the same moves from the scroll event:
      transforms of layers of their own, never a repaint */
@@ -661,8 +711,7 @@
     if (TIMELINE) return;
     var y = sc.scrollTop * PARALLAX;
     sky.style.transform = "translateY(" + Math.round(y) + "px)";
-    if (back) back.style.transform = "translateY(" + Math.round(y * 0.55) + "px)";
-    if (front) front.style.transform = "translateY(" + Math.round(-y * 0.6) + "px)";
+    drifts.forEach(function (d) { d.n.style.transform = "translateY(" + Math.round(y * d.k) + "px)"; });
   }
 
   /* ── 8. the board's own layers, rewritten on every change ─────────────── */
@@ -673,7 +722,9 @@
     return "M" + a.x + " " + a.y + "Q" + Math.round((a.x + b.x) / 2 - dy / l * c) + " " + Math.round((a.y + b.y) / 2 + dx / l * c) + " " + b.x + " " + b.y;
   }
   function svgI(k) { return '<svg viewBox="0 0 24 24">' + TI[k] + "</svg>"; }
-  function starSvg(on) { return '<svg class="czm-star' + (on ? " czm-lit" : "") + '" viewBox="0 0 64 64">' + STARP + "</svg>"; }
+  /* its hard shadow is a second star under it, and not a filter */
+  var STARS = STARP.replace("<path", '<path class="czm-ds" transform="translate(0 18)"');
+  function starSvg(on) { return '<svg class="czm-star' + (on ? " czm-lit" : "") + '" viewBox="0 0 64 64">' + STARS + STARP + "</svg>"; }
 
   function vis(n) {
     return !FOG || (n.k === "spot" || n.far || n.farOut ? W.nodes.some(function (m) { return T.seen[m.id] && dist(m, n) < 300; }) : !!T.seen[n.id]);
@@ -695,7 +746,7 @@
     if (!world) return;
     var waiting = {};
     W.secrets.forEach(function (s) { if (s.t === "star3" && !S.fired[s.id]) s.of.forEach(function (i) { waiting[i] = 1; }); });
-    var stU = "", stR = "", over = "", under = "", h = "", fog = "";
+    var stU = "", stR = "", over = "", under = "", h = "", mv = "";
     /* everything drawn, as discs: no cloud of the cover may lie on one */
     var shown = [];
     function mark(x, y, r) { shown.push({ x: x, y: y, r: r }); }
@@ -719,8 +770,8 @@
 
     W.nodes.forEach(function (n) {
       if (!knownN(n)) return;
-      var pos = ' style="left:' + n.x + "px;top:" + n.y + "px;" + (n.zk && n.zk !== 1 ? "transform:scale(" + n.zk + ");" : "") + '" data-i="' + n.id + '"';
-      var face = '<span class="czm-sh"><span class="czm-fill"><i class="czm-sn"></i></span></span>';
+      var at = ' style="left:' + n.x + "px;top:" + n.y + "px;" + (n.zk && n.zk !== 1 ? "transform:scale(" + n.zk + ");" : "") + '"', pos = at + ' data-i="' + n.id + '"';
+      var face = '<span class="czm-sh"><span class="czm-fill"></span></span>';
       var rr = reachOf(n);
       if (vis(n) || mist(n)) mark(n.x, n.y, Math.max(rr[0], rr[1], rr[2]) * (n.zk || 1));
       if (!vis(n)) {
@@ -749,7 +800,12 @@
         } else if (n.k === "rock") {
           var left = s3 === "known" ? (S.hp[n.id] != null ? S.hp[n.id] : n.hp) : n.hp;
           inner = img(piece("boulder-" + Math.min(3, Math.max(1, n.hp + 1 - left))));
-        } else inner = vortex(piece(n.out ? "portal-orange" : "portal-blue"));
+        } else {
+          var door = piece(n.out ? "portal-orange" : "portal-blue");
+          inner = img(door);
+          /* out of reach it is grey and still: it is not working yet */
+          if (s3 !== "unknown") mv += '<span class="czm-nd czm-bt czm-pc' + (T.fresh["n" + n.id] ? " czm-new" : "") + '"' + at + ">" + vortex(door) + "</span>";
+        }
       } else {
         var lvl = n.k === "level", shape = n.fort ? "czm-cas" : n.k === "bonus" ? "czm-hex" : n.k === "dot" ? "czm-dia czm-jn" : "czm-dia";
         cls.push.apply(cls, shape.split(" "));
@@ -770,12 +826,14 @@
         else if (s3 === "known" && n.k === "gate" && n.need) {
           tag = '<span class="czm-pill">' + (n.need.node != null ? svgI("castle") : n.need.stars ? n.need.stars + '<svg viewBox="0 0 64 64">' + STARP + "</svg>" : svgI("key")) + "</span>";
         }
-        inner = face + (ct !== "" ? '<span class="czm-ct">' + ct + "</span>" : "") + (tag ? '<span class="czm-tag">' + tag + "</span>" : "") +
-          (lvl && waiting[n.id] ? '<span class="czm-sp"></span>' : "");
+        inner = face + (ct !== "" ? '<span class="czm-ct">' + ct + "</span>" : "") + (tag ? '<span class="czm-tag">' + tag + "</span>" : "");
+        if (lvl && waiting[n.id]) mv += '<span class="czm-nd czm-bt"' + at + '><span class="czm-sp"></span></span>';
       }
       h += '<button type="button" class="' + cls.join(" ") + '"' + pos + ">" + inner + "</button>";
     });
     nodes.innerHTML = h;
+    alive.innerHTML = mv;
+    gleam();
 
     /* the cover: three of the library's clouds a cell, over a haze */
     var nc = +MAP.clouds || 0, wide = nc - 3, spin = +MAP.spin || 9, cloud = MAP.cloud || "cloud", pics = CLOUDS && nc > 3;
@@ -812,17 +870,19 @@
       /* the far level and its portal lift the cloud over them as soon as they
          show: they are there to be SEEN out of reach */
       var fg = !!FOG && !W.nodes.some(function (n) { return (T.seen[n.id] || ((n.far || n.farOut) && knownN(n) && vis(n))) && dist(n, c) < 178; }) && !buries(c, i);
-      if (fg || fogWas[i]) {
-        fog += '<i class="czm-fog' + (pics ? " czm-pic" : "") + (fg ? "" : " czm-lift") + '" style="left:' + Math.round(c.x) + "px;top:" + Math.round(c.y) +
-          "px;--d:" + -((i * 1.7) % 7).toFixed(1) + 's">' + (pics ? puffsOf(i).map(puff).join("") : "") + "</i>";
+      /* a cell is made once and lifted once: the cover is the heaviest thing
+         the board draws, and a level won changes three cells of it */
+      var was = fogEls[i];
+      if (fg && !was) {
+        was = fogEls[i] = el("i", "czm-fog", pics ? puffsOf(i).map(puff).join("") : "");
+        was.style.left = Math.round(c.x) + "px"; was.style.top = Math.round(c.y) + "px";
+        fogs[i % 2].appendChild(was);
+      } else if (!fg && was) {
+        delete fogEls[i];
+        was.classList.add("czm-lift");
+        setTimeout(function () { if (was.parentNode) was.parentNode.removeChild(was); }, 1050);
       }
-      fogWas[i] = fg;
     });
-    fogl.innerHTML = fog;
-    if (fogLive) {
-      fogLive.disconnect();
-      [].forEach.call(fogl.children, function (n) { fogLive.observe(n); });
-    } else [].forEach.call(fogl.children, function (n) { n.classList.add("czm-live"); });
 
     var me = S.me != null ? node(S.me) : start();
     if (pawn) { var z = me.zk || 1; pawn.style.left = me.x - 30 * z + "px"; pawn.style.top = me.y - 40 * z + "px"; }
@@ -1303,7 +1363,8 @@
     place();
     gen++;
     var g = gen, real = realStars(), gains = [];
-    T.busy = false; flying = false; skip = false; fogWas = {};
+    T.busy = false; flying = false; skip = false;
+    fogEls = {}; fogs.forEach(function (f) { f.textContent = ""; });
     T.stars = {};
     W.nodes.forEach(function (n) {
       if (n.k !== "level") return;
@@ -1319,7 +1380,7 @@
     var at = gains.length ? gains[0].n : (S.me != null ? node(S.me) : start());
     sc.scrollTop = Math.max(0, centre(at.y));
     parallax();
-    requestAnimationFrame(depth);       // a board measured before it was laid out
+    requestAnimationFrame(function () { depth(); gleam(); });       // a board measured before it was laid out
     CZ.enter(box);
     var first = INTRO && !S.flown ? flyover() : Promise.resolve();
     first.then(function () {

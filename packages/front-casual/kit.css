@@ -51,7 +51,10 @@
   color:#f3f1ff; background:var(--bg); isolation:isolate;
   --cz-veil:.5;
 }
-.cz-view.on { display:block; animation:cz-view-in .22s ease both; }
+/* `backwards` and never `both`: an animation that still holds its last frame is
+   an animation still running, and an opacity one keeps the whole screen drawn
+   apart, then laid back, on every frame for as long as the view is up */
+.cz-view.on { display:block; animation:cz-view-in .22s ease backwards; }
 @keyframes cz-view-in { from { opacity:0; } to { opacity:1; } }
 .cz-scene { position:absolute; inset:0; background-size:cover; background-position:center; }
 /* ONE veil, and it only works the two ends: the band and the thumb zone are

@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/radiam — do not edit",
  "slug": "radiam",
- "stamp": "48394b9309c10c8a",
+ "stamp": "b7cc13148f6b5f5f",
  "en": {
   "title": "Radiam",
   "howTo": "Turn one or more rings to line up three beads on one ray",
