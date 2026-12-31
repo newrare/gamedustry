@@ -7,59 +7,98 @@
    one origin on the network tab.
 
    Three properties this file is built around:
-     1. It is inert off Vercel. Opening site/index.html from the disk, or
-        serving it on localhost, makes no request at all — a preview build and a
-        local edit never pollute the numbers.
+     1. It is inert off newrare.app. The disk copy, localhost, a preview and the
+        *.vercel.app twin of production make no request at all, so none of them
+        pollutes the numbers.
      2. It is optional. Every call goes through track(), which does nothing when
         the collector was never loaded, so no caller has to check.
      3. It never reaches the games. The playables are copied verbatim into
         dist/site/games/<slug>/ and stay self-contained files with zero
         requests; what they report, they report by postMessage (see below).
 
+   AN EVENT IS SENT AS A PAGE VIEW. Vercel's custom events are a Pro feature:
+   on the Hobby plan they leave the page and are shown nowhere. Page views are
+   shown, so an event is the view of a page that does not exist, and the "Pages"
+   panel reads it back:
+
+     /event/play/vipera              a game started, by game
+     /event/play-from/yt-vipera      the same start, by the post that sent it
+     /event/play_end/vipera/1-3min   how long it held them
+     /event/arrival/yt-vipera        a visit opened from a link we posted
+
+   The price is that these views are counted in the page view total, and a visit
+   that starts a game is no longer a bounce. The visitor count does not move.
+
    What we measure and why: phase 6 of docs/INDUSTRIALIZATION.md decides which
-   games go further from how often they are started and replayed. That is the
-   whole brief — page views, plus one event per game start.
+   games go further from how often they are started and replayed.
    ========================================================================== */
 'use strict';
 
 var Analytics = (function () {
   var COLLECTOR = '/_vercel/insights/script.js';
-  var enabled = false;
+  var HOST = 'newrare.app'; // www redirects here
+  /* Robots that run the page in a real Chrome, which the collector does not
+     filter: Google Play opens the privacy page of every app it reviews, and
+     that was a good part of the "visitors". */
+  var ROBOTS = /PlayStore-Google|Google-Safety|bot\b|crawler|spider/i;
 
-  /* The collector is only useful on the deployed site. Anywhere else — the
-     file:// disk copy, localhost, a LAN address — measurement is noise. */
+  var enabled = false;
+  var ready = false; // the collector has run, its own page view is out
+  var waiting = [];
+
   function shouldLoad() {
-    if (location.protocol !== 'http:' && location.protocol !== 'https:') return false;
-    var host = location.hostname;
-    if (!host) return false;
-    if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return false;
-    if (/\.local$/.test(host)) return false;
-    return true;
+    return location.hostname === HOST && !ROBOTS.test(navigator.userAgent);
   }
 
   function init() {
     if (!shouldLoad()) return;
-
-    /* The queue has to exist before the script does: events fired during page
-       load are replayed once the collector arrives. */
-    window.va = window.va || function () {
-      (window.vaq = window.vaq || []).push(arguments);
-    };
+    enabled = true;
 
     var tag = document.createElement('script');
-    tag.defer = true;
     tag.src = COLLECTOR;
+    /* Held until the collector has sent the real page view: a path given to it
+       earlier would replace the address of that first view. */
+    tag.onload = function () {
+      ready = true;
+      waiting.forEach(send);
+      waiting = [];
+    };
     document.head.appendChild(tag);
-    enabled = true;
 
     listenToGames();
   }
 
-  /* One event, one name, a flat bag of scalars — that is all the collector
-     accepts, and all we need. */
+  function send(path) {
+    if (typeof window.va === 'function') window.va('pageview', { path: path });
+  }
+
+  function view(parts) {
+    var path = '/event/' + parts.map(function (part) {
+      return String(part).toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 40);
+    }).join('/');
+    if (ready) send(path);
+    else waiting.push(path);
+  }
+
+  function lasted(seconds) {
+    if (seconds < 10) return 'under-10s';
+    if (seconds < 60) return '10-60s';
+    if (seconds < 180) return '1-3min';
+    return 'over-3min';
+  }
+
+  /* One event, one name, a flat bag of scalars. What the path keeps of the bag
+     is what the event is about: a game, a store, a language, a source. */
   function track(name, data) {
-    if (!enabled || typeof window.va !== 'function') return;
-    window.va('event', { name: name, data: data || {} });
+    if (!enabled) return;
+    data = data || {};
+    var parts = [name];
+    var about = name === 'arrival' ? data.source : data.game || data.store || data.lang;
+    if (about) parts.push(about);
+    if (typeof data.seconds === 'number') parts.push(lasted(data.seconds));
+    view(parts);
+
+    if ((name === 'play' || name === 'play_tab') && data.source) view(['play-from', data.source]);
   }
 
   /* The games run in a same-origin iframe. They send nothing today; the web
@@ -81,7 +120,7 @@ var Analytics = (function () {
           if (type === 'string' || type === 'number' || type === 'boolean') data[key] = value;
         }
       }
-      track('game:' + msg.event, data);
+      track('game-' + msg.event, data);
     });
   }
 

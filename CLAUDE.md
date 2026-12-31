@@ -3383,14 +3383,19 @@ its own, deployed by Vercel from this repo.
 - **Analytics is Vercel Web Analytics and nothing else.** `analytics.js` injects
   the collector from the deployment's own origin (`/_vercel/insights/script.js`),
   so there is still one host on the network tab, and it loads nothing at all off
-  the deployed site — a local copy and a `localhost` run never touch the numbers.
-  Report an event with `track(name, data)`; it is a no-op when the collector was
-  never loaded, so no caller checks anything.
+  `newrare.app` — a local copy, a preview, the `vercel.app` twin — nor for the
+  robots that run the page in a real Chrome (Google Play's reviews were a good
+  part of the "visitors"). Report an event with `track(name, data)`; it is a
+  no-op when the collector was never loaded, so no caller checks anything.
+  **An event is sent as a PAGE VIEW of a page that does not exist**
+  (`/event/play/vipera`, `/event/play-from/yt-vipera`,
+  `/event/arrival/yt-vipera`), read in the dashboard's *Pages* panel: Vercel's
+  custom events are a Pro feature, shown nowhere on the Hobby plan.
   **A link we post carries `?from=<where>`** (`newrare.app/?from=tiktok`,
   `/guide/vipera?from=yt-vipera`; `utm_source` is read too): `script.js`
   keeps the word for the session, reports one `arrival` event and adds it as
-  `source` to every event of the visit, so a play or a store click is put down
-  to the post that sent it. The games stay clean: nothing is
+  `source` to every event of the visit, so a play is put down to the post that
+  sent it. The games stay clean: nothing is
   injected into them, and what they report (phase 4) they will `postMessage` to
   the page.
 - **`vercel.json` owns the deploy**: build command, output directory, headers,

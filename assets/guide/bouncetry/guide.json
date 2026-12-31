@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/bouncetry — do not edit",
  "slug": "bouncetry",
- "stamp": "3b0739a90e8839b2",
+ "stamp": "4d6e578f10f8410b",
  "en": {
   "title": "Bouncetry",
   "howTo": "One tap turns the switches on and traps the ball with the bricks",
