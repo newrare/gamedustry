@@ -1,7 +1,7 @@
 {
   "slug": "grudgeon",
   "title": "Grudgeon",
-  "version": "0.21.0",
+  "version": "0.21.1",
   "tagline": "Explore a haunted dungeon room by room and exorcise the Yokai in turn-based fights",
   "order": 160,
   "draft": false,
@@ -1361,8 +1361,8 @@
   },
   "android": {
     "appId": "com.newrare.grudgeon",
-    "versionName": "0.21.0",
-    "versionCode": 6,
+    "versionName": "0.21.1",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false

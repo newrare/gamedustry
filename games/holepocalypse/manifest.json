@@ -1,7 +1,7 @@
 {
   "slug": "holepocalypse",
   "title": "Holepocalypse",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "tagline": "Fling golf balls at a zombie horde and roll one into the hole to blast them all",
   "order": 170,
   "draft": false,
@@ -1168,8 +1168,8 @@
   },
   "android": {
     "appId": "com.newrare.holepocalypse",
-    "versionName": "0.11.1",
-    "versionCode": 8,
+    "versionName": "0.11.2",
+    "versionCode": 9,
     "ads": {
       "rewarded": false,
       "interstitial": false

@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/radiam — do not edit",
  "slug": "radiam",
- "stamp": "b7cc13148f6b5f5f",
+ "stamp": "7fdf4bf3054ffa2c",
  "en": {
   "title": "Radiam",
   "howTo": "Turn one or more rings to line up three beads on one ray",
@@ -312,7 +312,8 @@
       "lv": 19,
       "text": [
        "A frozen bead pops like any bead, but then its ring freezes and cannot turn.",
-       "Pop two rays to thaw the ring, or wait 8 seconds."
+       "Pop two rays to thaw the ring, or wait 8 seconds.",
+       "A ray lined up under the ink scores nothing, but it breaks the ice at once. The ice also breaks by itself when no ray can be made any more."
       ],
       "rows": [],
       "pic": {
@@ -658,7 +659,8 @@
       "lv": 19,
       "text": [
        "Une bille gelée éclate normalement, mais bloque immédiatement son anneau qui ne peut plus tourner.",
-       "Éclate deux rayons n'importe où pour dégeler l'anneau ou patiente simplement 8 secondes."
+       "Éclate deux rayons n'importe où pour dégeler l'anneau ou patiente simplement 8 secondes.",
+       "Un rayon aligné sous l'encre ne rapporte rien, mais il brise aussitôt la glace. La glace cède aussi d'elle-même quand plus aucun rayon n'est possible."
       ],
       "rows": [],
       "pic": {

@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/echomaze — do not edit",
  "slug": "echomaze",
- "stamp": "cad33b39cd32eb6d",
+ "stamp": "8044313b488bf0de",
  "en": {
   "title": "Echomaze",
   "howTo": "Find and aim the right way through the maze to the exit",

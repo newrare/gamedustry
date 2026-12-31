@@ -269,7 +269,9 @@
                   only one that does nothing at all to the beads.
            ICE    the one HAZARD. It matches like any bead, but breaking it
                   freezes the plate it sat on: that ring cannot be turned until
-                  `iceRays` more rays have paid.
+                  `iceRays` more rays have paid. It never holds a dial that has
+                  no move left (`iceMercy`), and a ray lined up inside the
+                  eclipse breaks it.
 
          Everything here is per-bead and instant except the two that carry a
          clock, and both of those are capped by construction — see `iceMax`
@@ -280,6 +282,7 @@
       iceRays: 2,                    // rays that must pay before a frozen plate turns
       iceTime: 8,                    // ...and the seconds that thaw it whatever happens
       iceMax: 2,                     // plates the cold may hold at once — never three
+      iceMercy: 2.5,                 // seconds a ray must stay lit to count as a move left
       mulSteps: [2, 5, 10],          // the score bead's three faces
       mulTime:  [6, 5, 4],           // ...and how long each one burns
       /* The window multiplies a RAY and the chain milestone, never the beads a
@@ -552,6 +555,7 @@
     var maxed = false;              // the level's third star is lit (levelMaxed)
     var capped = false;             // the round ended on the hidden level clock
     var blockedEnd = false;         // the endless run ended on a fusion the eclipse blocked
+    var darkLine = [];              // per ray: already lined up inside the eclipse at the last read
     var blastRun, blastGain, bestBlast;   // the power chain currently burning
     var best, clock, grab, touched, flyers, blobs, flares, resting, armed;
     var finale;                     // the wind-down after the clock (see onTimeUp)
@@ -1403,21 +1407,36 @@
          the beads spit grey, and the machine gives a flat dud instead of the
          pop. Once per ray per second, because a cascade of refills re-reads
          the same board several times over. */
-      function miss(s) {
-        if (!on || over || clock - missed[s] < 1) return;
+      function miss(s, broke) {
+        if (!on || over || (!broke && clock - missed[s] < 1)) return;
         missed[s] = clock;
         var r = rings[1], a = r.angle + mod(s - r.step, N) * SLOT;
         var x = px(a, r.rad), y = py(a, r.rad);
         misses.push({ s: s, life: 0.5 });
         Fx.burst(x, y, { color: ["#6f5ea8", "#2a2050"], count: 7, speed: 150,
                          life: 0.4, grav: 140, size: 4 });
-        Pop.text(x, y, "Blocked", { color: "#8b6cff", size: 22, life: 0.6, tier: 1 });
-        Sound.clip("tick", 0.4, 0.52);
+        // A ray that broke the ice says so above the dial instead (iceBroken).
+        if (!broke) Pop.text(x, y, "Blocked", { color: "#8b6cff", size: 22, life: 0.6, tier: 1 });
+        if (!broke) Sound.clip("tick", 0.4, 0.52);
       }
 
       /* The one hook. A single array lookup when the mode is off, because
          reset() never filled the array. */
       function dead(s) { return shade0[s] === true; }
+
+      /* Seconds before the ink swallows ray `s` if nothing holds it back: what
+         is left of the hold, then the ground still between them, in treacle
+         for as long as a SLOW bead burns. */
+      function life(s) {
+        if (!on) return Infinity;
+        if (dead(s)) return 0;
+        var need = Math.max(0, depth(s) * 2 / SLOT - cover);
+        var full = GROW * Math.pow(STEP, level - 1);
+        var slowed = Math.max(0, slowLeft - hold);        // it burns through the hold too
+        var crawl = full * D.slowFactor;
+        if (need <= slowed * crawl) return hold + need / crawl;
+        return hold + slowed + (need - slowed * crawl) / full;
+      }
 
       /* How deeply a POINT sits in the ink, 0..1 — the beads are drawn over
          the blot and are sunk by it (see drawBall). It is measured against the
@@ -1552,7 +1571,7 @@
       /* `on` is a property rather than an accessor because every call site
          reads `Eclipse.on` fresh, and `arm` rewrites it once per round. */
       var api = { on: false, arm: arm, build: build, reset: reset, update: update,
-               dead: dead, sink: sink, miss: miss, slow: slow,
+               dead: dead, life: life, sink: sink, miss: miss, slow: slow,
                uncovered: uncovered, single: single, multi: multi, line: line,
                bead: bead, blast: blast, draw: draw, lend: lend,
                level: function () { return level; },
@@ -1592,15 +1611,27 @@
        attempts: the player did not aim at them, so they flare "Blocked" and
        nothing more. */
     function resolve(cascade, move) {
-      var hits = scan(), s, blocked = -1;
+      var hits = scan(), s, blocked = -1, broke = false, line;
+      // Read BEFORE the board pays: ice that lands on this very read is not
+      // broken by a ray that was lined up along with it.
+      var iced = frozen() > 0;
       if (hits.length) pop(hits, cascade);
       // ...and whatever the shadow just swallowed, so the board never simply
       // says nothing when the player had it right.
       if (Eclipse.on)
-        for (s = 0; s < N; s++) if (Eclipse.dead(s) && rawColour(s) >= 0) {
-          Eclipse.miss(s);
-          blocked = s;
+        for (s = 0; s < N; s++) {
+          line = Eclipse.dead(s) && rawColour(s) >= 0;
+          if (line) {
+            /* A ray lined up in the dark pays nothing, but it breaks the ice.
+               Only a ray NEWLY lined up does: one left standing there would
+               otherwise break every freeze to come for free. */
+            if (iced && !darkLine[s]) broke = true;
+            Eclipse.miss(s, iced && !darkLine[s]);
+            blocked = s;
+          }
+          darkLine[s] = line;
         }
+      if (broke) iceBroken();
       /* THE ENDLESS RUN'S ONE RULE: a fusion the player tried and the eclipse
          blocked ends the run, through the same power-down as a board that ran
          out, so the move under way still pays. A level only flares it. */
@@ -1885,6 +1916,75 @@
       Overlay.vignette("#9fdcff", 0.7, 420);
       Pop.show("streak", { word: "Frozen", sub: r.cold + Lang.t(" rays"), at: "hudUnder" });
       specGlowAt = clock;
+    }
+
+    function frozen() {
+      var i, n = 0;
+      for (i = 0; i < 3; i++) if (rings[i].cold > 0) n++;
+      return n;
+    }
+
+    /* The ice SHATTERS, where a paid debt or the clock only melts it: shards
+       all the way round the plate, so the eye finds which one is free again. */
+    function crack(r) {
+      var j, a;
+      thaw(r);
+      for (j = 0; j < N; j++) {
+        a = r.angle + (j + 0.5) * SLOT;
+        Fx.burst(px(a, r.rad), py(a, r.rad), { color: ["#dff6ff", "#9fdcff"], count: 3,
+                                               speed: 170, life: 0.45, grav: 260, size: 5 });
+      }
+    }
+
+    // A ray lined up inside the eclipse: every frozen plate is free (resolve).
+    function iceBroken() {
+      var i;
+      for (i = 0; i < 3; i++) if (rings[i].cold > 0) crack(rings[i]);
+      Sound.clip("ice", 0.7);
+      Pop.show("streak", { word: "Ice broken", at: "hudUnder" });
+    }
+
+    /* Is there a ray left to make? One the ink will leave lit long enough to be
+       played, whose frozen beads agree on a hue every free plate still holds.
+       Two frozen plates fix two beads of every ray, so a dial the eclipse has
+       eaten into can run out of moves altogether. */
+    function moveLeft() {
+      var s, i, k, v, hue, ok;
+      for (s = 0; s < N; s++) {
+        if (Eclipse.life(s) < D.iceMercy) continue;
+        hue = -1; ok = true;
+        for (i = 0; i < 3 && ok; i++) {
+          if (rings[i].cold <= 0) continue;
+          v = slotAt(rings[i], s);
+          if (v === null) ok = false;
+          else if (v & NOVA) continue;
+          else if (hue < 0) hue = hueOf(v);
+          else if (hue !== hueOf(v)) ok = false;
+        }
+        for (i = 0; i < 3 && ok; i++) {
+          if (rings[i].cold > 0) continue;
+          ok = false;
+          for (k = 0; k < N && !ok; k++) {
+            v = rings[i].slots[k];
+            ok = v !== null && (hue < 0 || !!(v & NOVA) || hueOf(v) === hue);
+          }
+        }
+        if (ok) return true;
+      }
+      return false;
+    }
+
+    /* The ice gives way when it leaves no move: the plate frozen first breaks,
+       and the next frame asks again of the one still held. Read once the dial
+       is whole — a refill on its way in may be the bead that was missing. */
+    function mercy() {
+      var i, r = null;
+      if (finale || flyers.length || fuses.length || !frozen() || moveLeft()) return;
+      for (i = 0; i < 3; i++)
+        if (rings[i].cold > 0 && (!r || rings[i].coldT < r.coldT)) r = rings[i];
+      crack(r);
+      Sound.clip("ice", 0.7);
+      Notify.say("The ice gives way", { kind: "info", key: "ice", guide: "ice" });
     }
 
     function thaw(r) {
@@ -2213,6 +2313,7 @@
         rings[i].prev = 0; rings[i].still = 9;
         rings[i].cold = 0; rings[i].coldT = 0;
       }
+      darkLine = [];
       flyers = []; blobs = []; flares = [];
       fuses = []; sweeps = []; novas = []; booms = []; beams = []; sparks = [];
       palette = [];
@@ -2377,6 +2478,7 @@
         rings[i].coldT -= dt;
         if (rings[i].coldT <= 0) thaw(rings[i]);
       }
+      mercy();
 
       // The eclipse has levels, so the newcomer is scheduled on one; a CLASSIC
       // round never reaches level 10 in 40 seconds and keeps its stopwatch.
@@ -3619,7 +3721,7 @@
           { key: "sumi", label: T("Sumi"), pages: [
             specPage("ice", 19, "Frozen bead", 4 | ICE, function (rs) {
               return { cold: 1 };
-            }, T("A frozen bead pops like any bead, but then its ring freezes and cannot turn.\n\nPop two rays to thaw the ring, or wait 8 seconds."))
+            }, T("A frozen bead pops like any bead, but then its ring freezes and cannot turn.\n\nPop two rays to thaw the ring, or wait 8 seconds.\n\nA ray lined up under the ink scores nothing, but it breaks the ice at once. The ice also breaks by itself when no ray can be made any more."))
           ] },
           { key: "circuit", label: T("Circuit"), pages: [
             specPage("slow", 25, "Slow bead", 4 | SLOW, function () {

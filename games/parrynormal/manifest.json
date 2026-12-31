@@ -1,7 +1,7 @@
 {
   "slug": "parrynormal",
   "title": "Parrynormal",
-  "version": "2.12.1",
+  "version": "2.12.2",
   "tagline": "Turn the shield to parry the balls and throw the monsters back",
   "order": 210,
   "draft": false,
@@ -1334,8 +1334,8 @@
   },
   "android": {
     "appId": "com.newrare.parrynormal",
-    "versionName": "2.12.1",
-    "versionCode": 6,
+    "versionName": "2.12.2",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false

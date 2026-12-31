@@ -1,7 +1,7 @@
 {
   "slug": "marshmelt",
   "title": "Marshmelt",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "tagline": "Tap where you aim to fling the marshmallow from rock to rock over the lava",
   "order": 130,
   "draft": false,
@@ -1064,8 +1064,8 @@
   },
   "android": {
     "appId": "com.newrare.marshmelt",
-    "versionName": "1.9.0",
-    "versionCode": 5,
+    "versionName": "1.9.1",
+    "versionCode": 6,
     "ads": {
       "rewarded": false,
       "interstitial": false

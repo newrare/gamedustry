@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/gelatile — do not edit",
  "slug": "gelatile",
- "stamp": "8135965c00fbd0a0",
+ "stamp": "f9489b2a4ed4e66b",
  "en": {
   "title": "Gelatile",
   "howTo": "Swipe to merge identical tiles to reach your goal",

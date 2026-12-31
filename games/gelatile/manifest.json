@@ -1,7 +1,7 @@
 {
   "slug": "gelatile",
   "title": "Gelatile",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "tagline": "Swipe to merge twin jellies, read the board's targets a move ahead and reach the big tile",
   "order": 190,
   "draft": false,
@@ -712,8 +712,8 @@
   },
   "android": {
     "appId": "com.newrare.gelatile",
-    "versionName": "0.6.2",
-    "versionCode": 6,
+    "versionName": "0.6.3",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false

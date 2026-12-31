@@ -1,7 +1,7 @@
 {
   "slug": "chainring",
   "title": "Chainring",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "tagline": "Tap to the beat, at the exact instant a ball hits a ring",
   "order": 20,
   "draft": false,
@@ -321,8 +321,8 @@
   },
   "android": {
     "appId": "com.newrare.chainring",
-    "versionName": "1.16.0",
-    "versionCode": 19,
+    "versionName": "1.16.1",
+    "versionCode": 20,
     "ads": {
       "rewarded": false,
       "interstitial": false

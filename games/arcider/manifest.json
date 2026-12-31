@@ -1,7 +1,7 @@
 {
   "slug": "arcider",
   "title": "Arcider",
-  "version": "1.16.2",
+  "version": "1.16.3",
   "tagline": "Lean your ship left or right to overtake and never break your shield",
   "order": 70,
   "draft": false,
@@ -323,8 +323,8 @@
   },
   "android": {
     "appId": "com.newrare.arcider",
-    "versionName": "1.16.2",
-    "versionCode": 11,
+    "versionName": "1.16.3",
+    "versionCode": 12,
     "ads": {
       "rewarded": false,
       "interstitial": false

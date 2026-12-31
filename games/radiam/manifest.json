@@ -1,7 +1,7 @@
 {
   "slug": "radiam",
   "title": "Radiam",
-  "version": "1.10.2",
+  "version": "1.11.0",
   "tagline": "Turn one or more rings to line up three beads on one ray",
   "order": 110,
   "draft": false,
@@ -153,7 +153,8 @@
     "chain": "pickup/echotrain",
     "pop": "burst/popplop",
     "blast": "burst/hitthud",
-    "tick": "toggle/clickswitch"
+    "tick": "toggle/clickswitch",
+    "ice": "crash/impactglasslight"
   },
   "copy": {
     "fr": {
@@ -421,8 +422,8 @@
   },
   "android": {
     "appId": "com.newrare.radiam",
-    "versionName": "1.10.2",
-    "versionCode": 28,
+    "versionName": "1.11.0",
+    "versionCode": 30,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -453,7 +454,7 @@
           "Like a joker, a nova bead matches any colour on its ray.\n\nWhen a nova bead goes off, every bead of its ray's colour leaves the dial.": "À la manière d'un joker, la bille nova s'associe à n'importe quelle couleur présente sur son rayon.\n\nL'activation d'une bille nova élimine instantanément du cadran toutes les billes correspondant à la couleur de son rayon.",
           "Pop a score bead's ray to multiply the next rays for a few seconds.\n\nThe score bead never multiplies what a wave takes.": "Éclate le rayon d'une bille score afin de multiplier les gains des rayons suivants pendant un court instant.\n\nL'effet multiplicateur de la bille score ne s'applique pas aux billes détruites par une onde.",
           "Pop a fire bead's ray and the two rays either side of it pop too.\n\nWhatever their colours, on all three rings.": "Éclate le rayon d'une bille de feu pour faire exploser simultanément les deux rayons adjacents.\n\nCes deux rayons éclatent sur les trois anneaux, sans distinction de couleur.",
-          "A frozen bead pops like any bead, but then its ring freezes and cannot turn.\n\nPop two rays to thaw the ring, or wait 8 seconds.": "Une bille gelée éclate normalement, mais bloque immédiatement son anneau qui ne peut plus tourner.\n\nÉclate deux rayons n'importe où pour dégeler l'anneau ou patiente simplement 8 secondes.",
+          "A frozen bead pops like any bead, but then its ring freezes and cannot turn.\n\nPop two rays to thaw the ring, or wait 8 seconds.\n\nA ray lined up under the ink scores nothing, but it breaks the ice at once. The ice also breaks by itself when no ray can be made any more.": "Une bille gelée éclate normalement, mais bloque immédiatement son anneau qui ne peut plus tourner.\n\nÉclate deux rayons n'importe où pour dégeler l'anneau ou patiente simplement 8 secondes.\n\nUn rayon aligné sous l'encre ne rapporte rien, mais il brise aussitôt la glace. La glace cède aussi d'elle-même quand plus aucun rayon n'est possible.",
           "  score": "  score",
           " beads": " billes",
           " rays": " rayons",
@@ -467,6 +468,8 @@
           "Double ray": "Double rayon",
           "Eclipsed!": "Éclipsé !",
           "Final score": "Score final",
+          "Ice broken": "Glace brisée",
+          "The ice gives way": "La glace cède",
           "Frozen": "Gelé",
           "Install now": "Installer",
           "Jammed!": "Coincé !",

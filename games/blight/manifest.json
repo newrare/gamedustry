@@ -1,7 +1,7 @@
 {
   "slug": "blight",
   "title": "Blight",
-  "version": "1.16.1",
+  "version": "1.16.2",
   "tagline": "Aim, shoot and match 3 bubbles to push the black magic back",
   "order": 40,
   "draft": false,
@@ -317,8 +317,8 @@
   },
   "android": {
     "appId": "com.newrare.blight",
-    "versionName": "1.16.1",
-    "versionCode": 7,
+    "versionName": "1.16.2",
+    "versionCode": 8,
     "ads": {
       "rewarded": false,
       "interstitial": false

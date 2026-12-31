@@ -1,7 +1,7 @@
 {
   "slug": "bouncetry",
   "title": "Bouncetry",
-  "version": "2.12.2",
+  "version": "2.12.3",
   "tagline": "One tap turns the switches on and traps the ball with the bricks",
   "order": 30,
   "draft": false,
@@ -470,8 +470,8 @@
   },
   "android": {
     "appId": "com.newrare.bouncetry",
-    "versionName": "2.12.2",
-    "versionCode": 5,
+    "versionName": "2.12.3",
+    "versionCode": 6,
     "ads": {
       "rewarded": false,
       "interstitial": false

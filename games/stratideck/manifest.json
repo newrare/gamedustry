@@ -1,7 +1,7 @@
 {
   "slug": "stratideck",
   "title": "Stratideck",
-  "version": "0.30.0",
+  "version": "0.30.1",
   "tagline": "Send your cards against hidden red troops: the higher grade wins, the better tier settles it",
   "order": 150,
   "draft": false,
@@ -521,8 +521,8 @@
   },
   "android": {
     "appId": "com.newrare.stratideck",
-    "versionName": "0.30.0",
-    "versionCode": 6,
+    "versionName": "0.30.1",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false
