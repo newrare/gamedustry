@@ -1,7 +1,7 @@
 {
   "slug": "radiam",
   "title": "Radiam",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "tagline": "Turn one or more rings to line up three beads on one ray",
   "order": 110,
   "draft": false,
@@ -154,10 +154,13 @@
     "pop": "burst/popplop",
     "blast": "burst/hitthud",
     "tick": "toggle/clickswitch",
-    "ice": "crash/impactglasslight"
+    "ice": "crash/impactglasslight",
+    "rescue": "bonus/harpsuccess",
+    "rayout": "pickup/item"
   },
   "copy": {
     "fr": {
+      "genre": "jeu de match-3",
       "tagline": "Aligne trois billes de même couleur. Trouve le coup qui déclenchera des explosions en chaîne !",
       "tags": [
         "Réflexion",
@@ -166,6 +169,7 @@
       ]
     },
     "en": {
+      "genre": "match-3 puzzle game",
       "tagline": "Line up three beads of the same colour. Find the best move to set off explosion after explosion!",
       "tags": [
         "Reflection",
@@ -231,13 +235,16 @@
     "user": "newrare",
     "project": "radiam",
     "channel": "html5",
+    "short": "Match-3 on spinning rings: one good turn sets off the whole chain.",
     "tags": [
-      "casual",
-      "singleplayer",
       "2d",
-      "relaxing",
+      "arcade",
+      "casual",
       "colorful",
-      "high-score"
+      "high-score",
+      "singleplayer",
+      "match-3",
+      "relaxing"
     ],
     "genre": "Puzzle",
     "viewport": [
@@ -422,8 +429,8 @@
   },
   "android": {
     "appId": "com.newrare.radiam",
-    "versionName": "1.11.0",
-    "versionCode": 30,
+    "versionName": "1.12.0",
+    "versionCode": 32,
     "ads": {
       "rewarded": false,
       "interstitial": false
@@ -495,6 +502,8 @@
           "Nova bead": "Bille nova",
           "Bomb bead": "Bille bombe",
           "Frozen bead": "Bille gelée",
+          "Last chance": "Dernière chance",
+          "When the ink leaves a single ray at the top of the dial, pop that ray to push the ink back to halfway.\n\nThis rescue also pays a bonus of 100 points per level reached.": "Quand l'encre ne laisse plus qu'un seul rayon en haut du cadran, fais éclater ce rayon pour repousser l'encre jusqu'à la moitié.\n\nCe sauvetage rapporte aussi un bonus de 100 points par niveau atteint.",
           "The ink speeds up": "Accélération de l'encre",
           "The basics": "Les bases",
           "Turn the rings": "Rotation des anneaux",

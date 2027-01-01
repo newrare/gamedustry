@@ -1,7 +1,7 @@
 {
   "slug": "gearball",
   "title": "Gearball",
-  "version": "2.16.2",
+  "version": "2.16.3",
   "tagline": "Unlock the gates in time and move the socket under the electric marble",
   "order": 100,
   "draft": false,
@@ -115,6 +115,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de circuit à billes",
       "tagline": "Voici un jeu frénétique où une machine infernale ne s'arrête jamais ! Entretenez le flux en libérant des barrières sur le fil du rasoir et anticipez les trajectoires pour capturer la précieuse bille électrique. Avec plusieurs dizaines de cartes d'amélioration et des décors mécaniques envoûtants, chaque seconde exige réflexes et précision. Êtes-vous prêt à dompter la machine ?",
       "tags": [
         "Frénétique",
@@ -123,6 +124,7 @@
       ]
     },
     "en": {
+      "genre": "marble run game",
       "tagline": "A frantic game where an infernal machine never stops! Keep the flow going by releasing gates right on the razor's edge and anticipate trajectories to catch the precious electric marble. With dozens of upgrade cards and enchanting mechanical settings, every second demands reflexes and precision. Are you ready to tame the machine?",
       "tags": [
         "Frantic",
@@ -188,14 +190,15 @@
     "user": "newrare",
     "project": "gearball",
     "channel": "html5",
+    "short": "A frantic marble run: open the gates in time and catch the electric marble.",
     "tags": [
-      "arcade",
-      "casual",
-      "singleplayer",
       "2d",
-      "physics",
+      "arcade",
+      "high-score",
+      "minimalist",
       "one-button",
-      "high-score"
+      "physics",
+      "singleplayer"
     ],
     "genre": "Action",
     "viewport": [
@@ -324,8 +327,8 @@
   },
   "android": {
     "appId": "com.newrare.gearball",
-    "versionName": "2.16.2",
-    "versionCode": 9,
+    "versionName": "2.16.3",
+    "versionCode": 10,
     "ads": {
       "rewarded": false,
       "interstitial": false

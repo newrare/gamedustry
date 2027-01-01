@@ -1,7 +1,7 @@
 {
   "slug": "bridgessa",
   "title": "Bridgessa",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "tagline": "Play both hands and win the tricks your contract asks for",
   "order": 170,
   "draft": false,
@@ -104,6 +104,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de bridge en solo",
       "tagline": "Oubliez les enchères et prenez le contrôle des deux mains dans ce jeu de bridge d'un nouveau genre. Apprenez pas à pas tout en défiant une défense impitoyable... à moins d'utiliser des \"Faveurs\" spéciales pour tricher et renverser la partie !",
       "tags": [
         "Bridge",
@@ -112,6 +113,7 @@
       ]
     },
     "en": {
+      "genre": "solo bridge card game",
       "tagline": "Bridge without the bidding: take control of both hands in this new kind of bridge game. Learn step by step while taking on a ruthless defence... unless you use special \"Favours\" to cheat and turn the game around!",
       "tags": [
         "Bridge",
@@ -177,12 +179,12 @@
     "user": "newrare",
     "project": "bridgessa",
     "channel": "html5",
+    "short": "Solo bridge without the bidding: play both hands and make your contract.",
     "tags": [
-      "bridge",
-      "puzzle",
-      "singleplayer",
       "2d",
-      "casual"
+      "bridge",
+      "casual",
+      "singleplayer"
     ],
     "genre": "Card Game",
     "viewport": [
@@ -837,8 +839,8 @@
   },
   "android": {
     "appId": "com.newrare.bridgessa",
-    "versionName": "0.11.1",
-    "versionCode": 7,
+    "versionName": "0.11.2",
+    "versionCode": 8,
     "ads": {
       "rewarded": false,
       "interstitial": false

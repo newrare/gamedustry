@@ -237,7 +237,9 @@ development pages and answer only to the short rules in their own sections.
 1. Update `#intro-title` / `#intro-tagline` in `page.html` to match `CONFIG`, then
    describe the game **once**, in `games/<slug>/manifest.json`: `title`,
    `version`, `order`, `draft`, `targets`, `theme`, `copy.fr` / `copy.en` (one
-   tagline and three tags each) and `description` (the long English write-up).
+   tagline, three tags and a `genre` each — the kind of game in the words people
+   search for, `"snake game"` / `"jeu de snake"`, lowercase and masculine in
+   French, which leads the title of its page on the site) and `description` (the long English write-up).
    Translate the game in the same file: `web.copy.fr.strings`, one entry per
    English string it writes — `node tools/lab/scan-text.mjs <slug>` lists what is
    missing and `make text` is the desk to fill it in.
@@ -3308,6 +3310,16 @@ its own, deployed by Vercel from this repo.
   the only strings it owns are their chrome ("How to play", "From level 4").
   The site shows every page of a guide, including the ones the game keeps
   locked until their level.
+- **A game's page is titled by what people search for, not by its name alone**:
+  the manifest's `copy.<lang>.genre` leads the title (60 characters at most),
+  the h1, the description (160) and the structured data of `/guide/<slug>`
+  (`tools/build/site-guide.mjs`) — nobody who has never met Vipera types
+  "Vipera", many type "snake game". The genre says what the game IS, never a
+  rival's brand.
+- **The pages draw the small icon**, `assets/image/icon/small/<slug>.png` (176
+  px, palette, ~25 KB against ~180 KB for the thumb), copied as `icon-s.png`; a
+  game without one shows its full thumb. Cut it with the thumb:
+  `ffmpeg -i assets/image/icon/thumb/<slug>.png -vf "scale=176:176:flags=lanczos,split[a][b];[a]palettegen=max_colors=255:reserve_transparent=1[p];[b][p]paletteuse=dither=sierra2_4a" assets/image/icon/small/<slug>.png`
 - **Game copy lives in `games.js`**, one short tagline and three tags per
   language. Long developer descriptions stay in the root `index.html` gallery.
 - **The cards are ordered by creation, newest first**: the first commit that

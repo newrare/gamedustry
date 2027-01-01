@@ -1,7 +1,7 @@
 {
   "slug": "vipera",
   "title": "Vipera",
-  "version": "1.12.1",
+  "version": "1.12.2",
   "tagline": "Tap to swerve the viper and grow for maximum bonus",
   "order": 80,
   "draft": false,
@@ -203,6 +203,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de snake",
       "tagline": "Glissez-vous dans la peau de Vipera et explorez cinq biomes remplis de pièges et de défis. Un simple Tap suffit pour changer de direction mais il faudra maîtriser l'art de l'ondulation pour faire le plein de bonus et devenir le roi du classement !",
       "tags": [
         "Snake",
@@ -211,6 +212,7 @@
       ]
     },
     "en": {
+      "genre": "snake game",
       "tagline": "Slip into Vipera's skin and explore five biomes packed with traps and challenges. One tap changes direction, but you'll need to master the art of the slither to collect bonuses and top the leaderboard!",
       "tags": [
         "Snake",
@@ -276,15 +278,16 @@
     "user": "newrare",
     "project": "vipera",
     "channel": "html5",
+    "short": "A one-tap snake game: weave through the traps and grow.",
     "tags": [
+      "2d",
       "arcade",
       "casual",
-      "singleplayer",
-      "2d",
       "endless",
-      "snake",
+      "high-score",
       "one-button",
-      "high-score"
+      "singleplayer",
+      "snake"
     ],
     "genre": "Action",
     "viewport": [
@@ -461,8 +464,8 @@
   },
   "android": {
     "appId": "com.newrare.vipera",
-    "versionName": "1.12.1",
-    "versionCode": 6,
+    "versionName": "1.12.2",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false

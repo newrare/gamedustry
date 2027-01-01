@@ -1,7 +1,7 @@
 {
   "slug": "marshmelt",
   "title": "Marshmelt",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "tagline": "Tap where you aim to fling the marshmallow from rock to rock over the lava",
   "order": 130,
   "draft": false,
@@ -341,6 +341,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de saut",
       "tagline": "Ton marshmallow rebondit de rocher en rocher. Grimpe sans t'arrêter pour échapper aux flammes.",
       "tags": [
         "Jump",
@@ -349,6 +350,7 @@
       ]
     },
     "en": {
+      "genre": "lava jumping game",
       "tagline": "Your marshmallow friend hops from rock to rock. Keep climbing or you burn.",
       "tags": [
         "Jump",
@@ -865,15 +867,17 @@
     "user": "newrare",
     "project": "marshmelt",
     "channel": "html5",
+    "short": "A one-tap jumping game: fling a marshmallow up the rocks before the lava gets it.",
     "tags": [
+      "2d",
       "arcade",
       "casual",
-      "singleplayer",
-      "2d",
-      "physics",
       "endless",
+      "high-score",
+      "physics",
+      "singleplayer",
       "one-button",
-      "high-score"
+      "lava"
     ],
     "genre": "Action",
     "viewport": [
@@ -1064,8 +1068,8 @@
   },
   "android": {
     "appId": "com.newrare.marshmelt",
-    "versionName": "1.9.1",
-    "versionCode": 6,
+    "versionName": "1.9.2",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false

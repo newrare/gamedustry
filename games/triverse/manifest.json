@@ -1,7 +1,7 @@
 {
   "slug": "triverse",
   "title": "Triverse",
-  "version": "1.16.3",
+  "version": "1.16.4",
   "tagline": "Swipe to jump from path to path",
   "order": 60,
   "draft": false,
@@ -69,6 +69,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de course sans fin",
       "tagline": "Trois cordes de lumière qui se croisent et se recroisent dans une course hypnotisante. Swipe rapidement pour éviter les pièges ou attraper différents bonus. Plus la distance augmente et plus ton score grandit.",
       "tags": [
         "Swipe",
@@ -77,6 +78,7 @@
       ]
     },
     "en": {
+      "genre": "endless runner game",
       "tagline": "Three ropes of light that cross and cross again in a hypnotic run. Swipe fast to dodge the traps or grab different bonuses. The further you go, the higher your score climbs.",
       "tags": [
         "Swipe",
@@ -142,15 +144,17 @@
     "user": "newrare",
     "project": "triverse",
     "channel": "html5",
+    "short": "An endless runner on three ropes of light: swipe, dodge, go further.",
     "tags": [
+      "2d",
       "arcade",
       "casual",
-      "singleplayer",
-      "2d",
-      "endless",
-      "neon",
       "difficult",
-      "high-score"
+      "endless",
+      "high-score",
+      "neon",
+      "singleplayer",
+      "endless-runner"
     ],
     "genre": "Action",
     "viewport": [
@@ -337,8 +341,8 @@
   },
   "android": {
     "appId": "com.newrare.triverse",
-    "versionName": "1.16.3",
-    "versionCode": 17,
+    "versionName": "1.16.4",
+    "versionCode": 18,
     "ads": {
       "rewarded": false,
       "interstitial": false

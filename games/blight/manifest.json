@@ -1,7 +1,7 @@
 {
   "slug": "blight",
   "title": "Blight",
-  "version": "1.16.2",
+  "version": "1.16.3",
   "tagline": "Aim, shoot and match 3 bubbles to push the black magic back",
   "order": 40,
   "draft": false,
@@ -61,6 +61,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de bubble shooter",
       "tagline": "Un Bubble Shooter magique où il faut aller plus vite que le mal qui ronge les bulles. Sois rapide et plus malin que la contamination.",
       "tags": [
         "Vise rapidement",
@@ -69,6 +70,7 @@
       ]
     },
     "en": {
+      "genre": "bubble shooter game",
       "tagline": "A magic bubble shooter where you must outpace the evil gnawing at the bubbles. Be quick, and outsmart the blight.",
       "tags": [
         "Aim fast",
@@ -134,15 +136,15 @@
     "user": "newrare",
     "project": "blight",
     "channel": "html5",
+    "short": "A bubble shooter against the clock: match three before the blight spreads.",
     "tags": [
+      "2d",
       "arcade",
       "casual",
-      "singleplayer",
-      "2d",
-      "match-3",
-      "bubble-shooter",
       "colorful",
-      "high-score"
+      "high-score",
+      "singleplayer",
+      "match-3"
     ],
     "genre": "Puzzle",
     "viewport": [
@@ -317,8 +319,8 @@
   },
   "android": {
     "appId": "com.newrare.blight",
-    "versionName": "1.16.2",
-    "versionCode": 8,
+    "versionName": "1.16.3",
+    "versionCode": 9,
     "ads": {
       "rewarded": false,
       "interstitial": false

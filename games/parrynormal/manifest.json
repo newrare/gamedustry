@@ -1,7 +1,7 @@
 {
   "slug": "parrynormal",
   "title": "Parrynormal",
-  "version": "2.12.2",
+  "version": "2.12.3",
   "tagline": "Turn the shield to parry the balls and throw the monsters back",
   "order": 210,
   "draft": false,
@@ -558,6 +558,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "casse-briques d'Halloween",
       "tagline": "Une petite sorcière pleine de pouvoir, un bouclier magique qui tourne et une nuit pleine de monstres. Renvoie tes propres balles magiques pour repousser la horde d'Halloween au travers de cinq contrées hantées !",
       "tags": [
         "Pouvoir",
@@ -566,6 +567,7 @@
       ]
     },
     "en": {
+      "genre": "Halloween brick breaker",
       "tagline": "One little witch full of power, a spinning magic shield and a night full of monsters. Parry your own magic balls to push back the Halloween horde across five haunted lands!",
       "tags": [
         "Power",
@@ -631,14 +633,15 @@
     "user": "newrare",
     "project": "parrynormal",
     "channel": "html5",
+    "short": "A Halloween brick breaker with a spinning shield: parry the monster horde.",
     "tags": [
-      "arcade",
-      "tower-defense",
-      "halloween",
-      "casual",
-      "singleplayer",
       "2d",
-      "witch"
+      "arcade",
+      "brick-breaker",
+      "halloween",
+      "singleplayer",
+      "tower-defense",
+      "wizards"
     ],
     "genre": "Action",
     "viewport": [
@@ -1334,8 +1337,8 @@
   },
   "android": {
     "appId": "com.newrare.parrynormal",
-    "versionName": "2.12.2",
-    "versionCode": 7,
+    "versionName": "2.12.3",
+    "versionCode": 8,
     "ads": {
       "rewarded": false,
       "interstitial": false

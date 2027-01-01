@@ -211,7 +211,9 @@ async function finish(source, { route, lang, image, jsonld, games }) {
   let html = fillLang(source, lang);
 
   if (html.includes('id="gamesGrid"')) {
-    const page = await sitePage(games, root);
+    /* Written as from the root, like the rest of the page: reroot() below adds
+       the way back, once. */
+    const page = await sitePage(games, '');
     const n = page.games.length;
     const cards = page.games.map((g) => page.gameCard(g, lang)).join('');
     html = html.replace(/(<div class="games" id="gamesGrid">)(<\/div>)/, (all, a, b) => a + cards + b);
@@ -386,6 +388,10 @@ async function main() {
     const imgDir = path.join(OUT, 'image', 'games', slug);
     await mkdir(imgDir, { recursive: true });
     await cp(icon, path.join(imgDir, 'icon.png'));
+    /* What the pages draw, at 44 to 88 px: the 320 px icon is ~180 KB and the
+       front page shows them all. A game with no small cut shows the full one. */
+    const small = path.join(ROOT, 'assets', 'image', 'icon', 'small', slug + '.png');
+    await cp(existsSync(small) ? small : icon, path.join(imgDir, 'icon-s.png'));
 
     /* The game's happy face, for the hero's cast (site/script.js,
        initHeroCast). It is the shipping cut the games already embed —

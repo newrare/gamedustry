@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/pawko — do not edit",
  "slug": "pawko",
- "stamp": "414e52c15dd8c832",
+ "stamp": "5ae0789a23593f95",
  "en": {
   "title": "Pawko",
   "howTo": "Drag a card onto the board to drop a wave of balls",

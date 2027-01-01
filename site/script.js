@@ -410,7 +410,7 @@ function gameCard(g, l) {
       art +
       '<div class="game-body">' +
       '<div class="game-top">' +
-        '<img class="game-icon" src="' + dir + 'icon.png" alt="' + escapeHtml(g.name) + '" width="64" height="64" loading="lazy">' +
+        '<img class="game-icon" src="' + dir + 'icon-s.png" alt="' + escapeHtml(g.name) + '" width="64" height="64" loading="lazy">' +
         guide +
       '</div>' +
       '<h3 class="game-name">' + escapeHtml(g.name) + '</h3>' +

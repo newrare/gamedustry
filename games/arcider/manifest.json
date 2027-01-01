@@ -1,7 +1,7 @@
 {
   "slug": "arcider",
   "title": "Arcider",
-  "version": "1.16.3",
+  "version": "1.16.4",
   "tagline": "Lean your ship left or right to overtake and never break your shield",
   "order": 70,
   "draft": false,
@@ -68,6 +68,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de course arcade",
       "tagline": "Vingt pilotes s'affrontent dans une course arcade au parfum de Battle Royale. Esquive pièges et rivaux. Choisis entre vitesse ou sécurité.",
       "tags": [
         "Arcade",
@@ -76,6 +77,7 @@
       ]
     },
     "en": {
+      "genre": "arcade racing game",
       "tagline": "Twenty pilots fight through an arcade race with a light touch of battle royale. Dodge the traps and your rivals, and choose speed or safety.",
       "tags": [
         "Arcade",
@@ -141,14 +143,15 @@
     "user": "newrare",
     "project": "arcider",
     "channel": "html5",
+    "short": "Arcade racing meets battle royale: twenty pilots, and a shield that never refills.",
     "tags": [
-      "arcade",
-      "casual",
-      "singleplayer",
       "2d",
       "endless",
+      "high-score",
       "neon",
-      "high-score"
+      "singleplayer",
+      "arcade",
+      "battle-royale"
     ],
     "genre": "Racing",
     "viewport": [
@@ -323,8 +326,8 @@
   },
   "android": {
     "appId": "com.newrare.arcider",
-    "versionName": "1.16.3",
-    "versionCode": 12,
+    "versionName": "1.16.4",
+    "versionCode": 13,
     "ads": {
       "rewarded": false,
       "interstitial": false

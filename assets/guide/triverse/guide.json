@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/triverse — do not edit",
  "slug": "triverse",
- "stamp": "b14c63b50c1b78e2",
+ "stamp": "6e7740c251584401",
  "en": {
   "title": "Triverse",
   "howTo": "Swipe to jump from path to path",

@@ -249,6 +249,24 @@
       finaleDrain: 0.85,             // the light draining into the hub...
       finaleDrama: 2.0,              // ...inside the whole power-down
 
+      /* THE LAST CHANCE. With one ray left out of the ink, popping it throws
+         the ink back to `lastCover` of the dial and pays `lastBonus` per level
+         of the dial, on top of the ray: the deeper the run, the faster the ink
+         and the shorter that last ray lives, so the bonus follows the risk.
+         Neither the combo nor a SCORE window multiplies it. However fast the
+         ink has become, that last ray lives `lastHold` seconds: under that the
+         chance is only there on paper.
+
+         It is PLAYED like a four-line clear: a hit-stop on the ray that pays,
+         then the ink blown back one pair of rays at a time, each on its own
+         beat and its own note, and the callout on the last one. */
+      lastCover: 0.5,                // share of the dial still inked after it
+      lastHold:  2,                  // seconds the last ray lives, at the least
+      lastStop:  0.11,               // the hit-stop on the ray that pays
+      lastLead:  0.1,                // ...then the beat before the first pair
+      lastStep:  0.17,               // seconds between two pairs coming out
+      lastBonus: 100,                // points, times the dial's level
+
       star2: 7000, star3: 18000,
 
       /* --- THE SPECIAL BEADS ------------------------------------------------
@@ -556,6 +574,7 @@
     var capped = false;             // the round ended on the hidden level clock
     var blockedEnd = false;         // the endless run ended on a fusion the eclipse blocked
     var darkLine = [];              // per ray: already lined up inside the eclipse at the last read
+    var lastGain = 0;               // what the last chance under way has paid so far
     var blastRun, blastGain, bestBlast;   // the power chain currently burning
     var best, clock, grab, touched, flyers, blobs, flares, resting, armed;
     var finale;                     // the wind-down after the clock (see onTimeUp)
@@ -1095,16 +1114,17 @@
          - a single ray            it STOPS for `HOLD` seconds
          - two rays or more        it gives ground back  (`multi`)
          - a whole plate emptied   it gives more back    (`blast`)
+         - the LAST lit ray        it draws back to half the dial (`rescue`)
 
        The level is Tetris's: every `LINES` rays popped is one level, and the
        shadow closes `STEP` times faster at each. Nothing else accelerates it —
        the pressure comes from the player's own progress, which is what makes a
        good run end as decisively as a bad one.
 
-       It ends the moment no ray is left. Note the last-stand that leaves open
-       on purpose: at one lit ray you can no longer double, but you can pop
-       that ray over and over, bank the hub's meter, and spend the CHARGE it
-       buys to unzip a plate — a ring cleared is three rays of daylight back.
+       It ends the moment no ray is left. At one lit ray you can no longer
+       double, so that ray is the last chance instead: popping it is worth half
+       the dial and a bonus (D.lastCover, D.lastBonus), as often as the player
+       dares to come back to it.
 
        It owns exactly ONE hook into the rules: `dead()`, read by rayColour.
        Since scan() feeds both the armed preview and the payout, the shadow can
@@ -1164,6 +1184,10 @@
       var cover = 0, free = N, freed = false, over = false;
       var lines = 0, level = 1, hold = 0, slowLeft = 0;
       var flash = 0, shove = 0, shown = -1;
+      var back = -1;                 // the cover a rescue is drawing back to, -1 otherwise
+      var pair = 0, stepT = 0, from = 0, to = 0;   // ...the pair coming out, its clock, its span
+      var extra = 0;                 // ...and the ground its own rays won meanwhile
+      var joy = [];                  // per ray: when its beads jump (bump)
       var shade0 = [], hits = [0, 0, 0], missed = [], misses = [];
       var ink = null, inkR = 0;
 
@@ -1181,10 +1205,10 @@
       function reset() {
         cover = start; free = N; freed = false; over = false;
         lines = 0; level = 1; hold = 0; slowLeft = 0;
-        flash = 0; shove = 0; shown = -1;
+        flash = 0; shove = 0; shown = -1; back = -1;
         hits[0] = hits[1] = hits[2] = 0;
         misses.length = 0;
-        for (var s = 0; s < N; s++) { shade0[s] = false; missed[s] = -9; }
+        for (var s = 0; s < N; s++) { shade0[s] = false; missed[s] = -9; joy[s] = -9; }
         if (on) { recount(); HUD.setLeft(level, "Level"); HUD.setRight(lines, "Rays"); }
       }
 
@@ -1195,6 +1219,8 @@
       function rate() {
         return GROW * Math.pow(STEP, level - 1) * (slowLeft > 0 ? D.slowFactor : 1);
       }
+      // ...and never so fast that the last ray is gone before it can be played.
+      function creep() { return free === 1 ? Math.min(rate(), 1 / D.lastHold) : rate(); }
       function slow(sec) {
         if (!on || over) return;
         slowLeft = Math.max(slowLeft, sec);
@@ -1250,15 +1276,17 @@
          the way out, since the guide can open over a round it is pausing.
          `slowing` paints the green rim a SLOW bead leaves. */
       function lend(c, slowing, fn) {
-        var keep = [cover, hold, shove, flash, slowLeft, ink, inkR, on];
+        var keep = [cover, hold, shove, flash, slowLeft, ink, inkR, on, free, back];
         try {
           cover = c; hold = 0; shove = 0; flash = 0; slowLeft = slowing ? 1 : 0; on = true;
+          free = c >= N - 1 ? 1 : N; back = -1;      // the last ray's gold, on its own page only
           inkR = rimR * 1.01; ink = bakeInk(Math.ceil(inkR * 2));
           fn();
         } finally {
           freeCanvas(ink);
           cover = keep[0]; hold = keep[1]; shove = keep[2]; flash = keep[3];
           slowLeft = keep[4]; ink = keep[5]; inkR = keep[6]; on = keep[7];
+          free = keep[8]; back = keep[9];
         }
       }
 
@@ -1302,6 +1330,19 @@
         ctx.closePath();
       }
 
+      // The blot's two fronts alone, hub to rim: what the gold is laid on, since
+      // a stroke that wide would show the wedge's outer side on the rim.
+      function frontPath(half) {
+        var i, r, a, side, n = 14, R0 = hubR * 0.25, R1 = inkR * 1.03;
+        ctx.beginPath();
+        for (side = -1; side <= 1; side += 2)
+          for (i = 0; i <= n; i++) {
+            r = R0 + (R1 - R0) * (i / n);
+            a = Math.PI + side * (half + wobble(r, side));
+            if (i) ctx.lineTo(px(a, r), py(a, r)); else ctx.moveTo(px(a, r), py(a, r));
+          }
+      }
+
       /* How far the shadow reaches, as a half-angle off the bottom. A ray dies
          when its whole slot is inside it, which is what makes `cover` read in
          rays: 1 is the bottom ray alone, 11 leaves only 12 o'clock, 12 is the
@@ -1325,8 +1366,10 @@
            once per crossing rather than once per frame. */
         if (f !== shown) {
           shown = f;
-          if (f <= WARN && f > 0) {
+          if (f <= WARN && f > 0 && back < 0) {
             Overlay.vignette(D.colours[0], 0.85, 520);
+            // named the first time a player gets there (web only, see learnSpec)
+            if (f === 1 && window.__GUIDE__) Notify.learn("lastchance");
           }
         }
       }
@@ -1335,8 +1378,11 @@
         var i;
         if (finale) return;                    // the machine is powering down
         if (slowLeft > 0) slowLeft = Math.max(0, slowLeft - dt);
-        if (hold > 0) hold = Math.max(0, hold - dt);
-        else cover = Math.min(N, cover + rate() * dt);
+        if (back >= 0) {
+          retreat(dt);
+        }
+        else if (hold > 0) hold = Math.max(0, hold - dt);
+        else cover = Math.min(N, cover + creep() * dt);
         if (flash > 0) flash = Math.max(0, flash - dt * 1.8);
         if (shove > 0) shove = Math.max(0, shove - dt * 2.4);
         for (i = misses.length - 1; i >= 0; i--) {
@@ -1356,6 +1402,8 @@
          payout, says its name. */
       function give(rays, word) {
         if (!on || over) return;
+        // a rescue is already drawing it back: won on top, paid as it lands
+        if (back >= 0) { extra += rays; return; }
         cover = Math.max(0, cover - rays);
         flash = 0.7; shove = 1;
         recount();
@@ -1372,6 +1420,76 @@
         if (!on) return;
         hold = Math.max(hold, HOLD);
         give(n > 2 ? PUSH.triple : PUSH.multi);     // silent: pop() named it
+      }
+
+      /* THE LAST CHANCE (D.lastCover). `last` says the dial is down to one lit
+         ray, `rescue` is that ray paying: the ink is sent back to half the
+         dial and held there like after any other ray, and the bonus is handed
+         to pop(), which adds it to the move. While the ink is drawing back,
+         `saving` keeps the board from calling a ray "Blocked" that is about to
+         come out, and keeps the endless run from ending on the very move that
+         saved it (resolve). */
+      function last() { return on && !over && !finale && back < 0 && free === 1; }
+      function saving() { return back >= 0; }
+      function rescue() {
+        back = N * D.lastCover;
+        pair = 0; extra = 0; stepT = D.lastLead; from = to = cover;
+        hold = Math.max(hold, HOLD);
+        flash = 1; shove = 1;
+        joy[0] = clock;
+        return D.lastBonus * level;
+      }
+
+      /* The ink on its way back, a pair of rays a beat: it is thrown past the
+         next pair, skids to a stop there, and is thrown again. Every ray that
+         comes out is read on that very frame (uncovered), so one already lined
+         up pays on its own beat of the clear. */
+      function retreat(dt) {
+        shove = 1;
+        stepT -= dt;
+        if (stepT <= 0) {
+          if (pair && to <= back) {
+            cover = Math.max(0, back - extra); back = -1;
+            for (var s = 0; s < N; s++)          // the whole of what was won, from the top down
+              if (depth(s) > reach() + 1e-6) joy[s] = clock + Math.abs(wrap(s * SLOT)) / SLOT * 0.035;
+            saved();
+            return;
+          }
+          pair++; stepT += D.lastStep;
+          from = cover; to = Math.max(back, N - 2 * pair);
+          rayOut(pair);
+        }
+        if (pair) {
+          var p = 1 - clamp(1 - stepT / D.lastStep, 0, 1);
+          cover = Math.min(cover, to + (from - to) * p * p * p);
+        }
+      }
+
+      // One pair of rays thrown clear of the ink: a bar of gold on each, its
+      // beads jumping, and the ink torn off both edges in crumbs.
+      function rayOut(n) {
+        var side, i, a, r, out;
+        flash = 1;
+        for (side = -1; side <= 1; side += 2) {
+          a = side * n * SLOT;
+          joy[mod(side * n, N)] = clock;
+          flares.push({ s: mod(side * n, N), hex: "#ffd43b", life: D.flareTime * 1.5 });
+          out = side > 0 ? a : a + Math.PI;      // along the rim, away from 12 o'clock
+          for (i = 0; i < 3; i++) {
+            r = rings[i].rad;
+            Fx.burst(px(a, r), py(a, r), { color: ["#ffd43b", "#fff6d8", "#4a3a86", "#1a1236"], count: 7,
+                                           angle: out, spread: 1.3, speed: 460, life: 0.5, grav: 620, size: 6 });
+          }
+        }
+        // three notes of one chord, and the callout's own sound is the fourth
+        Sound.clip("rayout", 0.6, [1, 1.26, 1.5][Math.min(n, 3) - 1]);
+        Fx.shake(7 + n * 3, 0.16);
+      }
+
+      // How big a bead on ray `s` is drawn: 1, or the jump of a ray just won.
+      function bump(s) {
+        var t = (clock - joy[s]) / 0.3;
+        return on && t > 0 && t < 1 ? 1 + 0.24 * Math.sin(Math.PI * t) : 1;
       }
 
       // Tetris's clock: the lines are the rays, and only they move the level.
@@ -1434,8 +1552,12 @@
         var full = GROW * Math.pow(STEP, level - 1);
         var slowed = Math.max(0, slowLeft - hold);        // it burns through the hold too
         var crawl = full * D.slowFactor;
-        if (need <= slowed * crawl) return hold + need / crawl;
-        return hold + slowed + (need - slowed * crawl) / full;
+        // the top ray outlives the others: the ink never takes it in less than lastHold
+        var late = need > 0 && depth(s) * 2 / SLOT > N - 1 ? Math.min(need, 1) : 0, t;
+        need -= late;
+        if (need <= slowed * crawl) t = need / crawl;
+        else t = slowed + (need - slowed * crawl) / full;
+        return hold + t + late * Math.max(D.lastHold, 1 / full);
       }
 
       /* How deeply a POINT sits in the ink, 0..1 — the beads are drawn over
@@ -1514,14 +1636,20 @@
              is where all three states are read: white for ground just won
              back, cyan for the ink held still by a ray, green for the ink
              merely slowed by a SLOW bead. */
-          col = shove > 0 ? "#ffffff"
+          /* ...and gold for the last chance, on both sides of it: breathing
+             while one ray is left to play for, ablaze while the ink is thrown
+             back off the dial. */
+          var gold = back >= 0 ? 1 : last() ? 0.5 + 0.5 * Math.sin(clock * 11) : 0;
+          col = gold > 0 || (on && free === 1) ? "#ffd43b"
+              : shove > 0 ? "#ffffff"
               : hold > 0 ? "#35e0ff"
               : slowLeft > 0 ? "#3ff0a0" : "#c9c2ff";
-          wedgePath(half, 0, true);
+          if (gold > 0) frontPath(half); else wedgePath(half, 0, true);
           ctx.lineWidth = 14;
           ctx.strokeStyle = rgba(col, 0.05 + flash * 0.1);
+          if (gold > 0) { ctx.lineWidth = 14 + gold * 22; ctx.strokeStyle = rgba(col, 0.1 + gold * 0.28); }
           ctx.stroke();
-          ctx.lineWidth = 1.6 + shove * 2;
+          ctx.lineWidth = 1.6 + shove * 2 + gold * 3;
           ctx.strokeStyle = rgba(col, 0.55 + flash * 0.35);
           ctx.stroke();
           ctx.restore();
@@ -1573,6 +1701,7 @@
       var api = { on: false, arm: arm, build: build, reset: reset, update: update,
                dead: dead, life: life, sink: sink, miss: miss, slow: slow,
                uncovered: uncovered, single: single, multi: multi, line: line,
+               last: last, saving: saving, rescue: rescue, bump: bump,
                bead: bead, blast: blast, draw: draw, lend: lend,
                level: function () { return level; },
                lines: function () { return lines; },
@@ -1626,8 +1755,11 @@
                Only a ray NEWLY lined up does: one left standing there would
                otherwise break every freeze to come for free. */
             if (iced && !darkLine[s]) broke = true;
-            Eclipse.miss(s, iced && !darkLine[s]);
-            blocked = s;
+            // a last chance just taken: the ink is on its way off these rays
+            if (!Eclipse.saving()) {
+              Eclipse.miss(s, iced && !darkLine[s]);
+              blocked = s;
+            }
           }
           darkLine[s] = line;
         }
@@ -2123,6 +2255,7 @@
       // Read before the rays fire anything: a meter that was dark when the
       // move was made banks nothing from it and pays nothing on it.
       var shut = meterShut();
+      var last = Eclipse.last();             // the one ray the ink had left
       for (i = 0; i < hits.length; i++) {
         s = hits[i];
         colour = rayColour(s);
@@ -2153,7 +2286,7 @@
           fireSuper(v, r, k, colour);          // the ray's colour, not the bead's
         }
         flares.push({ s: s, hex: hex, life: D.flareTime });
-        if (hits.length === 1 && !cascade) {
+        if (hits.length === 1 && !cascade && !last) {
           a = s * SLOT;
           Pop.show("score", { word: "+" + pts,
                               at: { x: px(a, rings[1].rad), y: py(a, rings[1].rad) } });
@@ -2168,7 +2301,14 @@
         if (window.__GUIDE__) Notify.learn("spark");
       }
 
-      if (hits.length > 1) {
+      if (last) {
+        gained += Eclipse.rescue();      // half the dial back, and its bonus
+        lastGain = 0;
+        flares.push({ s: 0, hex: "#ffd43b", life: D.flareTime * 1.8 });
+        Fx.freeze(D.lastStop);
+        Fx.flash("#ffe9a8", 0.45, 2.4);
+        Fx.shake(14, 0.3);
+      } else if (hits.length > 1) {
         multis++;
         // The move is multiplied, not topped up: `gained` still holds only
         // what the rays themselves paid, chain included.
@@ -2193,8 +2333,10 @@
          COMBO, two rays a DOUBLE, three a TRIPLE, four or more a NOVA. Two
          rays is frequent enough that it must not blanket the dial the finger
          is still on, so everything but the four-ray beat stays in the clear
-         band under the HUD. */
-      if (cascade) {
+         band under the HUD. The last chance outranks them all: what it pays,
+         the rays it uncovers included, is said once by saved(). */
+      if (last || Eclipse.saving()) lastGain += gained;
+      else if (cascade) {
         if (clock - comboCallAt >= D.comboCall) {
           comboCallAt = clock;
           Pop.show("combo", { word: "Combo", sub: "x" + combo, at: "hudUnder" });
@@ -2238,6 +2380,30 @@
         HUD.setScore(score);
         Sound.clip("chain", 0.5, 1 + combo * 0.02);
         grant(combo >= 8 ? 2 : 1, colour);
+      }
+    }
+
+    /* THE LAST CHANCE, landed: the ink has stopped at half the dial, and the
+       whole clear is paid out on this one beat — the callout with everything
+       it earned, the light, the boom under the chord. The points themselves
+       are already banked (pop), so a round ending on the way loses none. */
+    function saved() {
+      var i, a;
+      Pop.show("perfect", { word: "Last chance", sub: "+" + lastGain, cls: "last", hold: 1000, at: "hudUnder" });
+      comboCallAt = clock + 1;           // no COMBO over it while it is read
+      Sound.clip("rescue", 0.7);
+      Sound.clip("blast", 0.5, 0.7);
+      HUD.punch("#ffd43b");
+      ScreenFx.play("sunburst", { at: { x: cx, y: cy }, raysAlpha: 0.34, hold: 1.1 });
+      Fx.flash("#ffe9a8", 0.4, 2);
+      Fx.shake(22, 0.45);
+      Fx.ring(cx, cy, { from: hubR, to: rimR * 1.5, color: "#ffd43b", width: 26, life: 0.55 });
+      Fx.ring(cx, cy, { from: hubR, to: rimR * 1.15, color: "#ffffff", width: 12, life: 0.4 });
+      for (i = -3; i <= 3; i++) {
+        a = i * SLOT;
+        Fx.burst(px(a, rimR), py(a, rimR), { color: ["#ffd43b", "#fff6d8", "#ff9f1c"], count: 8,
+                                             angle: a - Math.PI / 2, spread: 0.9, speed: 520,
+                                             life: 0.8, grav: 520, size: 7 });
       }
     }
 
@@ -3187,7 +3353,7 @@
           if (r.slots[k] === null) continue;
           a = r.angle + k * SLOT;
           if (!Enter.begin(px(a, r.rad), py(a, r.rad))) continue;
-          drawBall(r.slots[k], i, px(a, r.rad), py(a, r.rad), 1, 1);
+          drawBall(r.slots[k], i, px(a, r.rad), py(a, r.rad), Eclipse.bump(mod(k + r.step, N)), 1);
           Enter.end();
         }
       }
@@ -3671,6 +3837,9 @@
               [T("Two rays at once"), T("Ray won back")],
               [T("Three rays or more"), T("Two rays won back")],
               [T("A whole ring emptied"), T("Three rays won back")] ], text: T("Ink rises over the dial from the bottom. A ray under the ink can no longer pop.\n\nReach the level's score before the ink covers every ray.") },
+            { id: "lastchance", title: T("Last chance"), pic: function () {
+                return dialPic(1, { ink: 11, armed: [0] }, function (rs) { lineUp(rs, 0, 1); });
+              }, text: T("When the ink leaves a single ray at the top of the dial, pop that ray to push the ink back to halfway.\n\nThis rescue also pays a bonus of 100 points per level reached.") },
             { id: "inklevel", title: T("The ink speeds up"), pic: function () { return dialPic(1, { ink: 8 }); },
               text: T("Every 10 rays popped, the level goes up and the ink rises faster.") },
             { id: "colour", title: T("A new colour"), pic: huesPic, text: T("The game starts with 3 to 5 different colours, depending on the level. A missing colour joins once the dial reaches level 10, and the next one 3 levels later.") }

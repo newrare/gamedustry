@@ -1197,10 +1197,17 @@ h1 span { display: block; }
 }
 
 .gh-eyebrow {
+  display: block;
   font-size: clamp(13px, 1.8vw, 15px);
   font-weight: 800;
   letter-spacing: .2px;
   color: var(--g1);
+}
+
+/* Inside the h1 it keeps its own line and weight, not the name's. */
+.gh h1 .gh-eyebrow {
+  line-height: 1.5;
+  text-shadow: none;
 }
 
 .gh h1 {

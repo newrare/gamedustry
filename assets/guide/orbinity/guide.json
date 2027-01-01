@@ -1,10 +1,10 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/orbinity — do not edit",
  "slug": "orbinity",
- "stamp": "ed8929323318a4e3",
+ "stamp": "cea33fce35565cc6",
  "en": {
   "title": "Orbinity",
-  "howTo": "Tap to fling the cometfrom planet to planet and chain the combos",
+  "howTo": "Tap to fling the comet from planet to planet and chain the combos",
   "chapters": [
    {
     "key": "basics",
@@ -403,7 +403,7 @@
  },
  "fr": {
   "title": "Orbinity",
-  "howTo": "Tape pour propulser la comètede planète en planète et enchaîner les combos",
+  "howTo": "Tape pour propulser la comète de planète en planète et enchaîner les combos",
   "chapters": [
    {
     "key": "basics",

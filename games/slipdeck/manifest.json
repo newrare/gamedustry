@@ -1,7 +1,7 @@
 {
   "slug": "slipdeck",
   "title": "Slipdeck",
-  "version": "1.16.2",
+  "version": "1.16.3",
   "tagline": "Bin or keep the card you are dealt to finish your hand",
   "order": 120,
   "draft": false,
@@ -115,6 +115,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de poker en solo",
       "tagline": "Glisse à droite pour garder et à gauche pour jeter. Redécouvre le Poker en version dynamique et addictive ! Bâtis la main ultime, combine et triche avec des Jokers déjantés. Déclenche des cascades de multiplicateurs pour exploser tous tes scores dans ce jeu de cartes pensé pour mobile.",
       "tags": [
         "Swipe",
@@ -123,6 +124,7 @@
       ]
     },
     "en": {
+      "genre": "solo poker card game",
       "tagline": "Swipe right to keep and left to discard. Rediscover Poker in a dynamic, addictive version! Build the ultimate hand, combine and cheat with wacky Jokers. Trigger cascades of multipliers to blow up all your scores in this card game made for mobile.",
       "tags": [
         "Swipe",
@@ -188,13 +190,13 @@
     "user": "newrare",
     "project": "slipdeck",
     "channel": "html5",
+    "short": "Solo poker, one card at a time: keep it, bin it, cheat with Jokers.",
     "tags": [
+      "2d",
       "arcade",
       "casual",
-      "singleplayer",
-      "2d",
-      "poker",
-      "high-score"
+      "high-score",
+      "singleplayer"
     ],
     "genre": "Card Game",
     "viewport": [
@@ -365,8 +367,8 @@
   },
   "android": {
     "appId": "com.newrare.slipdeck",
-    "versionName": "1.16.2",
-    "versionCode": 8,
+    "versionName": "1.16.3",
+    "versionCode": 9,
     "ads": {
       "rewarded": false,
       "interstitial": false

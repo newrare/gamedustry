@@ -1,7 +1,7 @@
 {
   "slug": "chainring",
   "title": "Chainring",
-  "version": "1.16.1",
+  "version": "1.16.2",
   "tagline": "Tap to the beat, at the exact instant a ball hits a ring",
   "order": 20,
   "draft": false,
@@ -62,6 +62,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de rythme",
       "tagline": "Tape au rythme de la musique. Une bille hypnotisante rebondit dans des anneaux sans fin sans jamais perdre le tempo.",
       "tags": [
         "Rythme",
@@ -70,6 +71,7 @@
       ]
     },
     "en": {
+      "genre": "rhythm game",
       "tagline": "Tap to the beat of the music. A hypnotising ball bounces inside endless rings without ever losing the beat.",
       "tags": [
         "Rhythm",
@@ -135,14 +137,15 @@
     "user": "newrare",
     "project": "chainring",
     "channel": "html5",
+    "short": "A one-tap rhythm game: hit every ring on the beat.",
     "tags": [
+      "2d",
       "arcade",
       "casual",
-      "singleplayer",
-      "2d",
+      "high-score",
       "music",
       "one-button",
-      "high-score"
+      "singleplayer"
     ],
     "genre": "Rhythm",
     "viewport": [
@@ -321,8 +324,8 @@
   },
   "android": {
     "appId": "com.newrare.chainring",
-    "versionName": "1.16.1",
-    "versionCode": 20,
+    "versionName": "1.16.2",
+    "versionCode": 21,
     "ads": {
       "rewarded": false,
       "interstitial": false

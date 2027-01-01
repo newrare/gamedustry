@@ -1,7 +1,7 @@
 {
   "slug": "orbinity",
   "title": "Orbinity",
-  "version": "1.11.2",
+  "version": "1.11.3",
   "tagline": "Tap to fling the comet from planet to planet and chain the combos",
   "order": 50,
   "draft": false,
@@ -168,6 +168,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de gravité spatiale",
       "tagline": "Une comète en orbite et un billard galactique. Libère la comète au bon moment pour rompre la gravité et la propulser vers l'astre suivant. Enchaîne les trajectoires sans faille pour alimenter ton combo !",
       "tags": [
         "Précision",
@@ -176,6 +177,7 @@
       ]
     },
     "en": {
+      "genre": "space gravity game",
       "tagline": "A comet in orbit. A billiard game on a galactic scale. Release the comet at the right moment to snap gravity and fling it towards the next celestial body. Chain trajectories without a mistake to build a combo!",
       "tags": [
         "Precision",
@@ -241,15 +243,17 @@
     "user": "newrare",
     "project": "orbinity",
     "channel": "html5",
+    "short": "A one-tap gravity game: fling your comet from planet to planet.",
     "tags": [
+      "2d",
       "arcade",
       "casual",
-      "singleplayer",
-      "2d",
-      "space",
-      "physics",
+      "high-score",
       "one-button",
-      "high-score"
+      "physics",
+      "singleplayer",
+      "space",
+      "gravity"
     ],
     "genre": "Action",
     "viewport": [
@@ -448,8 +452,8 @@
   },
   "android": {
     "appId": "com.newrare.orbinity",
-    "versionName": "1.11.2",
-    "versionCode": 8,
+    "versionName": "1.11.3",
+    "versionCode": 9,
     "ads": {
       "rewarded": false,
       "interstitial": false

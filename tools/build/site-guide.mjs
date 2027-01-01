@@ -35,6 +35,10 @@ const T = {
     sub: 'Guide and rules',
     title: '{name} — guide, rules and tips | Newrare',
     desc: '{name}: {how}. The complete guide — {chapters}.',
+    kind: 'Free online {genre}',
+    kindTitle: '{name} — free online {genre}',
+    kindMore: ', rules and guide',
+    kindDesc: ['Play {name}, a free online {genre}.', '{how}.', 'No install, no account.', 'Full guide: {chapters}.'],
     how: 'How to play',
     contents: 'Contents',
     play: 'Play now',
@@ -56,6 +60,10 @@ const T = {
     sub: 'Guide et règles',
     title: '{name} — guide, règles et astuces | Newrare',
     desc: '{name} : {how}. Le guide complet — {chapters}.',
+    kind: '{genre} gratuit en ligne',
+    kindTitle: '{name} — {genre} gratuit en ligne',
+    kindMore: ', règles et guide',
+    kindDesc: ['Joue à {name}, {genre} gratuit en ligne.', '{how}.', 'Sans installation ni compte.', 'Guide complet : {chapters}.'],
     how: 'Comment jouer',
     contents: 'Sommaire',
     play: 'Jouer maintenant',
@@ -99,6 +107,26 @@ const RESERVED = new Set(['top', 'nav', 'navLinks', 'brand', 'langToggle', 'burg
 function anchor(id) {
   const a = String(id).replace(/[^A-Za-z0-9_-]+/g, '-');
   return RESERVED.has(a) || /^ch-/.test(a) ? 'p-' + a : a;
+}
+
+function capital(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/* A search result cuts a title at about 60 characters and a description at
+   about 160: each keeps what comes first and takes the rest only when it fits
+   whole, so neither ever ends in the middle of a sentence. */
+const TITLE_MAX = 60;
+const DESC_MAX = 160;
+function titled(s, ...more) {
+  return more.reduce((out, m) => ((out + m).length <= TITLE_MAX ? out + m : out), s);
+}
+function described(parts) {
+  return parts.reduce((out, p) => {
+    const next = out ? out + ' ' + p : p;
+    if (next.length <= DESC_MAX) return next;
+    return !out || DESC_MAX - out.length > 45 ? clip(next, DESC_MAX) : out;
+  }, '');
 }
 
 function clip(s, max) {
@@ -226,12 +254,18 @@ export function guidePage({ game, guide, lang, all, chrome, urlOf }) {
   const name = game.name;
 
   const chapters = book.chapters.filter((c) => c.pages.length);
-  const title = fill(t.title, { name });
-  const desc = clip(fill(t.desc, {
-    name,
+  /* WHAT KIND OF GAME IT IS, in the words someone types who has never heard of
+     it: nobody searches "Vipera", plenty search "snake game". It is the
+     manifest's `copy.<lang>.genre`, and it leads the title, the h1 and the
+     description. A game without one keeps the plain wording. */
+  const genre = copy.genre;
+  const title = genre ? titled(fill(t.kindTitle, { name, genre }), t.kindMore, ' | Newrare') : fill(t.title, { name });
+  const said = {
+    name, genre,
     how: plain(book.howTo).replace(/[.!?]+$/, ''),
     chapters: chapters.map((c) => c.label.toLowerCase()).join(', ')
-  }), 160);
+  };
+  const desc = genre ? described(t.kindDesc.map((p) => fill(p, said))) : clip(fill(t.desc, said), DESC_MAX);
 
   /* THE HERO: the game's own desk scene behind it (its painted backdrop, the
      one a desktop sees around the frame), its happy face standing on the
@@ -249,8 +283,10 @@ export function guidePage({ game, guide, lang, all, chrome, urlOf }) {
   ]);
   main += '<div class="gh-grid"><div class="gh-copy">' +
     '<div class="gh-id">' +
-      `<img class="gh-icon" src="image/games/${slug}/icon.png" alt="${esc(name)}" width="88" height="88">` +
-      `<div><p class="gh-eyebrow">${esc(t.sub)}</p><h1>${esc(name)}</h1></div>` +
+      `<img class="gh-icon" src="image/games/${slug}/icon-s.png" alt="${esc(name)}" width="88" height="88">` +
+      '<div>' + (genre
+        ? `<h1><span class="gh-eyebrow">${esc(capital(fill(t.kind, { genre })))}</span> ${esc(name)}</h1>`
+        : `<p class="gh-eyebrow">${esc(t.sub)}</p><h1>${esc(name)}</h1>`) + '</div>' +
     '</div>' +
     '<ul class="game-tags gh-tags">' + copy.tags.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' +
     `<p class="gh-tagline">${esc(copy.tagline)}</p>` +
@@ -304,7 +340,7 @@ export function guidePage({ game, guide, lang, all, chrome, urlOf }) {
     main += `<section class="wrap g-others" id="others"><h2>${esc(t.others)}</h2><ul>` +
       others.map((g) =>
         `<li style="--g1:${g.accent[0]};--g2:${g.accent[1]}"><a href="guide/${g.slug}/index.html">` +
-        `<img src="image/games/${g.slug}/icon.png" alt="" width="44" height="44" loading="lazy" decoding="async">` +
+        `<img src="image/games/${g.slug}/icon-s.png" alt="" width="44" height="44" loading="lazy" decoding="async">` +
         `<span>${esc(g.name)}</span></a></li>`).join('') +
       '</ul></section>';
   }
@@ -313,7 +349,7 @@ export function guidePage({ game, guide, lang, all, chrome, urlOf }) {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'VideoGame',
+        '@type': ['VideoGame', 'WebApplication'],
         '@id': urlOf('guide/' + slug, lang) + '#game',
         name,
         url: urlOf('guide/' + slug, lang),
@@ -323,9 +359,9 @@ export function guidePage({ game, guide, lang, all, chrome, urlOf }) {
           screenshot: Array.from({ length: Math.min(game.screens, 4) }, (_, i) =>
             urlOf('image/games/' + slug + '/' + String(i + 1).padStart(2, '0') + '.jpg'))
         } : {}),
-        genre: copy.tags,
+        genre: genre ? [genre, ...copy.tags] : copy.tags,
         gamePlatform: ['Web browser'],
-        applicationCategory: 'Game',
+        applicationCategory: 'GameApplication',
         operatingSystem: 'Any',
         playMode: 'SinglePlayer',
         inLanguage: ['en', 'fr'],
@@ -379,7 +415,7 @@ export function guideIndex({ games, guides, lang, chrome, urlOf }) {
     main += `<li style="--g1:${g.accent[0]};--g2:${g.accent[1]}">` +
       `<a href="guide/${g.slug}/index.html">` +
         '<div class="gi-top">' +
-          `<img class="gi-icon" src="image/games/${g.slug}/icon.png" alt="" width="66" height="66" loading="lazy" decoding="async">` +
+          `<img class="gi-icon" src="image/games/${g.slug}/icon-s.png" alt="" width="66" height="66" loading="lazy" decoding="async">` +
           `<h2>${esc(g.name)}</h2>` +
         '</div>' +
         '<ul class="game-tags">' + copy.tags.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' +

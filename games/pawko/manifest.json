@@ -1,7 +1,7 @@
 {
   "slug": "pawko",
   "title": "Pawko",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "tagline": "Drop waves of balls down a pinboard of pegs and play a card between waves",
   "order": 140,
   "draft": false,
@@ -131,6 +131,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de pachinko et de cartes",
       "tagline": "Entre le hasard cruel d'un pachinko et la stratégie magique, tes pattounes de chat porte-bonheur ne suffiront pas. Maîtrise tes cartes, lance les sorts au millimètre et déclenche un combo dévastateur pour pulvériser tous les records !",
       "tags": [
         "Card Deck",
@@ -139,6 +140,7 @@
       ]
     },
     "en": {
+      "genre": "pachinko card game",
       "tagline": "Between the cruel luck of a pachinko and magical strategy, your lucky cat paws won't be enough. Master your cards, cast spells with pinpoint precision and trigger a devastating combo to smash every record!",
       "tags": [
         "Card deck",
@@ -204,16 +206,16 @@
     "user": "newrare",
     "project": "pawko",
     "channel": "html5",
+    "short": "Pachinko meets card game: drop the balls, play your cards, chain the combos.",
     "tags": [
-      "arcade",
-      "casual",
-      "singleplayer",
       "2d",
-      "physics",
-      "pachinko",
-      "pinball",
+      "arcade",
       "cats",
-      "high-score"
+      "high-score",
+      "physics",
+      "pinball",
+      "singleplayer",
+      "deck-building"
     ],
     "genre": "Action",
     "viewport": [
@@ -390,8 +392,8 @@
   },
   "android": {
     "appId": "com.newrare.pawko",
-    "versionName": "0.13.1",
-    "versionCode": 9,
+    "versionName": "0.13.2",
+    "versionCode": 10,
     "ads": {
       "rewarded": false,
       "interstitial": false

@@ -921,6 +921,11 @@ cut in `lab/forge-tower.html` and published by
 `node tools/lab/tower-art.mjs <slug>`; the builder ships it as
 `CONFIG.towerArt` to a game that declares the tower, and to no other.
 
+**The background is painted in the tower's own canvas** (`drawGround`), never
+as a CSS layer: moved by a transform or by its `background-position`, it was
+re-rastered in tiles on every frame the camera climbs (about 1100 tiles for one
+brick carried up, 9 now), and a phone shows those tiles late behind the brick.
+
 **The stage goes full screen.** The first of the two controls in its corner
 lifts the stage — the tower and its basket, four slots wide there — over the
 whole frame, as a card of the shell with no plate: the cross in the frame's

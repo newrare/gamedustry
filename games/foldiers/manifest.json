@@ -1,7 +1,7 @@
 {
   "slug": "foldiers",
   "title": "Foldiers",
-  "version": "1.12.1",
+  "version": "1.12.2",
   "tagline": "Give your troops their orders before the turn ends and conquer the board",
   "order": 180,
   "draft": false,
@@ -292,6 +292,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de stratégie et de conquête",
       "tagline": "Plonge dans un wargame tactique inspiré des origamis ! À la tête des irréductibles Bleus ou des féroces Rouges, chaque région conquise est une victoire sur le papier. Planifie tes mouvements, trompe ton adversaire et domine le plateau avant que le temps ne s'arrête.",
       "tags": [
         "Stratégie",
@@ -300,6 +301,7 @@
       ]
     },
     "en": {
+      "genre": "strategy war game",
       "tagline": "Dive into an origami-inspired tactical wargame! Leading the indomitable Blues or the fierce Reds, every region conquered is a victory on paper. Plan your moves, outwit your opponent and dominate the board before time stops.",
       "tags": [
         "Strategy",
@@ -903,13 +905,14 @@
     "user": "newrare",
     "project": "foldiers",
     "channel": "html5",
+    "short": "A strategy war game on a paper map: give your orders before the turn ends.",
     "tags": [
-      "turn-based-strategy",
-      "war",
+      "2d",
       "paper",
       "singleplayer",
-      "2d",
-      "casual"
+      "turn-based-strategy",
+      "war",
+      "tactical"
     ],
     "genre": "Strategy",
     "viewport": [
@@ -1116,8 +1119,8 @@
   },
   "android": {
     "appId": "com.newrare.foldiers",
-    "versionName": "1.12.1",
-    "versionCode": 8,
+    "versionName": "1.12.2",
+    "versionCode": 9,
     "ads": {
       "rewarded": false,
       "interstitial": false

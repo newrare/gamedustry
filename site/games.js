@@ -20,10 +20,12 @@ window.GAMES = [
     name: "Parrynormal",
     accent: ["#19e6ff", "#6b3fb8"],
     fr: {
+      genre: "casse-briques d'Halloween",
       tagline: "Une petite sorcière pleine de pouvoir, un bouclier magique qui tourne et une nuit pleine de monstres. Renvoie tes propres balles magiques pour repousser la horde d'Halloween au travers de cinq contrées hantées !",
       tags: ["Pouvoir", "Tower Defense", "Casse-briques"]
     },
     en: {
+      genre: "Halloween brick breaker",
       tagline: "One little witch full of power, a spinning magic shield and a night full of monsters. Parry your own magic balls to push back the Halloween horde across five haunted lands!",
       tags: ["Power", "Tower defense", "Brick breaker"]
     }
@@ -33,10 +35,12 @@ window.GAMES = [
     name: "Gelatile",
     accent: ["#3aa8ff", "#ff6fa8"],
     fr: {
+      genre: "jeu de fusion 2048",
       tagline: "Fusionne les gelées jumelles, déjoue les pièges qui visent la grille et fais grimper la tuile jusqu'à 2048. Plusieurs pouvoirs viennent pimenter les parties au travers de 5 biomes.",
       tags: ["Fusion", "Réflexion", "Chiffres"]
     },
     en: {
+      genre: "2048 merge game",
       tagline: "Merge twin jellies, outsmart the traps aiming at the grid and climb the tile all the way to 2048. Several powers spice up your games across 5 biomes.",
       tags: ["Merge", "Puzzle", "Numbers"]
     }
@@ -46,10 +50,12 @@ window.GAMES = [
     name: "Foldiers",
     accent: ["#f2b400", "#1f8a96"],
     fr: {
+      genre: "jeu de stratégie et de conquête",
       tagline: "Plonge dans un wargame tactique inspiré des origamis ! À la tête des irréductibles Bleus ou des féroces Rouges, chaque région conquise est une victoire sur le papier. Planifie tes mouvements, trompe ton adversaire et domine le plateau avant que le temps ne s'arrête.",
       tags: ["Stratégie", "Conquête", "Origami"]
     },
     en: {
+      genre: "strategy war game",
       tagline: "Dive into an origami-inspired tactical wargame! Leading the indomitable Blues or the fierce Reds, every region conquered is a victory on paper. Plan your moves, outwit your opponent and dominate the board before time stops.",
       tags: ["Strategy", "Conquest", "Origami"]
     }
@@ -59,10 +65,12 @@ window.GAMES = [
     name: "Holepocalypse",
     accent: ["#9fe03a", "#b46cff"],
     fr: {
+      genre: "jeu de golf et de zombies",
       tagline: "Golf vs Zombies : testez votre précision sur le green à travers 5 biomes uniques et battez tous les records ! Pas facile d'ajuster son swing quand une horde de zombies s'invite sur le parcours... Découvrez un mélange explosif de précision, de Tower Defense et de pouvoirs destructeurs !",
       tags: ["Golf", "Zombie", "Tower Defense"]
     },
     en: {
+      genre: "zombie golf game",
       tagline: "Golf vs Zombies: test your precision on the green across 5 unique biomes and beat every record! Not easy to adjust your swing when a zombie horde crashes the course… Discover an explosive mix of precision, Tower Defense and destructive powers!",
       tags: ["Golf", "Zombie", "Tower Defense"]
     }
@@ -72,10 +80,12 @@ window.GAMES = [
     name: "Bridgessa",
     accent: ["#ff7a59", "#2ec4b6"],
     fr: {
+      genre: "jeu de bridge en solo",
       tagline: "Oubliez les enchères et prenez le contrôle des deux mains dans ce jeu de bridge d'un nouveau genre. Apprenez pas à pas tout en défiant une défense impitoyable... à moins d'utiliser des \"Faveurs\" spéciales pour tricher et renverser la partie !",
       tags: ["Bridge", "Jeu de carte", "Réflexion"]
     },
     en: {
+      genre: "solo bridge card game",
       tagline: "Bridge without the bidding: take control of both hands in this new kind of bridge game. Learn step by step while taking on a ruthless defence... unless you use special \"Favours\" to cheat and turn the game around!",
       tags: ["Bridge", "Card play", "Brain games"]
     }
@@ -85,10 +95,12 @@ window.GAMES = [
     name: "Grudgeon",
     accent: ["#e2364b", "#9b8cff"],
     fr: {
+      genre: "RPG dungeon crawler",
       tagline: "Chaque porte entrouverte cache un cauchemar. Explore les salles maudites d'un Dungeon Crawler horrifique inspiré du folklore japonais. Terrasse les Yokai dans des combats tactiques au tour par tour.",
       tags: ["RPG", "Horrifique", "Donjon"]
     },
     en: {
+      genre: "dungeon crawler RPG",
       tagline: "Every half-open door hides a nightmare. Explore the cursed rooms of a horror dungeon crawler inspired by Japanese folklore. Defeat the Yokai in tactical turn-based fights.",
       tags: ["RPG", "Horror", "Dungeon"]
     }
@@ -98,10 +110,12 @@ window.GAMES = [
     name: "Pawko",
     accent: ["#ffb830", "#ff4d6d"],
     fr: {
+      genre: "jeu de pachinko et de cartes",
       tagline: "Entre le hasard cruel d'un pachinko et la stratégie magique, tes pattounes de chat porte-bonheur ne suffiront pas. Maîtrise tes cartes, lance les sorts au millimètre et déclenche un combo dévastateur pour pulvériser tous les records !",
       tags: ["Card Deck", "Hasard", "Pouvoir"]
     },
     en: {
+      genre: "pachinko card game",
       tagline: "Between the cruel luck of a pachinko and magical strategy, your lucky cat paws won't be enough. Master your cards, cast spells with pinpoint precision and trigger a devastating combo to smash every record!",
       tags: ["Card deck", "Luck", "Power"]
     }
@@ -111,10 +125,12 @@ window.GAMES = [
     name: "Stratideck",
     accent: ["#f2c14e", "#5aa9ff"],
     fr: {
+      genre: "jeu de cartes et de stratégie",
       tagline: "Face à la menace d'une armée rouge impressionnante, la victoire ne dépendra pas du nombre mais de ton sens tactique. Plonge dans un Deckbuilder stratégique sur grille inspiré du jeu de plateau Stratego. Le bluff et la mémorisation sont tes meilleures armes. Déduis les positions adverses puis capture les cartes ennemies pour les convertir à ta cause. Entre deux duels sous haute tension, prends les rênes de ton campement : fortifie tes défenses, lance des missions d'infiltration, recrute des troupes d'élite et affine ton Deck parmi des centaines de cartes uniques. Sauras-tu déjouer les plans de l'état-major adverse et renverser l'envahisseur ?",
       tags: ["Gestion", "Stratégie", "Deck Building"]
     },
     en: {
+      genre: "strategy card game",
       tagline: "Face the threat of an impressive red army: victory will depend not on numbers but on your tactical sense. Dive into a strategic grid-based Deckbuilder inspired by the Stratego board game. Bluffing and memorisation are your best weapons. Deduce the enemy positions, then capture enemy cards to convert them to your cause. Between tense duels, take charge of your camp: fortify your defences, launch infiltration missions, recruit elite troops and refine your Deck among hundreds of unique cards. Will you foil the plans of the enemy general staff and drive out the invader?",
       tags: ["Management", "Strategy", "Deck building"]
     }
@@ -124,10 +140,12 @@ window.GAMES = [
     name: "Marshmelt",
     accent: ["#ff9d2e", "#ff7a1a"],
     fr: {
+      genre: "jeu de saut",
       tagline: "Ton marshmallow rebondit de rocher en rocher. Grimpe sans t'arrêter pour échapper aux flammes.",
       tags: ["Jump", "Score", "Lave"]
     },
     en: {
+      genre: "lava jumping game",
       tagline: "Your marshmallow friend hops from rock to rock. Keep climbing or you burn.",
       tags: ["Jump", "Score", "Lava"]
     }
@@ -137,10 +155,12 @@ window.GAMES = [
     name: "Echomaze",
     accent: ["#7ef9ff", "#4ade80"],
     fr: {
+      genre: "jeu de labyrinthe et de mémoire",
       tagline: "Deux secondes pour tout voir. Laisse tes impulsions guider ton retour.",
       tags: ["Mémoire", "Écho", "Satisfaisant"]
     },
     en: {
+      genre: "maze memory game",
       tagline: "Just two seconds to memorise the maze. Find your way back by the echo of your pulses.",
       tags: ["Memory", "Echo", "Satisfying"]
     }
@@ -150,10 +170,12 @@ window.GAMES = [
     name: "Gearball",
     accent: ["#7ef9ff", "#ffb44f"],
     fr: {
+      genre: "jeu de circuit à billes",
       tagline: "Voici un jeu frénétique où une machine infernale ne s'arrête jamais ! Entretenez le flux en libérant des barrières sur le fil du rasoir et anticipez les trajectoires pour capturer la précieuse bille électrique. Avec plusieurs dizaines de cartes d'amélioration et des décors mécaniques envoûtants, chaque seconde exige réflexes et précision. Êtes-vous prêt à dompter la machine ?",
       tags: ["Frénétique", "Anticipation", "Amélioration"]
     },
     en: {
+      genre: "marble run game",
       tagline: "A frantic game where an infernal machine never stops! Keep the flow going by releasing gates right on the razor's edge and anticipate trajectories to catch the precious electric marble. With dozens of upgrade cards and enchanting mechanical settings, every second demands reflexes and precision. Are you ready to tame the machine?",
       tags: ["Frantic", "Anticipation", "Upgrade"]
     }
@@ -163,10 +185,12 @@ window.GAMES = [
     name: "Radiam",
     accent: ["#35e0ff", "#8b6cff"],
     fr: {
+      genre: "jeu de match-3",
       tagline: "Aligne trois billes de même couleur. Trouve le coup qui déclenchera des explosions en chaîne !",
       tags: ["Réflexion", "Combo", "Bonus"]
     },
     en: {
+      genre: "match-3 puzzle game",
       tagline: "Line up three beads of the same colour. Find the best move to set off explosion after explosion!",
       tags: ["Reflection", "Combo", "Bonus"]
     }
@@ -176,10 +200,12 @@ window.GAMES = [
     name: "Slipdeck",
     accent: ["#f5c451", "#3ddc97"],
     fr: {
+      genre: "jeu de poker en solo",
       tagline: "Glisse à droite pour garder et à gauche pour jeter. Redécouvre le Poker en version dynamique et addictive ! Bâtis la main ultime, combine et triche avec des Jokers déjantés. Déclenche des cascades de multiplicateurs pour exploser tous tes scores dans ce jeu de cartes pensé pour mobile.",
       tags: ["Swipe", "Jokers", "Combiner"]
     },
     en: {
+      genre: "solo poker card game",
       tagline: "Swipe right to keep and left to discard. Rediscover Poker in a dynamic, addictive version! Build the ultimate hand, combine and cheat with wacky Jokers. Trigger cascades of multipliers to blow up all your scores in this card game made for mobile.",
       tags: ["Swipe", "Jokers", "Combine"]
     }
@@ -189,10 +215,12 @@ window.GAMES = [
     name: "Spinshock",
     accent: ["#40ecff", "#ff4fbe"],
     fr: {
+      genre: "jeu de combat de toupies",
       tagline: "Affrontements de toupies intenses. Touche l'écran au moment précis de l'impact pour éjecter tes rivaux et régénérer ta rotation. Deviens le roi de l'arène de combats en éliminant toutes les toupies adverses.",
       tags: ["Rythme", "Combat", "Physique"]
     },
     en: {
+      genre: "spinning top battle game",
       tagline: "Top vs top. Tap right on impact to blast your rivals away and wind your spin back up. Become the king of the battle arena by eliminating all the rival tops.",
       tags: ["Rhythm", "Combat", "Physics"]
     }
@@ -202,10 +230,12 @@ window.GAMES = [
     name: "Arcider",
     accent: ["#35e8ff", "#7a4dff"],
     fr: {
+      genre: "jeu de course arcade",
       tagline: "Vingt pilotes s'affrontent dans une course arcade au parfum de Battle Royale. Esquive pièges et rivaux. Choisis entre vitesse ou sécurité.",
       tags: ["Arcade", "Battle Royale", "Rapide"]
     },
     en: {
+      genre: "arcade racing game",
       tagline: "Twenty pilots fight through an arcade race with a light touch of battle royale. Dodge the traps and your rivals, and choose speed or safety.",
       tags: ["Arcade", "Battle royale", "Fast"]
     }
@@ -215,10 +245,12 @@ window.GAMES = [
     name: "Chainring",
     accent: ["#4bf5ff", "#4263eb"],
     fr: {
+      genre: "jeu de rythme",
       tagline: "Tape au rythme de la musique. Une bille hypnotisante rebondit dans des anneaux sans fin sans jamais perdre le tempo.",
       tags: ["Rythme", "Musique", "Hypnotisant"]
     },
     en: {
+      genre: "rhythm game",
       tagline: "Tap to the beat of the music. A hypnotising ball bounces inside endless rings without ever losing the beat.",
       tags: ["Rhythm", "Music", "Hypnotic"]
     }
@@ -228,10 +260,12 @@ window.GAMES = [
     name: "Bouncetry",
     accent: ["#ff3b57", "#2f86ff"],
     fr: {
+      genre: "jeu de casse-briques",
       tagline: "Un casse-briques ou l'on ne rattrape pas directement la bille. Vise bien pour faire un maximum de rebond en un seul tir. Touche ensuite l'écran pour activer les interrupteur afin de piéger la bille entre les briques.",
       tags: ["Switch", "Casse-briques", "Interrupteur"]
     },
     en: {
+      genre: "brick breaker game",
       tagline: "A brick breaker where you don't catch the ball directly. Aim carefully to get as many bounces as possible in a single shot. Then tap the screen to turn the switches on and trap the ball between the bricks.",
       tags: ["Switch", "Breakout", "Switch button"]
     }
@@ -241,10 +275,12 @@ window.GAMES = [
     name: "Blight",
     accent: ["#ff8fab", "#7048e8"],
     fr: {
+      genre: "jeu de bubble shooter",
       tagline: "Un Bubble Shooter magique où il faut aller plus vite que le mal qui ronge les bulles. Sois rapide et plus malin que la contamination.",
       tags: ["Vise rapidement", "Grappe de trois", "Contamination"]
     },
     en: {
+      genre: "bubble shooter game",
       tagline: "A magic bubble shooter where you must outpace the evil gnawing at the bubbles. Be quick, and outsmart the blight.",
       tags: ["Aim fast", "Cluster of three", "Race the rot"]
     }
@@ -254,10 +290,12 @@ window.GAMES = [
     name: "Triverse",
     accent: ["#3ce0ff", "#ff5ad4"],
     fr: {
+      genre: "jeu de course sans fin",
       tagline: "Trois cordes de lumière qui se croisent et se recroisent dans une course hypnotisante. Swipe rapidement pour éviter les pièges ou attraper différents bonus. Plus la distance augmente et plus ton score grandit.",
       tags: ["Swipe", "Réflexe", "Course"]
     },
     en: {
+      genre: "endless runner game",
       tagline: "Three ropes of light that cross and cross again in a hypnotic run. Swipe fast to dodge the traps or grab different bonuses. The further you go, the higher your score climbs.",
       tags: ["Swipe", "Reflex", "Run"]
     }
@@ -267,10 +305,12 @@ window.GAMES = [
     name: "Vipera",
     accent: ["#4dff9b", "#12b86a"],
     fr: {
+      genre: "jeu de snake",
       tagline: "Glissez-vous dans la peau de Vipera et explorez cinq biomes remplis de pièges et de défis. Un simple Tap suffit pour changer de direction mais il faudra maîtriser l'art de l'ondulation pour faire le plein de bonus et devenir le roi du classement !",
       tags: ["Snake", "Pièges", "Distance"]
     },
     en: {
+      genre: "snake game",
       tagline: "Slip into Vipera's skin and explore five biomes packed with traps and challenges. One tap changes direction, but you'll need to master the art of the slither to collect bonuses and top the leaderboard!",
       tags: ["Snake", "Traps", "Distance"]
     }
@@ -280,10 +320,12 @@ window.GAMES = [
     name: "Orbinity",
     accent: ["#7cf5ff", "#6d5cff"],
     fr: {
+      genre: "jeu de gravité spatiale",
       tagline: "Une comète en orbite et un billard galactique. Libère la comète au bon moment pour rompre la gravité et la propulser vers l'astre suivant. Enchaîne les trajectoires sans faille pour alimenter ton combo !",
       tags: ["Précision", "Gravité", "Combo"]
     },
     en: {
+      genre: "space gravity game",
       tagline: "A comet in orbit. A billiard game on a galactic scale. Release the comet at the right moment to snap gravity and fling it towards the next celestial body. Chain trajectories without a mistake to build a combo!",
       tags: ["Precision", "Gravity", "Combo"]
     }

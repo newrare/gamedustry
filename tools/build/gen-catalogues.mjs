@@ -88,16 +88,18 @@ function byCreation(list) {
 function siteCatalogue(list) {
   const entries = list.map((m) => {
     const draft = m.draft ? '\n    draft: true,' : '';
+    /* The kind of game, in the words people search for (site-guide.mjs). */
+    const genre = (lang) => (m.copy[lang].genre ? `\n      genre: ${JSON.stringify(m.copy[lang].genre)},` : '');
     const tags = (lang) => m.copy[lang].tags.map((t) => JSON.stringify(t)).join(', ');
     return `  {
     slug: ${JSON.stringify(m.slug)},
     name: ${JSON.stringify(m.title)},
     accent: [${JSON.stringify(m.theme.accent)}, ${JSON.stringify(m.theme.accent2)}],${draft}
-    fr: {
+    fr: {${genre('fr')}
       tagline: ${JSON.stringify(m.copy.fr.tagline)},
       tags: [${tags('fr')}]
     },
-    en: {
+    en: {${genre('en')}
       tagline: ${JSON.stringify(m.copy.en.tagline)},
       tags: [${tags('en')}]
     }

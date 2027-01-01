@@ -41,6 +41,9 @@
   /* the same cheap chip, in the supers' gold — RING BLAST rides it */
   .pop-combo.blast { --chip:#2a1a02; --chip-line:#ffd98a;
     --fill:linear-gradient(180deg,#fff6cf,#ffb020); }
+  /* LAST CHANCE: fifteen letters in French, at the style's own size they ran
+     off both edges of the frame */
+  .pop-perfect.last { --sz:78px; --stroke:12px; }
   .pop-bonus { --fill:linear-gradient(180deg,#fff3cf,#ffc23d); }
   .pop-score { --fill:linear-gradient(180deg,#ffffff,#35e0ff); }
 

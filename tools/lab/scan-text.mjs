@@ -211,6 +211,9 @@ function manifestRow(entry, manifest) {
   if (n === 4 && p[0] === 'copy' && LANGS.includes(at(1)) && p[2] === 'tags')
     return { lang: at(1), group: 'store', context: `Site tag ${p[3] + 1}`, pair: `site-tag-${p[3]}` };
 
+  if (n === 3 && p[0] === 'copy' && LANGS.includes(at(1)) && p[2] === 'genre')
+    return { lang: at(1), group: 'store', context: 'Site genre', pair: 'site-genre', hint: 'the kind of game, as people search for it: the title of its page on the site' };
+
   /* A store line is `{ kicker, line }` or a bare string — tools/lab/shoot-store.mjs
      takes both, so both are listed. */
   if (n === 6 && p[0] === 'store' && p[1] === 'copy' && LANGS.includes(at(2)) && p[3] === 'lines')

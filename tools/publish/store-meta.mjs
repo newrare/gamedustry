@@ -204,10 +204,13 @@ function render(m) {
     '',
     section('Title', m.title || m.slug),
     /* itch's "Short description or tagline" is the one line a browse grid
-       prints under the cover: the punchy hook of the itch page
-       (`itch.page.en.hook`), not the site card's two-sentence tagline. The
-       itch page is written in English, so there is no French one. */
-    section('Short description or tagline', (m.itch && m.itch.page && m.itch.page.en && m.itch.page.en.hook)
+       prints under the cover, and what itch's search reads: `itch.short`,
+       which says the KIND of game first ("A one-tap snake game: …"). The
+       punchy hook of the itch page (`itch.page.en.hook`) opens the page
+       itself, and stands in for a game with no `short`. The itch page is
+       written in English, so there is no French one. */
+    section('Short description or tagline', (m.itch && m.itch.short)
+      || (m.itch && m.itch.page && m.itch.page.en && m.itch.page.en.hook)
       || en.tagline || m.tagline),
     section('Description', description(m)),
     /* The genre is a classification of itch's metadata tab, and a tag that

@@ -1,7 +1,7 @@
 {
   "slug": "bouncetry",
   "title": "Bouncetry",
-  "version": "2.12.3",
+  "version": "2.12.4",
   "tagline": "One tap turns the switches on and traps the ball with the bricks",
   "order": 30,
   "draft": false,
@@ -197,6 +197,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de casse-briques",
       "tagline": "Un casse-briques ou l'on ne rattrape pas directement la bille. Vise bien pour faire un maximum de rebond en un seul tir. Touche ensuite l'écran pour activer les interrupteur afin de piéger la bille entre les briques.",
       "tags": [
         "Switch",
@@ -205,6 +206,7 @@
       ]
     },
     "en": {
+      "genre": "brick breaker game",
       "tagline": "A brick breaker where you don't catch the ball directly. Aim carefully to get as many bounces as possible in a single shot. Then tap the screen to turn the switches on and trap the ball between the bricks.",
       "tags": [
         "Switch",
@@ -270,14 +272,12 @@
     "user": "newrare",
     "project": "bouncetry",
     "channel": "html5",
+    "short": "A brick breaker with switches: tap to trap the ball between the bricks.",
     "tags": [
+      "breakout",
       "arcade",
-      "casual",
-      "singleplayer",
-      "2d",
       "physics",
-      "colorful",
-      "high-score"
+      "singleplayer"
     ],
     "genre": "Action",
     "viewport": [
@@ -470,8 +470,8 @@
   },
   "android": {
     "appId": "com.newrare.bouncetry",
-    "versionName": "2.12.3",
-    "versionCode": 6,
+    "versionName": "2.12.4",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false

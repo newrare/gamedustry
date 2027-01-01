@@ -1,7 +1,7 @@
 {
  "generated": "by tools/build/gen-guides.mjs from games/radiam — do not edit",
  "slug": "radiam",
- "stamp": "7fdf4bf3054ffa2c",
+ "stamp": "f8d41aeba2fb05f9",
  "en": {
   "title": "Radiam",
   "howTo": "Turn one or more rings to line up three beads on one ray",
@@ -85,7 +85,13 @@
        "When a ray pops, each of its beads sets fire to the beads of the same colour touching it on its ring, one after the other.",
        "Line up a colour that sits in a row on the rings and the whole row goes with it."
       ],
-      "rows": []
+      "rows": [],
+      "pic": {
+       "file": "spark.webp",
+       "w": 520,
+       "h": 300,
+       "kind": "scene"
+      }
      },
      {
       "id": "meter",
@@ -144,6 +150,23 @@
       ],
       "pic": {
        "file": "eclipse.en.webp",
+       "w": 520,
+       "h": 300,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "lastchance",
+      "title": "Last chance",
+      "eyebrow": null,
+      "lv": null,
+      "text": [
+       "When the ink leaves a single ray at the top of the dial, pop that ray to push the ink back to halfway.",
+       "This rescue also pays a bonus of 100 points per level reached."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "lastchance.en.webp",
        "w": 520,
        "h": 300,
        "kind": "scene"
@@ -317,7 +340,7 @@
       ],
       "rows": [],
       "pic": {
-       "file": "ice.webp",
+       "file": "ice.en.webp",
        "w": 520,
        "h": 300,
        "kind": "scene"
@@ -432,7 +455,13 @@
        "Quand un rayon saute, chacune de ses billes enflamme les billes de même couleur collées à elle sur son anneau, l'une après l'autre.",
        "Aligne une couleur qui forme une rangée sur les anneaux, et toute la rangée part avec."
       ],
-      "rows": []
+      "rows": [],
+      "pic": {
+       "file": "spark.webp",
+       "w": 520,
+       "h": 300,
+       "kind": "scene"
+      }
      },
      {
       "id": "meter",
@@ -491,6 +520,23 @@
       ],
       "pic": {
        "file": "eclipse.fr.webp",
+       "w": 520,
+       "h": 300,
+       "kind": "scene"
+      }
+     },
+     {
+      "id": "lastchance",
+      "title": "Dernière chance",
+      "eyebrow": null,
+      "lv": null,
+      "text": [
+       "Quand l'encre ne laisse plus qu'un seul rayon en haut du cadran, fais éclater ce rayon pour repousser l'encre jusqu'à la moitié.",
+       "Ce sauvetage rapporte aussi un bonus de 100 points par niveau atteint."
+      ],
+      "rows": [],
+      "pic": {
+       "file": "lastchance.fr.webp",
        "w": 520,
        "h": 300,
        "kind": "scene"
@@ -664,7 +710,7 @@
       ],
       "rows": [],
       "pic": {
-       "file": "ice.webp",
+       "file": "ice.fr.webp",
        "w": 520,
        "h": 300,
        "kind": "scene"

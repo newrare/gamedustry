@@ -1,7 +1,7 @@
 {
   "slug": "holepocalypse",
   "title": "Holepocalypse",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "tagline": "Fling golf balls at a zombie horde and roll one into the hole to blast them all",
   "order": 170,
   "draft": false,
@@ -406,6 +406,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de golf et de zombies",
       "tagline": "Golf vs Zombies : testez votre précision sur le green à travers 5 biomes uniques et battez tous les records ! Pas facile d'ajuster son swing quand une horde de zombies s'invite sur le parcours... Découvrez un mélange explosif de précision, de Tower Defense et de pouvoirs destructeurs !",
       "tags": [
         "Golf",
@@ -414,6 +415,7 @@
       ]
     },
     "en": {
+      "genre": "zombie golf game",
       "tagline": "Golf vs Zombies: test your precision on the green across 5 unique biomes and beat every record! Not easy to adjust your swing when a zombie horde crashes the course… Discover an explosive mix of precision, Tower Defense and destructive powers!",
       "tags": [
         "Golf",
@@ -479,14 +481,15 @@
     "user": "newrare",
     "project": "holepocalypse",
     "channel": "html5",
+    "short": "Golf vs zombies: every ball is a weapon, every hole a superpower.",
     "tags": [
-      "golf",
-      "zombies",
+      "2d",
       "arcade",
+      "golf",
       "physics",
-      "casual",
       "singleplayer",
-      "2d"
+      "zombies",
+      "tower-defense"
     ],
     "genre": "Action",
     "viewport": [
@@ -1168,8 +1171,8 @@
   },
   "android": {
     "appId": "com.newrare.holepocalypse",
-    "versionName": "0.11.2",
-    "versionCode": 9,
+    "versionName": "0.11.3",
+    "versionCode": 10,
     "ads": {
       "rewarded": false,
       "interstitial": false

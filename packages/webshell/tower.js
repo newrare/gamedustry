@@ -701,13 +701,13 @@
   /* ── 7. the view ──────────────────────────────────────────────────────── */
 
   var API = null;
-  var pageEl, stage, bgEl, cvW, cvO, ctxW, ctxO, readEl, readFig, hintEl, viewBtn, fullBtn;
+  var pageEl, stage, cvW, cvO, ctxW, ctxO, readEl, readFig, hintEl, viewBtn, fullBtn;
   var dock, forgeImg, gaugeEl, baskEl, lblEl, prevBtn, nextBtn, coinBtn, ticketBtn, goBtn;
   var shownZoom = null;
   var cw = 0, ch = 0, GROUND = 0, PANEL = 0, CAM_K = 0;
   var slotX = 0, slotY = 0, slotW = 0, forgeBox = { x: 0, y: 0, w: 0, h: 0 };
-  var fontFam = "sans-serif", fontW = "700", shownFig = "", shownMove = null, shownFall = -1;
-  var bgFoot = 0, bgH = 0;
+  var fontFam = "sans-serif", fontW = "700", shownFig = "", shownMove = null;
+  var bgFoot = 0, bgH = 0, skyFill = null;
 
   function zoom() {
     if (!viewAll) return 1;
@@ -725,7 +725,6 @@
     pageEl.setAttribute("data-nopull", "");       // a brick is dragged here: the sheet must not follow
 
     stage = el("div", "tw-stage");
-    bgEl = el("div", "tw-bg");
     cvW = document.createElement("canvas"); cvW.className = "tw-cv tw-world";
     readEl = el("div", "tw-read", "<small></small><b></b>");
     readFig = readEl.querySelector("b");
@@ -757,7 +756,6 @@
     dock.appendChild(baskEl);
     cvO = document.createElement("canvas"); cvO.className = "tw-cv tw-over";
 
-    stage.appendChild(bgEl);
     stage.appendChild(cvW);
     stage.appendChild(readEl);
     stage.appendChild(hintEl);
@@ -814,7 +812,7 @@
     var q = Math.max(1, Math.min(2, (W.view && W.view.dpr) || 1));
     cvW.width = cvO.width = Math.round(cw * q);
     cvW.height = cvO.height = Math.round(ch * q);
-    ctxW = cvW.getContext("2d"); ctxO = cvO.getContext("2d");
+    ctxW = cvW.getContext("2d", { alpha: false }); ctxO = cvO.getContext("2d");
     ctxW.setTransform(q, 0, 0, q, 0, 0); ctxO.setTransform(q, 0, 0, q, 0, 0);
 
     var cs = window.getComputedStyle(stage);
@@ -842,11 +840,11 @@
        sky carried on above it from the colour the picture ends on */
     var g = GEO.bg, bh = g.h * cw / g.w, foot = GROUND + bh / 8;
     bgFoot = foot; bgH = bh;
-    bgEl.style.backgroundImage = "url(" + ART[g.art] + "),linear-gradient(to top," + g.top + " 0," + g.top + " " +
-      Math.round(bh) + "px," + mixHex(g.top, "#16226a", 0.6) + " " + Math.round(bh + 1700) + "px,#05040f " +
-      Math.round(bh + 4200) + "px)";
-    bgEl.style.backgroundSize = cw + "px auto, 100% " + SKY_H + "px";
-    shownFall = -1;
+    skyFill = ctxW.createLinearGradient(0, foot, 0, foot - bh - 4200);
+    skyFill.addColorStop(0, g.top);
+    skyFill.addColorStop(bh / (bh + 4200), g.top);
+    skyFill.addColorStop((bh + 1700) / (bh + 4200), mixHex(g.top, "#16226a", 0.6));
+    skyFill.addColorStop(1, "#05040f");
     return true;
   }
 
@@ -874,9 +872,31 @@
     c.restore();
   }
 
+  /* THE BACKGROUND IS PAINTED IN THE WORLD'S OWN CANVAS, never as a CSS
+     layer. It was one twice — 7000 px moved by a transform, then a
+     background-position written every frame — and both had the browser
+     re-raster it in tiles while the camera climbs, which a phone shows late:
+     the picture broke up behind the brick in the hand. Here the ground, the
+     tower and the sky are one picture, so none can be late on the others. */
+  function drawGround(c) {
+    var im = pic(ART[GEO.bg.art]), ready = im.complete && im.naturalWidth;
+    var fall = Math.max(0, Math.min(SKY_H - ch - 60, (viewAll ? 0 : -camY) * FALL)), y = bgFoot + fall - bgH;
+    /* the picture is opaque: the sky is painted above it and under its foot,
+       one pixel in so no seam shows between two fractions of a pixel */
+    c.save();
+    c.translate(0, fall);
+    c.fillStyle = skyFill;
+    if (ready && y < ch) {
+      if (y > -1) c.fillRect(0, -fall, cw, y + 1);
+      if (y + bgH < ch) c.fillRect(0, bgFoot - 1, cw, ch - y - bgH + 1);
+    } else c.fillRect(0, -fall, cw, ch);
+    c.restore();
+    if (ready && y < ch) c.drawImage(im, 0, y, cw, bgH);
+  }
+
   function drawWorld() {
     var c = ctxW, k = zoom(), i, b, m, y;
-    c.clearRect(0, 0, cw, ch);
+    drawGround(c);
 
     /* the ruler: one tick a metre */
     c.font = fontW + " 20px " + fontFam; c.textAlign = "left"; c.textBaseline = "middle";
@@ -937,19 +957,12 @@
     }
   }
 
-  /* what moves with the tower between two paints: the figure, the dimming of
-     a height that does not count yet, and the background falling away */
+  /* what moves with the tower between two paints: the figure, and the
+     dimming of a height that does not count yet */
   function drawRead() {
     var fig = metres(settled ? height : Math.max(0, -towerTop()));
     if (fig !== shownFig) { shownFig = fig; readFig.textContent = fig; }
     if (shownMove !== !settled) { shownMove = !settled; readEl.classList.toggle("moving", !settled); }
-    var fall = Math.round(Math.max(0, Math.min(SKY_H - ch - 60, (viewAll ? 0 : -camY) * FALL)));
-    if (fall !== shownFall) {
-      /* the picture stands on the foot line and the sky runs SKY_H above
-         it; both slide down by the fall, inside a layer the stage's size */
-      shownFall = fall;
-      bgEl.style.backgroundPosition = "center " + Math.round(bgFoot + fall - bgH) + "px, 0 " + Math.round(bgFoot + fall - SKY_H) + "px";
-    }
   }
 
   /* Everything written in words and figures, and whether a button can act.
@@ -1164,6 +1177,9 @@
     raf = 0;
   }
   window.addEventListener("pagehide", function () { if (awake && loaded && !settled) saveAll(true); });
+  /* a phone may empty a canvas while the game is in the background, and a
+     tower at rest is not redrawn on its own: the stage would come back black */
+  document.addEventListener("visibilitychange", function () { if (awake && !document.hidden) dirty = 6; });
 
   /* ── 10. a brick as a reward ──────────────────────────────────────────── */
 

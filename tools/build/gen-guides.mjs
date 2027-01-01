@@ -166,7 +166,7 @@ const READ_BOOK = `
   var W = window.__WEB__, C = W.CONFIG, G = W.Game && W.Game.guide;
   if (!G || !G.chapters) return null;
   var code = W.Lang && W.Lang.code ? W.Lang.code() : "en";
-  function plain(html) { var d = document.createElement("div"); d.innerHTML = html || ""; return d.textContent.replace(/\\s+/g, " ").trim(); }
+  function plain(html) { var d = document.createElement("div"); d.innerHTML = String(html || "").replace(/<br[^>]*>/gi, " "); return d.textContent.replace(/\\s+/g, " ").trim(); }
   var copy = C.web && C.web.copy && C.web.copy[code];
   var out = { lang: code, title: C.title || "", howTo: plain((copy && copy.tagline) || C.tagline), chapters: [] };
   var ch = G.chapters() || [];

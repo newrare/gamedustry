@@ -1,7 +1,7 @@
 {
   "slug": "spinshock",
   "title": "Spinshock",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "tagline": "Blast then break the rival tops with one tap right on the impact",
   "order": 10,
   "draft": false,
@@ -60,6 +60,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "jeu de combat de toupies",
       "tagline": "Affrontements de toupies intenses. Touche l'écran au moment précis de l'impact pour éjecter tes rivaux et régénérer ta rotation. Deviens le roi de l'arène de combats en éliminant toutes les toupies adverses.",
       "tags": [
         "Rythme",
@@ -68,6 +69,7 @@
       ]
     },
     "en": {
+      "genre": "spinning top battle game",
       "tagline": "Top vs top. Tap right on impact to blast your rivals away and wind your spin back up. Become the king of the battle arena by eliminating all the rival tops.",
       "tags": [
         "Rhythm",
@@ -133,15 +135,16 @@
     "user": "newrare",
     "project": "spinshock",
     "channel": "html5",
+    "short": "A spinning top battle game: tap on impact to blast your rivals away.",
     "tags": [
+      "2d",
       "arcade",
       "casual",
-      "singleplayer",
-      "2d",
-      "physics",
-      "one-button",
       "fast-paced",
-      "high-score"
+      "high-score",
+      "one-button",
+      "physics",
+      "singleplayer"
     ],
     "genre": "Action",
     "viewport": [
@@ -312,8 +315,8 @@
   },
   "android": {
     "appId": "com.newrare.spinshock",
-    "versionName": "1.10.1",
-    "versionCode": 6,
+    "versionName": "1.10.2",
+    "versionCode": 7,
     "ads": {
       "rewarded": false,
       "interstitial": false

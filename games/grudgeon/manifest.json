@@ -1,7 +1,7 @@
 {
   "slug": "grudgeon",
   "title": "Grudgeon",
-  "version": "0.21.1",
+  "version": "0.21.2",
   "tagline": "Explore a haunted dungeon room by room and exorcise the Yokai in turn-based fights",
   "order": 160,
   "draft": false,
@@ -205,6 +205,7 @@
   },
   "copy": {
     "fr": {
+      "genre": "RPG dungeon crawler",
       "tagline": "Chaque porte entrouverte cache un cauchemar. Explore les salles maudites d'un Dungeon Crawler horrifique inspiré du folklore japonais. Terrasse les Yokai dans des combats tactiques au tour par tour.",
       "tags": [
         "RPG",
@@ -213,6 +214,7 @@
       ]
     },
     "en": {
+      "genre": "dungeon crawler RPG",
       "tagline": "Every half-open door hides a nightmare. Explore the cursed rooms of a horror dungeon crawler inspired by Japanese folklore. Defeat the Yokai in tactical turn-based fights.",
       "tags": [
         "RPG",
@@ -278,14 +280,13 @@
     "user": "newrare",
     "project": "grudgeon",
     "channel": "html5",
+    "short": "A turn-based dungeon crawler haunted by Japanese Yokai.",
     "tags": [
+      "2d",
       "dungeon-crawler",
-      "turn-based",
       "horror",
-      "japanese",
-      "yokai",
       "singleplayer",
-      "2d"
+      "turn-based"
     ],
     "genre": "Role Playing",
     "viewport": [
@@ -1361,8 +1362,8 @@
   },
   "android": {
     "appId": "com.newrare.grudgeon",
-    "versionName": "0.21.1",
-    "versionCode": 7,
+    "versionName": "0.21.2",
+    "versionCode": 8,
     "ads": {
       "rewarded": false,
       "interstitial": false
